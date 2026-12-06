@@ -1,0 +1,39 @@
+# Evolution Sim — Primordial Pond
+
+An open-ended artificial-life simulation: an early-Earth sea with a hydrothermal vent,
+and DNA-based life evolving in it. Live page: https://mikewday.github.io/evolution-sim/
+
+Runs entirely in the browser (Chrome or Edge). The official world runs on one PC and saves to a
+folder on that PC (Choose saves folder); visitors who open the page start their own world.
+
+## Status (v0.4.1, Dec 2026)
+- Phase 1 done: water world (real substances and reaction energies, heat, light, currents,
+  vent, sediment, finite atmosphere). Every element and every joule is conserved and checked.
+- Save & resume: saves every 5 min to the saves folder (latest.evo, previous.evo, history-*.evo).
+  Same save + same steps = identical world (deterministic).
+- Phase 2 done: DNA cells. Genes start at a TATAAT promoter + ATG, are read with the real
+  genetic code, and a protein's function comes from how closely it matches an active-site motif.
+  Mutations (letter changes, insertions, deletions, gene duplications) happen on division.
+  Cells really take matter and energy from the water. Life is seeded at the vent after day 1.
+- v0.3.2: the pond exchanges water with the open sea (200-day flushing) so nutrients can't pile up;
+  long-run conservation tolerance 1e-6; cells are lifted less by overturning water; the saves
+  folder is shown and checked on both screens, with a Folder button on the main screen.
+- v0.4: Moments — key events (new abilities, takeovers, die-offs, extinction, oxygen) are caught
+  automatically and saved as replayable clips in saves\moments (*.evoclip + moments.json). A clip is a
+  compressed save from ~12 h before the event; replaying re-runs it exactly. Living family tree view.
+  Saves are gzip-compressed (about 4-5x smaller); older uncompressed saves still load.
+- The live run started its water world at 3 am Dec 6 and got life at day 1,533 (Year 43).
+
+## Phases
+1. Physics/chemistry sandbox ............ done (v0.1)
+   Save & resume ......................... done (v0.2)
+2. DNA cells, mutation, food web ......... done (v0.3)
+3. Gene switches, signals, sex, multicellular growth
+4. Highlight detector, clips, family tree . done (v0.4)
+5. Public site, link to this PC, 24/7 running
+   (later) graphics-chip acceleration for speed
+
+## Files
+- index.html  the app (open this)        - test-run.html  self-starting test copy (browser-only saves)
+- sim.js      the simulation core          - viewer.html    the page template
+- saves\      world saves                 - ..\evolution-sim-versions\  every version

@@ -1,0 +1,1812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Primordial Pond — TEST RUN</title>
+<style>
+  :root { --bg:#05090c; --panel:rgba(10,18,22,.88); --line:rgba(140,200,200,.16); --ink:#d8e8e6; --dim:#7f9b98; --acc:#7fe0c8; --warn:#ffb36b; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--ink); font:14px/1.35 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; overflow:hidden; }
+  #wrap { position:fixed; inset:0; display:flex; flex-direction:column; }
+  header { display:flex; align-items:center; gap:12px; padding:10px 14px; padding-top:max(10px,env(safe-area-inset-top)); border-bottom:1px solid var(--line); }
+  header h1 { font-size:15px; margin:0; font-weight:600; letter-spacing:.02em; }
+  header .sub { color:var(--dim); font-size:12px; }
+  #clock { margin-left:auto; font-variant-numeric:tabular-nums; text-align:right; }
+  #clock b { font-weight:600; }
+  #clock small { display:block; color:var(--dim); font-size:11px; }
+  #stage { position:relative; flex:1; min-height:0; }
+  canvas { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:manipulation; }
+  #legend { position:absolute; left:12px; top:10px; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:6px 9px; font-size:12px; display:none; }
+  #legend .bar { width:160px; height:8px; border-radius:4px; margin:4px 0 2px; }
+  #legend .ends { display:flex; justify-content:space-between; color:var(--dim); font-size:11px; }
+  #probe { position:absolute; pointer-events:none; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:7px 9px; font-size:12px; display:none; min-width:170px; }
+  #probe table { border-collapse:collapse; } #probe td { padding:0 4px; } #probe td:last-child { text-align:right; font-variant-numeric:tabular-nums; }
+  #toast { position:absolute; left:50%; top:12px; transform:translateX(-50%); background:var(--panel); border:1px solid var(--acc); border-radius:20px; padding:6px 14px; font-size:13px; opacity:0; transition:opacity .4s; pointer-events:none; max-width:90%; text-align:center; }
+  footer { border-top:1px solid var(--line); padding:8px 10px; padding-bottom:max(8px,env(safe-area-inset-bottom)); display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .group { display:flex; gap:4px; flex-wrap:wrap; align-items:center; }
+  .group label { color:var(--dim); font-size:11px; margin-right:2px; text-transform:uppercase; letter-spacing:.06em; }
+  button { background:transparent; color:var(--ink); border:1px solid var(--line); border-radius:7px; padding:5px 9px; font:inherit; font-size:12.5px; cursor:pointer; }
+  button:hover { border-color:rgba(127,224,200,.5); }
+  button.on { background:rgba(127,224,200,.16); border-color:var(--acc); color:#fff; }
+  #play { min-width:38px; font-size:14px; }
+  #info { margin-left:auto; }
+  #side { position:absolute; right:0; top:0; bottom:0; width:min(360px,100%); background:var(--panel); border-left:1px solid var(--line); transform:translateX(105%); transition:transform .25s; overflow-y:auto; padding:12px 14px 24px; backdrop-filter:blur(6px); }
+  #side.open { transform:none; }
+  #side h2 { font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--dim); margin:16px 0 6px; font-weight:600; }
+  #side h2:first-of-type { margin-top:4px; }
+  .row { display:flex; justify-content:space-between; gap:10px; padding:2px 0; font-variant-numeric:tabular-nums; }
+  .row span:first-child { color:var(--dim); }
+  .ok { color:var(--acc); } .bad { color:var(--warn); }
+  #events div { padding:4px 0; border-bottom:1px solid var(--line); font-size:12.5px; }
+  #events div small { color:var(--dim); display:block; font-size:11px; }
+  #events .first { color:var(--acc); } #events .chem { color:#9fc3d9; } #events .event { color:#ffd38a; }
+  .note { color:var(--dim); font-size:12px; margin-top:6px; }
+  #closeSide { float:right; }
+  #saveBox { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--dim); }
+  #saveDot { width:8px; height:8px; border-radius:50%; background:#555; flex:none; }
+  #saveDot.ok { background:var(--acc); } #saveDot.warn { background:var(--warn); }
+  #startup { position:fixed; inset:0; background:rgba(3,7,9,.82); display:flex; align-items:center; justify-content:center; z-index:10; padding:16px; backdrop-filter:blur(4px); }
+  #startup .card { width:min(460px,100%); background:#0b1418; border:1px solid var(--line); border-radius:14px; padding:20px 20px 16px; }
+  #startup h2 { margin:0 0 4px; font-size:20px; font-weight:600; }
+  #startup p { color:var(--dim); margin:6px 0 14px; font-size:13.5px; }
+  #startup .opt { display:block; width:100%; text-align:left; padding:11px 13px; margin:8px 0; border-radius:10px; font-size:14px; }
+  #startup .opt small { display:block; color:var(--dim); font-size:12px; margin-top:2px; }
+  #startup .opt.primary { border-color:var(--acc); background:rgba(127,224,200,.12); }
+  #startup .seedrow { display:flex; gap:8px; align-items:center; margin:4px 0 0; }
+  #startup input[type=number] { width:130px; background:#05090c; color:var(--ink); border:1px solid var(--line); border-radius:7px; padding:6px 8px; font:inherit; font-size:16px; }
+  #startup .msg { color:var(--warn); font-size:12.5px; min-height:1em; margin-top:6px; }
+  #startup .foot { color:var(--dim); font-size:12px; margin-top:12px; border-top:1px solid var(--line); padding-top:10px; }
+  #cell { position:absolute; left:12px; bottom:12px; width:min(380px,calc(100% - 24px)); max-height:calc(100% - 24px); overflow-y:auto; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px; display:none; font-size:13px; backdrop-filter:blur(6px); }
+  #cell h3 { margin:0 0 2px; font-size:15px; display:flex; align-items:center; gap:8px; }
+  #cell .sw { width:14px; height:14px; border-radius:50%; flex:none; }
+  #cell .sub { color:var(--dim); font-size:12px; margin-bottom:8px; }
+  #cell .bar { display:flex; align-items:center; gap:8px; margin:3px 0; font-size:12.5px; }
+  #cell .bar i { display:block; height:6px; border-radius:3px; background:var(--acc); }
+  #cell .bar .lab { width:150px; flex:none; } #cell .bar .trk { flex:1; background:rgba(255,255,255,.07); border-radius:3px; }
+  #cell .genes div { font-size:12px; padding:2px 0; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; gap:8px; }
+  #cell .genes span:last-child { color:var(--dim); white-space:nowrap; }
+  #cell canvas { position:static; width:100%; height:46px; margin-top:6px; border-radius:6px; }
+  #cell .close { float:right; min-height:36px; min-width:64px; }
+  @media (max-width:640px) { #cell { max-height:58%; font-size:12.5px; } }
+  #lifeLine { color:var(--dim); font-size:11px; display:block; }
+  #spark { position:static; width:100%; height:60px; }
+  #pausedBanner { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); background:rgba(10,18,22,.9); border:1px solid var(--warn); color:#ffe2bf; border-radius:12px; padding:12px 18px; font-size:16px; display:none; pointer-events:none; z-index:2; }
+  #replayBar { position:absolute; left:50%; top:10px; transform:translateX(-50%); background:rgba(40,24,6,.92); border:1px solid #ffb36b; color:#ffe2bf; border-radius:10px; padding:6px 10px; display:none; align-items:center; gap:10px; font-size:13px; max-width:94%; z-index:3; }
+  #replayBar b { color:#fff; font-weight:600; }
+  #moments, #treeBox { position:absolute; right:0; top:0; bottom:0; width:min(420px,100%); background:var(--panel); border-left:1px solid var(--line); transform:translateX(105%); transition:transform .25s; overflow-y:auto; padding:12px 14px 24px; backdrop-filter:blur(6px); z-index:4; }
+  #moments.open, #treeBox.open { transform:none; }
+  #treeBox { width:min(980px,100%); }
+  .mom { border-bottom:1px solid var(--line); padding:9px 0; display:flex; gap:10px; align-items:flex-start; }
+  .mom div { flex:1; } .mom small { color:var(--dim); display:block; font-size:11.5px; margin-top:2px; }
+  .mom .kind { width:8px; height:8px; border-radius:50%; background:var(--acc); margin-top:6px; flex:none; } .mom .kind.event { background:#ffd38a; }
+  #treeCv { position:static; width:100%; display:block; }
+  #treeInfo { font-size:12.5px; margin-top:8px; min-height:2em; }
+  @media (max-width:640px) { header { flex-wrap:wrap; row-gap:4px; } #saveBox { order:3; width:100%; } header .sub { display:none; } footer { gap:6px; } button { padding:5px 7px; } }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header>
+    <div><h1>Primordial Pond</h1><div class="sub">v0.4.1 · first life — DNA cells, Moments and the family tree</div></div>
+    <div id="saveBox"><span id="saveDot"></span><span id="saveTxt">Not saved yet</span><button id="saveNow">Save now</button><button id="folderBtn" hidden>Folder…</button></div>
+    <div id="clock"><b id="clockMain">—</b><small id="clockSub">—</small><small id="lifeLine"></small></div>
+  </header>
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="legend"><div id="legName"></div><div class="bar" id="legBar"></div><div class="ends"><span id="legLo"></span><span id="legHi"></span></div></div>
+    <div id="probe"></div>
+    <div id="cell"></div>
+    <div id="replayBar"></div>
+    <div id="pausedBanner">Paused — press <b>▶</b> to continue</div>
+    <aside id="moments"><button class="closeX" id="closeMoments" style="float:right">Close</button><h2 style="font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:4px 0 6px">Moments</h2>
+      <div class="note">Key events are caught automatically. Each clip starts about half a day before the event and replays it exactly — the same world, the same cells, the same mutations.</div><div id="momList"></div></aside>
+    <aside id="treeBox"><button id="closeTree" style="float:right">Close</button><button id="refreshTree" style="float:right;margin-right:6px">Refresh</button>
+      <h2 style="font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:4px 0 6px">Living family tree</h2>
+      <div class="note">Every strain with living descendants, from the first ancestor (left) to now (right). Branch thickness = how many living colonies descend from it. Labels mark where an ability was gained. Tap a branch for details.</div>
+      <canvas id="treeCv"></canvas><div id="treeInfo"></div></aside>
+    <div id="toast"></div>
+    <aside id="side">
+      <button id="closeSide">Close</button>
+      <h2>Life</h2><div id="lifeBox"><div class="note">Life is seeded at the vent after the first day.</div></div>
+      <canvas id="spark"></canvas>
+      <div class="note">Each dot is a colony of roughly a billion identical microbes, drawn about 2,000× larger than life. A colony's DNA is copied with occasional mistakes when it divides, so every new colour drift is a new strain.</div>
+      <h2>Conservation checks</h2>
+      <div id="checks"></div>
+      <div class="note">Every atom and every joule is accounted for across water, sediment, air and rock. Sunlight in, vent heat in and heat lost at the surface are tracked separately.</div>
+      <h2>Atmosphere</h2><div id="atmos"></div>
+      <h2>Pond averages</h2><div id="pond"></div>
+      <h2>Sediment on the floor</h2><div id="sedi"></div>
+      <h2>World</h2><div id="world"></div>
+      <h2>Events</h2><div id="events"></div>
+    </aside>
+  </div>
+  <footer>
+    <div class="group"><button id="play" title="Pause / play">❚❚</button></div>
+    <div class="group" id="speeds"><label>Speed</label></div>
+    <div class="group" id="views"><label>View</label></div>
+    <button id="momBtn">Moments</button><button id="treeBtn">Family tree</button>
+    <button id="info">Ledger &amp; events</button>
+  </footer>
+</div>
+
+<div id="startup"><div class="card">
+  <h2>Primordial Pond</h2>
+  <p>An early-Earth sea with a hydrothermal vent. Pick up where the world left off, or start a new one.</p>
+  <div id="startOpts"></div>
+  <div class="msg" id="startMsg"></div>
+  <div class="foot" id="startFoot"></div>
+</div></div>
+<input type="file" id="fileIn" accept=".evo" hidden>
+<script>window.EVO_AUTOSTART = true;</script>
+<script id="simcode">
+// ===== Evolution Sim — Phase 1 core: the water world =====
+// Deterministic, mass- and energy-conserving model of a vertical slice of a shallow
+// early-Earth sea with a hydrothermal vent. Units: metres, seconds, mmol, joules, kelvin.
+// Amounts (mmol) are stored per patch; mmol x (kJ/mol) = J, so chemical enthalpy is in joules.
+var EvoSim = (function () {
+  'use strict';
+
+  // ---- Substances (standard enthalpies of formation, kJ/mol, aqueous where relevant) ----
+  var SPECIES = [
+    { id: 'CO2', name: 'Carbon dioxide', el: { C: 1, O: 2 }, Hf: -413.8, henry: 0.034 },
+    { id: 'O2', name: 'Oxygen', el: { O: 2 }, Hf: -11.7, henry: 0.0013 },
+    { id: 'H2', name: 'Hydrogen', el: { H: 2 }, Hf: -4.2, henry: 0.00078 },
+    { id: 'CH4', name: 'Methane', el: { C: 1, H: 4 }, Hf: -89.0, henry: 0.0014 },
+    { id: 'H2S', name: 'Hydrogen sulfide', el: { H: 2, S: 1 }, Hf: -39.7, henry: 0.1 },
+    { id: 'NH3', name: 'Ammonia', el: { N: 1, H: 3 }, Hf: -80.3 },
+    { id: 'PO4', name: 'Phosphate', el: { H: 2, P: 1, O: 4 }, Hf: -1302.6 },
+    { id: 'Fe', name: 'Dissolved iron (Fe2+)', el: { Fe: 1 }, Hf: -89.1 },
+    { id: 'SO4', name: 'Sulfate', el: { S: 1, O: 4 }, Hf: -909.3 },
+    { id: 'Hp', name: 'Acidity (H+)', el: { H: 1 }, Hf: 0 },
+    { id: 'HCO3', name: 'Bicarbonate', el: { H: 1, C: 1, O: 3 }, Hf: -692.0 },
+    { id: 'DOM', name: 'Dissolved organics', el: { C: 1, H: 2, O: 1 }, Hf: -212.2 },
+    { id: 'FeS', name: 'Iron sulfide (solid)', el: { Fe: 1, S: 1 }, Hf: -100.0, settle: 1e-4 },
+    { id: 'Fe2O3', name: 'Iron oxide / rust (solid)', el: { Fe: 2, O: 3 }, Hf: -824.2, settle: 2e-4 },
+    { id: 'POM', name: 'Dead organic matter (particles)', el: { C: 1, H: 1.66, O: 0.58, N: 0.2, P: 0.02, S: 0.01 }, Hf: -91.0, settle: 2e-5 }
+  ];
+  var WATER = { el: { H: 2, O: 1 }, Hf: -285.8 };
+  var ELEMENTS = ['C', 'H', 'O', 'N', 'P', 'S', 'Fe'];
+  var NS = SPECIES.length;
+  var IDX = {};
+  SPECIES.forEach(function (s, i) { IDX[s.id] = i; });
+
+  // ---- Abiotic reactions: reactants/products {species: coeff}; 'W' = water. k in mM^-1 s^-1 ----
+  var REACTIONS = [
+    { name: 'Iron sulfide precipitation', r: { Fe: 1, H2S: 1 }, p: { FeS: 1, Hp: 2 }, k: 2e-4 },
+    { name: 'Iron rusting', r: { Fe: 4, O2: 3 }, p: { Fe2O3: 2 }, k: 1e-2 },
+    { name: 'Sulfide oxidation', r: { H2S: 1, O2: 2 }, p: { SO4: 1, Hp: 2 }, k: 1e-3 },
+    { name: 'Organic oxidation', r: { DOM: 1, O2: 1 }, p: { CO2: 1, W: 1 }, k: 1e-6 },
+    { name: 'Hydrogen burning', r: { H2: 2, O2: 1 }, p: { W: 2 }, k: 1e-7 },
+    { name: 'Decay of dead matter', r: { POM: 1 }, p: { DOM: 1, NH3: 0.2, PO4: 0.02, H2S: 0.01, W: -0.5 }, k: 2e-6 }
+  ];
+
+  // ---- World constants ----
+  var NX = 160, NY = 48, DX = 0.05, Z = 0.05;          // 8 m x 2.4 m slice, 5 cm thick
+  var N = NX * NY, H = NY * DX, L = NX * DX;
+  var VOL_L = DX * DX * Z * 1000;                      // litres per patch (0.125)
+  var CAP = VOL_L * 1000 * 4.184;                      // J/K per patch (water)
+  var AREA = DX * Z;                                   // m^2 of each surface/floor face
+  var DT = 60;                                         // s per step
+  var DAY = 86400, YEAR_DAYS = 36;                     // compressed year: 36 days
+  var ATTEN = 0.8;                                     // light attenuation, 1/m
+  var KDIFF = 1e-5;                                    // eddy diffusivity, m^2/s
+  var KGAS = 2e-5;                                     // gas transfer velocity, m/s
+  var AIR_MMOL = 3200 * 41.6 * 1000;                   // air column above the slice
+  var VENT_X0 = 108, VENT_X1 = 112;                    // vent cells on the floor
+  var VENT_HEAT = 30;                                  // W
+  var VENT_FLUX = { H2: 4e-4, H2S: 3e-4, Fe: 3e-4, CO2: 4e-4, NH3: 4e-5, PO4: 1e-5 }; // mmol/s
+  var WEATHER_K = 3e-5;                                // carbonate weathering at the floor, 1/s
+
+  // Open-sea water the pond slowly exchanges with (mM): a lagoon flushed through a channel.
+  var SEAWATER = { HCO3: 2.0, CO2: 0.68, NH3: 0.05, PO4: 0.005, Fe: 0.05, H2S: 0.01, DOM: 0.02, H2: 0.0005, CH4: 0.007 };
+  var FLUSH_DAYS = 200;
+  function rngNext(st) { // mulberry32 on a saveable state object {a}
+    st.a = (st.a + 0x6D2B79F5) >>> 0; var t = st.a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  function rng(seed) { var st = { a: seed >>> 0 }; return function () { return rngNext(st); }; }
+
+  function create(seed) {
+    seed = seed >>> 0;
+    var S = {
+      seed: seed, step: 0, t: 0,
+      A: new Float64Array(NS * N),      // amounts, mmol, species-major
+      T: new Float64Array(N),           // temperature, K
+      light: new Float64Array(N),       // W/m^2 at patch centre
+      sed: new Float64Array(NS * NX),   // sediment per column, mmol
+      atm: new Float64Array(NS),        // atmosphere, mmol
+      crust: new Float64Array(NS),      // net amount given to (+) / taken from (-) the crust
+      ocean: new Float64Array(NS),      // net amount given to (+) / taken from (-) the open sea
+      water: 0,                         // net water made (+) or used (-) by reactions, mmol
+      ledger: { sunIn: 0, ventHeat: 0, surfOut: 0 },
+      surge: 1, surgeUntil: 0, nextSurgeCheck: 0,
+      events: [], firsts: {},
+      rs: { a: (seed ^ 0x9E3779B9) >>> 0 },
+      agents: [], geno: {}, nextGeno: 0, nextAgent: 0, lifeSeeded: false, hist: [], census: null,
+      stats: { births: 0, deaths: 0, eaten: 0, mutants: 0 }
+    };
+    S.rand = function () { return rngNext(S.rs); };
+    var r = rng(seed);
+    var init = SEAWATER;
+    var unused = { HCO3: 2.0, CO2: 0.68, NH3: 0.05, PO4: 0.005, Fe: 0.05, H2S: 0.01, DOM: 0.02, H2: 0.0005, CH4: 0.007 };
+    for (var k = 0; k < N; k++) {
+      S.T[k] = 293.15 + (r() - 0.5) * 0.02;
+      for (var id in init) S.A[IDX[id] * N + k] = init[id] * VOL_L * (1 + (r() - 0.5) * 0.02);
+      S.A[IDX.Hp * N + k] = 1e-5 * VOL_L;   // pH ~ 8 seawater-like start (shown as pH)
+    }
+    // Early-Earth-like air: N2 bulk (inert), CO2 2%, CH4 0.5%, H2 0.1%, no O2
+    S.atm[IDX.CO2] = 0.02 * AIR_MMOL; S.atm[IDX.CH4] = 0.005 * AIR_MMOL; S.atm[IDX.H2] = 0.001 * AIR_MMOL;
+    S.base = totals(S);
+    log(S, 'World created — seed ' + seed + '. Early-Earth sea: no oxygen, iron-rich water, a hydrothermal vent.');
+    return S;
+  }
+
+  function log(S, msg, kind) { S.events.push({ t: S.t, msg: msg, kind: kind || 'info' }); if (S.events.length > 400) S.events.shift(); }
+
+  // ---- Clock / sun ----
+  function sunAt(t) {
+    var day = t / DAY, phase = day - Math.floor(day);
+    var elev = Math.sin(2 * Math.PI * (phase - 0.25));          // 0 at 6am & 6pm, 1 at noon
+    var season = 1 + 0.25 * Math.sin(2 * Math.PI * day / YEAR_DAYS);
+    return elev > 0 ? 1000 * elev * season : 0;
+  }
+  function airTemp(t) {
+    var day = t / DAY, phase = day - Math.floor(day);
+    return 293.15 + 4 * Math.sin(2 * Math.PI * (phase - 0.375)) + 3 * Math.sin(2 * Math.PI * day / YEAR_DAYS);
+  }
+  function windAt(S) { // smooth deterministic gusting from day index
+    var d = S.t / DAY, i = Math.floor(d), f = d - i;
+    var a = hash01(S.seed, i), b = hash01(S.seed, i + 1);
+    var w = a + (b - a) * (f * f * (3 - 2 * f));
+    return 0.3 + 0.7 * w;
+  }
+  function hash01(seed, i) { var x = Math.imul((seed ^ Math.imul(i + 1, 0x85EBCA6B)) >>> 0, 0xC2B2AE35); x ^= x >>> 13; x = Math.imul(x, 0x27D4EB2F); x ^= x >>> 16; return (x >>> 0) / 4294967296; }
+
+  // ---- Velocity: divergence-free circulation from a streamfunction at cell corners ----
+  var PSI = new Float64Array((NX + 1) * (NY + 1));
+  var UF = new Float64Array(NX * NY);   // u at left face of cell (i,j) — positive = rightwards
+  var VF = new Float64Array(NX * (NY + 1)); // v at top face of cell (i,j) (row j boundary) — positive = downwards
+  function buildFlow(S) {
+    var A0 = 0.0015 * windAt(S);              // peak current, m/s
+    S.flowA = A0;
+    for (var j = 0; j <= NY; j++) for (var i = 0; i <= NX; i++) {
+      var x = i * DX, y = j * DX;
+      PSI[j * (NX + 1) + i] = A0 * H / Math.PI * Math.sin(Math.PI * y / H) * Math.sin(2 * Math.PI * x / L);
+    }
+    for (j = 0; j < NY; j++) for (i = 0; i < NX; i++) {
+      // u = dpsi/dy on vertical face at x=i*DX ; v = -dpsi/dx on horizontal face at y=j*DX
+      UF[j * NX + i] = (PSI[(j + 1) * (NX + 1) + i] - PSI[j * (NX + 1) + i]) / DX;
+    }
+    for (j = 0; j <= NY; j++) for (i = 0; i < NX; i++) {
+      VF[j * NX + i] = (j === 0 || j === NY) ? 0 : -(PSI[j * (NX + 1) + i + 1] - PSI[j * (NX + 1) + i]) / DX;
+    }
+    buildCoefs();
+  }
+
+  // Fused transport: currents (upwind) + eddy mixing for every field in one pass per sub-step.
+  // Each face's exchange is computed from the same product on both sides, so matter is conserved.
+  var NBL = new Int32Array(N), NBR = new Int32Array(N), NBU = new Int32Array(N), NBD = new Int32Array(N);
+  (function () { for (var j = 0; j < NY; j++) for (var i = 0; i < NX; i++) { var k = j * NX + i;
+    NBL[k] = j * NX + (i + NX - 1) % NX; NBR[k] = j * NX + (i + 1) % NX; NBU[k] = j > 0 ? k - NX : k; NBD[k] = j < NY - 1 ? k + NX : k; } })();
+  var CS = new Float64Array(N), CL = new Float64Array(N), CR = new Float64Array(N), CU = new Float64Array(N), CD = new Float64Array(N), NSUB = 1;
+  function buildCoefs() {
+    var worst = 0, k;   // largest share of a cell that would leave in one full step
+    for (var j0 = 0; j0 < NY; j0++) for (var i0 = 0; i0 < NX; i0++) { k = j0 * NX + i0;
+      var out = Math.max(0, -UF[k]) + Math.max(0, UF[NBR[k]]) + Math.max(0, -VF[j0 * NX + i0]) + Math.max(0, VF[(j0 + 1) * NX + i0]);
+      if (out > worst) worst = out; }
+    NSUB = Math.max(1, Math.ceil((worst * DT / DX + 4 * KDIFF * DT / (DX * DX)) / 0.95));
+    var dt = DT / NSUB, a = KDIFF * dt / (DX * DX);
+    for (var j = 0; j < NY; j++) for (var i = 0; i < NX; i++) {
+      k = j * NX + i;
+      var cl = UF[k] * dt / DX, cr = UF[NBR[k]] * dt / DX, ct = VF[j * NX + i] * dt / DX, cb = VF[(j + 1) * NX + i] * dt / DX;
+      var hasU = j > 0, hasD = j < NY - 1;
+      CL[k] = Math.max(0, cl) + a; CR[k] = Math.max(0, -cr) + a;
+      CU[k] = hasU ? Math.max(0, ct) + a : 0; CD[k] = hasD ? Math.max(0, -cb) + a : 0;
+      CS[k] = 1 - (Math.max(0, -cl) + a) - (Math.max(0, cr) + a) - (hasU ? Math.max(0, -ct) + a : 0) - (hasD ? Math.max(0, cb) + a : 0);
+    }
+  }
+  var TMP = new Float64Array(N), TMPA = null;
+  function transportField(F) {
+    for (var n = 0; n < NSUB; n++) {
+      for (var k = 0; k < N; k++) TMP[k] = CS[k] * F[k] + CL[k] * F[NBL[k]] + CR[k] * F[NBR[k]] + CU[k] * F[NBU[k]] + CD[k] * F[NBD[k]];
+      F.set(TMP);
+    }
+  }
+  function transportAll(A, skip) { // all species at once: neighbour lookups and coefficients shared
+    if (!TMPA || TMPA.length !== A.length) TMPA = new Float64Array(A.length);
+    for (var n = 0; n < NSUB; n++) {
+      for (var k = 0; k < N; k++) {
+        var cs = CS[k], cl = CL[k], cr = CR[k], cu = CU[k], cd = CD[k], l = NBL[k], r = NBR[k], u = NBU[k], d = NBD[k];
+        for (var o = 0; o < A.length; o += N) TMPA[o + k] = skip[o / N] ? A[o + k] : cs * A[o + k] + cl * A[o + l] + cr * A[o + r] + cu * A[o + u] + cd * A[o + d];
+      }
+      A.set(TMPA);
+    }
+  }
+  var SOLID = SPECIES.map(function (s) { return 0; });
+  function advect(F, dt) { // conservative upwind flux form, periodic in x, walls top/bottom
+    TMP.set(F);
+    for (var j = 0; j < NY; j++) {
+      for (var i = 0; i < NX; i++) {
+        var k = j * NX + i, kl = j * NX + (i === 0 ? NX - 1 : i - 1);
+        var u = UF[k], c = u * dt / DX;
+        var fl = c > 0 ? c * F[kl] : c * F[k];   // amount moving rightwards across left face
+        TMP[kl] -= fl; TMP[k] += fl;
+      }
+    }
+    for (j = 1; j < NY; j++) {
+      for (i = 0; i < NX; i++) {
+        var kb = j * NX + i, ka = kb - NX;
+        var v = VF[j * NX + i], cv = v * dt / DX;
+        var fv = cv > 0 ? cv * F[ka] : cv * F[kb]; // amount moving downwards across the face
+        TMP[ka] -= fv; TMP[kb] += fv;
+      }
+    }
+    F.set(TMP);
+  }
+  function diffuse(F, dt) {
+    var a = KDIFF * dt / (DX * DX);
+    TMP.set(F);
+    for (var j = 0; j < NY; j++) for (var i = 0; i < NX; i++) {
+      var k = j * NX + i, kr = j * NX + (i === NX - 1 ? 0 : i + 1);
+      var f = a * (F[k] - F[kr]); TMP[k] -= f; TMP[kr] += f;
+      if (j < NY - 1) { var kd = k + NX, g = a * (F[k] - F[kd]); TMP[k] -= g; TMP[kd] += g; }
+    }
+    F.set(TMP);
+  }
+  // Convective adjustment: warmer (lighter) water below cooler water overturns and mixes.
+  function convect(S) {
+    var T = S.T, A = S.A;
+    for (var i = 0; i < NX; i++) for (var j = NY - 1; j > 0; j--) {
+      var lo = j * NX + i, up = lo - NX, dT = T[lo] - T[up];
+      if (dT > 0.002) {
+        var m = Math.min(0.45, dT * 2);
+        var d = (T[lo] - T[up]) * m * 0.5; T[lo] -= d; T[up] += d;
+        for (var s = 0; s < NS; s++) {
+          if (SPECIES[s].settle) continue;
+          var o = s * N, e = (A[o + lo] - A[o + up]) * m * 0.5; A[o + lo] -= e; A[o + up] += e;
+        }
+      }
+    }
+  }
+
+  function step(S) {
+    var A = S.A, T = S.T, t = S.t, i, j, k, s;
+    if (S.step % 10 === 0) buildFlow(S);
+
+    // Sunlight, absorbed with depth (Beer–Lambert); the rest warms the floor water.
+    var sun = sunAt(t), Pcol = sun * AREA, att = Math.exp(-ATTEN * DX);
+    for (i = 0; i < NX; i++) {
+      var I = sun;
+      for (j = 0; j < NY; j++) {
+        k = j * NX + i;
+        S.light[k] = I * Math.sqrt(att);
+        var Iout = I * att, absorbed = (I - Iout) * AREA * DT;
+        if (j === NY - 1) absorbed += Iout * AREA * DT;
+        T[k] += absorbed / CAP; I = Iout;
+      }
+    }
+    S.ledger.sunIn += Pcol * NX * DT;
+
+    // Surface heat loss (net long-wave + evaporation + contact with air)
+    var Ta = airTemp(t);
+    for (i = 0; i < NX; i++) {
+      var q = (25 * (T[i] - Ta) + 300) * AREA * DT;
+      T[i] -= q / CAP; S.ledger.surfOut += q;
+    }
+
+    // Vent: geothermal heat + minerals from the crust, with occasional surges
+    if (t >= S.nextSurgeCheck) {
+      S.nextSurgeCheck = t + 6 * 3600;
+      if (S.surge === 1 && S.rand() < 0.06) {
+        S.surge = 3 + S.rand() * 6; S.surgeUntil = t + (2 + S.rand() * 10) * 3600;
+        log(S, 'Vent surge: output up ' + S.surge.toFixed(1) + '× — a plume of hot, mineral-rich water.', 'event');
+      }
+    }
+    if (S.surge !== 1 && t >= S.surgeUntil) { S.surge = 1; log(S, 'Vent surge ends.', 'event'); }
+    var nv = VENT_X1 - VENT_X0;
+    for (i = VENT_X0; i < VENT_X1; i++) {
+      k = (NY - 1) * NX + i;
+      var h = VENT_HEAT * S.surge * DT / nv; T[k] += h / CAP; S.ledger.ventHeat += h;
+      for (var id in VENT_FLUX) { s = IDX[id]; var amt = VENT_FLUX[id] * S.surge * DT / nv; A[s * N + k] += amt; S.crust[s] -= amt; }
+    }
+    // Floor carbonate rock neutralizes acidity: H+ + CaCO3 -> Ca2+ + HCO3- (calcium stays in the rock budget)
+    var hp = IDX.Hp, hb = IDX.HCO3;
+    // Net: CO2 + H2O + CO3(rock) -> 2 HCO3-   (the crust's share is booked as -HCO3 +H+, i.e. -CO3)
+    var ic = IDX.CO2, dHw = 2 * SPECIES[hb].Hf - SPECIES[ic].Hf - WATER.Hf - SPECIES[hb].Hf + SPECIES[hp].Hf;
+    for (i = 0; i < NX; i++) {
+      k = (NY - 1) * NX + i; var w = A[ic * N + k] * WEATHER_K * DT;
+      A[ic * N + k] -= w; S.water -= w; A[hb * N + k] += 2 * w; S.crust[hb] -= w; S.crust[hp] += w;
+      T[k] -= w * dHw / CAP;
+    }
+
+    // Exchange with the open sea (dissolved substances only): each patch relaxes toward seawater
+    if (S.step % 10 === 0) {
+      var fl = 10 * DT / (FLUSH_DAYS * DAY);
+      for (s = 0; s < NS; s++) {
+        if (SPECIES[s].settle) continue;
+        var ref = (SEAWATER[SPECIES[s].id] || (SPECIES[s].id === 'Hp' ? 1e-5 : 0)) * VOL_L, o = s * N, net = 0;
+        for (k = 0; k < N; k++) { var dq = (ref - A[o + k]) * fl; A[o + k] += dq; net += dq; }
+        S.ocean[s] -= net;
+      }
+    }
+
+    // Gas exchange with a finite atmosphere at the surface row
+    for (s = 0; s < NS; s++) {
+      var sp = SPECIES[s]; if (!sp.henry) continue;
+      var p = S.atm[s] / AIR_MMOL, csat = sp.henry * p * 1000; // mM
+      for (i = 0; i < NX; i++) {
+        var c = A[s * N + i] / VOL_L;
+        var f = KGAS * AREA * 1000 * (csat - c) * DT;       // mmol into the water
+        if (f < 0 && -f > A[s * N + i] * 0.5) f = -A[s * N + i] * 0.5;
+        if (f > 0 && f > S.atm[s] * 0.5) f = S.atm[s] * 0.5;
+        A[s * N + i] += f; S.atm[s] -= f;
+      }
+    }
+
+    // Chemistry: mass-action rates, heat released/absorbed = -ΔH
+    for (var r = 0; r < REACTIONS.length; r++) {
+      var R = REACTIONS[r];
+      if (R.dH === undefined) {
+        var hsum = 0, sid;
+        for (sid in R.p) hsum += R.p[sid] * (sid === 'W' ? WATER.Hf : SPECIES[IDX[sid]].Hf);
+        for (sid in R.r) hsum -= R.r[sid] * SPECIES[IDX[sid]].Hf;
+        R.dH = hsum; R.ri = Object.keys(R.r).map(function (x) { return [IDX[x], R.r[x]]; });
+        R.pi = Object.keys(R.p).map(function (x) { return [x === 'W' ? -1 : IDX[x], R.p[x]]; });
+      }
+      var made = 0;
+      for (k = 0; k < N; k++) {
+        var rate = R.k * VOL_L, lim = Infinity;
+        for (var q2 = 0; q2 < R.ri.length; q2++) {
+          var a2 = A[R.ri[q2][0] * N + k]; rate *= a2 / VOL_L;
+          var L2 = a2 / R.ri[q2][1]; if (L2 < lim) lim = L2;
+        }
+        var x = rate * DT; if (x > lim * 0.5) x = lim * 0.5; if (!(x > 1e-15)) continue;
+        for (q2 = 0; q2 < R.ri.length; q2++) A[R.ri[q2][0] * N + k] -= x * R.ri[q2][1];
+        for (q2 = 0; q2 < R.pi.length; q2++) { var ps = R.pi[q2]; if (ps[0] < 0) S.water += x * ps[1]; else A[ps[0] * N + k] += x * ps[1]; }
+        T[k] -= x * R.dH / CAP; made += x;
+      }
+      if (made > 1e-6 && !S.firsts[R.name]) { S.firsts[R.name] = 1; log(S, 'First ' + R.name.toLowerCase() + '.', 'chem'); }
+    }
+
+    lifeStep(S);
+
+    // Carbonate buffer: CO2 + H2O <=> H+ + HCO3-  (pKa 6.35), solved exactly each step
+    var iC = IDX.CO2, iB = IDX.HCO3, KA = 4.47e-4, dHb = SPECIES[iB].Hf - SPECIES[iC].Hf - WATER.Hf;
+    for (k = 0; k < N; k++) {
+      var hh = A[hp * N + k] / VOL_L, bb = A[iB * N + k] / VOL_L, cc = A[iC * N + k] / VOL_L;
+      var B2 = hh + bb + KA, C2 = hh * bb - KA * cc;
+      var xi = (-B2 + Math.sqrt(B2 * B2 - 4 * C2)) / 2;          // mM, + means CO2 dissociates
+      if (xi > cc) xi = cc; if (-xi > hh) xi = -hh; if (-xi > bb) xi = -bb;
+      var xa = xi * VOL_L;
+      A[hp * N + k] += xa; A[iB * N + k] += xa; A[iC * N + k] -= xa; S.water -= xa;
+      T[k] -= xa * dHb / CAP;
+    }
+
+    // Settling of solids; what reaches the floor becomes sediment
+    for (s = 0; s < NS; s++) {
+      var ws = SPECIES[s].settle; if (!ws) continue;
+      var fr = Math.min(0.9, ws * DT / DX), o = s * N;
+      for (i = 0; i < NX; i++) {
+        var bot = (NY - 1) * NX + i, m2 = A[o + bot] * fr; A[o + bot] -= m2; S.sed[s * NX + i] += m2;
+        for (j = NY - 2; j >= 0; j--) { k = j * NX + i; var mv = A[o + k] * fr; A[o + k] -= mv; A[o + k + NX] += mv; }
+      }
+    }
+
+    // Transport: currents (sub-stepped for stability), mixing, convection
+    transportField(T); for (s = 0; s < NS; s++) transportField(A.subarray(s * N, s * N + N));
+    convect(S);
+
+    S.step++; S.t += DT;
+    if (S.t % DAY === 0) {
+      var d = S.t / DAY;
+      if (d % YEAR_DAYS === 0) log(S, 'Year ' + (d / YEAR_DAYS) + ' complete.', 'info');
+    }
+  }
+
+  // =====================================================================
+  // ===== LIFE: DNA -> genes -> proteins -> functions -> cells ==========
+  // =====================================================================
+  // Each simulated cell is a clone colony ("super-individual") of identical microbes,
+  // the standard way plankton models represent huge populations. Its biomass is real
+  // matter taken from the water, and every reaction it runs uses real energies.
+
+  // The standard genetic code (DNA codons -> amino acids; '*' = stop)
+  var BASES = 'TCAG', AA_TABLE = 'FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG';
+  var CODON = {}, AA_CODONS = {};
+  (function () {
+    var n = 0;
+    for (var a = 0; a < 4; a++) for (var b = 0; b < 4; b++) for (var c = 0; c < 4; c++) {
+      var cod = BASES[a] + BASES[b] + BASES[c], aa = AA_TABLE[n++]; CODON[cod] = aa;
+      (AA_CODONS[aa] = AA_CODONS[aa] || []).push(cod);
+    }
+  })();
+  // Amino-acid families: swapping within a family keeps most of a protein's function
+  var AA_CLASS = {};
+  ['AVLIMFWC', 'STNQGY', 'KRH', 'DE', 'P'].forEach(function (g, i) { for (var q = 0; q < g.length; q++) AA_CLASS[g[q]] = i; });
+
+  // What proteins can do. A protein has a function when its sequence contains something
+  // close to that function's active-site motif.
+  var FUNCS = [
+    { id: 'T_DOM', name: 'Organic-food pump', motif: 'WKDLSE', desc: 'pulls dissolved organics into the cell' },
+    { id: 'T_NH3', name: 'Ammonia pump', motif: 'NHQGRL', desc: 'takes up nitrogen for building proteins' },
+    { id: 'T_PO4', name: 'Phosphate pump', motif: 'PRKTSG', desc: 'takes up phosphorus for DNA and membranes' },
+    { id: 'E_CHEMO', name: 'Hydrogen carbon-fixer', motif: 'HCGDEM', desc: 'CO₂ + hydrogen → sugar, with energy to spare' },
+    { id: 'E_METH', name: 'Methane maker', motif: 'MCRFYG', desc: 'CO₂ + hydrogen → methane, for energy' },
+    { id: 'E_FERM', name: 'Fermenter', motif: 'FDAKVL', desc: 'splits sugar into CO₂ + methane without oxygen' },
+    { id: 'E_RESP', name: 'Oxygen breather', motif: 'CYWHEK', desc: 'burns sugar with oxygen — lots of energy' },
+    { id: 'E_PHOTO', name: 'Water-splitting photosynthesis', motif: 'QYFWNP', desc: 'light + CO₂ + water → sugar + oxygen' },
+    { id: 'PIG', name: 'Light-catching pigment', motif: 'LHWYRF', desc: 'absorbs sunlight; alone it powers a small light pump' },
+    { id: 'FLAG', name: 'Swimming tail', motif: 'AKVEML', desc: 'a flagellum for swimming' },
+    { id: 'ADH', name: 'Sticky surface', motif: 'TSNGYW', desc: 'sticks to the floor and forms mats' },
+    { id: 'SENSE', name: 'Sensor', motif: 'RCKMDH', desc: 'steers swimming toward light or food' },
+    { id: 'PRED', name: 'Engulfing', motif: 'DPWCIN', desc: 'swallows smaller cells' },
+    { id: 'DIGEST', name: 'Scavenger enzyme', motif: 'EGLVKH', desc: 'digests dead organic particles' },
+    { id: 'MEMB', name: 'Tough membrane', motif: 'IVLAFG', desc: 'protects against being eaten' },
+    { id: 'OXPROT', name: 'Oxygen shield', motif: 'KCSPHE', desc: 'protects against oxygen poisoning' },
+    { id: 'REPAIR', name: 'DNA repair', motif: 'GMRNDT', desc: 'fewer copying mistakes' }
+  ];
+  var NF = FUNCS.length, FI = {};
+  FUNCS.forEach(function (f, i) { FI[f.id] = i; });
+
+  function translate(seq, start) { // from an ATG to the next stop codon
+    var p = '';
+    for (var i = start; i + 3 <= seq.length; i += 3) { var aa = CODON[seq.substr(i, 3)]; if (aa === '*') return { p: p, end: i + 3 }; p += aa; }
+    return { p: p, end: seq.length };
+  }
+  function motifActivity(prot, motif) {
+    var best = 0, m = motif.length;
+    for (var i = 0; i + m <= prot.length; i++) {
+      var sc = 0;
+      for (var j = 0; j < m; j++) { var a = prot[i + j], b = motif[j]; sc += a === b ? 1 : (AA_CLASS[a] === AA_CLASS[b] ? 0.4 : 0); }
+      if (sc > best) best = sc;
+    }
+    var s = best / m; return s <= 0.55 ? 0 : Math.pow((s - 0.55) / 0.45, 1.5);
+  }
+  // Read a genome: promoter TATAAT, then the first ATG within 30 bases starts a gene.
+  function readGenome(seq) {
+    var genes = [], F = new Float64Array(NF), cost = 0, i = 0;
+    while (true) {
+      var pr = seq.indexOf('TATAAT', i); if (pr < 0) break;
+      var st = seq.indexOf('ATG', pr + 6);
+      if (st < 0 || st - pr > 36) { i = pr + 1; continue; }
+      var tr = translate(seq, st);
+      if (tr.p.length >= 8) {
+        var sp = seq.substr(pr + 6, 6), aCount = 0; for (var q = 0; q < sp.length; q++) if (sp[q] === 'A') aCount++;
+        var strength = 0.25 + 0.75 * aCount / 6, acts = {};
+        for (var f = 0; f < NF; f++) { var a = motifActivity(tr.p, FUNCS[f].motif); if (a > 0) { acts[f] = a; F[f] += a * strength; } }
+        genes.push({ at: st, len: tr.p.length, strength: strength, acts: acts, prot: tr.p });
+        cost += strength * tr.p.length;
+      }
+      i = Math.max(pr + 1, tr.end);
+    }
+    for (var f2 = 0; f2 < NF; f2++) if (F[f2] > 1.5) F[f2] = 1.5;
+    return { F: F, genes: genes, cost: cost };
+  }
+
+  // ---- The first genome: a hydrogen-eating vent microbe (like Earth's likely last common ancestor) ----
+  function codonsFor(prot, r) { var s = ''; for (var i = 0; i < prot.length; i++) { var c = AA_CODONS[prot[i]]; s += c[Math.floor(r() * c.length)]; } return s; }
+  function randomAA(n, r) { var AAs = 'ACDEFGHIKLMNPQRSTVWY', s = ''; for (var i = 0; i < n; i++) s += AAs[Math.floor(r() * 20)]; return s; }
+  function partial(motif, keep, r) { // a motif with only `keep` positions intact: a distant relative of that protein
+    var s = motif.split(''), idx = [0, 1, 2, 3, 4, 5];
+    for (var i = 5; i > 0; i--) { var j = Math.floor(r() * (i + 1)), t = idx[i]; idx[i] = idx[j]; idx[j] = t; }
+    for (var k = keep; k < 6; k++) s[idx[k]] = randomAA(1, r);
+    return s.join('');
+  }
+  function randomDNA(n, r) { var s = ''; for (var i = 0; i < n; i++) s += 'ACGT'[Math.floor(r() * 4)]; return s.replace(/TATAAT/g, 'TATCAT'); }
+  function makeGene(prot, strengthA, r) {
+    var spacer = ''; for (var i = 0; i < 6; i++) spacer += i < strengthA ? 'A' : 'CGT'[Math.floor(r() * 3)];
+    return 'TATAAT' + spacer + 'GGAGG' + 'ATG' + codonsFor(prot, r) + 'TAA' + randomDNA(20 + Math.floor(r() * 40), r);
+  }
+  function seedGenome(seed) {
+    var r = rng(seed ^ 0xC0FFEE), g = randomDNA(120, r);
+    function gene(motif, keep, sA) { g += makeGene(randomAA(10, r) + partial(motif, keep, r) + randomAA(14, r), sA, r); }
+    gene('HCGDEM', 6, 6);   // hydrogen carbon-fixer (main way of life)
+    gene('NHQGRL', 6, 5);   // ammonia pump
+    gene('PRKTSG', 6, 5);   // phosphate pump
+    gene('IVLAFG', 5, 3);   // membrane
+    gene('GMRNDT', 4, 3);   // weak DNA repair
+    gene('MCRFYG', 3, 2);   // distant relatives of other functions — raw material for evolution
+    gene('FDAKVL', 3, 2);
+    gene('WKDLSE', 3, 2);
+    gene('AKVEML', 3, 2);
+    gene('TSNGYW', 3, 2);
+    gene('LHWYRF', 2, 2);
+    gene('EGLVKH', 2, 2);
+    g += randomDNA(400, r);
+    return g;
+  }
+
+  // ---- Life constants ----
+  var B0 = 0.005, BMAX = 3 * B0, MAXPOP = 4000;          // birth biomass (mmol C), size cap, population cap
+  var ETA = 0.4;                                          // share of reaction energy captured as usable energy
+  var EC = 100;                                           // J to build 1 mmol of biomass (ATP cost)
+  var M0 = 6e-4;                                          // upkeep, J per mmol biomass per s
+  var EBUF = 60;                                          // energy reserve a cell tries to keep, J per mmol biomass
+  var KM = 0.002;                                         // half-saturation, mM
+  var ASPEC = 2e-4;                                       // light-catching area, m^2 per mmol biomass at full pigment
+  var BIO_EL = SPECIES[IDX.POM].el, HF_BIO = SPECIES[IDX.POM].Hf, HF_DOM = SPECIES[IDX.DOM].Hf;
+  var DH_BIO = HF_BIO + 0.5 * WATER.Hf - (HF_DOM + 0.2 * SPECIES[IDX.NH3].Hf + 0.02 * SPECIES[IDX.PO4].Hf + 0.01 * SPECIES[IDX.H2S].Hf);
+  var HfW = WATER.Hf, Hf = function (id) { return SPECIES[IDX[id]].Hf; };
+  var DH_CHEMO = HF_DOM + HfW - Hf('CO2') - 2 * Hf('H2');            // CO2 + 2H2 -> CH2O + H2O
+  var DH_METH = Hf('CH4') + 2 * HfW - Hf('CO2') - 4 * Hf('H2');      // CO2 + 4H2 -> CH4 + 2H2O
+  var DH_FERM = Hf('CO2') + Hf('CH4') - 2 * HF_DOM;                  // 2CH2O -> CO2 + CH4
+  var DH_RESP = Hf('CO2') + HfW - HF_DOM - Hf('O2');                 // CH2O + O2 -> CO2 + H2O
+  var DH_PHOTO = HF_DOM + Hf('O2') - Hf('CO2') - HfW;                // CO2 + H2O -> CH2O + O2 (needs light)
+
+  var phenoCache = {};
+  function pheno(S, gid) { var p = phenoCache[gid]; if (!p) { p = phenoCache[gid] = readGenome(S.geno[gid].seq); } return p; }
+  function newGeno(S, seq, parent, hue) {
+    var id = S.nextGeno++; S.geno[id] = { seq: seq, parent: parent, t: S.t, n: 0, hue: hue }; return id;
+  }
+
+  function mutate(S, seq, repair) {
+    var r = S.rand, rate = 6e-4 * (1 - 0.85 * Math.min(1, repair));
+    var n = 0, L = seq.length, expect = rate * L;
+    // number of point events ~ Poisson(expect)
+    var k = 0, p = Math.exp(-expect), cum = p, u = r(); while (u > cum && k < 50) { k++; p *= expect / k; cum += p; }
+    for (var e = 0; e < k; e++) {
+      var pos = Math.floor(r() * seq.length), roll = r();
+      if (roll < 0.7) seq = seq.slice(0, pos) + 'ACGT'[Math.floor(r() * 4)] + seq.slice(pos + 1);
+      else if (roll < 0.82) seq = seq.slice(0, pos) + randomDNA(1 + Math.floor(r() * 3), r) + seq.slice(pos);
+      else if (roll < 0.94) seq = seq.slice(0, pos) + seq.slice(pos + 1 + Math.floor(r() * 3));
+      else if (roll < 0.98 && seq.length < 6000) { var len = 60 + Math.floor(r() * 400), a = Math.min(pos, seq.length - len); if (a > 0) seq = seq.slice(0, a + len) + seq.slice(a, a + len) + seq.slice(a + len); } // gene duplication
+      else if (seq.length > 300) { var dl = 30 + Math.floor(r() * 200); seq = seq.slice(0, pos) + seq.slice(pos + dl); }
+      n++;
+    }
+    return { seq: seq, n: n };
+  }
+
+  function gauss(r) { var u = Math.max(1e-12, r()), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+
+  function seedLife(S) {
+    var seq = seedGenome(S.seed), gid = newGeno(S, seq, -1, 150), r = S.rand;
+    var x0 = (VENT_X0 + VENT_X1) / 2 * DX;
+    for (var i = 0; i < 120; i++) {
+      var B = B0 * (1 + r()), x = x0 + gauss(r) * 0.15, y = H - 0.02 - Math.abs(gauss(r)) * 0.25;
+      // seed biomass is assembled from the water's own ingredients
+      var k = patchOf(x, y); takeForBiomass(S, k, B);
+      S.agents.push({ id: S.nextAgent++, x: (x + L) % L, y: y, B: B, D: 0, E: 0, g: gid, gen: 0, born: S.t, att: 0, dir: r() * 6.283 });
+      S.geno[gid].n++;
+    }
+    S.lifeSeeded = true;
+    log(S, 'Life appears at the vent: 120 colonies of a hydrogen-eating microbe, the common ancestor of everything that follows.', 'first');
+  }
+  function patchOf(x, y) { var i = Math.floor(x / DX), j = Math.floor(y / DX); if (i < 0) i += NX; if (i >= NX) i -= NX; if (j < 0) j = 0; if (j >= NY) j = NY - 1; return j * NX + i; }
+  function takeForBiomass(S, k, B) { // seeding only: the first biomass is assembled from ingredients drawn evenly from the whole pond
+    var A = S.A, need = [[IDX.DOM, B], [IDX.NH3, 0.2 * B], [IDX.PO4, 0.02 * B], [IDX.H2S, 0.01 * B]];
+    need.forEach(function (nd) {
+      var o = nd[0] * N, tot = 0, q; for (q = 0; q < N; q++) tot += A[o + q];
+      var f = nd[1] / tot; if (f > 0.5) throw new Error('pond too poor to seed life');
+      for (q = 0; q < N; q++) A[o + q] -= A[o + q] * f;
+    });
+    S.water += 0.5 * B; S.T[k] -= B * DH_BIO / CAP;
+  }
+  function digestInto(S, a, k, B) { // biomass broken back down: sugar to the cell's store, nutrients to the water
+    var A = S.A; a.D += B; A[IDX.NH3 * N + k] += 0.2 * B; A[IDX.PO4 * N + k] += 0.02 * B; A[IDX.H2S * N + k] += 0.01 * B; S.water -= 0.5 * B;
+    S.T[k] += B * DH_BIO / CAP;
+  }
+  function kill(S, a, k, why) {
+    var A = S.A; A[IDX.POM * N + k] += a.B; A[IDX.DOM * N + k] += a.D; S.T[k] += a.E / CAP;
+    a.dead = why || 1;
+  }
+
+  var heads = null, nexts = null;
+  function lifeStep(S) {
+    if (!S.lifeSeeded) { if (S.t >= DAY) seedLife(S); else return; }
+    var A = S.A, T = S.T, r = S.rand, ag = S.agents, n = ag.length, i, a, k;
+    if (!n) return;
+    var iCO2 = IDX.CO2 * N, iH2 = IDX.H2 * N, iO2 = IDX.O2 * N, iDOM = IDX.DOM * N, iNH3 = IDX.NH3 * N, iPO4 = IDX.PO4 * N, iH2S = IDX.H2S * N, iCH4 = IDX.CH4 * N, iPOM = IDX.POM * N;
+    var anyPred = false;
+    for (i = 0; i < n; i++) if (pheno(S, ag[i].g).F[FI.PRED] > 0.15) { anyPred = true; break; }
+    if (anyPred) { // bucket cells by patch so predators can find prey
+      if (!heads) { heads = new Int32Array(N); } heads.fill(-1); nexts = new Int32Array(n);
+      for (i = n - 1; i >= 0; i--) { k = patchOf(ag[i].x, ag[i].y); nexts[i] = heads[k]; heads[k] = i; }
+    }
+    var births = [];
+    for (i = 0; i < n; i++) {
+      a = ag[i]; if (a.dead) continue;
+      var P = pheno(S, a.g), F = P.F; k = patchOf(a.x, a.y);
+      var B = a.B, c, x, rel, need;
+      var o2 = A[iO2 + k] / VOL_L, anaer = 1 / (1 + o2 / 0.003);
+      // --- energy & carbon gathering ---
+      if (F[FI.E_CHEMO] > 0) { // CO2 + 2H2 -> sugar
+        c = A[iH2 + k] / VOL_L;
+        x = 2e-4 * F[FI.E_CHEMO] * B * DT * c / (KM * 0.5 + c) * anaer;
+        x = Math.min(x, A[iH2 + k] * 0.4 / 2, A[iCO2 + k] * 0.4);
+        if (x > 0) { A[iH2 + k] -= 2 * x; A[iCO2 + k] -= x; a.D += x; S.water += x; rel = -DH_CHEMO * x; a.E += ETA * rel; T[k] += (1 - ETA) * rel / CAP; }
+      }
+      if (F[FI.E_METH] > 0) { // CO2 + 4H2 -> CH4 + 2H2O
+        c = A[iH2 + k] / VOL_L;
+        x = 2e-4 * F[FI.E_METH] * B * DT * c / (KM * 0.5 + c) * anaer;
+        x = Math.min(x, A[iH2 + k] * 0.4 / 4, A[iCO2 + k] * 0.4);
+        if (x > 0) { A[iH2 + k] -= 4 * x; A[iCO2 + k] -= x; A[iCH4 + k] += x; S.water += 2 * x; rel = -DH_METH * x; a.E += ETA * rel; T[k] += (1 - ETA) * rel / CAP; }
+      }
+      if (F[FI.PIG] > 0 && S.light[k] > 0) { // light: water-splitting photosynthesis, or just a light pump
+        var Pabs = S.light[k] * ASPEC * Math.min(1, F[FI.PIG]) * B * DT;
+        var ph = Math.min(F[FI.E_PHOTO], F[FI.PIG]);
+        x = ph > 0 ? Math.min(0.3 * Pabs / DH_PHOTO * Math.min(1, ph), A[iCO2 + k] * 0.4) : 0;
+        var gain = (ph > 0 ? 0.2 : 0.05) * Pabs;
+        T[k] -= Pabs / CAP;                                  // light that would have warmed the water
+        if (x > 0) { A[iCO2 + k] -= x; S.water -= x; a.D += x; A[iO2 + k] += x; }
+        a.E += gain; T[k] += (Pabs - gain - DH_PHOTO * x) / CAP;
+      }
+      if (F[FI.T_DOM] > 0) { c = A[iDOM + k] / VOL_L; x = Math.min(1e-4 * F[FI.T_DOM] * B * DT * c / (KM + c), A[iDOM + k] * 0.4); if (x > 0) { A[iDOM + k] -= x; a.D += x; } }
+      if (F[FI.DIGEST] > 0) { c = A[iPOM + k] / VOL_L; x = Math.min(1e-4 * F[FI.DIGEST] * B * DT * c / (KM + c), A[iPOM + k] * 0.4); if (x > 0) { A[iPOM + k] -= x; digestInto(S, a, k, x); } }
+      // --- burn stored sugar for energy when the reserve is low ---
+      if (a.E < EBUF * B && a.D > 0) {
+        need = EBUF * B - a.E;
+        if (F[FI.E_RESP] > 0 && o2 > 0) {
+          x = Math.min(need / (ETA * -DH_RESP), a.D, A[iO2 + k] * 0.4, 3e-4 * F[FI.E_RESP] * B * DT);
+          if (x > 0) { a.D -= x; A[iO2 + k] -= x; A[iCO2 + k] += x; S.water += x; rel = -DH_RESP * x; a.E += ETA * rel; T[k] += (1 - ETA) * rel / CAP; need -= ETA * rel; }
+        }
+        if (need > 0 && F[FI.E_FERM] > 0) {
+          x = Math.min(need / (ETA * -DH_FERM), a.D / 2, 2e-4 * F[FI.E_FERM] * B * DT);
+          if (x > 0) { a.D -= 2 * x; A[iCO2 + k] += x; A[iCH4 + k] += x; rel = -DH_FERM * x; a.E += ETA * rel; T[k] += (1 - ETA) * rel / CAP; }
+        }
+      }
+      // --- upkeep (protein turnover etc.): bigger, busier genomes cost more ---
+      var upkeep = M0 * (1 + P.cost / 400 + F[FI.FLAG] * 0.5) * B * DT, starving = false;
+      if (a.E >= upkeep) { a.E -= upkeep; T[k] += upkeep / CAP; } else { T[k] += a.E / CAP; a.E = 0; starving = true; }
+      // --- growth: sugar + nitrogen + phosphorus + sulfur + energy -> biomass ---
+      if (!starving && a.D > 0 && a.B < BMAX) {
+        var fN = A[iNH3 + k] / VOL_L, fP = A[iPO4 + k] / VOL_L;
+        var nut = Math.min(fN / (0.002 + fN) * (0.15 + 0.85 * Math.min(1, F[FI.T_NH3])), fP / (0.0002 + fP) * (0.15 + 0.85 * Math.min(1, F[FI.T_PO4])));
+        var g = 1.2e-4 * B * DT * nut;
+        g = Math.min(g, a.D, Math.max(0, (a.E - 0.3 * EBUF * B) / EC), A[iNH3 + k] * 0.4 / 0.2, A[iPO4 + k] * 0.4 / 0.02, A[iH2S + k] * 0.4 / 0.01, BMAX - a.B);
+        if (g > 0) {
+          a.D -= g; A[iNH3 + k] -= 0.2 * g; A[iPO4 + k] -= 0.02 * g; A[iH2S + k] -= 0.01 * g; S.water += 0.5 * g; a.B += g;
+          a.E -= EC * g; T[k] += (EC * g - DH_BIO * g) / CAP;
+        }
+      }
+      // --- hunting ---
+      if (anyPred && F[FI.PRED] > 0.15 && r() < 0.02 * F[FI.PRED]) {
+        var cnt = 0, pick = -1;
+        for (var q = heads[k]; q >= 0; q = nexts[q]) { var pr = ag[q]; if (q !== i && !pr.dead && pr.B < a.B * 1.2) { cnt++; if (r() * cnt < 1) pick = q; } }
+        if (pick >= 0) {
+          var prey = ag[pick], pf = pheno(S, prey.g).F;
+          if (r() < 0.8 * (1 - 0.7 * Math.min(1, pf[FI.MEMB])) * (pf[FI.PRED] > F[FI.PRED] ? 0.3 : 1)) {
+            digestInto(S, a, k, prey.B); a.D += prey.D; a.E += prey.E * 0.5; T[k] += prey.E * 0.5 / CAP;
+            prey.B = 0; prey.D = 0; prey.E = 0; prey.dead = 'eaten'; S.stats.eaten++;
+          }
+        }
+      }
+      // --- dangers ---
+      var hazard = 1.5e-6;                                         // background (viruses, grazing)
+      if (starving) hazard += 1e-4;
+      hazard += Math.min(5e-4, (o2 / 0.002) * 6e-5) * (1 - Math.min(1, F[FI.OXPROT]));   // oxygen poisoning
+      if (r() < hazard * DT) { kill(S, a, k, starving ? 'starved' : (o2 > 0.002 ? 'oxygen' : 'died')); continue; }
+      // --- movement: currents, eddies, sinking, swimming, convection, sticking ---
+      if (!a.att) {
+        var ii = k % NX, jj = (k / NX) | 0;
+        var u = 0.5 * (UF[k] + UF[jj * NX + (ii + 1) % NX]), v = 0.5 * (VF[jj * NX + ii] + VF[(jj + 1) * NX + ii]);
+        var sw = 5e-5 * Math.min(1, F[FI.FLAG]), dx = u * DT + gauss(r) * Math.sqrt(2 * KDIFF * DT), dy = v * DT + gauss(r) * Math.sqrt(2 * KDIFF * DT) + 2e-6 * DT;
+        if (sw > 0) {
+          if (F[FI.SENSE] > 0.1) { // steer up a gradient (light if it has pigment, else food)
+            var up = jj > 0 ? k - NX : k, dn = jj < NY - 1 ? k + NX : k, lf = jj * NX + (ii + NX - 1) % NX, rt = jj * NX + (ii + 1) % NX;
+            var fld = F[FI.PIG] > 0.2 ? S.light : null, base = F[FI.E_RESP] > 0.2 ? iO2 : (F[FI.E_CHEMO] + F[FI.E_METH] > 0.2 ? iH2 : iDOM);
+            var val = function (kk) { return fld ? fld[kk] : A[base + kk]; };
+            var gx = val(rt) - val(lf), gy = val(dn) - val(up);
+            if (gx !== 0 || gy !== 0) { var want = Math.atan2(gy, gx); a.dir += Math.sin(want - a.dir) * Math.min(1, F[FI.SENSE]) * 0.8; }
+          }
+          a.dir += gauss(r) * 0.6; dx += Math.cos(a.dir) * sw * DT; dy += Math.sin(a.dir) * sw * DT;
+        }
+        if (jj > 0) { var dT = T[k] - T[k - NX]; if (dT > 0.01 && r() < Math.min(0.3, dT)) dy -= DX; }
+        a.x += dx; a.y += dy;
+        if (a.x < 0) a.x += L; if (a.x >= L) a.x -= L;
+        if (a.y < 0.002) a.y = 0.004 - a.y;
+        if (a.y > H - 0.002) { a.y = H - 0.002; if (F[FI.ADH] > 0.25 && r() < F[FI.ADH]) a.att = 1; }
+      } else if (r() < 2e-4 * DT * (1 - Math.min(1, F[FI.ADH]))) a.att = 0;
+      // --- division ---
+      if (a.B >= 2 * B0 && n + births.length < MAXPOP) {
+        var parentG = S.geno[a.g], m = mutate(S, parentG.seq, F[FI.REPAIR]);
+        var half = a.B / 2, d = { id: S.nextAgent++, x: (a.x + gauss(r) * 0.002 + L) % L, y: Math.min(H - 0.002, Math.max(0.002, a.y + gauss(r) * 0.002)), B: half, D: a.D / 2, E: a.E / 2, g: a.g, gen: a.gen + 1, born: S.t, att: a.att, dir: r() * 6.283 };
+        a.B = half; a.D /= 2; a.E /= 2; a.gen++;
+        if (m.n > 0) { d.g = newGeno(S, m.seq, a.g, (parentG.hue + gauss(r) * 9 + 360) % 360); S.stats.mutants++; }
+        S.geno[d.g].n++; births.push(d); S.stats.births++;
+      }
+    }
+    // remove the dead (in order), add the newborn
+    var out = [];
+    for (i = 0; i < n; i++) { a = ag[i]; if (a.dead) { S.geno[a.g].n--; S.stats.deaths++; } else out.push(a); }
+    S.agents = out.concat(births);
+    if (S.step % 60 === 0) lifeCensus(S);
+  }
+
+  var FIRST_TEXT = {
+    E_METH: 'Methane makers evolve — a new way to live off vent hydrogen, releasing methane into the water and air.',
+    E_FERM: 'Fermenters evolve — cells that live by splitting sugar without any oxygen.',
+    T_DOM: 'Organic eaters evolve — cells that feed on dissolved organic matter instead of making their own food.',
+    DIGEST: 'Scavengers evolve — cells that feed on the remains of the dead.',
+    PRED: 'The first predator — a cell that swallows other cells.',
+    PIG: 'Light-catching pigment evolves — the first cells to harvest sunlight.',
+    E_PHOTO: 'Water-splitting photosynthesis evolves — sunlight now turns CO₂ and water into food, releasing oxygen.',
+    E_RESP: 'Oxygen breathing evolves — cells that burn food with oxygen for far more energy.',
+    OXPROT: 'An oxygen shield evolves — cells that can survive in oxygenated water.',
+    FLAG: 'Swimming evolves — cells with a working tail.',
+    ADH: 'Sticky cells evolve — they glue themselves to the floor and build mats.',
+    SENSE: 'Sensing evolves — swimming cells steer toward what they need.'
+  };
+  function lifeCensus(S) { // runs once a simulated hour
+    var ag = S.agents, n = ag.length, counts = new Float64Array(NF), alive = {}, biomass = 0, i, f;
+    for (i = 0; i < n; i++) { var F = pheno(S, ag[i].g).F; for (f = 0; f < NF; f++) if (F[f] > 0.3) counts[f]++; alive[ag[i].g] = 1; biomass += ag[i].B; }
+    var ng = Object.keys(alive).length;
+    S.census = { pop: n, genotypes: ng, biomass: biomass, funcs: Array.from(counts) };
+    S.hist.push([S.t, n, ng, biomass]); if (S.hist.length > 2000) S.hist.splice(0, S.hist.length - 2000);
+    for (f = 0; f < NF; f++) {
+      var id = FUNCS[f].id;
+      if (counts[f] >= 5 && FIRST_TEXT[id] && !S.firsts['fn_' + id]) { S.firsts['fn_' + id] = 1; log(S, FIRST_TEXT[id], 'first'); }
+    }
+    // takeovers: an ability the ancestor lacked now carried by most of the population
+    if (n >= 50) for (f = 0; f < NF; f++) {
+      var tid = FUNCS[f].id;
+      if (counts[f] > n * 0.5 && FIRST_TEXT[tid] && S.firsts['fn_' + tid] && !S.firsts['take_' + tid]) {
+        S.firsts['take_' + tid] = 1;
+        log(S, FUNCS[f].name + 's take over — ' + Math.round(counts[f] / n * 100) + '% of all colonies now carry this ability.', 'first');
+      }
+    }
+    [100, 500, 1000, 2000, 3500].forEach(function (m) { if (n >= m && !S.firsts['pop' + m]) { S.firsts['pop' + m] = 1; log(S, 'Population passes ' + m.toLocaleString() + ' colonies.', 'event'); } });
+    if (S.lifeSeeded && n === 0 && !S.firsts.extinct) { S.firsts.extinct = 1; log(S, 'Life has gone extinct.', 'event'); }
+    // a die-off: population down 40% from its level a day ago
+    var dayAgo = null; for (i = S.hist.length - 1; i >= 0; i--) if (S.t - S.hist[i][0] >= DAY) { dayAgo = S.hist[i]; break; }
+    if (dayAgo && dayAgo[1] > 200 && n < dayAgo[1] * 0.6 && S.t - (S.lastDieOff || -1e12) > 3 * DAY) { S.lastDieOff = S.t; log(S, 'Mass die-off: the population fell ' + Math.round((1 - n / dayAgo[1]) * 100) + '% in a day.', 'event'); }
+    if (S.atm[IDX.O2] / AIR_MMOL > 1e-5 && !S.firsts.o2air) { S.firsts.o2air = 1; log(S, 'Oxygen is building up in the air for the first time.', 'first'); }
+    // forget lineage records that no living cell descends from (keeps saves small)
+    if (S.step % 1440 === 0) pruneGeno(S);
+  }
+  function pruneGeno(S) {
+    var keep = {}, ag = S.agents;
+    for (var i = 0; i < ag.length; i++) { var g = ag[i].g, hops = 0; while (g >= 0 && !keep[g] && hops < 100000) { keep[g] = 1; g = S.geno[g] ? S.geno[g].parent : -1; hops++; } }
+    for (var id in S.geno) if (!keep[id] && S.geno[id].n <= 0) { delete S.geno[id]; delete phenoCache[id]; }
+  }
+  function lifeTotals(S, el) { // matter and energy held inside cells
+    var chem = 0, ag = S.agents;
+    for (var i = 0; i < ag.length; i++) {
+      var a = ag[i];
+      for (var e in BIO_EL) el[e] += a.B * BIO_EL[e];
+      el.C += a.D; el.H += 2 * a.D; el.O += a.D;
+      chem += a.B * HF_BIO + a.D * HF_DOM + a.E;
+    }
+    return chem;
+  }
+  // The living family tree: strains with enough living descendants to matter, linked to their nearest shown ancestor.
+  function familyTree(S, maxNodes) {
+    var ag = S.agents, desc = {}, own = {}, i, g, id;
+    for (i = 0; i < ag.length; i++) { own[ag[i].g] = (own[ag[i].g] || 0) + 1; g = ag[i].g; var hops = 0; while (g >= 0 && S.geno[g] && hops++ < 100000) { desc[g] = (desc[g] || 0) + 1; g = S.geno[g].parent; } }
+    var ids = Object.keys(desc).map(Number).sort(function (a, b) { return desc[b] - desc[a] || a - b; });
+    var minD = Math.max(3, Math.ceil(ag.length * 0.01));
+    var keep = {}; ids.forEach(function (x) { if (desc[x] >= minD) keep[x] = 1; });
+    var kept = Object.keys(keep).map(Number);
+    if (kept.length > maxNodes) { kept = ids.slice(0, maxNodes); keep = {}; kept.forEach(function (x) { keep[x] = 1; }); }
+    return kept.map(function (x) {
+      var G = S.geno[x], p = G.parent; while (p >= 0 && S.geno[p] && !keep[p]) p = S.geno[p].parent;
+      var F = pheno(S, x).F, gains = [];
+      if (p >= 0 && S.geno[p]) { var PF = pheno(S, p).F; for (var f = 0; f < NF; f++) if (F[f] >= 0.3 && PF[f] < 0.3) gains.push(f); }
+      else for (var f2 = 0; f2 < NF; f2++) if (F[f2] > 0.3) gains.push(f2);
+      return { id: x, parent: p >= 0 && keep[p] ? p : -1, t: G.t, desc: desc[x], own: own[x] || 0, hue: G.hue, gains: gains, F: Array.from(F) };
+    });
+  }
+  function describeAgent(S, a) {
+    var G = S.geno[a.g], P = pheno(S, a.g), depth = 0, g = a.g;
+    while (g >= 0 && S.geno[g] && depth < 100000) { g = S.geno[g].parent; depth++; }
+    return {
+      id: a.id, B: a.B, D: a.D, E: a.E, gen: a.gen, born: a.born, att: a.att, gid: a.g, hue: G.hue, lineageDepth: depth - 1, genomeLength: G.seq.length,
+      seq: G.seq, relatives: G.n, F: Array.from(P.F),
+      genes: P.genes.map(function (gn) { var best = null, bv = 0; for (var f in gn.acts) if (gn.acts[f] > bv) { bv = gn.acts[f]; best = +f; } return { at: gn.at, len: gn.len, strength: gn.strength, func: best, act: bv, prot: gn.prot }; })
+    };
+  }
+
+  // ---- Ledgers ----
+  function totals(S) {
+    var el = {}, e; ELEMENTS.forEach(function (x) { el[x] = 0; });
+    var chem = 0, heat = 0, k, s;
+    for (k = 0; k < N; k++) heat += S.T[k] * CAP;
+    for (s = 0; s < NS; s++) {
+      var sp = SPECIES[s], amt = S.atm[s] + S.crust[s] + S.ocean[s];
+      for (k = 0; k < N; k++) amt += S.A[s * N + k];
+      for (k = 0; k < NX; k++) amt += S.sed[s * NX + k];
+      chem += amt * sp.Hf;
+      for (e in sp.el) el[e] += amt * sp.el[e];
+    }
+    chem += S.water * WATER.Hf; el.H += S.water * 2; el.O += S.water;
+    chem += lifeTotals(S, el);
+    return { el: el, energy: heat + chem, heat: heat, chem: chem };
+  }
+  function check(S) {
+    var now = totals(S), b = S.base, out = { elements: {}, ok: true };
+    ELEMENTS.forEach(function (e) {
+      var rel = Math.abs(now.el[e] - b.el[e]) / Math.max(1e-12, Math.abs(b.el[e]) + 1e-9);
+      out.elements[e] = rel; if (rel > 1e-6) out.ok = false;
+    });
+    var expected = b.energy + S.ledger.sunIn + S.ledger.ventHeat - S.ledger.surfOut;
+    out.energyDrift = (now.energy - expected) / Math.abs(b.heat);
+    if (Math.abs(out.energyDrift) > 1e-6) out.ok = false;
+    return out;
+  }
+  function fingerprint(S) { // FNV-1a over the raw state bytes
+    var h = 0x811C9DC5, arrs = [S.A, S.T, S.sed, S.atm];
+    for (var a = 0; a < arrs.length; a++) {
+      var u = new Uint8Array(arrs[a].buffer, arrs[a].byteOffset, arrs[a].byteLength);
+      for (var i = 0; i < u.length; i += 7) { h ^= u[i]; h = Math.imul(h, 0x01000193); }
+    }
+    var ag = S.agents || [], fa = new Float64Array(4);
+    for (var q = 0; q < ag.length; q++) {
+      fa[0] = ag[q].x; fa[1] = ag[q].y; fa[2] = ag[q].B; fa[3] = ag[q].E + ag[q].g;
+      var ub = new Uint8Array(fa.buffer); for (var z = 0; z < 32; z += 3) { h ^= ub[z]; h = Math.imul(h, 0x01000193); }
+    }
+    return ('00000000' + (h >>> 0).toString(16)).slice(-8);
+  }
+  function stats(S) {
+    var o = {}, s, k;
+    var tsum = 0, tmax = -1e9; for (k = 0; k < N; k++) { tsum += S.T[k]; if (S.T[k] > tmax) tmax = S.T[k]; }
+    o.meanT = tsum / N - 273.15; o.maxT = tmax - 273.15;
+    o.mean = {}; for (s = 0; s < NS; s++) { var a = 0; for (k = 0; k < N; k++) a += S.A[s * N + k]; o.mean[SPECIES[s].id] = a / (N * VOL_L); }
+    var hp = o.mean.Hp; o.pH = -Math.log10(Math.max(1e-14, hp * 1e-3));
+    o.atm = {}; for (s = 0; s < NS; s++) if (SPECIES[s].henry) o.atm[SPECIES[s].id] = S.atm[s] / AIR_MMOL;
+    o.sed = {}; for (s = 0; s < NS; s++) { var z = 0; for (k = 0; k < NX; k++) z += S.sed[s * NX + k]; o.sed[SPECIES[s].id] = z; }
+    return o;
+  }
+
+  // ---- Save files: 'EVO1' + header length + JSON header + raw Float64 arrays ----
+  var VERSION = 2;
+  function packSeq(seq) { var out = '', map = { A: 0, C: 1, G: 2, T: 3 }, ch = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+    for (var i = 0; i < seq.length; i += 3) { var v = 0; for (var j = 0; j < 3; j++) v = v * 4 + (i + j < seq.length ? map[seq[i + j]] : 0); out += ch[v]; }
+    return seq.length + ':' + out; }
+  function unpackSeq(p) { var c = p.indexOf(':'), len = +p.slice(0, c), body = p.slice(c + 1), ch = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/', b = 'ACGT', s = '';
+    for (var i = 0; i < body.length; i++) { var v = ch.indexOf(body[i]); s += b[(v >> 4) & 3] + b[(v >> 2) & 3] + b[v & 3]; }
+    return s.slice(0, len); }
+  function serialize(S) {
+    var head = {
+      v: VERSION, seed: S.seed, step: S.step, t: S.t, water: S.water, ledger: S.ledger, surge: S.surge,
+      surgeUntil: S.surgeUntil, nextSurgeCheck: S.nextSurgeCheck, events: S.events, firsts: S.firsts,
+      rs: S.rs.a, base: S.base, ocean: Array.from(S.ocean), flowA: S.flowA || 0, fp: fingerprint(S), saved: Date.now(),
+      grid: [NX, NY, NS],
+      life: {
+        seeded: S.lifeSeeded, nextGeno: S.nextGeno, nextAgent: S.nextAgent, hist: S.hist, stats: S.stats, lastDieOff: S.lastDieOff || null,
+        agents: S.agents.map(function (a) { return [a.x, a.y, a.B, a.D, a.E, a.g, a.gen, a.born, a.att, a.dir, a.id]; }),
+        geno: Object.keys(S.geno).map(function (id) { var g = S.geno[id]; return [+id, packSeq(g.seq), g.parent, g.t, g.n, g.hue]; })
+      }
+    };
+    var js = new TextEncoder().encode(JSON.stringify(head));
+    var hdr = 8 + js.length, pad = (8 - hdr % 8) % 8;
+    var arrs = [S.A, S.T, S.light, S.sed, S.atm, S.crust], total = hdr + pad;
+    arrs.forEach(function (a) { total += a.byteLength; });
+    var buf = new ArrayBuffer(total), u8 = new Uint8Array(buf), dv = new DataView(buf);
+    u8.set([69, 86, 79, 49], 0); dv.setUint32(4, js.length, true); u8.set(js, 8);
+    var off = hdr + pad;
+    arrs.forEach(function (a) { u8.set(new Uint8Array(a.buffer, a.byteOffset, a.byteLength), off); off += a.byteLength; });
+    return buf;
+  }
+  function readHeader(buf) {
+    var u8 = new Uint8Array(buf), dv = new DataView(buf);
+    if (u8[0] !== 69 || u8[1] !== 86 || u8[2] !== 79 || u8[3] !== 49) throw new Error('Not an Evolution Sim save file');
+    var len = dv.getUint32(4, true);
+    return { head: JSON.parse(new TextDecoder().decode(u8.subarray(8, 8 + len))), off: 8 + len + (8 - (8 + len) % 8) % 8 };
+  }
+  function deserialize(buf) {
+    var r = readHeader(buf), h = r.head, off = r.off;
+    var oldNS = h.grid[2];
+    if (h.grid[0] !== NX || h.grid[1] !== NY || (oldNS !== NS && !(h.v === 1 && oldNS === NS - 1))) throw new Error('Save is from a different world layout');
+    var S = create(h.seed);
+    // v1 saves came before dead-organic-matter existed: their arrays are one species shorter (POM was added last)
+    var nsF = oldNS / NS;
+    [S.A, S.T, S.light, S.sed, S.atm, S.crust].forEach(function (a, idx) {
+      var bytes = (idx === 0 || idx === 3 || idx === 4 || idx === 5) ? Math.round(a.byteLength * nsF) : a.byteLength;
+      var src = new Float64Array(buf.slice(off, off + bytes)); a.fill(0); a.set(src); off += bytes;
+    });
+    S.step = h.step; S.t = h.t; S.water = h.water; S.ledger = h.ledger; S.surge = h.surge; S.surgeUntil = h.surgeUntil;
+    if (h.ocean && h.ocean.length === NS) S.ocean.set(h.ocean);
+    S.nextSurgeCheck = h.nextSurgeCheck; S.events = h.events; S.firsts = h.firsts; S.rs.a = h.rs; S.base = h.base; S.flowA = h.flowA;
+    // The current field is rebuilt every 10 steps; saves are only made on those boundaries, so rebuild it now.
+    if (S.step % 10 === 0) { buildFlow(S); }
+    if (h.life) {
+      var lf = h.life; S.lifeSeeded = lf.seeded; S.nextGeno = lf.nextGeno; S.hist = lf.hist; S.stats = lf.stats; S.lastDieOff = lf.lastDieOff || undefined;
+      S.geno = {}; lf.geno.forEach(function (g) { S.geno[g[0]] = { seq: unpackSeq(g[1]), parent: g[2], t: g[3], n: g[4], hue: g[5] }; });
+      S.nextAgent = lf.nextAgent || 0;
+      S.agents = lf.agents.map(function (q) { return { id: q[10] !== undefined ? q[10] : S.nextAgent++, x: q[0], y: q[1], B: q[2], D: q[3], E: q[4], g: q[5], gen: q[6], born: q[7], att: q[8], dir: q[9] }; });
+      for (var pid in phenoCache) delete phenoCache[pid];
+    }
+    if (h.v === 1) { S.base = totals(S); S.base.energy -= S.ledger.sunIn + S.ledger.ventHeat - S.ledger.surfOut; log(S, 'Upgraded from a v0.2 save: life will be seeded into this pond.', 'info'); }
+    else if (fingerprint(S) !== h.fp) throw new Error('Save file is damaged (fingerprint mismatch)');
+    if (S.lifeSeeded && S.agents.length) lifeCensus(S);
+    return S;
+  }
+
+  return {
+    serialize: serialize, deserialize: deserialize, readHeader: readHeader, familyTree: familyTree,
+    pack: function (buf) { return new Response(new Blob([buf]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(); },
+    unpack: function (buf) { var u = new Uint8Array(buf, 0, 2); if (u[0] !== 0x1f || u[1] !== 0x8b) return Promise.resolve(buf); return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); },
+    FUNCS: FUNCS, describeAgent: describeAgent, phenoOf: function (S, a) { return pheno(S, a.g).F; }, FI: FI, readGenome: readGenome, CODON: CODON,
+    SPECIES: SPECIES, IDX: IDX, NX: NX, NY: NY, N: N, DX: DX, DT: DT, DAY: DAY, YEAR_DAYS: YEAR_DAYS, VOL_L: VOL_L,
+    VENT_X0: VENT_X0, VENT_X1: VENT_X1, PSI: PSI, H: H, L: L,
+    create: create, step: step, check: check, fingerprint: fingerprint, stats: stats, sunAt: sunAt, airTemp: airTemp,
+    flowAt: function (x, y) { // m/s at a point (for drawing drifting motes)
+      var i = Math.max(0, Math.min(NX - 1, Math.floor(x / DX))), j = Math.max(0, Math.min(NY - 1, Math.floor(y / DX)));
+      var k = j * NX + i; return [UF[k], VF[j * NX + i] + VF[Math.min(NY, j + 1) * NX + i]];
+    }
+  };
+})();
+if (typeof module !== 'undefined') module.exports = EvoSim;
+
+</script>
+<script>
+(function () {
+'use strict';
+var E = EvoSim, NX = E.NX, NY = E.NY, N = E.N, NS = E.SPECIES.length, IDX = E.IDX, VOL = E.VOL_L;
+var SEED = (function () { var m = location.search.match(/seed=(\d+)/); return m ? +m[1] : 20261206; })();
+
+// ---------- Worker: the simulation runs flat out off the main thread ----------
+var workerSrc = document.getElementById('simcode').textContent + '\n(' + function () {
+  var S = null, speed = 600, paused = false, carry = 0, lastWall = 0, lastCheck = 0, sentEvents = null, achieved = 0;
+  function frame() {
+    var A = new Float32Array(S.A), T = new Float32Array(S.T), Lt = new Float32Array(S.light), sed = new Float32Array(S.sed);
+    var ag = S.agents, P = new Float32Array(ag.length * 10), FI = EvoSim.FI;
+    for (var q = 0; q < ag.length; q++) { var a = ag[q], F = EvoSim.phenoOf(S, a), o = q * 10, G = S.geno[a.g];
+      P[o] = a.x; P[o + 1] = a.y; P[o + 2] = a.B; P[o + 3] = G ? G.hue : 0; P[o + 4] = F[FI.PIG]; P[o + 5] = F[FI.FLAG]; P[o + 6] = F[FI.PRED]; P[o + 7] = a.att; P[o + 8] = F[FI.MEMB]; P[o + 9] = F[FI.E_PHOTO]; }
+    var msg = { type: 'frame', cells: P, census: S.census, hist: (Date.now() - (frame.lh || 0) > 1000) ? (frame.lh = Date.now(), S.hist.slice(-400)) : null, lstats: S.stats, seeded: S.lifeSeeded, t: S.t, step: S.step, A: A, T: T, light: Lt, sed: sed, atm: Array.from(S.atm), surge: S.surge, flowA: S.flowA || 0, achieved: achieved, stats: EvoSim.stats(S), fp: EvoSim.fingerprint(S) };
+    var now = Date.now(); if (now - lastCheck > 1000) { msg.check = EvoSim.check(S); lastCheck = now; }
+    var lastE = S.events[S.events.length - 1];
+    if (lastE !== sentEvents) { msg.events = S.events.slice(); sentEvents = lastE; }
+    postMessage(msg, [A.buffer, T.buffer, Lt.buffer, sed.buffer, P.buffer]);
+  }
+  var wantFrame = true, wantSave = false, running = false, saving = false, isReplay = false, replayEnd = 0;
+  var ring = [], lastEv = null, RING_EVERY = 360, RING_KEEP = 7;
+  function trySave() {
+    while (S.step % 10 !== 0) EvoSim.step(S);
+    var buf = EvoSim.serialize(S), meta = { step: S.step, t: S.t, seed: S.seed, fp: EvoSim.fingerprint(S) };
+    wantSave = false; saving = true;
+    EvoSim.pack(buf).then(function (z) { meta.type = 'save'; meta.buf = z; postMessage(meta, [z]); saving = false; });
+  }
+  function snapshot() { ring.push({ step: S.step, t: S.t, buf: EvoSim.serialize(S) }); if (ring.length > RING_KEEP) ring.shift(); }
+  function isMoment(e) { return e.kind === 'first' || (e.kind === 'event' && /die-off|extinct/.test(e.msg)); }
+  function checkMoments() {
+    var ev = S.events, i = lastEv ? ev.lastIndexOf(lastEv) : -1;
+    for (var q = i + 1; q < ev.length; q++) if (isMoment(ev[q])) makeClip(ev[q]);
+    lastEv = ev[ev.length - 1] || null;
+  }
+  function makeClip(e) {
+    var snap = null;
+    for (var q = ring.length - 1; q >= 0; q--) if (ring[q].t <= e.t - 12 * 3600) { snap = ring[q]; break; }
+    if (!snap) snap = ring[0]; if (!snap) return;
+    var meta = { title: e.msg, kind: e.kind, tEvent: e.t, tStart: snap.t, startStep: snap.step, endStep: Math.round((e.t + 6 * 3600) / EvoSim.DT), seed: S.seed, created: Date.now(), version: '0.4' };
+    EvoSim.pack(snap.buf.slice(0)).then(function (z) { postMessage({ type: 'moment', meta: meta, buf: z }, [z]); });
+  }
+  function loop() {
+    if (wantSave && !saving) trySave();
+    var now = performance.now(), dtw = Math.min(0.25, (now - lastWall) / 1000); lastWall = now;
+    if (!paused) {
+      var simStart = S.t, t0 = performance.now();
+      carry += dtw * speed;
+      if (carry > speed * 0.5) carry = speed * 0.5;
+      while (carry >= EvoSim.DT && performance.now() - t0 < 40) {
+        if (isReplay && S.step >= replayEnd) { paused = true; postMessage({ type: 'replayEnd' }); break; }
+        EvoSim.step(S); carry -= EvoSim.DT;
+        if (!isReplay && S.step % RING_EVERY === 0) snapshot();
+      }
+      if (!isReplay) checkMoments();
+      if (performance.now() - t0 >= 40) carry = Math.min(carry, EvoSim.DT);
+      var ran = S.t - simStart; achieved = achieved * 0.9 + (dtw > 0 ? ran / dtw : 0) * 0.1;
+    }
+    if (wantFrame) { wantFrame = false; frame(); }
+    setTimeout(loop, paused ? 50 : 1);
+  }
+  onmessage = function (e) {
+    var m = e.data;
+    if (m.cmd === 'new' || m.cmd === 'load' || m.cmd === 'replay') {
+      var got = m.cmd === 'new' ? Promise.resolve(null) : EvoSim.unpack(m.buf);
+      got.then(function (raw) {
+        try { S = m.cmd === 'new' ? EvoSim.create(m.seed) : EvoSim.deserialize(raw); }
+        catch (err) { postMessage({ type: 'loaded', ok: false, err: String(err.message || err) }); return; }
+        isReplay = m.cmd === 'replay'; replayEnd = m.endStep || 0; ring = []; lastEv = S.events[S.events.length - 1] || null;
+        if (!isReplay) snapshot();
+        sentEvents = null; postMessage({ type: 'loaded', ok: true, step: S.step, seed: S.seed, fp: EvoSim.fingerprint(S), replay: isReplay });
+        lastWall = performance.now(); if (!running) { running = true; loop(); }
+      }).catch(function (err) { postMessage({ type: 'loaded', ok: false, err: String(err.message || err) }); });
+    }
+    else if (m.cmd === 'tree' && S) postMessage({ type: 'tree', nodes: EvoSim.familyTree(S, 150), t: S.t });
+    else if (m.cmd === 'save') { if (S) wantSave = true; }
+    else if (m.cmd === 'inspect' && S) {
+      var best = -1, bd = m.r * m.r;
+      if (m.id !== undefined) { for (var q0 = 0; q0 < S.agents.length; q0++) if (S.agents[q0].id === m.id) { best = q0; break; }
+        if (best < 0) { postMessage({ type: 'inspect', req: m.req, gone: true, id: m.id }); return; } }
+      else for (var q = 0; q < S.agents.length; q++) { var a = S.agents[q], dx = a.x - m.x, dy = a.y - m.y; if (dx * dx + dy * dy < bd) { bd = dx * dx + dy * dy; best = q; } }
+      postMessage({ type: 'inspect', req: m.req, data: best >= 0 ? EvoSim.describeAgent(S, S.agents[best]) : null, x: best >= 0 ? S.agents[best].x : 0, y: best >= 0 ? S.agents[best].y : 0, t: S.t });
+    }
+    else if (m.cmd === 'speed') speed = m.v;
+    else if (m.cmd === 'pause') paused = m.v;
+    else if (m.cmd === 'frame') wantFrame = true;
+  };
+} + ')();';
+var workerURL = URL.createObjectURL(new Blob([workerSrc], { type: 'text/javascript' }));
+var worker = new Worker(workerURL), replayW = null, replaying = false, liveF = null, liveEvents = [];
+function act() { return replaying && replayW ? replayW : worker; }
+var F = null, events = [];
+worker.onmessage = function (e) { handle(e.data, false); };
+function handle(m, fromReplay) {
+  if (m.type === 'moment') { if (!fromReplay) persistMoment(m); return; }
+  if (m.type === 'tree') { if (fromReplay === replaying) drawTree(m); return; }
+  if (m.type === 'replayEnd') { if (fromReplay) replayFinished(); return; }
+  if (m.type === 'loaded' && fromReplay) { if (!m.ok) { toast('Could not replay: ' + m.err); backToLive(); } return; }
+  if (m.type === 'frame' && fromReplay !== replaying) { if (!fromReplay) { if (m.events) liveEvents = m.events.slice(); liveF = m; } return; }
+  if (m.type === 'inspect' && fromReplay !== replaying) return;
+  if (m.type === 'save') { persist(m); return; }
+  if (m.type === 'loaded') { onLoaded(m); return; }
+  if (m.type === 'inspect') { onInspect(m); return; }
+  if (m.events) { events = m.events.slice(); if (!fromReplay) { liveEvents = events; onNewEvents(); } }
+  if (!m.check && F && F.check) m.check = F.check;
+  if (!m.hist && F && F.hist) m.hist = F.hist;
+  F = m; if (!fromReplay) liveF = m;
+}
+
+
+// ---------- Controls ----------
+var SPEEDS = [['1 min/s', 60], ['10 min/s', 600], ['1 hr/s', 3600], ['6 hr/s', 21600], ['1 day/s', 86400], ['Max', 1e9]];
+var SPEED_NAMES = { 'Max': 'max speed' };
+var speedIdx = 1, paused = false;
+var spBox = document.getElementById('speeds');
+SPEEDS.forEach(function (s, i) {
+  var b = document.createElement('button'); b.textContent = s[0];
+  b.onclick = function () { speedIdx = i; act().postMessage({ cmd: 'speed', v: s[1] }); syncButtons(); };
+  spBox.appendChild(b);
+});
+worker.postMessage({ cmd: 'speed', v: SPEEDS[speedIdx][1] });
+document.getElementById('play').onclick = function () { paused = !paused; act().postMessage({ cmd: 'pause', v: paused }); this.textContent = paused ? '▶' : '❚❚'; };
+
+var VIEWS = [
+  { id: 'natural', name: 'Natural' },
+  { id: 'temp', name: 'Temperature', fn: function (k) { return F.T[k] - 273.15; }, unit: '°C', map: 'heat' },
+  { id: 'light', name: 'Light', fn: function (k) { return F.light[k]; }, unit: 'W/m²', map: 'light', log: true },
+  { id: 'O2', name: 'Oxygen', sp: 'O2', map: 'blue' },
+  { id: 'CO2', name: 'CO₂', sp: 'CO2', map: 'teal' },
+  { id: 'H2S', name: 'Sulfide', sp: 'H2S', map: 'sulfur' },
+  { id: 'Fe', name: 'Iron', sp: 'Fe', map: 'green' },
+  { id: 'FeS', name: 'Iron sulfide', sp: 'FeS', map: 'smoke' },
+  { id: 'H2', name: 'Hydrogen', sp: 'H2', map: 'violet' },
+  { id: 'pH', name: 'pH', fn: function (k) { return -Math.log10(Math.max(1e-14, F.A[IDX.Hp * N + k] / VOL * 1e-3)); }, unit: '', map: 'ph' },
+  { id: 'DOM', name: 'Organics', sp: 'DOM', map: 'amber' }
+];
+var view = VIEWS[0], vBox = document.getElementById('views');
+VIEWS.forEach(function (v) {
+  var b = document.createElement('button'); b.textContent = v.name; b.dataset.v = v.id;
+  b.onclick = function () { view = v; syncButtons(); };
+  vBox.appendChild(b);
+});
+function syncButtons() {
+  [].forEach.call(spBox.querySelectorAll('button'), function (b, i) { b.classList.toggle('on', i === speedIdx); });
+  [].forEach.call(vBox.querySelectorAll('button'), function (b) { b.classList.toggle('on', b.dataset.v === view.id); });
+}
+syncButtons();
+var side = document.getElementById('side');
+document.getElementById('info').onclick = function () { side.classList.toggle('open'); };
+document.getElementById('closeSide').onclick = function () { side.classList.remove('open'); };
+
+// ---------- Colour maps ----------
+var MAPS = {
+  heat: [[8, 20, 60], [30, 90, 160], [60, 170, 170], [240, 200, 80], [255, 90, 40]],
+  light: [[2, 4, 12], [20, 40, 70], [90, 140, 150], [230, 240, 200]],
+  blue: [[4, 10, 20], [20, 60, 140], [120, 190, 255]],
+  teal: [[4, 12, 16], [20, 90, 100], [140, 240, 220]],
+  sulfur: [[6, 8, 10], [90, 90, 40], [240, 230, 120]],
+  green: [[4, 10, 8], [40, 110, 60], [170, 240, 140]],
+  smoke: [[30, 60, 70], [40, 40, 44], [8, 8, 8]],
+  violet: [[6, 6, 16], [70, 40, 130], [210, 160, 255]],
+  amber: [[8, 6, 4], [120, 80, 20], [255, 200, 110]],
+  ph: [[255, 90, 60], [240, 200, 80], [80, 200, 120], [60, 120, 230], [110, 60, 200]]
+};
+function cmap(name, x) {
+  var m = MAPS[name]; x = x < 0 ? 0 : x > 1 ? 1 : x; var f = x * (m.length - 1), i = Math.min(m.length - 2, Math.floor(f)), u = f - i;
+  return [m[i][0] + (m[i + 1][0] - m[i][0]) * u, m[i][1] + (m[i + 1][1] - m[i][1]) * u, m[i][2] + (m[i + 1][2] - m[i][2]) * u];
+}
+function grad(name) { return 'linear-gradient(90deg,' + MAPS[name].map(function (c) { return 'rgb(' + c.join(',') + ')'; }).join(',') + ')'; }
+
+// ---------- Drawing ----------
+var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+var off = document.createElement('canvas'); off.width = NX; off.height = NY;
+var octx = off.getContext('2d'), img = octx.createImageData(NX, NY);
+var W = 0, Hh = 0, dpr = 1, layout = {};
+function resize() {
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  var r = cv.getBoundingClientRect(); W = r.width; Hh = r.height;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr);
+  var skyH = Math.max(40, Hh * 0.13), floorH = Math.max(22, Hh * 0.07);
+  layout = { skyH: skyH, floorH: floorH, wy: skyH, wh: Hh - skyH - floorH };
+}
+window.addEventListener('resize', resize); resize();
+
+var motes = []; (function () { var r = 12345; function rnd() { r = (r * 16807) % 2147483647; return r / 2147483647; }
+  for (var i = 0; i < 420; i++) motes.push({ x: rnd() * E.L, y: rnd() * E.H, a: 0.3 + rnd() * 0.7 }); })();
+var stars = []; for (var i = 0; i < 90; i++) stars.push([Math.random(), Math.random() * 0.9, Math.random()]);
+
+var range = { lo: 0, hi: 1 };
+function computeRange() {
+  if (view.id === 'natural') return;
+  var lo = 1e30, hi = -1e30, vals = new Float64Array(N);
+  for (var k = 0; k < N; k++) { var v = val(k); vals[k] = v; if (v < lo) lo = v; if (v > hi) hi = v; }
+  if (view.id === 'pH') { lo = Math.min(lo, 6); hi = Math.max(hi, 8); }
+  if (view.id === 'temp') { var c = (lo + hi) / 2; lo = Math.min(lo, c - 1); hi = Math.max(hi, c + 1); }
+  if (hi - lo < 1e-12) hi = lo + 1e-12;
+  range.lo += (lo - range.lo) * 0.2; range.hi += (hi - range.hi) * 0.2;
+  if (!range.init || range.view !== view.id) { range.lo = lo; range.hi = hi; range.init = true; range.view = view.id; }
+}
+function val(k) {
+  if (view.fn) return view.fn(k);
+  return F.A[IDX[view.sp] * N + k] / VOL; // mM
+}
+function fmt(v, unit) {
+  if (unit === '°C') return v.toFixed(1) + ' °C';
+  if (unit === 'W/m²') return v.toFixed(0) + ' W/m²';
+  if (unit === '') return v.toFixed(2);
+  if (v === 0) return '0';
+  if (Math.abs(v) >= 0.1) return v.toFixed(3) + ' mM';
+  return (v * 1000).toPrecision(3) + ' µM';
+}
+
+function paintWater() {
+  var d = img.data, meanT = F.stats.meanT + 273.15;
+  if (view.id === 'natural') {
+    for (var k = 0; k < N; k++) {
+      var lt = Math.log(1 + F.light[k]) / Math.log(1001), b = 0.10 + 0.9 * lt;
+      var r = 14 + 46 * b, g = 44 + 120 * b, bl = 52 + 110 * b;
+      var fe = Math.min(1, F.A[IDX.Fe * N + k] / VOL / 0.25);           // ferrous iron: greener
+      g += 18 * fe; bl -= 14 * fe;
+      var fes = Math.min(0.9, Math.max(0, F.A[IDX.FeS * N + k] / VOL - 0.002) / 0.01);      // black iron-sulfide haze
+      r *= 1 - fes; g *= 1 - fes; bl *= 1 - fes; r += 10 * fes; g += 10 * fes; bl += 12 * fes;
+      var rust = Math.min(0.8, F.A[IDX.Fe2O3 * N + k] / VOL / 0.01);
+      r += (170 - r) * rust; g += (70 - g) * rust; bl += (40 - bl) * rust;
+      var hs = Math.min(0.5, F.A[IDX.H2S * N + k] / VOL / 0.08);         // milky sulfide plume
+      r += (200 - r) * hs * 0.5; g += (210 - g) * hs * 0.5; bl += (170 - bl) * hs * 0.5;
+      var warm = Math.max(0, Math.min(1, (F.T[k] - meanT - 0.15) / 2));   // hot vent water glows
+      r += (255 - r) * warm * 0.55; g += (150 - g) * warm * 0.35; bl *= 1 - warm * 0.4;
+      var o = k * 4; d[o] = r; d[o + 1] = g; d[o + 2] = bl; d[o + 3] = 255;
+    }
+  } else {
+    var lo = range.lo, hi = range.hi, lg = view.log;
+    for (k = 0; k < N; k++) {
+      var v = val(k), x = lg ? Math.log(1 + Math.max(0, v)) / Math.log(1 + Math.max(1e-9, hi)) : (v - lo) / (hi - lo);
+      var c = cmap(view.map, x), o2 = k * 4; d[o2] = c[0]; d[o2 + 1] = c[1]; d[o2 + 2] = c[2]; d[o2 + 3] = 255;
+    }
+  }
+  octx.putImageData(img, 0, 0);
+}
+
+var lastDraw = performance.now(), lastSimT = 0;
+function draw() {
+  requestAnimationFrame(draw);
+  if (!worldOn) return;
+  act().postMessage({ cmd: 'frame' });
+  if (!F) return;
+  var now = performance.now(), wallDt = Math.min(0.1, (now - lastDraw) / 1000); lastDraw = now;
+  var simDt = F.t - lastSimT; if (simDt < 0) simDt = 0; lastSimT = F.t;
+  computeRange(); paintWater();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  var sx = W / E.L, wy = layout.wy, wh = layout.wh, sy = wh / E.H;
+
+  // Sky
+  var sun = E.sunAt(F.t), dayPhase = (F.t / E.DAY) % 1, elev = Math.sin(2 * Math.PI * (dayPhase - 0.25));
+  var dayness = Math.max(0, Math.min(1, elev * 3 + 0.3)), o2 = F.atm[IDX.O2] / (3200 * 41.6 * 1000), haze = Math.min(1, F.stats.atm.CH4 / 0.004);
+  var top = mix([5, 8, 22], mix([180, 140, 90], [90, 150, 220], Math.min(1, o2 / 0.02 + (1 - haze) * 0.5)), dayness);
+  var hor = mix([14, 20, 36], mix([230, 170, 110], [170, 210, 240], Math.min(1, o2 / 0.02 + (1 - haze) * 0.5)), dayness);
+  var g = ctx.createLinearGradient(0, 0, 0, wy); g.addColorStop(0, rgb(top)); g.addColorStop(1, rgb(hor));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, wy);
+  if (dayness < 0.6) { ctx.fillStyle = 'rgba(255,255,255,' + (0.7 * (1 - dayness / 0.6)) + ')';
+    stars.forEach(function (s) { ctx.fillRect(s[0] * W, s[1] * wy, s[2] > 0.8 ? 1.6 : 1, s[2] > 0.8 ? 1.6 : 1); }); }
+  if (elev > -0.15) {
+    var ang = (dayPhase - 0.25) * 2 * Math.PI, sxp = W * (0.5 - 0.42 * Math.cos(ang)), syp = wy * (1.05 - 0.85 * Math.max(-0.2, elev));
+    var sg = ctx.createRadialGradient(sxp, syp, 0, sxp, syp, wy * 0.6);
+    sg.addColorStop(0, 'rgba(255,240,200,' + (0.55 * Math.max(0, elev + 0.15)) + ')'); sg.addColorStop(1, 'rgba(255,200,140,0)');
+    ctx.fillStyle = sg; ctx.fillRect(0, 0, W, wy);
+    ctx.fillStyle = 'rgba(255,244,214,' + Math.min(1, (elev + 0.15) * 4) + ')';
+    ctx.beginPath(); ctx.arc(sxp, syp, Math.max(6, wy * 0.11), 0, 7); ctx.fill();
+  }
+
+  // Water
+  ctx.save(); ctx.beginPath(); ctx.rect(0, wy, W, wh); ctx.clip();
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(off, 0, wy, W, wh);
+  if (view.id === 'natural' && sun > 0) { // soft light shafts
+    ctx.globalCompositeOperation = 'screen';
+    for (var r = 0; r < 7; r++) {
+      var x0 = ((r * 0.149 + F.t / 86400 * 0.05) % 1) * W, wdt = W * (0.03 + 0.03 * ((r * 7) % 3));
+      var lg = ctx.createLinearGradient(0, wy, 0, wy + wh * 0.8);
+      lg.addColorStop(0, 'rgba(220,240,220,' + (0.06 * sun / 1000) + ')'); lg.addColorStop(1, 'rgba(220,240,220,0)');
+      ctx.fillStyle = lg; ctx.beginPath(); ctx.moveTo(x0, wy); ctx.lineTo(x0 + wdt, wy); ctx.lineTo(x0 + wdt * 2.2 - W * 0.06, wy + wh * 0.8); ctx.lineTo(x0 - W * 0.06, wy + wh * 0.8); ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  // Drifting motes follow the currents (and rise in the warm vent plume)
+  var vis = Math.min(simDt, 600) * 2, A0 = F.flowA, Hm = E.H, Lm = E.L, meanT = F.stats.meanT + 273.15;
+  ctx.fillStyle = view.id === 'natural' ? 'rgba(220,240,230,0.35)' : 'rgba(255,255,255,0.25)';
+  for (var mi = 0; mi < motes.length; mi++) {
+    var p = motes[mi];
+    var u = A0 * Math.cos(Math.PI * p.y / Hm) * Math.sin(2 * Math.PI * p.x / Lm);
+    var v = -A0 * 2 * Hm / Lm * Math.sin(Math.PI * p.y / Hm) * Math.cos(2 * Math.PI * p.x / Lm);
+    var ci = Math.max(0, Math.min(NX - 1, Math.floor(p.x / E.DX))), cj = Math.max(0, Math.min(NY - 1, Math.floor(p.y / E.DX)));
+    var anom = F.T[cj * NX + ci] - meanT; if (anom > 0.3) v -= Math.min(0.004, anom * 0.0008);
+    p.x += u * vis + (Math.sin(mi * 12.9 + now * 0.0007) * 0.0004) * (simDt > 0 ? 1 : 0);
+    p.y += v * vis + (Math.cos(mi * 7.3 + now * 0.0006) * 0.0003) * (simDt > 0 ? 1 : 0);
+    if (p.x < 0) p.x += Lm; if (p.x >= Lm) p.x -= Lm;
+    if (p.y < 0.01 || p.y > Hm - 0.01 || (simDt > 0 && Math.random() < 0.004)) { p.x = Math.random() * Lm; p.y = 0.02 + Math.random() * (Hm - 0.04); }
+    ctx.globalAlpha = p.a; ctx.fillRect(p.x * sx, wy + p.y * sy, 1.4, 1.4);
+  }
+  ctx.globalAlpha = 1;
+  // Surface shimmer
+  ctx.strokeStyle = 'rgba(255,255,255,' + (0.08 + 0.12 * dayness) + ')'; ctx.lineWidth = 1; ctx.beginPath();
+  for (var xx = 0; xx <= W; xx += 6) { var yy = wy + 1.5 + Math.sin(xx * 0.05 + now * 0.002) * 1.2; xx === 0 ? ctx.moveTo(xx, yy) : ctx.lineTo(xx, yy); }
+  ctx.stroke();
+  ctx.restore();
+
+  drawCells(sx, wy, sy, now);
+  // Floor: rock + sediment, and the vent chimney
+  var fy = wy + wh, fh = layout.floorH;
+  ctx.fillStyle = '#1b1612'; ctx.fillRect(0, fy, W, fh);
+  var colW = W / NX, sedTot = 0;
+  for (var c = 0; c < NX; c++) {
+    var fesA = F.sed[IDX.FeS * NX + c], rustA = F.sed[IDX.Fe2O3 * NX + c], tot = fesA + rustA; sedTot += tot;
+    var hgt = Math.min(fh * 0.85, Math.log(1 + tot * 4) * fh * 0.22);
+    if (hgt > 0.3) { var rf = rustA / (tot || 1); ctx.fillStyle = rgb(mix([24, 24, 26], [150, 60, 35], rf)); ctx.fillRect(c * colW, fy, colW + 0.6, hgt); }
+  }
+  var vx0 = E.VENT_X0 * colW, vx1 = E.VENT_X1 * colW, vc = (vx0 + vx1) / 2, vh = Math.max(14, fh * 1.1);
+  ctx.fillStyle = '#2a211b'; ctx.beginPath(); ctx.moveTo(vx0 - colW * 4, fy + fh); ctx.lineTo(vx0, fy - vh * 0.7); ctx.lineTo(vx1, fy - vh * 0.7); ctx.lineTo(vx1 + colW * 4, fy + fh); ctx.fill();
+  var glow = 0.35 + 0.65 * Math.min(1, (F.surge - 1) / 4) + 0.08 * Math.sin(now * 0.004);
+  var vg = ctx.createRadialGradient(vc, fy - vh * 0.7, 0, vc, fy - vh * 0.7, vh * 1.6);
+  vg.addColorStop(0, 'rgba(255,160,70,' + (0.75 * glow) + ')'); vg.addColorStop(1, 'rgba(255,90,30,0)');
+  ctx.fillStyle = vg; ctx.fillRect(vc - vh * 2, fy - vh * 2.4, vh * 4, vh * 2.4);
+
+  updateText();
+  document.getElementById('pausedBanner').style.display = paused && !replaying ? 'block' : 'none';
+  if (follow && follow.id !== undefined && now - (follow.at || 0) > 1000 && document.getElementById('cell').style.display === 'block') { follow.at = now; act().postMessage({ cmd: 'inspect', id: follow.id, req: ++inspReq, refresh: true }); }
+}
+var follow = null; // the colony shown in the inspector
+function drawCells(sx, wy, sy, now) {
+  var P = F.cells; if (!P || !P.length) return;
+  var n = P.length / 10, base = Math.max(1.6, Math.min(W, Hh) / 260);
+  ctx.save(); ctx.beginPath(); ctx.rect(0, wy, W, layout.wh + 2); ctx.clip();
+  for (var q = 0; q < n; q++) {
+    var o = q * 10, x = P[o] * sx, y = wy + P[o + 1] * sy, B = P[o + 2], hue = P[o + 3], pig = P[o + 4], flag = P[o + 5], pred = P[o + 6], att = P[o + 7], memb = P[o + 8], photo = P[o + 9];
+    var r = base * (0.8 + Math.sqrt(B / 0.005) * 0.55);
+    var col = photo > 0.2 ? 'hsl(' + (110 + (hue % 30)) + ',70%,48%)' : pig > 0.2 ? 'hsl(' + (290 + (hue % 30)) + ',55%,55%)' : 'hsl(' + hue + ',70%,62%)';
+    if (flag > 0.2) { // a wavy tail
+      ctx.strokeStyle = col; ctx.globalAlpha = 0.7; ctx.lineWidth = Math.max(0.6, r * 0.18); ctx.beginPath();
+      var ang = (hue * 0.07 + q) % 6.283, wob = now * 0.012 + q;
+      for (var s = 0; s <= 6; s++) { var d = r + s * r * 0.35, px = x - Math.cos(ang) * d + Math.sin(wob + s) * r * 0.18 * -Math.sin(ang), py = y - Math.sin(ang) * d + Math.sin(wob + s) * r * 0.18 * Math.cos(ang); s ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+      ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    ctx.fillStyle = col; ctx.beginPath();
+    if (att) ctx.ellipse(x, y, r * 1.3, r * 0.7, 0, 0, 6.283); else ctx.arc(x, y, r, 0, 6.283);
+    ctx.fill();
+    if (memb > 0.3 || pred > 0.15) { ctx.lineWidth = pred > 0.15 ? 1.6 : 0.5 + memb; ctx.strokeStyle = pred > 0.15 ? '#ff5a4a' : 'rgba(255,255,255,0.45)'; ctx.stroke(); }
+  }
+  if (follow) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(follow.x * sx, wy + follow.y * sy, base * 5, 0, 6.283); ctx.stroke(); }
+  ctx.restore();
+}
+function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+function rgb(c) { return 'rgb(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ')'; }
+
+// ---------- Text panels ----------
+function clockParts(t) {
+  var dayN = Math.floor(t / E.DAY), year = Math.floor(dayN / E.YEAR_DAYS) + 1, d = dayN % E.YEAR_DAYS + 1;
+  var sec = t % E.DAY, hh = Math.floor(sec / 3600), mm = Math.floor(sec % 3600 / 60);
+  var seasons = ['Spring', 'Summer', 'Autumn', 'Winter'], season = seasons[Math.floor((d - 1) / (E.YEAR_DAYS / 4)) % 4];
+  return { main: 'Year ' + year + ' · Day ' + d + ' · ' + (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm, season: season };
+}
+var lastPanel = 0, slowSince = 0, fastSince = 0, atMax = false, shownAch = 0, lastSpeedShown = 0;
+function updateText() {
+  var cp = clockParts(F.t);
+  document.getElementById('clockMain').textContent = cp.main;
+  var ach = F.achieved, want = SPEEDS[speedIdx][1], tnow = performance.now();
+  // Only call it "max" after it has fallen short for 3 s in a row, and stop after 3 s of keeping up (no flicker)
+  if (ach < want * 0.7) { if (!slowSince) slowSince = tnow; fastSince = 0; } else { if (!fastSince) fastSince = tnow; slowSince = 0; }
+  if (slowSince && tnow - slowSince > 3000) atMax = true; if (fastSince && tnow - fastSince > 3000) atMax = false;
+  if (tnow - lastSpeedShown > 1000) { shownAch = ach; lastSpeedShown = tnow; }
+  var speedTxt = paused ? 'paused' : atMax ? 'max speed here: ' + speedLabel(shownAch) : SPEEDS[speedIdx][0];
+  document.getElementById('clockSub').textContent = cp.season + ' · ' + F.stats.meanT.toFixed(1) + ' °C · ' + speedTxt;
+  var cz = F.census;
+  document.getElementById('lifeLine').textContent = !F.seeded ? 'No life yet — seeded at the vent on day 2' : cz ? 'Life: ' + cz.pop.toLocaleString() + ' colonies · ' + cz.genotypes.toLocaleString() + ' strains' : '';
+  var leg = document.getElementById('legend');
+  if (view.id === 'natural') leg.style.display = 'none';
+  else {
+    leg.style.display = 'block'; document.getElementById('legName').textContent = view.name + (view.sp ? (E.SPECIES[IDX[view.sp]].settle ? ' (suspended)' : ' (dissolved)') : '');
+    document.getElementById('legBar').style.background = grad(view.map);
+    document.getElementById('legLo').textContent = view.log ? '0' : fmt(range.lo, view.unit);
+    document.getElementById('legHi').textContent = fmt(range.hi, view.unit);
+  }
+  var now = performance.now(); if (now - lastPanel < 500 || !side.classList.contains('open')) return; lastPanel = now;
+  var ck = F.check, h = '';
+  if (ck) {
+    Object.keys(ck.elements).forEach(function (e) { var r = ck.elements[e]; h += row(e === 'Fe' ? 'Iron' : e, (r < 1e-6 ? '<span class="ok">✓ balanced</span>' : '<span class="bad">off by ' + r.toExponential(1) + '</span>') + ' <small style="color:var(--dim)">' + r.toExponential(0) + '</small>'); });
+    h += row('Energy', (Math.abs(ck.energyDrift) < 1e-6 ? '<span class="ok">✓ balanced</span>' : '<span class="bad">drift ' + ck.energyDrift.toExponential(1) + '</span>') + ' <small style="color:var(--dim)">' + Math.abs(ck.energyDrift).toExponential(0) + '</small>');
+  }
+  document.getElementById('checks').innerHTML = h;
+  if (F.census) {
+    var c2 = F.census, ls = F.lstats, lh = row('Colonies', c2.pop.toLocaleString()) + row('Strains (different DNA)', c2.genotypes.toLocaleString()) + row('Living biomass', (c2.biomass * 12).toFixed(1) + ' mg carbon')
+      + row('Births / deaths', ls.births.toLocaleString() + ' / ' + ls.deaths.toLocaleString()) + row('Eaten by predators', ls.eaten.toLocaleString()) + row('Mutant strains born', ls.mutants.toLocaleString());
+    lh += '<div class="note" style="margin-top:8px">Abilities in the population (colonies with it):</div>';
+    E.FUNCS.forEach(function (f, i) { if (c2.funcs[i] > 0) lh += row(f.name, c2.funcs[i].toLocaleString()); });
+    document.getElementById('lifeBox').innerHTML = lh;
+    drawSpark();
+  }
+  var a = F.stats.atm, ah = '';
+  ah += row('Nitrogen (inert)', ((1 - a.CO2 - a.CH4 - a.H2 - a.O2 - a.H2S) * 100).toFixed(2) + ' %');
+  ['CO2', 'CH4', 'H2', 'O2', 'H2S'].forEach(function (id) { ah += row(E.SPECIES[IDX[id]].name, pct(a[id])); });
+  document.getElementById('atmos').innerHTML = ah;
+  var m = F.stats.mean, ph = '';
+  ph += row('Temperature', F.stats.meanT.toFixed(2) + ' °C (max ' + F.stats.maxT.toFixed(1) + ')');
+  ph += row('pH', F.stats.pH.toFixed(2));
+  ['O2', 'CO2', 'HCO3', 'H2', 'CH4', 'H2S', 'Fe', 'NH3', 'PO4', 'SO4', 'DOM', 'FeS', 'Fe2O3'].forEach(function (id) { ph += row(E.SPECIES[IDX[id]].name, fmt(m[id], 'mM')); });
+  document.getElementById('pond').innerHTML = ph;
+  var s = F.stats.sed; document.getElementById('sedi').innerHTML = row('Iron sulfide', (s.FeS / 1000).toFixed(3) + ' mol') + row('Iron oxide (rust)', (s.Fe2O3 / 1000).toFixed(3) + ' mol');
+  document.getElementById('world').innerHTML = row('Seed', curSeed) + row('Steps', F.step.toLocaleString()) + row('State fingerprint', '<code>' + F.fp + '</code>') + row('Size', '8 m × 2.4 m slice · 7,680 water patches') + '<div class="note">Same seed + same steps = same fingerprint. That is what will let any moment be replayed exactly.</div>';
+  renderEvents();
+}
+function drawSpark() {
+  var c = document.getElementById('spark'), h = F.hist; if (!h || h.length < 2) return;
+  var w = c.clientWidth, hh = c.clientHeight; c.width = w * dpr; c.height = hh * dpr; var g = c.getContext('2d'); g.scale(dpr, dpr);
+  var mx = 1; h.forEach(function (p) { mx = Math.max(mx, p[1]); });
+  g.strokeStyle = '#7fe0c8'; g.lineWidth = 1.5; g.beginPath();
+  h.forEach(function (p, i) { var x = i / (h.length - 1) * w, y = hh - 4 - p[1] / mx * (hh - 14); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
+  g.fillStyle = '#7f9b98'; g.font = '11px system-ui'; g.fillText('Colonies, last ' + Math.round((h[h.length - 1][0] - h[0][0]) / 3600) + ' h · peak ' + mx.toLocaleString(), 4, 11);
+}
+function row(a, b) { return '<div class="row"><span>' + a + '</span><span>' + b + '</span></div>'; }
+function pct(x) { x *= 100; return (x === 0 ? '0' : x >= 0.01 ? x.toFixed(3) : x.toExponential(1)) + ' %'; }
+function speedLabel(s) { if (s >= 86400) return (s / 86400).toFixed(1) + ' days/s'; if (s >= 3600) return (s / 3600).toFixed(1) + ' hr/s'; return (s / 60).toFixed(0) + ' min/s'; }
+var shownEvents = 0;
+function renderEvents() {
+  document.getElementById('events').innerHTML = events.slice().reverse().map(function (e) {
+    return '<div class="' + e.kind + '"><small>' + clockParts(e.t).main + '</small>' + e.msg + '</div>';
+  }).join('');
+}
+var toastT = 0;
+function onNewEvents() {
+  if (replaying) return;
+  var e = events[events.length - 1];
+  if (e && e !== shownEvents) {
+    if (e.kind !== 'info' || shownEvents === 0) {
+      var t = document.getElementById('toast'); t.textContent = e.msg; t.style.opacity = 1;
+      clearTimeout(toastT); toastT = setTimeout(function () { t.style.opacity = 0; }, 4500);
+    }
+    shownEvents = e;
+  }
+}
+
+// ---------- Tap / hover a patch to read its chemistry ----------
+var probe = document.getElementById('probe');
+function showProbe(ev) {
+  if (!F) return;
+  var r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+  if (y < layout.wy || y > layout.wy + layout.wh) { probe.style.display = 'none'; return; }
+  var i = Math.floor(x / W * NX), j = Math.floor((y - layout.wy) / layout.wh * NY), k = j * NX + i;
+  var depth = ((j + 0.5) * E.DX * 100).toFixed(0);
+  var h = '<b>Depth ' + depth + ' cm</b><table>';
+  h += '<tr><td>Temp</td><td>' + (F.T[k] - 273.15).toFixed(2) + ' °C</td></tr>';
+  h += '<tr><td>Light</td><td>' + F.light[k].toFixed(0) + ' W/m²</td></tr>';
+  h += '<tr><td>pH</td><td>' + (-Math.log10(Math.max(1e-14, F.A[IDX.Hp * N + k] / VOL * 1e-3))).toFixed(2) + '</td></tr>';
+  ['CO2', 'O2', 'H2', 'H2S', 'Fe', 'FeS', 'NH3', 'PO4', 'DOM'].forEach(function (id) { h += '<tr><td>' + id.replace('2', '₂').replace('4', '₄').replace('3', '₃') + '</td><td>' + fmt(F.A[IDX[id] * N + k] / VOL, 'mM') + '</td></tr>'; });
+  probe.innerHTML = h + '</table>';
+  probe.style.display = 'block';
+  var px = Math.min(W - 190, x + 14), py = Math.min(r.height - probe.offsetHeight - 6, y + 10);
+  probe.style.left = px + 'px'; probe.style.top = py + 'px';
+}
+cv.addEventListener('mousemove', showProbe);
+cv.addEventListener('mouseleave', function () { probe.style.display = 'none'; });
+var inspReq = 0;
+cv.addEventListener('click', function (ev) {
+  if (!F) return;
+  var r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+  if (y < layout.wy || y > layout.wy + layout.wh) return;
+  var wx = x / W * E.L, wyy = (y - layout.wy) / layout.wh * E.H;
+  lastClick = ev; act().postMessage({ cmd: 'inspect', x: wx, y: wyy, r: 18 / W * E.L, req: ++inspReq });
+  if (document.getElementById('cell').style.display === 'block') closeCellIfMiss = true;
+});
+var lastClick = null, closeCellIfMiss = false;
+function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+function closeCell() { follow = null; inspReq++; document.getElementById('cell').style.display = 'none'; }
+function onInspect(m) {
+  var box = document.getElementById('cell');
+  if (m.req !== inspReq) return;                       // an older answer, or the panel was closed
+  if (m.gone) {
+    if (!follow) return;
+    follow = null; var nt = document.createElement('div'); nt.className = 'note'; nt.style.color = 'var(--warn)';
+    nt.textContent = 'This colony is gone — it died or was eaten.'; box.insertBefore(nt, box.children[1] || null); return;
+  }
+  if (!m.data) { if (closeCellIfMiss || !follow) { closeCellIfMiss = false; closeCell(); if (lastClick) showProbe(lastClick); } return; }
+  closeCellIfMiss = false;
+  if (m.isRefresh && !follow) return;
+  probe.style.display = 'none';
+  var d = m.data, keepScroll = box.scrollTop; follow = { id: d.id, x: m.x, y: m.y, at: follow && follow.id === d.id ? follow.at : performance.now() };
+  var FN = E.FUNCS, col = 'hsl(' + d.hue + ',70%,62%)';
+  var main = [];
+  if (d.F[E.FI.E_PHOTO] > 0.2 && d.F[E.FI.PIG] > 0.2) main.push('photosynthesis'); else if (d.F[E.FI.PIG] > 0.2) main.push('light pump');
+  if (d.F[E.FI.E_CHEMO] > 0.2) main.push('eats vent hydrogen'); if (d.F[E.FI.E_METH] > 0.2) main.push('makes methane');
+  if (d.F[E.FI.T_DOM] > 0.2) main.push('eats dissolved organics'); if (d.F[E.FI.DIGEST] > 0.2) main.push('scavenges the dead'); if (d.F[E.FI.PRED] > 0.15) main.push('hunts other cells');
+  var age = (m.t - d.born) / 3600;
+  var h = '<button class="close" id="cellClose">Close</button><h3><span class="sw" style="background:' + col + '"></span>Strain #' + d.gid + '</h3>';
+  h += '<div class="sub">' + esc(main.join(' · ') || 'barely getting by') + '<br>' + d.lineageDepth.toLocaleString() + ' mutations of descent from the first ancestor · generation ' + d.gen.toLocaleString() + ' · ' + d.relatives + ' colonies share this exact DNA</div>';
+  h += row('Size', (d.B / 0.005).toFixed(2) + '× a newborn colony') + row('Stored sugar', (d.D * 1000).toFixed(2) + ' µmol') + row('Energy reserve', d.E.toFixed(1) + ' J') + row('Age', age < 48 ? age.toFixed(1) + ' h' : (age / 24).toFixed(1) + ' days') + row('Where', d.att ? 'stuck to the floor' : 'drifting / swimming');
+  h += '<div class="note" style="margin:8px 0 4px">What its proteins can do</div>';
+  d.F.forEach(function (v, i) { if (v > 0.03) h += '<div class="bar" title="' + esc(FN[i].desc) + '"><span class="lab">' + esc(FN[i].name) + '</span><span class="trk"><i style="width:' + Math.min(100, v / 1.5 * 100) + '%"></i></span></div>'; });
+  h += '<div class="note" style="margin:10px 0 4px">Genes (' + d.genes.length + ') — DNA ' + d.genomeLength.toLocaleString() + ' letters</div><div class="genes">';
+  d.genes.forEach(function (g) { h += '<div><span>' + (g.func !== null ? esc(FN[g.func].name) + (g.act < 0.3 ? ' (weak)' : '') : 'no known function') + '</span><span>' + g.len + ' amino acids · ' + Math.round(g.strength * 100) + '% on</span></div>'; });
+  h += '</div><canvas id="dna"></canvas><div class="note">DNA map: each column is a stretch of letters (A green, C blue, G amber, T red); bright bands are genes.</div>';
+  box.innerHTML = h; box.style.display = 'block';
+  document.getElementById('cellClose').onclick = closeCell;
+  box.scrollTop = keepScroll;
+  var c = document.getElementById('dna'), w = c.clientWidth, hh = c.clientHeight; c.width = w * dpr; c.height = hh * dpr; var g2 = c.getContext('2d'); g2.scale(dpr, dpr);
+  var seq = d.seq, per = Math.max(1, Math.ceil(seq.length / w)), cols = { A: [90, 200, 110], C: [80, 140, 230], G: [230, 180, 70], T: [230, 90, 80] };
+  for (var px = 0; px < w; px++) { var b = seq[Math.min(seq.length - 1, px * per)] || 'A', cc = cols[b]; g2.fillStyle = 'rgba(' + cc.join(',') + ',0.55)'; g2.fillRect(px, 8, 1, hh - 16); }
+  d.genes.forEach(function (gn) { var x0 = gn.at / per, x1 = (gn.at + gn.len * 3) / per; g2.fillStyle = gn.func !== null ? 'rgba(127,224,200,0.9)' : 'rgba(255,255,255,0.5)'; g2.fillRect(x0, 2, Math.max(1, x1 - x0), 5); g2.fillRect(x0, hh - 7, Math.max(1, x1 - x0), 5); });
+}
+
+// ---------- Saving & resuming ----------
+var worldOn = false, curSeed = SEED, dirHandle = null, lastSaveAt = 0, lastSaveWhere = '', saving = false, prevBuf = null;
+var FS_OK = typeof window.showDirectoryPicker === 'function' && window.top === window.self;
+var AUTOSAVE_MS = 5 * 60 * 1000, HISTORY_MS = 30 * 60 * 1000, KEEP_RECENT = 48;
+var idb = (function () {
+  var p = null;
+  function db() {
+    if (!p) p = new Promise(function (res, rej) {
+      try { var r = indexedDB.open('evolution-sim', 1); r.onupgradeneeded = function () { r.result.createObjectStore('kv'); };
+        r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); }; } catch (e) { rej(e); }
+    });
+    return p;
+  }
+  function tx(mode, fn) { return db().then(function (d) { return new Promise(function (res, rej) {
+    var t = d.transaction('kv', mode), st = t.objectStore('kv'), out = fn(st);
+    t.oncomplete = function () { res(out && out.result); }; t.onerror = function () { rej(t.error); }; }); }); }
+  return {
+    get: function (k) { return tx('readonly', function (s) { return s.get(k); }).catch(function () { return undefined; }); },
+    set: function (k, v) { return tx('readwrite', function (s) { s.put(v, k); }).catch(function () {}); }
+  };
+})();
+async function headerOf(buf) { try { return E.readHeader(await E.unpack(buf)).head; } catch (e) { return null; } }
+function describe(h) { var c = clockParts(h.t); return c.main + ' · seed ' + h.seed; }
+function ago(ms) { var s = Math.round((Date.now() - ms) / 1000); if (s < 60) return 'just now'; if (s < 3600) return Math.round(s / 60) + ' min ago'; if (s < 86400) return Math.round(s / 3600) + ' h ago'; return Math.round(s / 86400) + ' days ago'; }
+
+async function ensurePerm(h, ask) {
+  try {
+    var o = { mode: 'readwrite' };
+    if ((await h.queryPermission(o)) === 'granted') return true;
+    return ask ? (await h.requestPermission(o)) === 'granted' : false;
+  } catch (e) { return false; }
+}
+async function readFolderLatest(h) {
+  try { var f = await (await h.getFileHandle('latest.evo')).getFile(); return await f.arrayBuffer(); } catch (e) { return null; }
+}
+async function writeFile(h, name, buf) { var fh = await h.getFileHandle(name, { create: true }); var w = await fh.createWritable(); await w.write(buf); await w.close(); }
+async function pruneHistory(h) {
+  var names = [];
+  for await (var entry of h.values()) if (entry.kind === 'file' && /^history-\d{8}-\d{4}\.evo$/.test(entry.name)) names.push(entry.name);
+  names.sort();
+  var keep = new Set(names.slice(-KEEP_RECENT)), firstOfDay = {};
+  names.forEach(function (n) { var d = n.slice(8, 16); if (!firstOfDay[d]) { firstOfDay[d] = n; keep.add(n); } });
+  for (var i = 0; i < names.length; i++) if (!keep.has(names[i])) { try { await h.removeEntry(names[i]); } catch (e) {} }
+}
+var lastHistoryAt = 0;
+async function persist(m) {
+  var where = [], buf = m.buf;
+  try {
+    if (dirHandle && await ensurePerm(dirHandle, false)) {
+      if (prevBuf) await writeFile(dirHandle, 'previous.evo', prevBuf);
+      await writeFile(dirHandle, 'latest.evo', buf);
+      if (Date.now() - lastHistoryAt > HISTORY_MS) {
+        var d = new Date(), p2 = function (x) { return (x < 10 ? '0' : '') + x; };
+        await writeFile(dirHandle, 'history-' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '-' + p2(d.getHours()) + p2(d.getMinutes()) + '.evo', buf);
+        lastHistoryAt = Date.now(); pruneHistory(dirHandle);
+      }
+      where.push('saves folder');
+    }
+  } catch (e) { setSaveStatus('warn', 'Folder save failed — ' + (e.message || e)); }
+  await idb.set('latest', buf); where.push('this browser');
+  prevBuf = buf; lastSaveAt = Date.now(); lastSaveWhere = where[0]; saving = false;
+  setSaveStatus(where[0] === 'saves folder' ? 'ok' : 'warn', '');
+}
+var folderOK = null; // true when the chosen folder is the evolution-sim saves folder (it holds our README)
+async function verifyFolder(h) {
+  try { var f = await (await h.getFileHandle('README.txt')).getFile(); folderOK = /Evolution Sim saves/.test(await f.text()); }
+  catch (e) { folderOK = false; }
+  return folderOK;
+}
+function folderLabel() { return dirHandle ? '“' + dirHandle.name + '”' + (folderOK ? ' ✓' : folderOK === false ? ' (not the evolution-sim saves folder)' : '') : ''; }
+function setSaveStatus(kind, msg) {
+  document.getElementById('saveDot').className = folderOK === false && kind === 'ok' ? 'warn' : kind;
+  document.getElementById('saveTxt').textContent = msg || ('Saved ' + ago(lastSaveAt) + (lastSaveWhere === 'saves folder' ? ' to ' + folderLabel() : ' in this browser only'));
+}
+function saveNow() { if (!worldOn || saving) return; saving = true; document.getElementById('saveTxt').textContent = 'Saving…'; worker.postMessage({ cmd: 'save' }); }
+document.getElementById('saveNow').onclick = saveNow;
+if (FS_OK) { var fb2 = document.getElementById('folderBtn'); fb2.hidden = false; fb2.onclick = async function () { if (await chooseFolder()) { lastHistoryAt = 0; saveNow(); syncMomentsToFolder(); } }; }
+setInterval(function () {
+  if (!worldOn) return;
+  if (Date.now() - lastSaveAt > AUTOSAVE_MS) saveNow(); else if (lastSaveAt) setSaveStatus(document.getElementById('saveDot').className, '');
+}, 20000);
+window.addEventListener('pagehide', function () { if (worldOn) worker.postMessage({ cmd: 'save' }); });
+
+function toast(msg) { var t = document.getElementById('toast'); t.textContent = msg; t.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(function () { t.style.opacity = 0; }, 5000); }
+
+// ---------- Moments: clips saved to saves\moments and in this browser ----------
+var moments = [];
+function clipBytes(meta, z) { var js = new TextEncoder().encode(JSON.stringify(meta)), out = new Uint8Array(8 + js.length + z.byteLength), dv = new DataView(out.buffer);
+  out.set([69, 86, 79, 67]); dv.setUint32(4, js.length, true); out.set(js, 8); out.set(new Uint8Array(z), 8 + js.length); return out.buffer; }
+function clipParse(buf) { var u = new Uint8Array(buf), dv = new DataView(buf); if (u[0] !== 69 || u[3] !== 67) throw new Error('not a clip');
+  var n = dv.getUint32(4, true); return { meta: JSON.parse(new TextDecoder().decode(u.subarray(8, 8 + n))), buf: buf.slice(8 + n) }; }
+function slug(s) { return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40); }
+async function momentsDir() { if (!dirHandle || !(await ensurePerm(dirHandle, false))) return null; try { return await dirHandle.getDirectoryHandle('moments', { create: true }); } catch (e) { return null; } }
+async function persistMoment(m) {
+  var meta = m.meta, d = new Date(), p2 = function (x) { return (x < 10 ? '0' : '') + x; };
+  meta.file = 'moment-' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '-' + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds()) + '-' + slug(meta.title) + '.evoclip';
+  var bytes = clipBytes(meta, m.buf), where = 'this browser';
+  var md = await momentsDir();
+  if (md) { try { await writeFile(md, meta.file, bytes); where = 'moments folder'; } catch (e) {} }
+  try { await idb.set('clip:' + meta.file, bytes); } catch (e) {}
+  moments.push(meta); await idb.set('moments', moments);
+  if (md) { try { await writeFile(md, 'moments.json', new TextEncoder().encode(JSON.stringify(moments, null, 1)).buffer); } catch (e) {} }
+  renderMoments(); toast('Moment captured: ' + meta.title);
+}
+async function syncMomentsToFolder() {
+  var md = await momentsDir(); if (!md) return 0;
+  var moved = 0;
+  for (var i = 0; i < moments.length; i++) {
+    var m = moments[i], exists = true;
+    try { await md.getFileHandle(m.file); } catch (e) { exists = false; }
+    if (!exists) { var b = await idb.get('clip:' + m.file); if (b) { try { await writeFile(md, m.file, b); moved++; } catch (e) {} } }
+  }
+  try { await writeFile(md, 'moments.json', new TextEncoder().encode(JSON.stringify(moments, null, 1)).buffer); } catch (e) {}
+  if (moved) toast(moved + ' saved moment' + (moved > 1 ? 's' : '') + ' copied into the moments folder.');
+  return moved;
+}
+async function loadMomentsList() {
+  var list = (await idb.get('moments')) || [], md = await momentsDir();
+  if (md) { try { var f = await (await md.getFileHandle('moments.json')).getFile(), arr = JSON.parse(await f.text()), have = {}; list.forEach(function (x) { have[x.file] = 1; }); arr.forEach(function (x) { if (!have[x.file]) list.push(x); }); } catch (e) {} }
+  list.sort(function (a, b) { return a.tEvent - b.tEvent; }); moments = list; renderMoments();
+  syncMomentsToFolder();
+}
+function renderMoments() {
+  document.getElementById('momBtn').textContent = 'Moments' + (moments.length ? ' (' + moments.length + ')' : '');
+  var box = document.getElementById('momList');
+  if (!moments.length) { box.innerHTML = '<div class="note" style="margin-top:12px">No moments yet. They appear here as they happen.</div>'; return; }
+  box.innerHTML = '';
+  moments.slice().reverse().forEach(function (m) {
+    var d = document.createElement('div'); d.className = 'mom';
+    d.innerHTML = '<span class="kind ' + (m.kind === 'event' ? 'event' : '') + '"></span><div></div><button>Play</button>';
+    d.children[1].textContent = m.title; var sm = document.createElement('small'); sm.textContent = clockParts(m.tEvent).main + (m.seed !== curSeed ? ' · seed ' + m.seed : ''); d.children[1].appendChild(sm);
+    d.children[2].onclick = function () { playMoment(m); };
+    box.appendChild(d);
+  });
+}
+var replayMeta = null, liveSpeedIdx = 1, livePaused = false;
+async function playMoment(meta) {
+  var bytes = await idb.get('clip:' + meta.file);
+  if (!bytes) { var md = await momentsDir(); if (md) { try { bytes = await (await (await md.getFileHandle(meta.file)).getFile()).arrayBuffer(); } catch (e) {} } }
+  if (!bytes) { toast('That clip’s file isn’t available here.'); return; }
+  var c; try { c = clipParse(bytes); } catch (e) { toast('That clip file is damaged.'); return; }
+  if (replayW) replayW.terminate();
+  replayW = new Worker(workerURL); replayW.onmessage = function (e) { handle(e.data, true); };
+  if (!replaying) { liveSpeedIdx = speedIdx; livePaused = paused; }
+  replaying = true; replayMeta = c.meta; F = null; follow = null; document.getElementById('cell').style.display = 'none';
+  speedIdx = 2; paused = false; syncButtons(); document.getElementById('play').textContent = '❚❚';
+  replayW.postMessage({ cmd: 'replay', buf: c.buf, endStep: c.meta.endStep }, [c.buf]);
+  replayW.postMessage({ cmd: 'speed', v: SPEEDS[speedIdx][1] });
+  document.getElementById('moments').classList.remove('open');
+  showReplayBar(false);
+}
+function showReplayBar(done) {
+  var bar = document.getElementById('replayBar'); bar.style.display = 'flex'; bar.innerHTML = '';
+  var t = document.createElement('span'); t.innerHTML = (done ? 'Replay finished: ' : 'Replay: ') + '<b></b>'; t.lastChild.textContent = replayMeta.title; bar.appendChild(t);
+  if (done) { var again = document.createElement('button'); again.textContent = 'Watch again'; again.onclick = function () { playMoment(replayMeta); }; bar.appendChild(again); }
+  var back = document.createElement('button'); back.textContent = 'Back to live'; back.onclick = backToLive; bar.appendChild(back);
+}
+function replayFinished() { paused = true; document.getElementById('play').textContent = '▶'; showReplayBar(true); }
+function backToLive() {
+  if (replayW) { replayW.terminate(); replayW = null; }
+  replaying = false; replayMeta = null; F = liveF; events = liveEvents; follow = null; document.getElementById('cell').style.display = 'none';
+  speedIdx = liveSpeedIdx; paused = livePaused; syncButtons(); document.getElementById('play').textContent = paused ? '▶' : '❚❚';
+  document.getElementById('replayBar').style.display = 'none';
+}
+document.getElementById('momBtn').onclick = function () { document.getElementById('moments').classList.toggle('open'); };
+document.getElementById('closeMoments').onclick = function () { document.getElementById('moments').classList.remove('open'); };
+
+// ---------- Family tree ----------
+var treeData = null, treeHit = [];
+document.getElementById('treeBtn').onclick = function () { document.getElementById('treeBox').classList.add('open'); act().postMessage({ cmd: 'tree' }); };
+document.getElementById('refreshTree').onclick = function () { act().postMessage({ cmd: 'tree' }); };
+document.getElementById('closeTree').onclick = function () { document.getElementById('treeBox').classList.remove('open'); };
+var SHORT = { T_DOM: 'organic eater', T_NH3: 'ammonia pump', T_PO4: 'phosphate pump', E_CHEMO: 'H₂ fixer', E_METH: 'methane', E_FERM: 'fermenter', E_RESP: 'O₂ breather', E_PHOTO: 'photosynthesis', PIG: 'pigment', FLAG: 'swimming', ADH: 'sticky', SENSE: 'sensing', PRED: 'predator', DIGEST: 'scavenger', MEMB: 'membrane', OXPROT: 'O₂ shield', REPAIR: 'DNA repair' };
+function drawTree(m) {
+  treeData = m; var nodes = m.nodes, byId = {}, kids = {}, roots = [];
+  nodes.forEach(function (n) { byId[n.id] = n; kids[n.id] = []; });
+  nodes.forEach(function (n) { if (n.parent >= 0 && byId[n.parent]) kids[n.parent].push(n); else roots.push(n); });
+  Object.keys(kids).forEach(function (k) { kids[k].sort(function (a, b) { return b.desc - a.desc; }); });
+  var leaves = 0; function place(n) { if (!kids[n.id].length) { n.y = leaves++; return; } kids[n.id].forEach(place); n.y = (kids[n.id][0].y + kids[n.id][kids[n.id].length - 1].y) / 2; }
+  roots.forEach(place);
+  var c = document.getElementById('treeCv'), w = c.clientWidth, rowH = 14, hh = Math.max(240, leaves * rowH + 40);
+  c.style.height = hh + 'px'; c.width = w * dpr; c.height = hh * dpr; var g = c.getContext('2d'); g.scale(dpr, dpr);
+  var t0 = Math.min.apply(null, nodes.map(function (n) { return n.t; })), t1 = m.t, padL = 10, padR = 120;
+  var X = function (t) { return padL + (t - t0) / Math.max(1, t1 - t0) * (w - padL - padR); }, Y = function (n) { return 24 + n.y * rowH; };
+  var maxD = Math.max.apply(null, nodes.map(function (n) { return n.desc; }));
+  g.fillStyle = '#7f9b98'; g.font = '11px system-ui';
+  for (var q = 0; q <= 4; q++) { var tt = t0 + (t1 - t0) * q / 4; g.fillText('Day ' + Math.floor(tt / 86400), X(tt) - (q === 4 ? 40 : 0), 12); }
+  treeHit = [];
+  nodes.forEach(function (n) {
+    var col = 'hsl(' + n.hue + ',65%,60%)', lw = 1 + 5 * Math.sqrt(n.desc / maxD);
+    var ends = kids[n.id].length ? Math.max.apply(null, kids[n.id].map(function (k) { return k.t; })) : t1;
+    g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.moveTo(X(n.t), Y(n)); g.lineTo(X(kids[n.id].length ? ends : t1), Y(n)); g.stroke();
+    if (n.parent >= 0 && byId[n.parent]) { g.lineWidth = 1; g.beginPath(); g.moveTo(X(n.t), Y(byId[n.parent])); g.lineTo(X(n.t), Y(n)); g.stroke(); }
+    g.fillStyle = col; g.beginPath(); g.arc(X(n.t), Y(n), 2.5, 0, 6.283); g.fill();
+    if (n.gains.length) { g.fillStyle = '#e8f4f1'; g.font = '10.5px system-ui'; g.fillText('+ ' + n.gains.map(function (f) { return SHORT[E.FUNCS[f].id]; }).join(', '), X(n.t) + 4, Y(n) - 4); }
+    if (!kids[n.id].length) { g.fillStyle = '#7f9b98'; g.font = '10.5px system-ui'; g.fillText(n.desc + ' living', X(t1) + 6, Y(n) + 3); }
+    treeHit.push({ x0: X(n.t), x1: X(kids[n.id].length ? ends : t1), y: Y(n), n: n });
+  });
+  document.getElementById('treeInfo').textContent = nodes.length + ' strains shown (those with at least a few living descendants). Snapshot at ' + clockParts(m.t).main + '.';
+}
+document.getElementById('treeCv').addEventListener('click', function (ev) {
+  var r = this.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top, best = null, bd = 9;
+  treeHit.forEach(function (h) { var dy = Math.abs(h.y - y); if (x >= h.x0 - 6 && x <= h.x1 + 6 && dy < bd) { bd = dy; best = h.n; } });
+  if (!best) return;
+  var info = document.getElementById('treeInfo'), ab = [];
+  best.F.forEach(function (v, i) { if (v > 0.2) ab.push(E.FUNCS[i].name + ' ' + Math.round(v / 1.5 * 100) + '%'); });
+  info.innerHTML = '<b></b><br><span style="color:var(--dim)"></span>';
+  info.firstChild.textContent = 'Strain #' + best.id + ' — appeared ' + clockParts(best.t).main;
+  info.lastChild.textContent = best.desc.toLocaleString() + ' living colonies descend from it (' + best.own + ' with this exact DNA). Abilities: ' + (ab.join(', ') || 'none strong');
+});
+
+var pendingLoad = null;
+function onLoaded(m) {
+  var msgEl = document.getElementById('startMsg');
+  if (!m.ok) { msgEl.textContent = 'Could not open that save: ' + m.err; return; }
+  curSeed = m.seed; worldOn = true; F = null; events = []; shownEvents = 0; loadMomentsList();
+  document.getElementById('startup').style.display = 'none';
+  worker.postMessage({ cmd: 'speed', v: SPEEDS[speedIdx][1] }); worker.postMessage({ cmd: 'pause', v: paused });
+  if (pendingLoad === 'new') saveNow(); else { lastSaveAt = Date.now(); lastSaveWhere = dirHandle ? 'saves folder' : 'browser'; setSaveStatus(dirHandle ? 'ok' : 'warn', 'Resumed — fingerprint ' + m.fp); }
+  try { if (FS_OK && navigator.wakeLock) navigator.wakeLock.request('screen').catch(function () {}); } catch (e) {}
+}
+function load(buf) { pendingLoad = 'load'; prevBuf = buf.slice(0); worker.postMessage({ cmd: 'load', buf: buf }, [buf]); }
+function startNew(seed) { pendingLoad = 'new'; worker.postMessage({ cmd: 'new', seed: seed }); }
+
+async function chooseFolder() {
+  try { dirHandle = await window.showDirectoryPicker({ id: 'evo-saves', mode: 'readwrite', startIn: 'documents' }); await idb.set('dir', dirHandle); await verifyFolder(dirHandle); return true; }
+  catch (e) { return false; }
+}
+async function buildStartup() {
+  var opts = document.getElementById('startOpts'), foot = document.getElementById('startFoot'), msgEl = document.getElementById('startMsg');
+  opts.innerHTML = ''; msgEl.textContent = '';
+  var stored = FS_OK ? await idb.get('dir') : null, local = await idb.get('latest'), localH = local ? await headerOf(local) : null;
+  if (stored) { dirHandle = stored; if (await ensurePerm(dirHandle, false)) await verifyFolder(dirHandle); else folderOK = null; }
+  function opt(title, sub, primary, fn) { var b = document.createElement('button'); b.className = 'opt' + (primary ? ' primary' : ''); b.innerHTML = '<b></b><small></small>'; b.firstChild.textContent = title; b.lastChild.textContent = sub; b.onclick = fn; opts.appendChild(b); return b; }
+  if (dirHandle) {
+    opt('Resume from saves folder', 'Folder: ' + dirHandle.name + ' — loads latest.evo', true, async function () {
+      if (!(await ensurePerm(dirHandle, true))) { msgEl.textContent = 'The browser needs permission to use the saves folder. Click again and choose Allow.'; return; }
+      await verifyFolder(dirHandle);
+      var fb = await readFolderLatest(dirHandle), fh = fb && await headerOf(fb);
+      var pick = fb; if (localH && (!fh || (localH.seed === fh.seed && localH.step > fh.step))) pick = local;
+      if (!pick) { msgEl.textContent = 'No save in that folder yet — start a new world below.'; return; }
+      load(pick);
+    });
+  }
+  if (localH) opt('Resume save in this browser', describe(localH) + ' · saved ' + ago(localH.saved), !dirHandle, function () { load(local); });
+  opt('Open a save file…', 'Any .evo file, e.g. from the history saves', false, function () { document.getElementById('fileIn').click(); });
+  var nb = opt('Start a new world', '', !dirHandle && !localH, async function () {
+    var seed = +document.getElementById('seedIn').value >>> 0;
+    if ((dirHandle || localH) && !nb.dataset.confirmed) { nb.dataset.confirmed = '1'; msgEl.textContent = 'A new world replaces latest.evo (older history saves are kept). Click again to confirm.'; return; }
+    startNew(seed);
+  });
+  var row2 = document.createElement('div'); row2.className = 'seedrow'; row2.innerHTML = '<span style="color:var(--dim);font-size:12px">Seed</span><input type="number" id="seedIn" min="0" step="1">';
+  opts.appendChild(row2); document.getElementById('seedIn').value = SEED;
+  if (FS_OK) {
+    foot.innerHTML = '';
+    var fbtn = document.createElement('button'); fbtn.textContent = dirHandle ? 'Change saves folder' : 'Choose saves folder';
+    fbtn.onclick = async function () { if (await chooseFolder()) buildStartup(); };
+    var t = document.createElement('div'); t.style.marginBottom = '8px';
+    t.textContent = dirHandle ? 'Saves folder: ' + folderLabel() + (folderOK === null ? ' — checked after you allow access' : '') + '. Saves every 5 minutes, plus a history save every 30 minutes.' : 'Choose Documents\\evolution-sim\\saves so the world is saved to your PC every 5 minutes.';
+    if (folderOK === false) t.style.color = 'var(--warn)';
+    foot.appendChild(t); foot.appendChild(fbtn);
+  } else foot.textContent = 'Saving to a folder needs Chrome or Edge opened from the file on your PC. Here, the world is saved in this browser only.';
+}
+if (window.EVO_AUTOSTART) { speedIdx = 2; syncButtons(); setTimeout(function () { dirHandle = null; startNew(SEED); }, 600); }
+document.getElementById('fileIn').onchange = async function () { var f = this.files[0]; if (f) load(await f.arrayBuffer()); this.value = ''; };
+buildStartup();
+
+requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>
