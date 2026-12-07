@@ -88,7 +88,7 @@ var EvoSim = (function () {
       water: 0,                         // net water made (+) or used (-) by reactions, mmol
       ledger: { sunIn: 0, ventHeat: 0, surfOut: 0 },
       surge: 1, surgeUntil: 0, nextSurgeCheck: 0,
-      events: [], firsts: { up08: 1 },
+      events: [], firsts: { up08: 1, up09: 1 },
       rs: { a: (seed ^ 0x9E3779B9) >>> 0 }, gs: null,
       agents: [], geno: {}, forms: {}, nextGeno: 0, nextAgent: 0, nextCluster: 0, lifeSeeded: false, hist: [], census: null,
       stats: { births: 0, deaths: 0, eaten: 0, mutants: 0 }
@@ -484,7 +484,8 @@ var EvoSim = (function () {
     { id: 'SIG_MAKE', name: 'Signal maker', motif: 'TWEHNR', desc: 'releases signal molecules into the water' },
     { id: 'CONJ', name: 'Gene-swapping pilus', motif: 'NFKPWS', desc: 'trades pieces of DNA with neighbours' },
     { id: 'GLUE', name: 'Cell glue', motif: 'CDKHWY', desc: 'daughter cells stay stuck together' },
-    { id: 'ENZ', name: 'Enzyme', motif: 'HGEDRK', desc: 'runs a reaction chosen by its binding pockets', enz: true }
+    { id: 'ENZ', name: 'Enzyme', motif: 'HGEDRK', desc: 'runs a reaction chosen by its binding pockets', enz: true },
+    { id: 'COMP', name: 'DNA uptake', motif: 'RWQPYG', desc: 'picks up loose DNA left by dead cells and splices it in' }
   ];
   var NF = FUNCS.length, FI = {};
   FUNCS.forEach(function (f, i) { FI[f.id] = i; });
@@ -648,6 +649,7 @@ var EvoSim = (function () {
     gene('TSNGYW', 3, 2);
     gene('LHWYRF', 2, 2);
     gene('EGLVKH', 2, 2);
+    gene('RWQPYG', 3, 2);
     g += randomDNA(400, r);
     return g;
   }
@@ -741,6 +743,30 @@ var EvoSim = (function () {
   function kill(S, a, k, why) {
     var A = S.A; A[IDX.POM * N + k] += a.B; A[IDX.DOM * N + k] += a.D; S.T[k] += a.E / CAP;
     a.dead = why === 'eaten' ? 2 : why === 'starved' ? 3 : why === 'oxygen' ? 4 : 1;
+    if (why !== 'eaten') releaseDNA(S, a, k);
+  }
+  // ---- loose DNA: dead cells burst and leave fragments of their genome in the water (they break down within days) ----
+  var EDNA_MAX = 800, EDNA_LIFE = 2 * DAY;
+  function releaseDNA(S, a, k) {
+    var g = S.geno[a.g]; if (!g) return;
+    var seq = g.seq, len = Math.min(seq.length, 200 + Math.floor(S.rand() * 600)), at = Math.floor(S.rand() * (seq.length - len + 1));
+    var pool = S.edna || (S.edna = []); pool.push({ k: k, t: S.t, seq: seq.substr(at, len) });
+    if (pool.length > EDNA_MAX) pool.splice(0, pool.length - EDNA_MAX);
+  }
+  function takeUpDNA(S, seq0, k, r) { // natural transformation: returns the new genome, or null if nothing usable was found
+    var pool = S.edna; if (!pool || !pool.length) return null;
+    var pick = -1, cnt = 0;
+    for (var q = 0; q < pool.length; q++) if (pool[q].k === k) { cnt++; if (r() * cnt < 1) pick = q; }
+    if (pick < 0) return null;
+    var fr = pool[pick].seq; pool.splice(pick, 1);
+    var anchor = fr.substr(0, 12), at = seq0.indexOf(anchor), out;
+    if (at >= 0) { // the fragment's start matches our own DNA: it lines up and replaces our matching stretch (homologous recombination)
+      out = seq0.slice(0, at) + fr + seq0.slice(Math.min(seq0.length, at + fr.length)); S.stats.dnaSwaps = (S.stats.dnaSwaps || 0) + 1;
+    } else if (r() < 0.15) { // rarely, it is stitched in somewhere at random: new genes for the cell
+      at = Math.floor(r() * (seq0.length + 1)); out = seq0.slice(0, at) + fr + seq0.slice(at); S.stats.dnaGains = (S.stats.dnaGains || 0) + 1;
+    } else return seq0; // eaten for parts
+    if (out.length > 20000) out = out.slice(0, 20000);
+    return out;
   }
 
   var heads = null, nexts = null, COND = { light: 0, food: 0, o2: 0, hunger: 0, signal: 0 };
@@ -798,7 +824,7 @@ var EvoSim = (function () {
     if (!n) return;
     var iCO2 = IDX.CO2 * N, iH2 = IDX.H2 * N, iO2 = IDX.O2 * N, iDOM = IDX.DOM * N, iNH3 = IDX.NH3 * N, iPO4 = IDX.PO4 * N, iH2S = IDX.H2S * N, iCH4 = IDX.CH4 * N, iPOM = IDX.POM * N;
     var iSIG = IDX.SIG * N;
-    var anyPred = !!S.hasPred, anyConj = !!S.hasConj, CLN = {}, CLB = {}, CLMOVE = {};
+    var anyPred = !!S.hasPred, anyConj = !!S.hasConj, anyComp = !!S.hasComp, CLN = {}, CLB = {}, CLMOVE = {};
     if (S.nextCluster) for (i = 0; i < n; i++) { var cl0 = ag[i].cl; if (cl0) { CLN[cl0] = (CLN[cl0] || 0) + 1; CLB[cl0] = (CLB[cl0] || 0) + ag[i].B; } }
     if (anyPred || anyConj) { // bucket cells by patch so hunters and gene-swappers can find neighbours
       if (!heads) { heads = new Int32Array(N); } heads.fill(-1); nexts = new Int32Array(n);
@@ -945,6 +971,9 @@ var EvoSim = (function () {
             seq0 = seq0.slice(0, to3) + ms.substr(from3, len3) + seq0.slice(to3 + len3); swapped = true; S.stats.swaps = (S.stats.swaps || 0) + 1;
           }
         }
+        if (anyComp && F[FI.COMP] > 0.2 && r() < 0.5 * Math.min(1, F[FI.COMP])) {
+          var tk = takeUpDNA(S, seq0, k, r); if (tk !== null && tk !== seq0) { seq0 = tk; swapped = true; if (!S.firsts.dnaPick) { S.firsts.dnaPick = 1; log(S, 'A cell splices in DNA from a dead cell for the first time — genes can now pass from the dead to the living.', 'first'); } }
+        }
         var m = mutate(S, seq0, F[FI.REPAIR]); if (swapped) m.n++;
         var half = a.B / 2, dX = (a.x + gauss(S) * 0.002 + L) % L, dY = Math.min(H - 0.002, Math.max(0.002, a.y + gauss(S) * 0.002)), d = mkAgent(S.nextAgent++, dX, dY, half, a.D / 2, a.E / 2, a.g, a.gen + 1, S.t, a.att, r() * 6.283, 0);
         a.B = half; a.D /= 2; a.E /= 2; a.gen++;
@@ -970,7 +999,7 @@ var EvoSim = (function () {
   var TAKE_NAME = { E_METH: 'Methane makers', E_FERM: 'Fermenters', T_DOM: 'Organic eaters', DIGEST: 'Scavengers', PRED: 'Predators', PIG: 'Light-catching cells',
     E_PHOTO: 'Photosynthesizers', E_RESP: 'Oxygen breathers', OXPROT: 'Oxygen-proof cells', FLAG: 'Swimmers', ADH: 'Mat-forming cells', SENSE: 'Sensing swimmers',
     SW_LIGHT: 'Cells with light switches', SW_FOOD: 'Cells with food switches', SW_O2: 'Cells with oxygen switches', SW_HUNGER: 'Cells with hunger switches',
-    SW_SIGNAL: 'Signal-listening cells', SIG_MAKE: 'Signal makers', CONJ: 'Gene swappers', GLUE: 'Clustering cells' };
+    SW_SIGNAL: 'Signal-listening cells', SIG_MAKE: 'Signal makers', CONJ: 'Gene swappers', GLUE: 'Clustering cells', COMP: 'DNA scavengers' };
   var FIRST_TEXT = {
     E_METH: 'Methane makers evolve — a new way to live off vent hydrogen, releasing methane into the water and air.',
     E_FERM: 'Fermenters evolve — cells that live by splitting sugar without any oxygen.',
@@ -991,10 +1020,11 @@ var EvoSim = (function () {
     SW_SIGNAL: 'Cells start listening to each other’s chemical signals.',
     SIG_MAKE: 'Signal makers evolve — cells release the first chemical messages.',
     CONJ: 'Gene swapping evolves — cells now trade pieces of DNA with their neighbours.',
-    GLUE: 'Cell glue evolves — daughter cells stay stuck together.'
+    GLUE: 'Cell glue evolves — daughter cells stay stuck together.',
+    COMP: 'DNA uptake evolves — cells pick up loose DNA left by the dead and splice it into their own.'
   };
   // ---- Life forms: colonies grouped by which abilities they have (strong = above 0.3) ----
-  var FORM_FUNCS = ['E_CHEMO', 'E_METH', 'E_FERM', 'E_RESP', 'E_PHOTO', 'PIG', 'T_DOM', 'DIGEST', 'PRED', 'FLAG', 'SENSE', 'ADH', 'OXPROT', 'GLUE', 'CONJ', 'SIG_MAKE'];
+  var FORM_FUNCS = ['E_CHEMO', 'E_METH', 'E_FERM', 'E_RESP', 'E_PHOTO', 'PIG', 'T_DOM', 'DIGEST', 'PRED', 'FLAG', 'SENSE', 'ADH', 'OXPROT', 'GLUE', 'CONJ', 'COMP', 'SIG_MAKE'];
   function signature(P) { var F = P.F, sig = [], rx = {}; FORM_FUNCS.forEach(function (id) { if (F[FI[id]] > 0.3) sig.push(id); });
     if (P.enz) P.enz.forEach(function (e) { if (e[1] > 0.3 && !rx[e[0]]) { rx[e[0]] = 1; } });
     Object.keys(rx).map(Number).sort(function (p, q) { return p - q; }).forEach(function (r) { sig.push('R' + r); });
@@ -1013,7 +1043,7 @@ var EvoSim = (function () {
     if (h.T_DOM && core.indexOf('organic eater') !== 0) adj.push('organic-eating');
     if (h.DIGEST && core.indexOf('scavenger') !== 0) adj.push('scavenging');
     if (h.FLAG) adj.push('swimming'); if (h.SENSE) adj.push('sensing'); if (h.ADH) adj.push('mat-forming'); if (h.OXPROT) adj.push('oxygen-proof');
-    if (h.GLUE) adj.push('clustering'); if (h.CONJ) adj.push('gene-swapping'); if (h.SIG_MAKE) adj.push('signalling');
+    if (h.GLUE) adj.push('clustering'); if (h.CONJ) adj.push('gene-swapping'); if (h.COMP) adj.push('DNA-scavenging'); if (h.SIG_MAKE) adj.push('signalling');
     var n = (adj.length ? adj.join(', ') + ' ' : '') + core; return n.charAt(0).toUpperCase() + n.slice(1);
   }
   function formsCensus(S, ag) {
@@ -1043,8 +1073,10 @@ var EvoSim = (function () {
     for (i = 0; i < n; i++) { var F = phx(S, ag[i]).F; for (f = 0; f < NF; f++) if (F[f] > 0.3) counts[f]++; alive[ag[i].g] = 1; biomass += ag[i].B; }
     var ng = Object.keys(alive).length;
     S.census = { pop: n, genotypes: ng, biomass: biomass, funcs: Array.from(counts) };
-    S.hasPred = false; S.hasConj = false;
-    for (i = 0; i < n; i++) { var Fq = phx(S, ag[i]).F; if (Fq[FI.PRED] > 0.15) S.hasPred = true; if (Fq[FI.CONJ] > 0.2) S.hasConj = true; }
+    S.hasPred = false; S.hasConj = false; S.hasComp = false;
+    for (i = 0; i < n; i++) { var Fq = phx(S, ag[i]).F; if (Fq[FI.PRED] > 0.15) S.hasPred = true; if (Fq[FI.CONJ] > 0.2) S.hasConj = true; if (Fq[FI.COMP] > 0.2) S.hasComp = true; }
+    if (S.edna && S.edna.length) { var keepFrom = 0; while (keepFrom < S.edna.length && S.t - S.edna[keepFrom].t > EDNA_LIFE) keepFrom++; if (keepFrom) S.edna.splice(0, keepFrom); }
+    S.census.edna = S.edna ? S.edna.length : 0;
     formsCensus(S, ag);
     S.hist.push([S.t, n, ng, biomass]); if (S.hist.length > 2000) S.hist.splice(0, S.hist.length - 2000);
     for (f = 0; f < NF; f++) {
@@ -1190,7 +1222,7 @@ var EvoSim = (function () {
       chemv: CHEMV, rs: S.rs.a, gs: S.gs === undefined ? null : S.gs, base: S.base, ocean: Array.from(S.ocean), flowA: S.flowA || 0, fp: fingerprint(S), saved: Date.now(),
       grid: [NX, NY, NS],
       life: {
-        seeded: S.lifeSeeded, hasPred: !!S.hasPred, hasConj: !!S.hasConj, nextGeno: S.nextGeno, nextAgent: S.nextAgent, nextCluster: S.nextCluster, forms: S.forms, hist: S.hist, stats: S.stats, lastDieOff: S.lastDieOff || null,
+        seeded: S.lifeSeeded, hasPred: !!S.hasPred, hasConj: !!S.hasConj, hasComp: !!S.hasComp, edna: (S.edna || []).map(function (f) { return [f.k, f.t, packSeq(f.seq)]; }), nextGeno: S.nextGeno, nextAgent: S.nextAgent, nextCluster: S.nextCluster, forms: S.forms, hist: S.hist, stats: S.stats, lastDieOff: S.lastDieOff || null,
         agents: S.agents.map(function (a) { return [a.x, a.y, a.B, a.D, a.E, a.g, a.gen, a.born, a.att, a.dir, a.id, a.cl || 0]; }),
         geno: Object.keys(S.geno).map(function (id) { var g = S.geno[id]; return [+id, packSeq(g.seq), g.parent, g.t, g.n, g.hue]; })
       }
@@ -1230,7 +1262,7 @@ var EvoSim = (function () {
     if (h.life) {
       var lf = h.life; S.lifeSeeded = lf.seeded; S.nextGeno = lf.nextGeno; S.hist = lf.hist; S.stats = lf.stats; S.lastDieOff = lf.lastDieOff || undefined;
       S.geno = {}; lf.geno.forEach(function (g) { S.geno[g[0]] = { seq: unpackSeq(g[1]), parent: g[2], t: g[3], n: g[4], hue: g[5] }; });
-      S.nextAgent = lf.nextAgent || 0; S.hasPred = !!lf.hasPred; S.hasConj = !!lf.hasConj; S.nextCluster = lf.nextCluster || 0; S.forms = lf.forms || {};
+      S.nextAgent = lf.nextAgent || 0; S.hasPred = !!lf.hasPred; S.hasConj = !!lf.hasConj; S.hasComp = !!lf.hasComp; S.edna = (lf.edna || []).map(function (f) { return { k: f[0], t: f[1], seq: unpackSeq(f[2]) }; }); S.nextCluster = lf.nextCluster || 0; S.forms = lf.forms || {};
       S.agents = lf.agents.map(function (q) { return mkAgent(q[10] !== undefined ? q[10] : S.nextAgent++, q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7], q[8], q[9], q[11] || 0); });
       for (var pid in phenoCache) delete phenoCache[pid];
     }
@@ -1238,6 +1270,7 @@ var EvoSim = (function () {
     else if (oldNS === NS && fingerprint(S) !== h.fp) throw new Error('Save file is damaged (fingerprint mismatch)');
     if (h.v !== 1 && (h.chemv || 1) !== CHEMV) { S.base = totals(S); S.base.energy -= S.ledger.sunIn + S.ledger.ventHeat - S.ledger.surfOut; log(S, 'Upgraded to real thermodynamics: reactions now run on Gibbs free energy, which depends on temperature and concentrations.', 'info'); }
     if (oldNS < NS && h.v !== 1) log(S, 'Upgraded to v0.6: gene switches, signals, gene swapping and cell glue can now evolve.', 'info');
+    if (!S.firsts.up09) { S.firsts.up09 = 1; log(S, 'Upgraded to v0.9: dead cells now leave fragments of their DNA in the water, and cells can evolve a way to pick them up.', 'info'); }
     if (!S.firsts.up08) { S.firsts.up08 = 1; log(S, 'Upgraded to v0.8: enzymes — cells can now evolve any of 52 balanced chemical reactions, each set by the binding pockets of a protein.', 'info'); }
     if (S.lifeSeeded && S.agents.length) lifeCensus(S);
     return S;
