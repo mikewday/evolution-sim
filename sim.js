@@ -52,6 +52,56 @@ var EvoSim = (function () {
   var VOL_L = DX * DX * Z * 1000;                      // litres per patch (0.125)
   var CAP = VOL_L * 1000 * 4.184;                      // J/K per patch (water)
   var AREA = DX * Z;                                   // m^2 of each surface/floor face
+  // ---- Deterministic maths ----
+  // Browsers and Node each ship their own exp/log/sin/cos, and they differ in the last bits. That is enough to make the same
+  // world drift apart on two computers. These versions use only + − × ÷ and √ (which every engine computes identically),
+  // so a world runs exactly the same everywhere: on the PC, in a visitor's phone browser, and in replays.
+  var DM = (function () {
+    var buf = new DataView(new ArrayBuffer(8));
+    function pow2(k) { buf.setUint32(0, ((k + 1023) << 20) >>> 0); buf.setUint32(4, 0); return buf.getFloat64(0); }
+    function ldexp(y, k) { if (k > 1023) { y *= pow2(1023); k -= 1023; if (k > 1023) k = 1023; } else if (k < -1022) { y *= pow2(-1022); k += 1022; if (k < -1022) k = -1022; } return y * pow2(k); }
+    var LN2HI = 6.93147180369123816490e-01, LN2LO = 1.90821492927058770002e-10, INVLN2 = 1.44269504088896338700e+00;
+    var P1 = 1.66666666666666019037e-01, P2 = -2.77777777770155933842e-03, P3 = 6.61375632143793436117e-05, P4 = -1.65339022054652515390e-06, P5 = 4.13813679705723846039e-08;
+    function exp(x) {
+      if (x !== x) return x; if (x > 709.78) return Infinity; if (x < -745.2) return 0;
+      var k = Math.round(x * INVLN2), hi = x - k * LN2HI, lo = k * LN2LO, r = hi - lo, t = r * r;
+      var c = r - t * (P1 + t * (P2 + t * (P3 + t * (P4 + t * P5))));
+      var y = 1 - ((lo - (r * c) / (2 - c)) - hi);
+      return ldexp(y, k);
+    }
+    var Lg1 = 6.666666666666735130e-01, Lg2 = 3.999999999940941908e-01, Lg3 = 2.857142874366239149e-01, Lg4 = 2.222219843214978396e-01,
+      Lg5 = 1.818357216161805012e-01, Lg6 = 1.531383769920937332e-01, Lg7 = 1.479819860511658591e-01, SQRT2 = 1.4142135623730951;
+    function log(x) {
+      if (x !== x || x < 0) return NaN; if (x === 0) return -Infinity; if (x === Infinity) return x;
+      var k = 0; if (x < 2.2250738585072014e-308) { x *= 18014398509481984; k = -54; }
+      buf.setFloat64(0, x); var hw = buf.getUint32(0), e = ((hw >>> 20) & 0x7ff) - 1023;
+      buf.setUint32(0, (hw & 0x000fffff) | 0x3ff00000); var m = buf.getFloat64(0); k += e;
+      if (m > SQRT2) { m /= 2; k++; }
+      var f = m - 1, s = f / (2 + f), z = s * s, w = z * z;
+      var t1 = w * (Lg2 + w * (Lg4 + w * Lg6)), t2 = z * (Lg1 + w * (Lg3 + w * (Lg5 + w * Lg7))), R = t2 + t1, hfsq = 0.5 * f * f;
+      return k * LN2HI - ((hfsq - (s * (hfsq + R) + k * LN2LO)) - f);
+    }
+    var S1 = -1.66666666666666324348e-01, S2 = 8.33333333332248946124e-03, S3 = -1.98412698298579493134e-04, S4 = 2.75573137070700676789e-06,
+      S5 = -2.50507602534068634195e-08, S6 = 1.58969099521155010221e-10;
+    var C1 = 4.16666666666666019037e-02, C2 = -1.38888888888741095749e-03, C3 = 2.48015872894767294178e-05, C4 = -2.75573143513906633035e-07,
+      C5 = 2.08757232129817482790e-09, C6 = -1.13596475577881948265e-11;
+    var PIO2_1 = 1.57079632673412561417e+00, PIO2_2 = 6.07710050630396597660e-11, PIO2_3 = 2.02226624879595063154e-21, INVPIO2 = 6.36619772367581382433e-01;
+    function ksin(x) { var z = x * x; return x + x * z * (S1 + z * (S2 + z * (S3 + z * (S4 + z * (S5 + z * S6))))); }
+    function kcos(x) { var z = x * x; return 1 - 0.5 * z + z * z * (C1 + z * (C2 + z * (C3 + z * (C4 + z * (C5 + z * C6))))); }
+    function reduce(x) { var n = Math.round(x * INVPIO2); return [x - n * PIO2_1 - n * PIO2_2 - n * PIO2_3, ((n % 4) + 4) % 4]; }
+    function sin(x) { if (!isFinite(x)) return NaN; var q = reduce(x), r = q[0]; switch (q[1]) { case 0: return ksin(r); case 1: return kcos(r); case 2: return -ksin(r); default: return -kcos(r); } }
+    function cos(x) { if (!isFinite(x)) return NaN; var q = reduce(x), r = q[0]; switch (q[1]) { case 0: return kcos(r); case 1: return -ksin(r); case 2: return -kcos(r); default: return ksin(r); } }
+    function tanh(x) { if (x > 22) return 1; if (x < -22) return -1; if (Math.abs(x) < 1e-9) return x; var e = exp(2 * x); return (e - 1) / (e + 1); }
+    function atan(x) {
+      var sg = x < 0 ? -1 : 1, inv = false; x = Math.abs(x); if (x > 1) { x = 1 / x; inv = true; }
+      var y = x / (1 + Math.sqrt(1 + x * x)); y = y / (1 + Math.sqrt(1 + y * y));   // atan(x) = 4·atan(y), with y ≤ 0.2
+      var y2 = y * y, t = 1 / 25; for (var n = 23; n >= 1; n -= 2) t = 1 / n - y2 * t;
+      var r = 4 * y * t; if (inv) r = Math.PI / 2 - r; return sg * r;
+    }
+    function atan2(y, x) { if (x > 0) return atan(y / x); if (x < 0) return y >= 0 ? atan(y / x) + Math.PI : atan(y / x) - Math.PI; return y > 0 ? Math.PI / 2 : y < 0 ? -Math.PI / 2 : 0; }
+    function hypot(a, b) { return Math.sqrt(a * a + b * b); }
+    return { exp: exp, log: log, sin: sin, cos: cos, tanh: tanh, atan2: atan2, hypot: hypot, log10: function (x) { return log(x) / 2.302585092994046; } };
+  })();
   var DT = 60;                                         // s per step
   var DAY = 86400, YEAR_DAYS = 36;                     // compressed year: 36 days
   var ATTEN = 0.8;                                     // light attenuation, 1/m
@@ -115,7 +165,7 @@ var EvoSim = (function () {
   // ---- Earth timeline: a cooling planet, a brightening sun, rising land, rare catastrophes ----
   // Everything here is fixed by the world's seed and its age, so a run is still exactly repeatable.
   var YEAR = YEAR_DAYS * DAY;
-  function geoEnv(Y) { if (Y < 150) return 1; if (Y > 650) return 0; return 0.5 * (1 + Math.cos(Math.PI * (Y - 150) / 500)); } // the planet's inner heat
+  function geoEnv(Y) { if (Y < 150) return 1; if (Y > 650) return 0; return 0.5 * (1 + DM.cos(Math.PI * (Y - 150) / 500)); } // the planet's inner heat
   var PLAN = { seed: null };
   function earthPlan(seed) {
     if (PLAN.seed === seed) return PLAN;
@@ -174,13 +224,13 @@ var EvoSim = (function () {
   // ---- Clock / sun ----
   function sunAt(t, seed) {
     var day = t / DAY, phase = day - Math.floor(day);
-    var elev = Math.sin(2 * Math.PI * (phase - 0.25));          // 0 at 6am & 6pm, 1 at noon
-    var season = 1 + 0.25 * Math.sin(2 * Math.PI * day / YEAR_DAYS);
+    var elev = DM.sin(2 * Math.PI * (phase - 0.25));          // 0 at 6am & 6pm, 1 at noon
+    var season = 1 + 0.25 * DM.sin(2 * Math.PI * day / YEAR_DAYS);
     return elev > 0 ? 1000 * elev * season * (seed === undefined ? 1 : climate(seed, t).sun) : 0;
   }
   function airTemp(t, seed) {
     var day = t / DAY, phase = day - Math.floor(day);
-    return 293.15 + 4 * Math.sin(2 * Math.PI * (phase - 0.375)) + 3 * Math.sin(2 * Math.PI * day / YEAR_DAYS) + (seed === undefined ? 0 : climate(seed, t).dT);
+    return 293.15 + 4 * DM.sin(2 * Math.PI * (phase - 0.375)) + 3 * DM.sin(2 * Math.PI * day / YEAR_DAYS) + (seed === undefined ? 0 : climate(seed, t).dT);
   }
   function windAt(S) { // smooth deterministic gusting from day index
     var d = S.t / DAY, i = Math.floor(d), f = d - i;
@@ -199,7 +249,7 @@ var EvoSim = (function () {
     S.flowA = A0;
     for (var j = 0; j <= NY; j++) for (var i = 0; i <= NX; i++) {
       var x = i * DX, y = j * DX;
-      PSI[j * (NX + 1) + i] = A0 * H / Math.PI * Math.sin(Math.PI * y / H) * Math.sin(2 * Math.PI * x / L);
+      PSI[j * (NX + 1) + i] = A0 * H / Math.PI * DM.sin(Math.PI * y / H) * DM.sin(2 * Math.PI * x / L);
     }
     for (j = 0; j < NY; j++) for (i = 0; i < NX; i++) {
       // u = dpsi/dy on vertical face at x=i*DX ; v = -dpsi/dx on horizontal face at y=j*DX
@@ -265,9 +315,9 @@ var EvoSim = (function () {
         // thermodynamics: only runs downhill, and slows to a stop as it nears equilibrium
         var ti = r * N + k;
         if (CUR_STEP % 10 === 0) {
-          var Tk = T[k], lnQ = 0; for (q2 = 0; q2 < R.qt.length; q2++) lnQ += R.qt[q2][1] * Math.log(act(A[R.qt[q2][0] * N + k]));
+          var Tk = T[k], lnQ = 0; for (q2 = 0; q2 < R.qt.length; q2++) lnQ += R.qt[q2][1] * DM.log(act(A[R.qt[q2][0] * N + k]));
           var dG = dGT(R.dH, R.dG0, Tk) + RGAS * Tk * lnQ;
-          THF[ti] = dG >= 0 ? 0 : 1 - Math.exp(dG / (RGAS * Tk));
+          THF[ti] = dG >= 0 ? 0 : 1 - DM.exp(dG / (RGAS * Tk));
         }
         x *= THF[ti]; if (!(x > 1e-15)) continue;
         for (q2 = 0; q2 < nri; q2++) A[R.ri[q2][0] * N + k] -= x * R.ri[q2][1];
@@ -381,7 +431,7 @@ var EvoSim = (function () {
     if (S.step % 10 === 0) buildFlow(S);
 
     // Sunlight, absorbed with depth (Beer–Lambert); the rest warms the floor water.
-    var sun = sunAt(t, S.seed), Pcol = sun * AREA, att = Math.exp(-ATTEN * DX);
+    var sun = sunAt(t, S.seed), Pcol = sun * AREA, att = DM.exp(-ATTEN * DX);
     for (i = 0; i < NX; i++) {
       var I = sun;
       for (j = 0; j < NY; j++) {
@@ -571,7 +621,7 @@ var EvoSim = (function () {
       for (var j = 0; j < m; j++) { var a = prot[i + j], b = motif[j]; sc += a === b ? 1 : (AA_CLASS[a] === AA_CLASS[b] ? 0.4 : 0); }
       if (sc > best) { best = sc; at = i; }
     }
-    var s = best / m; return [s <= 0.55 ? 0 : Math.pow((s - 0.55) / 0.45, 1.5), at];
+    var s = best / m; return [s <= 0.55 ? 0 : (function (q) { return q * Math.sqrt(q); })((s - 0.55) / 0.45), at];
   }
   function motifActivity(prot, motif) {
     var best = 0, m = motif.length;
@@ -580,7 +630,7 @@ var EvoSim = (function () {
       for (var j = 0; j < m; j++) { var a = prot[i + j], b = motif[j]; sc += a === b ? 1 : (AA_CLASS[a] === AA_CLASS[b] ? 0.4 : 0); }
       if (sc > best) best = sc;
     }
-    var s = best / m; return s <= 0.55 ? 0 : Math.pow((s - 0.55) / 0.45, 1.5);
+    var s = best / m; return s <= 0.55 ? 0 : (function (q) { return q * Math.sqrt(q); })((s - 0.55) / 0.45);
   }
   var RXLIB = [[[["O2",3],["CH4",2]],[["CO2",1],["DOM",1]],3,0,null,null],[[["O2",2],["CH4",1]],[["CO2",1]],2,0,"methane burning","methanotrophy"],[[["O2",2],["FeS",1]],[["Fe",1],["SO4",1]],0,0,null,null],[[["O2",2],["H2S",1]],[["SO4",1]],0,2,"sulfide burning","sulfide oxidation"],[[["O2",1],["DOM",3]],[["CO2",2],["CH4",1]],1,0,null,null],[[["O2",1],["DOM",1]],[["CO2",1]],1,0,"oxygen breathing","aerobic respiration"],[[["O2",1],["CH4",1]],[["DOM",1]],1,0,null,null],[[["O2",1],["DOM",2]],[["CO2",2],["H2",2]],0,0,null,null],[[["O2",1],["CH4",1]],[["CO2",1],["H2",2]],0,0,null,null],[[["O2",1],["CH4",2]],[["H2",2],["DOM",2]],0,0,null,null],[[["H2",4],["SO4",1]],[["H2S",1]],4,-2,"sulfate breathing with hydrogen","sulfate reduction"],[[["O2",1],["FeS",4]],[["H2S",4],["Fe2O3",2]],-4,0,null,null],[[["O2",1],["Fe",4]],[["Fe2O3",2]],-4,8,"iron rusting for energy","iron oxidation"],[[["O2",1],["H2S",1]],[["H2",2],["SO4",1]],-2,2,null,null],[[["Fe2O3",2],["DOM",1]],[["CO2",1],["Fe",4]],5,-8,"rust breathing with organics","iron reduction"],[[["CO2",1],["H2",4]],[["CH4",1]],2,0,"methane making","methanogenesis"],[[["CH4",1],["Fe2O3",2]],[["Fe",4],["DOM",1]],5,-8,null,null],[[["H2",1],["Fe2O3",1]],[["Fe",2]],3,-4,"rust breathing with hydrogen","iron reduction"],[[["SO4",1],["DOM",2]],[["CO2",2],["H2S",1]],2,-2,"sulfate breathing with organics","sulfate reduction"],[[["H2",2],["DOM",3]],[["CO2",1],["CH4",2]],1,0,null,null],[[["CH4",1],["SO4",1]],[["CO2",1],["H2S",1]],2,-2,"methane eating without oxygen","anaerobic methane oxidation"],[[["H2",2],["DOM",1]],[["CH4",1]],1,0,null,null],[[["CH4",2],["SO4",1]],[["H2S",1],["DOM",2]],2,-2,null,null],[[["CO2",1],["H2",2]],[["DOM",1]],1,0,"hydrogen carbon-fixing","acetogenesis"],[[["DOM",2]],[["CO2",1],["CH4",1]],0,0,"organics splitting","acetate fermentation"],[[["FeS",1]],[["H2S",1],["Fe",1]],0,-2,null,null],[[["H2S",1],["Fe",1]],[["FeS",1]],0,2,null,null],[[["CO2",1],["CH4",1]],[["DOM",2]],0,0,null,null],[[["DOM",1]],[["CO2",1],["H2",2]],-1,0,null,null],[[["H2S",1],["DOM",2]],[["CH4",2],["SO4",1]],-2,2,null,null],[[["CH4",1]],[["H2",2],["DOM",1]],-1,0,null,null],[[["CO2",1],["H2S",1]],[["CH4",1],["SO4",1]],-2,2,null,null],[[["CO2",1],["CH4",2]],[["H2",2],["DOM",3]],-1,0,null,null],[[["CO2",2],["H2S",1]],[["SO4",1],["DOM",2]],-2,2,"sulfur photosynthesis","anoxygenic photosynthesis"],[[["Fe",2]],[["H2",1],["Fe2O3",1]],-3,4,null,null],[[["Fe",4],["DOM",1]],[["CH4",1],["Fe2O3",2]],-5,8,null,null],[[["CH4",1]],[["CO2",1],["H2",4]],-2,0,null,null],[[["CO2",1],["Fe",4]],[["Fe2O3",2],["DOM",1]],-5,8,null,null],[[["H2",2],["SO4",1]],[["O2",1],["H2S",1]],2,-2,null,null],[[["Fe2O3",2]],[["O2",1],["Fe",4]],4,-8,null,null],[[["H2S",4],["Fe2O3",2]],[["O2",1],["FeS",4]],4,0,null,null],[[["H2S",1]],[["H2",4],["SO4",1]],-4,2,null,null],[[["H2",2],["DOM",2]],[["O2",1],["CH4",2]],0,0,null,null],[[["CO2",1],["H2",2]],[["O2",1],["CH4",1]],0,0,null,null],[[["CO2",2],["H2",2]],[["O2",1],["DOM",2]],0,0,null,null],[[["DOM",1]],[["O2",1],["CH4",1]],-1,0,null,null],[[["CO2",1]],[["O2",1],["DOM",1]],-1,0,"oxygenic photosynthesis","water-splitting photosynthesis"],[[["CO2",2],["CH4",1]],[["O2",1],["DOM",3]],-1,0,null,null],[[["SO4",1]],[["O2",2],["H2S",1]],0,-2,null,null],[[["Fe",1],["SO4",1]],[["O2",2],["FeS",1]],0,0,null,null],[[["CO2",1]],[["O2",2],["CH4",1]],-2,0,null,null],[[["CO2",1],["DOM",1]],[["O2",3],["CH4",2]],-3,0,null,null]];
   // RXLIB rows: [substrates [[id,n]...], products [[id,n]...], water made (+) or used (-), H+ made (+) or used (-), name, textbook name]
@@ -764,7 +814,7 @@ var EvoSim = (function () {
   var DG_FERM = Gf('CO2') + Gf('CH4') - 2 * GF_DOM, DG_RESP = Gf('CO2') + GfW - GF_DOM - Gf('O2'), DG_PHOTO = GF_DOM + Gf('O2') - Gf('CO2') - GfW;
   var ETA_G = 0.5;            // share of a reaction's free energy a cell captures (ATP); the rest becomes heat
   var DGMIN = 10;             // kJ/mol: below this much free energy a cell can't make use of a reaction
-  var LN_DOMIN = Math.log(1e-3); // stored organics inside a cell are kept near 1 mM
+  var LN_DOMIN = DM.log(1e-3); // stored organics inside a cell are kept near 1 mM
 
   var phenoCache = {};
   function pheno(S, gid) { var p = phenoCache[gid]; if (!p) { p = phenoCache[gid] = readGenome(S.geno[gid].seq); } return p; }
@@ -776,7 +826,7 @@ var EvoSim = (function () {
     var r = S.rand, rate = 6e-4 * (1 - 0.85 * Math.min(1, repair));
     var n = 0, L = seq.length, expect = rate * L;
     // number of point events ~ Poisson(expect)
-    var k = 0, p = Math.exp(-expect), cum = p, u = r(); while (u > cum && k < 50) { k++; p *= expect / k; cum += p; }
+    var k = 0, p = DM.exp(-expect), cum = p, u = r(); while (u > cum && k < 50) { k++; p *= expect / k; cum += p; }
     for (var e = 0; e < k; e++) {
       var pos = Math.floor(r() * seq.length), roll = r();
       if (roll < 0.7) seq = seq.slice(0, pos) + 'ACGT'[Math.floor(r() * 4)] + seq.slice(pos + 1);
@@ -792,8 +842,8 @@ var EvoSim = (function () {
   // Normal random numbers, two per draw (the spare is part of the saved state so resumes stay exact)
   function gauss(S) {
     if (S.gs !== null && S.gs !== undefined) { var z = S.gs; S.gs = null; return z; }
-    var u = Math.max(1e-12, S.rand()), v = S.rand(), m = Math.sqrt(-2 * Math.log(u)), a = 2 * Math.PI * v;
-    S.gs = m * Math.sin(a); return m * Math.cos(a);
+    var u = Math.max(1e-12, S.rand()), v = S.rand(), m = Math.sqrt(-2 * DM.log(u)), a = 2 * Math.PI * v;
+    S.gs = m * DM.sin(a); return m * DM.cos(a);
   }
   function phx(S, a) { return a.P || (a.P = pheno(S, a.g)); }
 
@@ -862,9 +912,9 @@ var EvoSim = (function () {
   var VMAX_ENZ = 2e-4, HCO3_DH = SPECIES[IDX.HCO3].Hf - SPECIES[IDX.CO2].Hf - WATER.Hf;
   function enzDG(R, A, k, Tk) { // free energy of reaction R in this patch right now (kJ/mol)
     var q = 0, j, e;
-    for (j = 0; j < R.si.length; j++) { e = R.si[j]; q -= e[1] * (e[0] < 0 ? LN_DOMIN : e[2] ? 0 : Math.log(act(A[e[0] * N + k]))); }
-    for (j = 0; j < R.pi.length; j++) { e = R.pi[j]; q += e[1] * (e[0] < 0 ? LN_DOMIN : e[2] ? 0 : Math.log(act(A[e[0] * N + k]))); }
-    if (R.h) q += R.h * Math.log(act(A[IDX.Hp * N + k]));
+    for (j = 0; j < R.si.length; j++) { e = R.si[j]; q -= e[1] * (e[0] < 0 ? LN_DOMIN : e[2] ? 0 : DM.log(act(A[e[0] * N + k]))); }
+    for (j = 0; j < R.pi.length; j++) { e = R.pi[j]; q += e[1] * (e[0] < 0 ? LN_DOMIN : e[2] ? 0 : DM.log(act(A[e[0] * N + k]))); }
+    if (R.h) q += R.h * DM.log(act(A[IDX.Hp * N + k]));
     return dGT(R.dH, R.dG0, Tk) + RGAS * Tk * q;
   }
   function runEnzymes(S, a, k, EZ, Tk, B, anaer, Pabs, lightUsed) {
@@ -913,10 +963,10 @@ var EvoSim = (function () {
     for (var n = 0; n < NEU.length; n++) {
       var nn = NEU[n][0], lev = Math.min(1.5, NEU[n][1]), h = 0, j;
       for (j = 0; j < nn.ins.length; j++) h += nn.ins[j][1] * sv[nn.ins[j][0]];
-      h = Math.tanh(h) * lev;
+      h = DM.tanh(h) * lev;
       for (j = 0; j < nn.outs.length; j++) av[nn.outs[j][0]] += nn.outs[j][1] * h;
     }
-    for (q = 0; q < NACT; q++) av[q] = Math.tanh(av[q]);
+    for (q = 0; q < NACT; q++) av[q] = DM.tanh(av[q]);
   }
   function isKin(S, g1, g2) { if (g1 === g2) return true; var a = S.geno[g1], b = S.geno[g2]; return !!(a && b && (a.parent === g2 || b.parent === g1 || (a.parent >= 0 && a.parent === b.parent))); }
   var CGX = null, CGY, CGR, CGD, CGN, UV_K = 1e-5;
@@ -969,7 +1019,7 @@ var EvoSim = (function () {
         think(brain, SV, AV); BA = AV;
       }
       // --- energy & carbon gathering ---
-      var Tk = T[k], lnCO2 = Math.log(act(A[iCO2 + k])), lnH2 = Math.log(act(A[iH2 + k])), dG, gm;
+      var Tk = T[k], lnCO2 = DM.log(act(A[iCO2 + k])), lnH2 = DM.log(act(A[iH2 + k])), dG, gm;
       if (F[FI.E_CHEMO] > 0) { // CO2 + 2H2 -> organics (acetogen-like): runs only while it releases free energy
         dG = dGT(DH_CHEMO, DG_CHEMO, Tk) + RGAS * Tk * (LN_DOMIN - lnCO2 - 2 * lnH2);
         if (dG < -DGMIN) {
@@ -980,7 +1030,7 @@ var EvoSim = (function () {
         }
       }
       if (F[FI.E_METH] > 0) { // CO2 + 4H2 -> CH4 + 2H2O
-        dG = dGT(DH_METH, DG_METH, Tk) + RGAS * Tk * (Math.log(act(A[iCH4 + k])) - lnCO2 - 4 * lnH2);
+        dG = dGT(DH_METH, DG_METH, Tk) + RGAS * Tk * (DM.log(act(A[iCH4 + k])) - lnCO2 - 4 * lnH2);
         if (dG < -DGMIN) {
           c = A[iH2 + k] / VOL_L;
           x = 2e-4 * F[FI.E_METH] * acc * B * DT * c / (KM * 0.5 + c) * anaer * Math.min(1, (-dG - DGMIN) / 20);
@@ -992,7 +1042,7 @@ var EvoSim = (function () {
       if (F[FI.PIG] > 0 && S.light[k] > 0) { // light: water-splitting photosynthesis, or just a light pump
         Pabs = S.light[k] * ASPEC * Math.min(1, F[FI.PIG]) * acc * B * DT;
         var ph = Math.min(F[FI.E_PHOTO], F[FI.PIG]);
-        var dGp = dGT(DH_PHOTO, DG_PHOTO, Tk) + RGAS * Tk * (LN_DOMIN + Math.log(act(A[iO2 + k])) - lnCO2);
+        var dGp = dGT(DH_PHOTO, DG_PHOTO, Tk) + RGAS * Tk * (LN_DOMIN + DM.log(act(A[iO2 + k])) - lnCO2);
         x = ph > 0 ? Math.min(0.3 * Pabs / Math.max(100, dGp) * Math.min(1, ph), A[iCO2 + k] * 0.4) : 0;
         var gain = (ph > 0 ? 0.2 : 0.05) * Pabs;
         T[k] -= Pabs / CAP;                                  // light that would have warmed the water
@@ -1007,14 +1057,14 @@ var EvoSim = (function () {
       if (a.E < EBUF * B && a.D > 0) {
         need = EBUF * B - a.E;
         if (F[FI.E_RESP] > 0 && o2 > 0) {
-          dG = dGT(DH_RESP, DG_RESP, Tk) + RGAS * Tk * (lnCO2 - LN_DOMIN - Math.log(act(A[iO2 + k])));
+          dG = dGT(DH_RESP, DG_RESP, Tk) + RGAS * Tk * (lnCO2 - LN_DOMIN - DM.log(act(A[iO2 + k])));
           if (dG < -DGMIN) {
             x = Math.min(need / (ETA_G * -dG), a.D, A[iO2 + k] * 0.4, 3e-4 * F[FI.E_RESP] * B * DT);
             if (x > 0) { a.D -= x; A[iO2 + k] -= x; A[iCO2 + k] += x; S.water += x; gm = ETA_G * -dG * x; a.E += gm; T[k] += (-DH_RESP * x - gm) / CAP; need -= gm; }
           }
         }
         if (need > 0 && F[FI.E_FERM] > 0) { // 2 organics -> CO2 + CH4 (acetate-splitting)
-          dG = dGT(DH_FERM, DG_FERM, Tk) + RGAS * Tk * (lnCO2 + Math.log(act(A[iCH4 + k])) - 2 * LN_DOMIN);
+          dG = dGT(DH_FERM, DG_FERM, Tk) + RGAS * Tk * (lnCO2 + DM.log(act(A[iCH4 + k])) - 2 * LN_DOMIN);
           if (dG < -DGMIN) {
             x = Math.min(need / (ETA_G * -dG), a.D / 2, 2e-4 * F[FI.E_FERM] * B * DT);
             if (x > 0) { a.D -= 2 * x; A[iCO2 + k] += x; A[iCH4 + k] += x; gm = ETA_G * -dG * x; a.E += gm; T[k] += (-DH_FERM * x - gm) / CAP; }
@@ -1080,12 +1130,12 @@ var EvoSim = (function () {
             var fbase = F[FI.E_RESP] > 0.2 ? iO2 : (F[FI.E_CHEMO] + F[FI.E_METH] > 0.2 || (EP.enz && EP.enz.length) ? iH2 : iDOM);
             var wF = BA ? BA[1] : (F[FI.PIG] > 0.2 ? 0 : 1), wL = BA ? BA[2] : (F[FI.PIG] > 0.2 ? 1 : 0);
             var gx = 0, gy = 0;
-            if (wF) { var fs = function (kk) { return A[fbase + kk]; }, gfx = fs(rt) - fs(lf), gfy = fs(dn) - fs(up), gfn = Math.hypot(gfx, gfy) || 1; gx += wF * gfx / gfn; gy += wF * gfy / gfn; }
-            if (wL) { var glx = S.light[rt] - S.light[lf], gly = S.light[dn] - S.light[up], gln = Math.hypot(glx, gly) || 1; gx += wL * glx / gln; gy += wL * gly / gln; }
-            if (gx !== 0 || gy !== 0) { var want = Math.atan2(gy, gx); a.dir += Math.sin(want - a.dir) * Math.min(1, F[FI.SENSE]) * 0.8; }
+            if (wF) { var fs = function (kk) { return A[fbase + kk]; }, gfx = fs(rt) - fs(lf), gfy = fs(dn) - fs(up), gfn = DM.hypot(gfx, gfy) || 1; gx += wF * gfx / gfn; gy += wF * gfy / gfn; }
+            if (wL) { var glx = S.light[rt] - S.light[lf], gly = S.light[dn] - S.light[up], gln = DM.hypot(glx, gly) || 1; gx += wL * glx / gln; gy += wL * gly / gln; }
+            if (gx !== 0 || gy !== 0) { var want = DM.atan2(gy, gx); a.dir += DM.sin(want - a.dir) * Math.min(1, F[FI.SENSE]) * 0.8; }
           }
           if (BA && BA[3] > 0.3 && SV[7] > 0) a.dir += Math.PI * 0.5 + r() * Math.PI;   // flee: dart off in a new direction
-          a.dir += gauss(S) * 0.6; dx += Math.cos(a.dir) * sw * DT; dy += Math.sin(a.dir) * sw * DT;
+          a.dir += gauss(S) * 0.6; dx += DM.cos(a.dir) * sw * DT; dy += DM.sin(a.dir) * sw * DT;
         }
         if (jj > 0) { var dT = T[k] - T[k - NX]; if (dT > 0.01 && r() < Math.min(0.3, dT)) dy -= DX; }
         if (a.cl) { dy += 2e-6 * DT * (Math.sqrt(CLN[a.cl] || 1) - 1); CLMOVE[a.cl] = [dx, dy]; }
@@ -1145,6 +1195,7 @@ var EvoSim = (function () {
     if (S.nextCluster) for (q4 = 0; q4 < S.agents.length; q4++) { a = S.agents[q4]; if (a.cl) { sumE[a.cl] = (sumE[a.cl] || 0) + a.E; sumD[a.cl] = (sumD[a.cl] || 0) + a.D; cnt3[a.cl] = (cnt3[a.cl] || 0) + 1; } }
     if (S.nextCluster) for (q4 = 0; q4 < S.agents.length; q4++) { a = S.agents[q4]; if (a.cl) { if (cnt3[a.cl] < 2) { a.cl = 0; continue; } a.E += 0.2 * (sumE[a.cl] / cnt3[a.cl] - a.E); a.D += 0.2 * (sumD[a.cl] / cnt3[a.cl] - a.D); } }
     if (S.step % 60 === 0) lifeCensus(S);
+    if (S.step % 60 === 0) ledgerWatch(S);
   }
 
   var TAKE_NAME = { E_METH: 'Methane makers', E_FERM: 'Fermenters', T_DOM: 'Organic eaters', DIGEST: 'Scavengers', PRED: 'Predators', PIG: 'Light-catching cells',
@@ -1220,6 +1271,14 @@ var EvoSim = (function () {
       if (f) { f.n = c2.n; f.strains = Object.keys(c2.strains).length; f.B = c2.B; f.last = S.t; f.ex = c2.ex; if (c2.n > f.peak) f.peak = c2.n; if (f.extinct) { f.extinct = false; } }
     }
     for (var k in reg) if (!cur[k] || cur[k].n === 0) { if (!reg[k].extinct && reg[k].n > 0) { reg[k].extinct = true; reg[k].n = 0; reg[k].strains = 0; if (reg[k].peak >= 20) log(S, reg[k].name + 's have died out.', 'event'); } }
+  }
+  // Every hour, check that no matter or energy has appeared or vanished since the last hour. If any has, record it as a
+  // 'ledger' event: the viewer keeps a replayable clip from before it, so the exact step can be found and fixed.
+  function ledgerWatch(S) {
+    var c = check(S), last = S.ldrift || (S.ldrift = {}), bad = [];
+    ELEMENTS.forEach(function (e) { var d = c.elements[e]; if (last[e] !== undefined && d - last[e] > 5e-7) bad.push(e + ' +' + (d - last[e]).toExponential(1)); last[e] = d; });
+    var ed = Math.abs(c.energyDrift); if (last.E !== undefined && ed - last.E > 5e-7) bad.push('energy +' + (ed - last.E).toExponential(1)); last.E = ed;
+    if (bad.length) log(S, 'Ledger alarm at step ' + S.step + ': ' + bad.join(', ') + ' (relative) appeared in the last hour. A replay clip from before it is kept for diagnosis.', 'ledger');
   }
   function lifeCensus(S) { // runs once a simulated hour
     var ag = S.agents, n = ag.length, counts = new Float64Array(NF), alive = {}, biomass = 0, i, f;
@@ -1378,7 +1437,7 @@ var EvoSim = (function () {
     var tsum = 0, tmax = -1e9; for (k = 0; k < N; k++) { tsum += S.T[k]; if (S.T[k] > tmax) tmax = S.T[k]; }
     o.meanT = tsum / N - 273.15; o.maxT = tmax - 273.15;
     o.mean = {}; for (s = 0; s < NS; s++) { var a = 0; for (k = 0; k < N; k++) a += S.A[s * N + k]; o.mean[SPECIES[s].id] = a / (N * VOL_L); }
-    var hp = o.mean.Hp; o.pH = -Math.log10(Math.max(1e-14, hp * 1e-3));
+    var hp = o.mean.Hp; o.pH = -DM.log10(Math.max(1e-14, hp * 1e-3));
     o.atm = {}; for (s = 0; s < NS; s++) if (SPECIES[s].henry) o.atm[SPECIES[s].id] = S.atm[s] / AIR_MMOL;
     o.sed = {}; for (s = 0; s < NS; s++) { var z = 0; for (k = 0; k < NX; k++) z += S.sed[s * NX + k]; o.sed[SPECIES[s].id] = z; }
     return o;
@@ -1396,7 +1455,7 @@ var EvoSim = (function () {
     var head = {
       v: VERSION, seed: S.seed, step: S.step, t: S.t, water: S.water, ledger: S.ledger, surge: S.surge,
       surgeUntil: S.surgeUntil, nextSurgeCheck: S.nextSurgeCheck, events: S.events, firsts: S.firsts,
-      chemv: CHEMV, rs: S.rs.a, gs: S.gs === undefined ? null : S.gs, base: S.base, ocean: Array.from(S.ocean), flowA: S.flowA || 0, fp: fingerprint(S), saved: Date.now(),
+      chemv: CHEMV, ldrift: S.ldrift || null, rs: S.rs.a, gs: S.gs === undefined ? null : S.gs, base: S.base, ocean: Array.from(S.ocean), flowA: S.flowA || 0, fp: fingerprint(S), saved: Date.now(),
       grid: [NX, NY, NS],
       life: {
         seeded: S.lifeSeeded, hasPred: !!S.hasPred, hasConj: !!S.hasConj, hasComp: !!S.hasComp, hasBrain: !!S.hasBrain, edna: (S.edna || []).map(function (f) { return [f.k, f.t, packSeq(f.seq)]; }), nextGeno: S.nextGeno, nextAgent: S.nextAgent, nextCluster: S.nextCluster, forms: S.forms, hist: S.hist, stats: S.stats, lastDieOff: S.lastDieOff || null,
@@ -1431,6 +1490,7 @@ var EvoSim = (function () {
       var bytes = (idx === 0 || idx === 3 || idx === 4 || idx === 5) ? Math.round(a.byteLength * nsF) : a.byteLength;
       var src = new Float64Array(buf.slice(off, off + bytes)); a.fill(0); a.set(src); off += bytes;
     });
+    S.ldrift = h.ldrift || null;
     S.step = h.step; S.t = h.t; S.water = h.water; S.ledger = h.ledger; S.surge = h.surge; S.surgeUntil = h.surgeUntil;
     if (h.ocean) S.ocean.set(h.ocean.slice(0, NS));
     S.nextSurgeCheck = h.nextSurgeCheck; S.events = h.events; S.firsts = h.firsts; S.rs.a = h.rs; S.gs = h.gs === undefined ? null : h.gs; S.base = h.base; S.flowA = h.flowA;

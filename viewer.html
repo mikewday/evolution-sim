@@ -41,7 +41,7 @@
   .ok { color:var(--acc); } .bad { color:var(--warn); }
   #events div { padding:4px 0; border-bottom:1px solid var(--line); font-size:12.5px; }
   #events div small { color:var(--dim); display:block; font-size:11px; }
-  #events .first, #events .form { color:var(--acc); } #events .chem { color:#9fc3d9; } #events .event { color:#ffd38a; } #events .earth { color:#ff9f6e; }
+  #events .first, #events .form { color:var(--acc); } #events .chem { color:#9fc3d9; } #events .event { color:#ffd38a; } #events .earth { color:#ff9f6e; } #events .ledger { color:#ff6b6b; }
   .note { color:var(--dim); font-size:12px; margin-top:6px; }
   #closeSide { float:right; }
   #saveBox { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--dim); }
@@ -97,7 +97,7 @@
 <body>
 <div id="wrap">
   <header>
-    <div><h1>Primordial Pond</h1><div class="sub">v1.1 · bodies, behaviour and an Earth timeline · live watch</div></div>
+    <div><h1>Primordial Pond</h1><div class="sub">v1.2 · same world on every computer</div></div>
     <div id="saveBox"><span id="saveDot"></span><span id="saveTxt">Not saved yet</span><button id="saveNow">Save now</button><button id="folderBtn" hidden>Folder…</button></div>
     <div id="clock"><b id="clockMain">—</b><small id="clockSub">—</small><small id="lifeLine"></small></div>
   </header>
@@ -183,7 +183,7 @@ var workerSrc = document.getElementById('simcode').textContent + '\n(' + functio
     EvoSim.pack(buf).then(function (z) { meta.type = 'save'; meta.buf = z; postMessage(meta, [z]); saving = false; });
   }
   function snapshot() { ring.push({ step: S.step, t: S.t, buf: EvoSim.serialize(S) }); if (ring.length > RING_KEEP) ring.shift(); }
-  function isMoment(e) { return e.kind === 'first' || (e.kind === 'earth' && !/starting to fade|planet is cooling|Land is rising/.test(e.msg)) || (e.kind === 'event' && /die-off|extinct/.test(e.msg)); }
+  function isMoment(e) { return e.kind === 'first' || e.kind === 'ledger' || (e.kind === 'earth' && !/starting to fade|planet is cooling|Land is rising/.test(e.msg)) || (e.kind === 'event' && /die-off|extinct/.test(e.msg)); }
   function checkMoments() {
     var ev = S.events, i = lastEv ? ev.lastIndexOf(lastEv) : -1;
     for (var q = i + 1; q < ev.length; q++) if (isMoment(ev[q])) makeClip(ev[q]);
