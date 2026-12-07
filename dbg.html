@@ -1,8 +1,8 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><title>sim debug</title><script src="coi-serviceworker.js"></script></head><body><pre id="o">running…</pre>
-<script src="sim.js"></script>
 <script>
 // Debug page: replays a save for N steps on this page's main thread and lists fingerprints, to compare with Node.
 (async function () {
+  await new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'sim.js?' + Date.now(); sc.onload = res; document.head.appendChild(sc); });
   var q = new URLSearchParams(location.search), n = +(q.get('n') || 600), every = +(q.get('every') || 60), src = q.get('src') || 'live/pond2.evo';
   var buf = await (await fetch(src + '?' + Date.now(), { cache: 'no-store' })).arrayBuffer();
   var S = EvoSim.deserialize(await EvoSim.unpack(buf)), out = ['start step ' + S.step + ' fp ' + EvoSim.fingerprint(S)], t0 = performance.now();
