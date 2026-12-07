@@ -290,6 +290,7 @@ var EvoSim = (function () {
       atm: new Float64Array(NS),        // atmosphere, mmol
       crust: new Float64Array(NS),      // net amount given to (+) / taken from (-) the crust
       ocean: new Float64Array(NS),      // net amount given to (+) / taken from (-) the open sea
+      crustC: new Float64Array(NS), oceanC: new Float64Array(NS),   // the rounding left over when adding small amounts to these big totals
       water: 0,                         // net water made (+) or used (-) by reactions, mmol
       ledger: { sunIn: 0, ventHeat: 0, surfOut: 0 },
       surge: 1, surgeUntil: 0, nextSurgeCheck: 0,
@@ -366,7 +367,7 @@ var EvoSim = (function () {
       if (Y < c.t || f['cat' + ci]) return; f['cat' + ci] = 1;
       if (c.kind === 'impact') { var dT = 4 * c.size, q = 0; for (k = 0; k < N; k++) { T[k] += dT; q += dT * CAP; } S.ledger.ventHeat += q;
         log(S, 'Impact! A meteorite strikes nearby: the water heats by ' + dT.toFixed(0) + ' °C and dust darkens the sky for months.', 'earth'); }
-      else if (c.kind === 'eruption') { var g = { CO2: 1e-3, H2S: 2e-5, H2: 2e-5 }; for (var id in g) { var amt = AIR_MMOL * g[id] * c.size; S.atm[IDX[id]] += amt; S.crust[IDX[id]] -= amt; }
+      else if (c.kind === 'eruption') { var g = { CO2: 1e-3, H2S: 2e-5, H2: 2e-5 }; for (var id in g) { var amt = AIR_MMOL * g[id] * c.size; S.atm[IDX[id]] += amt; acct(S.crust, S.crustC, IDX[id], -amt); }
         log(S, 'A huge volcanic eruption fills the air with CO₂ and sulfur gas; ash dims the sun for a year.', 'earth'); }
       else log(S, 'An ice age begins: the air turns bitterly cold for about ' + Math.round(c.len) + ' years.', 'earth');
     });
@@ -619,13 +620,13 @@ var EvoSim = (function () {
       for (i = VN[vi].x0; i < VN[vi].x1; i++) {
         k = (NY - 1) * NX + i;
         var h = VENT_HEAT * vs * S.surge * DT / nv; T[k] += h / CAP; S.ledger.ventHeat += h;
-        for (var id in VENT_FLUX) { s = IDX[id]; var amt = VENT_FLUX[id] * (vmix[id] || 1) * vs * S.surge * DT / nv; A[s * N + k] += amt; S.crust[s] -= amt; }
+        for (var id in VENT_FLUX) { s = IDX[id]; var amt = VENT_FLUX[id] * (vmix[id] || 1) * vs * S.surge * DT / nv; A[s * N + k] += amt; acct(S.crust, S.crustC, s, -amt); }
       }
     }
     // Rivers: once land rises, weathered rock washes in at the left shore
     var Yr = t / YEAR, riv = Yr < 250 ? 0 : Math.min(1, (Yr - 250) / 200);
     if (riv > 0) for (j = 0; j < 3; j++) { k = j * NX;
-      for (var rid in RIVER) { s = IDX[rid]; var ra = RIVER[rid] * riv * DT / 3; A[s * N + k] += ra; S.crust[s] -= ra; } }
+      for (var rid in RIVER) { s = IDX[rid]; var ra = RIVER[rid] * riv * DT / 3; A[s * N + k] += ra; acct(S.crust, S.crustC, s, -ra); } }
     if (S.step % 60 === 0) earthEvents(S);
     // Floor carbonate rock neutralizes acidity: H+ + CaCO3 -> Ca2+ + HCO3- (calcium stays in the rock budget)
     var hp = IDX.Hp, hb = IDX.HCO3;
@@ -633,7 +634,7 @@ var EvoSim = (function () {
     var ic = IDX.CO2, dHw = 2 * SPECIES[hb].Hf - SPECIES[ic].Hf - WATER.Hf - SPECIES[hb].Hf + SPECIES[hp].Hf;
     for (i = 0; i < NX; i++) {
       k = (NY - 1) * NX + i; var w = A[ic * N + k] * WEATHER_K * DT;
-      A[ic * N + k] -= w; S.water -= w; A[hb * N + k] += 2 * w; S.crust[hb] -= w; S.crust[hp] += w;
+      A[ic * N + k] -= w; S.water -= w; A[hb * N + k] += 2 * w; acct(S.crust, S.crustC, hb, -w); acct(S.crust, S.crustC, hp, w);
       T[k] -= w * dHw / CAP;
     }
 
@@ -644,7 +645,7 @@ var EvoSim = (function () {
         if (SPECIES[s].settle) continue;
         var ref = (SEAWATER[SPECIES[s].id] || (SPECIES[s].id === 'Hp' ? 1e-5 : 0)) * VOL_L, o = s * N, net = 0;
         for (k = 0; k < N; k++) { var dq = (ref - A[o + k]) * fl; A[o + k] += dq; net += dq; }
-        S.ocean[s] -= net;
+        acct(S.ocean, S.oceanC, s, -net);
       }
     }
 
@@ -1124,6 +1125,8 @@ var EvoSim = (function () {
   }
   function isKin(S, g1, g2) { if (g1 === g2) return true; var a = S.geno[g1], b = S.geno[g2]; return !!(a && b && (a.parent === g2 || b.parent === g1 || (a.parent >= 0 && a.parent === b.parent))); }
   var CGX = null, CGY, CGR, CGD, CGN, UV_K = 1e-5;
+  // Add v to a big running total without losing the small change to rounding (Neumaier summation); the lost part is kept in c.
+  function acct(arr, c, i, v) { var a0 = arr[i], t = a0 + v; if (Math.abs(a0) >= Math.abs(v)) c[i] += (a0 - t) + v; else c[i] += (v - t) + a0; arr[i] = t; }
   function lifeStep(S) {
     if (!S.lifeSeeded) { if (S.t >= DAY) seedLife(S); else return; }
     var A = S.A, T = S.T, r = S.rand, ag = S.agents, n = ag.length, i, a, k;
@@ -1552,7 +1555,7 @@ var EvoSim = (function () {
     var chem = 0, heat = 0, k, s;
     for (k = 0; k < N; k++) heat += S.T[k] * CAP;
     for (s = 0; s < NS; s++) {
-      var sp = SPECIES[s], amt = S.atm[s] + S.crust[s] + S.ocean[s];
+      var sp = SPECIES[s], amt = S.atm[s] + (S.crust[s] + S.crustC[s]) + (S.ocean[s] + S.oceanC[s]);
       for (k = 0; k < N; k++) amt += S.A[s * N + k];
       for (k = 0; k < NX; k++) amt += S.sed[s * NX + k];
       chem += amt * sp.Hf;
@@ -1609,7 +1612,7 @@ var EvoSim = (function () {
     var head = {
       v: VERSION, seed: S.seed, step: S.step, t: S.t, water: S.water, ledger: S.ledger, surge: S.surge,
       surgeUntil: S.surgeUntil, nextSurgeCheck: S.nextSurgeCheck, events: S.events, firsts: S.firsts,
-      chemv: CHEMV, ldrift: S.ldrift || null, rs: S.rs.a, gs: S.gs === undefined ? null : S.gs, base: S.base, ocean: Array.from(S.ocean), flowA: S.flowA || 0, fp: fingerprint(S), saved: Date.now(),
+      chemv: CHEMV, ldrift: S.ldrift || null, rs: S.rs.a, gs: S.gs === undefined ? null : S.gs, base: S.base, ocean: Array.from(S.ocean), crustC: Array.from(S.crustC), oceanC: Array.from(S.oceanC), flowA: S.flowA || 0, fp: fingerprint(S), saved: Date.now(),
       grid: [NX, NY, NS],
       life: {
         seeded: S.lifeSeeded, hasPred: !!S.hasPred, hasConj: !!S.hasConj, hasComp: !!S.hasComp, hasBrain: !!S.hasBrain, edna: (S.edna || []).map(function (f) { return [f.k, f.t, packSeq(f.seq)]; }), nextGeno: S.nextGeno, nextAgent: S.nextAgent, nextCluster: S.nextCluster, forms: S.forms, hist: S.hist, stats: S.stats, lastDieOff: S.lastDieOff || null,
@@ -1647,6 +1650,7 @@ var EvoSim = (function () {
     S.ldrift = h.ldrift || null;
     S.step = h.step; S.t = h.t; S.water = h.water; S.ledger = h.ledger; S.surge = h.surge; S.surgeUntil = h.surgeUntil;
     if (h.ocean) S.ocean.set(h.ocean.slice(0, NS));
+    if (h.crustC) S.crustC.set(h.crustC.slice(0, NS)); if (h.oceanC) S.oceanC.set(h.oceanC.slice(0, NS));
     S.nextSurgeCheck = h.nextSurgeCheck; S.events = h.events; S.firsts = h.firsts; S.rs.a = h.rs; S.gs = h.gs === undefined ? null : h.gs; S.base = h.base; S.flowA = h.flowA;
     // The current field is rebuilt every 10 steps; saves are only made on those boundaries, so rebuild it now.
     if (S.step % 10 === 0) { buildFlow(S); }
