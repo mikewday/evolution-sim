@@ -771,6 +771,7 @@ async function verifyFolder(h) {
 function folderLabel() { return dirHandle ? '“' + dirHandle.name + '”' + (folderOK ? ' ✓' : folderOK === false ? ' (not the evolution-sim saves folder)' : '') : ''; }
 function setSaveStatus(kind, msg) {
   document.getElementById('saveDot').className = folderOK === false && kind === 'ok' ? 'warn' : kind;
+  if (typeof VIEW_ONLY !== 'undefined' && VIEW_ONLY) { document.getElementById('saveDot').className = 'warn'; document.getElementById('saveTxt').textContent = 'Watching only — nothing is saved'; return; }
   document.getElementById('saveTxt').textContent = msg || ('Saved ' + ago(lastSaveAt) + (lastSaveWhere === 'saves folder' ? ' to ' + folderLabel() : ' in this browser only'));
 }
 var VIEW_ONLY = /[?&]load=/.test(location.search); // watching a published save: never write over this browser's own saves
