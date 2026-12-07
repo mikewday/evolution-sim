@@ -1282,19 +1282,42 @@ var EvoSim = (function () {
   }
   // The living family tree: strains with enough living descendants to matter, linked to their nearest shown ancestor.
   function familyTree(S, maxNodes) {
-    var ag = S.agents, desc = {}, own = {}, i, g, id;
+    var ag = S.agents, desc = {}, own = {}, i, g, x;
     for (i = 0; i < ag.length; i++) { own[ag[i].g] = (own[ag[i].g] || 0) + 1; g = ag[i].g; var hops = 0; while (g >= 0 && S.geno[g] && hops++ < 100000) { desc[g] = (desc[g] || 0) + 1; g = S.geno[g].parent; } }
     var ids = Object.keys(desc).map(Number).sort(function (a, b) { return desc[b] - desc[a] || a - b; });
-    var minD = Math.max(3, Math.ceil(ag.length * 0.01));
-    var keep = {}; ids.forEach(function (x) { if (desc[x] >= minD) keep[x] = 1; });
-    var kept = Object.keys(keep).map(Number);
-    if (kept.length > maxNodes) { kept = ids.slice(0, maxNodes); keep = {}; kept.forEach(function (x) { keep[x] = 1; }); }
-    return kept.map(function (x) {
-      var G = S.geno[x], p = G.parent; while (p >= 0 && S.geno[p] && !keep[p]) p = S.geno[p].parent;
-      var F = pheno(S, x).F, gains = [];
-      if (p >= 0 && S.geno[p]) { var PF = pheno(S, p).F; for (var f = 0; f < NF; f++) if (F[f] >= 0.3 && PF[f] < 0.3) gains.push(f); }
-      else for (var f2 = 0; f2 < NF; f2++) if (F[f2] > 0.3) gains.push(f2);
-      return { id: x, parent: p >= 0 && keep[p] ? p : -1, t: G.t, desc: desc[x], own: own[x] || 0, hue: G.hue, gains: gains, F: Array.from(F) };
+    var minD = Math.max(3, Math.ceil(ag.length * 0.0025)), keep = {};
+    ids.forEach(function (y) { if (desc[y] >= minD) keep[y] = 1; });
+    var par = {}, gains = {}, kids = {}, child1 = {};
+    function up(y) { var p = S.geno[y].parent; while (p >= 0 && S.geno[p] && !keep[p]) p = S.geno[p].parent; return p >= 0 && keep[p] ? p : -1; }
+    for (x in keep) { x = +x; par[x] = up(x); kids[x] = 0; }
+    for (x in keep) { x = +x; if (par[x] >= 0) { kids[par[x]]++; child1[par[x]] = x; } }
+    function gainsOf(y, p) { var F = pheno(S, y).F, out = [], f;
+      if (p >= 0) { var PF = pheno(S, p).F; for (f = 0; f < NF; f++) if (F[f] >= 0.3 && PF[f] < 0.3) out.push(f); }
+      else for (f = 0; f < NF; f++) if (F[f] > 0.3) out.push(f);
+      return out; }
+    // fold away links in a chain that gained nothing new and did not branch: the tree keeps its shape but loses the clutter
+    var order = Object.keys(keep).map(Number).sort(function (a, b) { return S.geno[a].t - S.geno[b].t || a - b; });
+    order.forEach(function (y) {
+      if (par[y] < 0 || kids[y] !== 1) return;   // a link with one child: fold it (any ability it gained shows on the next kept strain)
+      var child = child1[y], p = par[y];
+      par[child] = p; child1[p] = (child1[p] === y ? child : child1[p]); delete par[y]; delete keep[y];
+    });
+    var left = Object.keys(par).map(Number);
+    while (left.length > maxNodes) { // drop the smallest leaves first
+      var cnt = {}; left.forEach(function (y) { if (par[y] >= 0) cnt[par[y]] = (cnt[par[y]] || 0) + 1; });
+      var leaves = left.filter(function (y) { return !cnt[y]; }).sort(function (a, b) { return desc[a] - desc[b]; });
+      var cut = leaves.slice(0, Math.max(1, left.length - maxNodes)); var gone = {}; cut.forEach(function (y) { gone[y] = 1; });
+      left = left.filter(function (y) { return !gone[y]; });
+    }
+    // fold again: dropping small leaves can leave new single-child links
+    var keepL = {}, k2 = {}, c2 = {}; left.forEach(function (y) { keepL[y] = 1; k2[y] = 0; });
+    left.forEach(function (y) { var p = par[y]; while (p >= 0 && !keepL[p]) p = par[p] !== undefined ? par[p] : -1; par[y] = p; if (p >= 0) { k2[p]++; c2[p] = y; } });
+    left.sort(function (a, b) { return S.geno[a].t - S.geno[b].t || a - b; }).forEach(function (y) {
+      if (par[y] < 0 || k2[y] !== 1) return; var ch = c2[y], p = par[y]; par[ch] = p; if (c2[p] === y) c2[p] = ch; delete keepL[y]; });
+    left = left.filter(function (y) { return keepL[y]; });
+    return left.map(function (y) {
+      var G = S.geno[y];
+      return { id: y, parent: par[y], t: G.t, desc: desc[y], own: own[y] || 0, hue: G.hue, gains: gainsOf(y, par[y]), F: Array.from(pheno(S, y).F) };
     });
   }
   function describeAgent(S, a) {

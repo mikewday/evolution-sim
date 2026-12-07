@@ -1438,19 +1438,42 @@ var EvoSim = (function () {
   }
   // The living family tree: strains with enough living descendants to matter, linked to their nearest shown ancestor.
   function familyTree(S, maxNodes) {
-    var ag = S.agents, desc = {}, own = {}, i, g, id;
+    var ag = S.agents, desc = {}, own = {}, i, g, x;
     for (i = 0; i < ag.length; i++) { own[ag[i].g] = (own[ag[i].g] || 0) + 1; g = ag[i].g; var hops = 0; while (g >= 0 && S.geno[g] && hops++ < 100000) { desc[g] = (desc[g] || 0) + 1; g = S.geno[g].parent; } }
     var ids = Object.keys(desc).map(Number).sort(function (a, b) { return desc[b] - desc[a] || a - b; });
-    var minD = Math.max(3, Math.ceil(ag.length * 0.01));
-    var keep = {}; ids.forEach(function (x) { if (desc[x] >= minD) keep[x] = 1; });
-    var kept = Object.keys(keep).map(Number);
-    if (kept.length > maxNodes) { kept = ids.slice(0, maxNodes); keep = {}; kept.forEach(function (x) { keep[x] = 1; }); }
-    return kept.map(function (x) {
-      var G = S.geno[x], p = G.parent; while (p >= 0 && S.geno[p] && !keep[p]) p = S.geno[p].parent;
-      var F = pheno(S, x).F, gains = [];
-      if (p >= 0 && S.geno[p]) { var PF = pheno(S, p).F; for (var f = 0; f < NF; f++) if (F[f] >= 0.3 && PF[f] < 0.3) gains.push(f); }
-      else for (var f2 = 0; f2 < NF; f2++) if (F[f2] > 0.3) gains.push(f2);
-      return { id: x, parent: p >= 0 && keep[p] ? p : -1, t: G.t, desc: desc[x], own: own[x] || 0, hue: G.hue, gains: gains, F: Array.from(F) };
+    var minD = Math.max(3, Math.ceil(ag.length * 0.0025)), keep = {};
+    ids.forEach(function (y) { if (desc[y] >= minD) keep[y] = 1; });
+    var par = {}, gains = {}, kids = {}, child1 = {};
+    function up(y) { var p = S.geno[y].parent; while (p >= 0 && S.geno[p] && !keep[p]) p = S.geno[p].parent; return p >= 0 && keep[p] ? p : -1; }
+    for (x in keep) { x = +x; par[x] = up(x); kids[x] = 0; }
+    for (x in keep) { x = +x; if (par[x] >= 0) { kids[par[x]]++; child1[par[x]] = x; } }
+    function gainsOf(y, p) { var F = pheno(S, y).F, out = [], f;
+      if (p >= 0) { var PF = pheno(S, p).F; for (f = 0; f < NF; f++) if (F[f] >= 0.3 && PF[f] < 0.3) out.push(f); }
+      else for (f = 0; f < NF; f++) if (F[f] > 0.3) out.push(f);
+      return out; }
+    // fold away links in a chain that gained nothing new and did not branch: the tree keeps its shape but loses the clutter
+    var order = Object.keys(keep).map(Number).sort(function (a, b) { return S.geno[a].t - S.geno[b].t || a - b; });
+    order.forEach(function (y) {
+      if (par[y] < 0 || kids[y] !== 1) return;   // a link with one child: fold it (any ability it gained shows on the next kept strain)
+      var child = child1[y], p = par[y];
+      par[child] = p; child1[p] = (child1[p] === y ? child : child1[p]); delete par[y]; delete keep[y];
+    });
+    var left = Object.keys(par).map(Number);
+    while (left.length > maxNodes) { // drop the smallest leaves first
+      var cnt = {}; left.forEach(function (y) { if (par[y] >= 0) cnt[par[y]] = (cnt[par[y]] || 0) + 1; });
+      var leaves = left.filter(function (y) { return !cnt[y]; }).sort(function (a, b) { return desc[a] - desc[b]; });
+      var cut = leaves.slice(0, Math.max(1, left.length - maxNodes)); var gone = {}; cut.forEach(function (y) { gone[y] = 1; });
+      left = left.filter(function (y) { return !gone[y]; });
+    }
+    // fold again: dropping small leaves can leave new single-child links
+    var keepL = {}, k2 = {}, c2 = {}; left.forEach(function (y) { keepL[y] = 1; k2[y] = 0; });
+    left.forEach(function (y) { var p = par[y]; while (p >= 0 && !keepL[p]) p = par[p] !== undefined ? par[p] : -1; par[y] = p; if (p >= 0) { k2[p]++; c2[p] = y; } });
+    left.sort(function (a, b) { return S.geno[a].t - S.geno[b].t || a - b; }).forEach(function (y) {
+      if (par[y] < 0 || k2[y] !== 1) return; var ch = c2[y], p = par[y]; par[ch] = p; if (c2[p] === y) c2[p] = ch; delete keepL[y]; });
+    left = left.filter(function (y) { return keepL[y]; });
+    return left.map(function (y) {
+      var G = S.geno[y];
+      return { id: y, parent: par[y], t: G.t, desc: desc[y], own: own[y] || 0, hue: G.hue, gains: gainsOf(y, par[y]), F: Array.from(pheno(S, y).F) };
     });
   }
   function describeAgent(S, a) {
@@ -2346,25 +2369,42 @@ function drawTree(m) {
   Object.keys(kids).forEach(function (k) { kids[k].sort(function (a, b) { return b.desc - a.desc; }); });
   var leaves = 0; function place(n) { if (!kids[n.id].length) { n.y = leaves++; return; } kids[n.id].forEach(place); n.y = (kids[n.id][0].y + kids[n.id][kids[n.id].length - 1].y) / 2; }
   roots.forEach(place);
-  var c = document.getElementById('treeCv'), w = c.clientWidth, rowH = 14, hh = Math.max(240, leaves * rowH + 40);
+  var c = document.getElementById('treeCv'), w = c.clientWidth, rowH = 20, hh = Math.max(240, leaves * rowH + 50);
   c.style.height = hh + 'px'; c.width = w * dpr; c.height = hh * dpr; var g = c.getContext('2d'); g.scale(dpr, dpr);
-  var t0 = Math.min.apply(null, nodes.map(function (n) { return n.t; })), t1 = m.t, padL = 10, padR = 120;
-  var X = function (t) { return padL + (t - t0) / Math.max(1, t1 - t0) * (w - padL - padR); }, Y = function (n) { return 24 + n.y * rowH; };
+  var t0 = Math.min.apply(null, nodes.map(function (n) { return n.t; })), t1 = m.t, padL = 10, padR = 90, span = Math.max(1, t1 - t0);
+  // time runs left to right, but stretched so that each branching gets its own room (bursts of change are spread out, long quiet spells squeezed)
+  var ts = nodes.map(function (n) { return n.t; }).concat([t1]).sort(function (a, b) { return a - b; }).filter(function (v2, i2, arr) { return !i2 || v2 > arr[i2 - 1]; });
+  var X = function (t) { var lo = 0, hi = ts.length - 1; if (ts.length < 2) return padL; while (hi - lo > 1) { var mid = (lo + hi) >> 1; if (ts[mid] <= t) lo = mid; else hi = mid; }
+    var f = lo + Math.min(1, Math.max(0, (t - ts[lo]) / Math.max(1, ts[hi] - ts[lo]))); return padL + (0.8 * f / (ts.length - 1) + 0.2 * (t - t0) / span) * (w - padL - padR); },
+    Y = function (n) { return 34 + n.y * rowH; };
   var maxD = Math.max.apply(null, nodes.map(function (n) { return n.desc; }));
-  g.fillStyle = '#7f9b98'; g.font = '11px system-ui';
-  for (var q = 0; q <= 4; q++) { var tt = t0 + (t1 - t0) * q / 4; g.fillText('Day ' + Math.floor(tt / 86400), X(tt) - (q === 4 ? 40 : 0), 12); }
-  treeHit = [];
-  nodes.forEach(function (n) {
-    var col = 'hsl(' + n.hue + ',65%,60%)', lw = 1 + 5 * Math.sqrt(n.desc / maxD);
+  g.fillStyle = '#7f9b98'; g.font = '11px system-ui'; g.strokeStyle = 'rgba(255,255,255,0.06)'; g.lineWidth = 1;
+  var lastLab = -1e9;
+  for (var q = 0; q <= 6; q++) { var tt = ts[Math.round((ts.length - 1) * q / 6)], xx = X(tt); g.beginPath(); g.moveTo(xx, 18); g.lineTo(xx, hh); g.stroke();
+    var lab = clockParts(tt).main.replace(/ · \d\d:\d\d$/, ''), lw0 = g.measureText(lab).width, lx = Math.max(padL, Math.min(xx - lw0 / 2, w - lw0 - 4));
+    if (lx > lastLab + 12) { g.fillText(lab, lx, 12); lastLab = lx + lw0; } }
+  treeHit = []; var boxes = [];
+  function free(x0, y0, x1, y1) { for (var i = 0; i < boxes.length; i++) { var b = boxes[i]; if (x0 < b[2] && x1 > b[0] && y0 < b[3] && y1 > b[1]) return false; } return true; }
+  nodes.forEach(function (n) { // branches first
+    var col = 'hsl(' + n.hue + ',65%,60%)', lw = 1.5 + 6 * Math.sqrt(n.desc / maxD);
     var ends = kids[n.id].length ? Math.max.apply(null, kids[n.id].map(function (k) { return k.t; })) : t1;
-    g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.moveTo(X(n.t), Y(n)); g.lineTo(X(kids[n.id].length ? ends : t1), Y(n)); g.stroke();
-    if (n.parent >= 0 && byId[n.parent]) { g.lineWidth = 1; g.beginPath(); g.moveTo(X(n.t), Y(byId[n.parent])); g.lineTo(X(n.t), Y(n)); g.stroke(); }
-    g.fillStyle = col; g.beginPath(); g.arc(X(n.t), Y(n), 2.5, 0, 6.283); g.fill();
-    if (n.gains.length) { g.fillStyle = '#e8f4f1'; g.font = '10.5px system-ui'; g.fillText('+ ' + n.gains.map(function (f) { return SHORT[E.FUNCS[f].id]; }).join(', '), X(n.t) + 4, Y(n) - 4); }
-    if (!kids[n.id].length) { g.fillStyle = '#7f9b98'; g.font = '10.5px system-ui'; g.fillText(n.desc + ' living', X(t1) + 6, Y(n) + 3); }
+    g.strokeStyle = col; g.lineWidth = lw; g.lineCap = 'round'; g.beginPath(); g.moveTo(X(n.t), Y(n)); g.lineTo(X(kids[n.id].length ? ends : t1), Y(n)); g.stroke();
+    if (n.parent >= 0 && byId[n.parent]) { g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(n.t), Y(byId[n.parent])); g.lineTo(X(n.t), Y(n)); g.stroke(); }
     treeHit.push({ x0: X(n.t), x1: X(kids[n.id].length ? ends : t1), y: Y(n), n: n });
+    boxes.push([X(n.t) - 2, Y(n) - lw / 2 - 1, X(kids[n.id].length ? ends : t1), Y(n) + lw / 2 + 1]);
   });
-  document.getElementById('treeInfo').textContent = nodes.length + ' strains shown (those with at least a few living descendants). Snapshot at ' + clockParts(m.t).main + '.';
+  g.font = '10.5px system-ui';
+  nodes.forEach(function (n) { // then the labels, skipping any that would overlap (tap a branch to read it)
+    var col = 'hsl(' + n.hue + ',65%,60%)';
+    if (!kids[n.id].length) { var lt = n.desc.toLocaleString() + ' living'; g.fillStyle = '#7f9b98'; g.fillText(lt, X(t1) + 6, Y(n) + 4); }
+    if (!n.gains.length) return;
+    g.fillStyle = '#ffd27a'; g.beginPath(); g.arc(X(n.t), Y(n), 3.2, 0, 6.283); g.fill();
+    var txt = '+ ' + n.gains.map(function (f) { return SHORT[E.FUNCS[f].id]; }).join(', '), tw = g.measureText(txt).width, x0 = X(n.t) + 5;
+    if (x0 + tw > w - padR) x0 = w - padR - tw;
+    var spots = [Y(n) - 6, Y(n) + 13];
+    for (var s = 0; s < spots.length; s++) { var yb = spots[s]; if (free(x0, yb - 10, x0 + tw, yb + 2)) { g.fillStyle = 'rgba(8,14,16,0.75)'; g.fillRect(x0 - 2, yb - 10, tw + 4, 13); g.fillStyle = '#e8f4f1'; g.fillText(txt, x0, yb); boxes.push([x0 - 2, yb - 10, x0 + tw + 2, yb + 3]); break; } }
+  });
+  document.getElementById('treeInfo').textContent = nodes.length + ' strains shown — the main branches, with long single lines folded together. Gold dots mark where an ability was gained; tap any branch for details. Snapshot at ' + clockParts(m.t).main + '.';
 }
 document.getElementById('treeCv').addEventListener('click', function (ev) {
   var r = this.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top, best = null, bd = 9;
