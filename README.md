@@ -6,7 +6,7 @@ and DNA-based life evolving in it. Live page: https://mikewday.github.io/evoluti
 Runs entirely in the browser (Chrome or Edge). The official world runs on one PC and saves to a
 folder on that PC (Choose saves folder); visitors who open the page start their own world.
 
-## Status (v0.5, Dec 2026)
+## Status (v0.6, Dec 2026)
 - Phase 1 done: water world (real substances and reaction energies, heat, light, currents,
   vent, sediment, finite atmosphere). Every element and every joule is conserved and checked.
 - Save & resume: saves every 5 min to the saves folder (latest.evo, previous.evo, history-*.evo).
@@ -26,13 +26,18 @@ folder on that PC (Choose saves folder); visitors who open the page start their 
   appeared, what it evolved from, extinct forms kept). Multi-core: water, chemistry and convection are
   split across up to 4 CPU threads with bit-identical results (needs the website version, which uses
   coi-serviceworker.js to enable shared memory on GitHub Pages). Faster life code.
+- v0.6 (phase 3 begins): gene switches — regulator proteins bind a gene's operator DNA (the 4 bases
+  after TATAAT) and turn it up or down with light, food, oxygen, hunger or signals; upkeep follows what
+  is actually expressed. Signal molecules (made from stored sugar, sensed by receivers). Gene swapping
+  via a pilus at division. Cell glue: daughters stay attached, clusters move together, share energy and
+  are too big for small predators. All of these must evolve; the ledger stays exact.
 - The live run started its water world at 3 am Dec 6 and got life at day 1,533 (Year 43).
 
 ## Phases
 1. Physics/chemistry sandbox ............ done (v0.1)
    Save & resume ......................... done (v0.2)
 2. DNA cells, mutation, food web ......... done (v0.3)
-3. Gene switches, signals, sex, multicellular growth
+3. Gene switches, signals, gene swapping, cell clusters .. started (v0.6)
 4. Highlight detector, clips, family tree . done (v0.4)
 5. Public site, link to this PC, 24/7 running
    (later) graphics-chip acceleration for speed
