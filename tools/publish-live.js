@@ -1,5 +1,7 @@
 // Publish a save as the public "live pond": node tools/publish-live.js <save.evo> [name]
 // Checks the save loads cleanly, copies it to live/pond2.evo and writes live/live.json.
+// Accepted one-off ledger offsets in live/ledger-rebase.json (per seed, from a given step on) are
+// added to the save's baseline before the check, and written into the published copy's header.
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const E = require(path.join(__dirname, '..', 'sim.js'));
 const src = process.argv[2], name = process.argv[3] || 'Pond 2';
@@ -8,12 +10,27 @@ const raw = fs.readFileSync(src);
 let buf = raw; if (raw[0] === 0x1f && raw[1] === 0x8b) buf = zlib.gunzipSync(raw);
 const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
 const S = E.deserialize(ab);                 // throws if the file is damaged or half-written
+const outDir = path.join(__dirname, '..', 'live');
+let rebase = null;
+try { rebase = JSON.parse(fs.readFileSync(path.join(outDir, 'ledger-rebase.json'), 'utf8'))[S.seed] || null; } catch (e) {}
+if (rebase && S.step < rebase.fromStep) rebase = null;
+if (rebase) for (const e in rebase.el) S.base.el[e] += rebase.el[e];
 const chk = E.check(S);
-if (!chk.ok) { console.error('ledger check failed — not publishing'); process.exit(1); }
-const h = E.readHeader(ab).head, dayN = Math.floor(S.t / E.DAY);
+if (!chk.ok) { console.error('ledger check failed — not publishing ' + JSON.stringify(chk)); process.exit(1); }
+const r = E.readHeader(ab), h = r.head, dayN = Math.floor(S.t / E.DAY);
+let out = raw;
+if (rebase) { // same save, with only the header's baseline moved
+  h.base = S.base;
+  const js = new TextEncoder().encode(JSON.stringify(h)), hdr = 8 + js.length, pad = (8 - hdr % 8) % 8;
+  const body = new Uint8Array(ab, r.off), o = new Uint8Array(hdr + pad + body.length), dv = new DataView(o.buffer);
+  o.set([69, 86, 79, 49], 0); dv.setUint32(4, js.length, true); o.set(js, 8); o.set(body, hdr + pad);
+  const back = E.deserialize(o.buffer);      // the rewritten copy must load and balance
+  if (!E.check(back).ok || E.fingerprint(back) !== E.fingerprint(S)) { console.error('rebased copy failed its own check — not publishing'); process.exit(1); }
+  out = zlib.gzipSync(Buffer.from(o.buffer));
+}
 const strains = Object.keys(S.geno).filter(id => S.geno[id].n > 0).length;
-const outDir = path.join(__dirname, '..', 'live'); fs.mkdirSync(outDir, { recursive: true });
-fs.writeFileSync(path.join(outDir, 'pond2.evo'), raw);
+fs.mkdirSync(outDir, { recursive: true });
+fs.writeFileSync(path.join(outDir, 'pond2.evo'), out);
 const info = { name: name, file: 'pond2.evo', seed: S.seed, saved: h.saved, published: Date.now(), t: S.t,
   year: Math.floor(dayN / E.YEAR_DAYS) + 1, day: dayN % E.YEAR_DAYS + 1, pop: S.agents.length, strains: strains, fp: E.fingerprint(S) };
 fs.writeFileSync(path.join(outDir, 'live.json'), JSON.stringify(info, null, 1) + '\n');

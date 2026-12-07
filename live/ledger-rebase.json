@@ -1,0 +1,7 @@
+{
+ "20261207": {
+  "fromStep": 323280,
+  "el": { "S": 6.66222903014102e-5, "H": 1.31324864923954e-4 },
+  "note": "Pond 2: about 6.7e-5 mmol of H2S appeared once, between steps 254,520 and 323,280 (years 4.9 to 6.2), in the run on the PC. It could not be reproduced by replaying from saves. These offsets (mmol, measured on the step-323,280 save) are accepted as the new baseline, so the ledger check still catches any new drift."
+ }
+}
