@@ -782,7 +782,8 @@ function setSaveStatus(kind, msg) {
 var WATCH = /[?&]watch\b/.test(location.search), LIVE = null, VIEW_ONLY = WATCH || /[?&]load=/.test(location.search); // watching a published save: never write over this browser's own saves
 function saveNow() { if (!worldOn || saving || VIEW_ONLY) return; saving = true; document.getElementById('saveTxt').textContent = 'Saving…'; worker.postMessage({ cmd: 'save' }); }
 document.getElementById('saveNow').onclick = saveNow;
-if (FS_OK) { var fb2 = document.getElementById('folderBtn'); fb2.hidden = false; fb2.onclick = async function () { if (await chooseFolder()) { lastHistoryAt = 0; saveNow(); syncMomentsToFolder(); } }; }
+if (VIEW_ONLY) { document.getElementById('saveNow').style.display = 'none'; } // watching: nothing to save, and no folder to choose
+if (FS_OK && !VIEW_ONLY) { var fb2 = document.getElementById('folderBtn'); fb2.hidden = false; fb2.onclick = async function () { if (await chooseFolder()) { lastHistoryAt = 0; saveNow(); syncMomentsToFolder(); } }; }
 setInterval(function () {
   if (!worldOn) return;
   if (Date.now() - lastSaveAt > AUTOSAVE_MS) saveNow(); else if (lastSaveAt) setSaveStatus(document.getElementById('saveDot').className, '');
