@@ -88,7 +88,7 @@ var EvoSim = (function () {
       water: 0,                         // net water made (+) or used (-) by reactions, mmol
       ledger: { sunIn: 0, ventHeat: 0, surfOut: 0 },
       surge: 1, surgeUntil: 0, nextSurgeCheck: 0,
-      events: [], firsts: { up08: 1, up09: 1 },
+      events: [], firsts: { up08: 1, up09: 1, up10: 1 },
       rs: { a: (seed ^ 0x9E3779B9) >>> 0 }, gs: null,
       agents: [], geno: {}, forms: {}, nextGeno: 0, nextAgent: 0, nextCluster: 0, lifeSeeded: false, hist: [], census: null,
       stats: { births: 0, deaths: 0, eaten: 0, mutants: 0 }
@@ -485,7 +485,9 @@ var EvoSim = (function () {
     { id: 'CONJ', name: 'Gene-swapping pilus', motif: 'NFKPWS', desc: 'trades pieces of DNA with neighbours' },
     { id: 'GLUE', name: 'Cell glue', motif: 'CDKHWY', desc: 'daughter cells stay stuck together' },
     { id: 'ENZ', name: 'Enzyme', motif: 'HGEDRK', desc: 'runs a reaction chosen by its binding pockets', enz: true },
-    { id: 'COMP', name: 'DNA uptake', motif: 'RWQPYG', desc: 'picks up loose DNA left by dead cells and splices it in' }
+    { id: 'COMP', name: 'DNA uptake', motif: 'RWQPYG', desc: 'picks up loose DNA left by dead cells and splices it in' },
+    { id: 'SW_EDGE', name: 'Position switch', motif: 'GTHKPW', desc: 'turns certain genes on or off depending on whether the cell is on the outside or inside of its body', sw: 'edge' },
+    { id: 'NEUR', name: 'Neuron', motif: 'DWHKCR', desc: 'links what the organism senses to what it does', neu: true }
   ];
   var NF = FUNCS.length, FI = {};
   FUNCS.forEach(function (f, i) { FI[f.id] = i; });
@@ -539,6 +541,20 @@ var EvoSim = (function () {
     RXP.push(R);
     RXKEY[R.s.map(function (x) { return x[0]; }).sort().join('+') + '>' + R.p.map(function (x) { return x[0]; }).sort().join('+')] = idx;
   });
+  // ---- Neurons: the 8 amino acids after the motif are 4 inputs (sense, weight), the next 4 are 2 outputs (action, weight) ----
+  var AAS = 'ACDEFGHIKLMNPQRSTVWY';
+  var SENSES = ['always on', 'light', 'food', 'oxygen', 'hunger', 'signal', 'prey nearby', 'threat nearby', 'kin nearby', 'depth', 'outer cell'];
+  var ACTIONS = ['swim', 'chase food', 'chase light', 'flee', 'attack', 'send signal', 'hold on', 'mate'];
+  var NSENS = SENSES.length, NACT = ACTIONS.length;
+  function aaWeight(c) { var i = AAS.indexOf(c); return (c === 'G' || c === 'P' || i < 0) ? 0 : Math.round((i - 9.5) / 4.75 * 10) / 10; }
+  function neuronWiring(prot, at) {
+    var p = at + 6, ins = [], outs = [];
+    for (var q = 0; q < 4 && p + 1 < prot.length; q++, p += 2) { var w = aaWeight(prot[p + 1]); if (w) ins.push([AAS.indexOf(prot[p]) % NSENS, w]); }
+    for (q = 0; q < 2 && p + 1 < prot.length; q++, p += 2) { w = aaWeight(prot[p + 1]); if (w) outs.push([AAS.indexOf(prot[p]) % NACT, w]); }
+    return ins.length && outs.length ? { ins: ins, outs: outs } : null;
+  }
+  function neuText(nn) { function f(w) { return (w > 0 ? '+' : '−') + Math.abs(w).toFixed(1); }
+    return nn.ins.map(function (x) { return SENSES[x[0]] + ' ' + f(x[1]); }).join(', ') + ' → ' + nn.outs.map(function (x) { return ACTIONS[x[0]] + ' ' + f(x[1]); }).join(', '); }
   function pocketSpecies(trip) { // which metabolite does this 3-amino-acid pocket hold (if any)?
     if (!trip || trip.length < 3) return null; var best = null, bs = 1.99;
     for (var i = 0; i < POCKET_IDS.length; i++) { var sig = POCKET[POCKET_IDS[i]], sc = 0;
@@ -569,9 +585,10 @@ var EvoSim = (function () {
       var tr = translate(seq, st);
       if (tr.p.length >= 8) {
         var sp = seq.substr(pr + 6, 6), aCount = 0; for (var q = 0; q < sp.length; q++) if (sp[q] === 'A') aCount++;
-        var strength = 0.25 + 0.75 * aCount / 6, acts = {}, reg = null, enz = null;
+        var strength = 0.25 + 0.75 * aCount / 6, acts = {}, reg = null, enz = null, neu = null;
         for (var f = 0; f < NF; f++) {
-          var mb = (FUNCS[f].sw || FUNCS[f].enz) ? motifBest(tr.p, FUNCS[f].motif) : null, a = mb ? mb[0] : motifActivity(tr.p, FUNCS[f].motif);
+          var mb = (FUNCS[f].sw || FUNCS[f].enz || FUNCS[f].neu) ? motifBest(tr.p, FUNCS[f].motif) : null, a = mb ? mb[0] : motifActivity(tr.p, FUNCS[f].motif);
+          if (a >= 0.3 && FUNCS[f].neu) { var wr = neuronWiring(tr.p, mb[1]); if (wr) { wr.act = a; neu = wr; } }
           if (a > 0 && FUNCS[f].enz) { var rxi = enzymeReaction(tr.p, mb[1]); if (rxi >= 0) enz = { r: rxi, act: a }; }
           if (a > 0) {
             acts[f] = a; F[f] += a * strength;
@@ -583,7 +600,7 @@ var EvoSim = (function () {
           }
         }
         var af = [], av = []; for (var fk in acts) { af.push(+fk); av.push(acts[fk]); }
-        genes.push({ at: st, len: tr.p.length, strength: strength, acts: acts, af: af, av: av, prot: tr.p, op: seq.substr(pr + 6, 4), reg: reg, enz: enz });
+        genes.push({ at: st, len: tr.p.length, strength: strength, acts: acts, af: af, av: av, prot: tr.p, op: seq.substr(pr + 6, 4), reg: reg, enz: enz, neu: neu });
         cost += strength * tr.p.length;
       }
       i = Math.max(pr + 1, tr.end);
@@ -593,14 +610,16 @@ var EvoSim = (function () {
     var dynamic = false;
     genes.forEach(function (g) { g.ctl = []; genes.forEach(function (rg) { if (rg.reg && rg.reg.word === g.op) { g.ctl.push(rg.reg); dynamic = true; } }); });
     var enzList = []; genes.forEach(function (g) { if (g.enz) enzList.push([g.enz.r, g.enz.act * g.strength]); });
-    return { F: F, genes: genes, cost: cost, dynamic: dynamic, enz: enzList };
+    var neuList = []; genes.forEach(function (g) { if (g.neu) neuList.push([g.neu, g.neu.act * g.strength]); });
+    var canMate = neuList.some(function (n) { return n[0].outs.some(function (o) { return o[0] === 7 && o[1] > 0; }); });
+    return { F: F, genes: genes, cost: cost, dynamic: dynamic, enz: enzList, neu: neuList, canMate: canMate };
   }
 
   // Expression right now: switches turn genes up or down with conditions (light, food, oxygen, hunger, signals)
-  var EF = new Float64Array(64), EXPR = { F: EF, cost: 0, enz: [] };
+  var EF = new Float64Array(64), EXPR = { F: EF, cost: 0, enz: [], neu: [] };
   function expressed(P, cond) {
     if (!P.dynamic) return P;
-    var F = EF, cost = 0, f, g, i, j; EXPR.enz.length = 0;
+    var F = EF, cost = 0, f, g, i, j; EXPR.enz.length = 0; EXPR.neu.length = 0;
     for (f = 0; f < NF; f++) F[f] = 0;
     for (i = 0; i < P.genes.length; i++) {
       g = P.genes[i]; var fac = 1;
@@ -608,6 +627,7 @@ var EvoSim = (function () {
       var ex = g.strength * fac;
       for (j = 0; j < g.af.length; j++) F[g.af[j]] += g.av[j] * ex;
       if (g.enz) EXPR.enz.push([g.enz.r, g.enz.act * ex]);
+      if (g.neu) EXPR.neu.push([g.neu, g.neu.act * ex]);
       cost += ex * g.len;
     }
     for (f = 0; f < NF; f++) if (F[f] > 1.5) F[f] = 1.5;
@@ -650,6 +670,8 @@ var EvoSim = (function () {
     gene('LHWYRF', 2, 2);
     gene('EGLVKH', 2, 2);
     gene('RWQPYG', 3, 2);
+    gene('DWHKCR', 4, 2);   // a protein a few mutations away from a neuron
+    gene('GTHKPW', 3, 2);   // ... and from a position switch
     g += randomDNA(400, r);
     return g;
   }
@@ -710,7 +732,7 @@ var EvoSim = (function () {
 
   // Every colony record has the same fields in the same order, so the JS engine can keep its fast path.
   function mkAgent(id, x, y, B, D, E, g, gen, born, att, dir, cl) {
-    return { id: id, x: x, y: y, B: B, D: D, E: E, g: g, gen: gen, born: born, att: att, dir: dir, cl: cl, P: null, dead: 0 };
+    return { id: id, x: x, y: y, B: B, D: D, E: E, g: g, gen: gen, born: born, att: att, dir: dir, cl: cl, P: null, dead: 0, _ci: -1 };
   }
   function seedLife(S) {
     var seq = seedGenome(S.seed), gid = newGeno(S, seq, -1, 150), r = S.rand;
@@ -818,6 +840,19 @@ var EvoSim = (function () {
     }
     return lightUsed;
   }
+  var SV = new Float64Array(NSENS), AV = new Float64Array(NACT), HV = new Float64Array(16);
+  function think(NEU, sv, av) { // a tiny nervous system: each neuron sums its weighted senses, actions sum the neurons
+    for (var q = 0; q < NACT; q++) av[q] = 0;
+    for (var n = 0; n < NEU.length; n++) {
+      var nn = NEU[n][0], lev = Math.min(1.5, NEU[n][1]), h = 0, j;
+      for (j = 0; j < nn.ins.length; j++) h += nn.ins[j][1] * sv[nn.ins[j][0]];
+      h = Math.tanh(h) * lev;
+      for (j = 0; j < nn.outs.length; j++) av[nn.outs[j][0]] += nn.outs[j][1] * h;
+    }
+    for (q = 0; q < NACT; q++) av[q] = Math.tanh(av[q]);
+  }
+  function isKin(S, g1, g2) { if (g1 === g2) return true; var a = S.geno[g1], b = S.geno[g2]; return !!(a && b && (a.parent === g2 || b.parent === g1 || (a.parent >= 0 && a.parent === b.parent))); }
+  var CGX = null, CGY, CGR, CGD, CGN;
   function lifeStep(S) {
     if (!S.lifeSeeded) { if (S.t >= DAY) seedLife(S); else return; }
     var A = S.A, T = S.T, r = S.rand, ag = S.agents, n = ag.length, i, a, k;
@@ -825,8 +860,20 @@ var EvoSim = (function () {
     var iCO2 = IDX.CO2 * N, iH2 = IDX.H2 * N, iO2 = IDX.O2 * N, iDOM = IDX.DOM * N, iNH3 = IDX.NH3 * N, iPO4 = IDX.PO4 * N, iH2S = IDX.H2S * N, iCH4 = IDX.CH4 * N, iPOM = IDX.POM * N;
     var iSIG = IDX.SIG * N;
     var anyPred = !!S.hasPred, anyConj = !!S.hasConj, anyComp = !!S.hasComp, CLN = {}, CLB = {}, CLMOVE = {};
-    if (S.nextCluster) for (i = 0; i < n; i++) { var cl0 = ag[i].cl; if (cl0) { CLN[cl0] = (CLN[cl0] || 0) + 1; CLB[cl0] = (CLB[cl0] || 0) + ag[i].B; } }
-    if (anyPred || anyConj) { // bucket cells by patch so hunters and gene-swappers can find neighbours
+    var anyBrain = !!S.hasBrain, nCl = 0;
+    if (S.nextCluster) { // body geometry: centre of each cluster and which members sit on its outside
+      var cmap = new Map();
+      for (i = 0; i < n; i++) { var cl0 = ag[i].cl, ci = -1; if (cl0) { ci = cmap.get(cl0); if (ci === undefined) { ci = nCl++; cmap.set(cl0, ci); CLN[cl0] = 0; CLB[cl0] = 0; } CLN[cl0]++; CLB[cl0] += ag[i].B; } ag[i]._ci = ci; }
+      if (!CGX || CGX.length < nCl) { CGX = new Float64Array(nCl + 256); CGY = new Float64Array(nCl + 256); CGR = new Float64Array(nCl + 256); CGD = new Float64Array(nCl + 256); CGN = new Int32Array(nCl + 256); }
+      CGN.fill(0, 0, nCl); CGX.fill(0, 0, nCl); CGY.fill(0, 0, nCl); CGD.fill(0, 0, nCl);
+      for (i = 0; i < n; i++) { ci = ag[i]._ci; if (ci >= 0) { if (!CGN[ci]) CGR[ci] = ag[i].x; var ux = ag[i].x - CGR[ci]; if (ux > L / 2) ux -= L; if (ux < -L / 2) ux += L; CGN[ci]++; CGX[ci] += ux; CGY[ci] += ag[i].y; } }
+      for (ci = 0; ci < nCl; ci++) { CGX[ci] = CGR[ci] + CGX[ci] / CGN[ci]; CGY[ci] /= CGN[ci]; }
+      for (i = 0; i < n; i++) { ci = ag[i]._ci; if (ci >= 0) CGD[ci] += clDist(ag[i], ci); }
+      for (ci = 0; ci < nCl; ci++) CGD[ci] /= CGN[ci];
+    } else for (i = 0; i < n; i++) ag[i]._ci = -1;
+    function clDist(o, ci) { var dx0 = o.x - CGX[ci]; if (dx0 > L / 2) dx0 -= L; if (dx0 < -L / 2) dx0 += L; var dy0 = o.y - CGY[ci]; return Math.sqrt(dx0 * dx0 + dy0 * dy0); }
+    function isEdge(o) { var ci = o._ci; return ci === undefined || ci < 0 || CGN[ci] < 5 || clDist(o, ci) >= 0.85 * CGD[ci]; }
+    if (anyPred || anyConj || anyBrain) { // bucket cells by patch so hunters and gene-swappers can find neighbours
       if (!heads) { heads = new Int32Array(N); } heads.fill(-1); nexts = new Int32Array(n);
       for (i = n - 1; i >= 0; i--) { k = patchOf(ag[i].x, ag[i].y); nexts[i] = heads[k]; heads[k] = i; }
     }
@@ -836,19 +883,31 @@ var EvoSim = (function () {
       var P = phx(S, a); k = patchOf(a.x, a.y);
       var B = a.B, c, x, rel, need;
       var o2 = A[iO2 + k] / VOL_L, anaer = 1 / (1 + o2 / 0.003);
-      if (P.dynamic) { // gene switches read the surroundings
+      var edge = isEdge(a), acc = edge ? 1 : 0.5;   // inner cells of a body are shaded and reach less of the water
+      var hasBrain = anyBrain && P.neu && P.neu.length > 0;
+      if (P.dynamic || hasBrain) { // gene switches and neurons read the surroundings
         COND.light = Math.min(1, S.light[k] / 300); COND.o2 = Math.min(1, o2 / 0.002);
         COND.food = Math.min(1, Math.max(A[iH2 + k] / VOL_L / 0.002, A[iDOM + k] / VOL_L / 0.05));
         COND.hunger = Math.max(0, Math.min(1, 1 - a.E / (EBUF * B))); COND.signal = Math.min(1, A[iSIG + k] / VOL_L / 0.005);
+        COND.edge = edge ? 1 : 0;
       }
-      var EP = expressed(P, COND), F = EP.F;
+      var EP = expressed(P, COND), F = EP.F, brain = hasBrain && EP.neu && EP.neu.length ? EP.neu : null, BA = null;
+      if (brain) { // senses -> neurons -> actions
+        var myBs = a.cl ? CLB[a.cl] : a.B, nPrey = 0, nThreat = 0, nKin = 0;
+        for (var q5 = heads[k]; q5 >= 0; q5 = nexts[q5]) { var o5 = ag[q5]; if (q5 === i || o5.dead || (a.cl && o5.cl === a.cl)) continue;
+          var ob = o5.cl ? CLB[o5.cl] : o5.B;
+          if (isKin(S, a.g, o5.g)) nKin++; else if (ob < myBs * 1.2) nPrey++; else if (ob > myBs && phx(S, o5).F[FI.PRED] > 0.15) nThreat++; }
+        SV[0] = 1; SV[1] = COND.light; SV[2] = COND.food; SV[3] = COND.o2; SV[4] = COND.hunger; SV[5] = COND.signal;
+        SV[6] = Math.min(1, nPrey / 3); SV[7] = Math.min(1, nThreat); SV[8] = Math.min(1, nKin / 3); SV[9] = a.y / H; SV[10] = COND.edge;
+        think(brain, SV, AV); BA = AV;
+      }
       // --- energy & carbon gathering ---
       var Tk = T[k], lnCO2 = Math.log(act(A[iCO2 + k])), lnH2 = Math.log(act(A[iH2 + k])), dG, gm;
       if (F[FI.E_CHEMO] > 0) { // CO2 + 2H2 -> organics (acetogen-like): runs only while it releases free energy
         dG = dGT(DH_CHEMO, DG_CHEMO, Tk) + RGAS * Tk * (LN_DOMIN - lnCO2 - 2 * lnH2);
         if (dG < -DGMIN) {
           c = A[iH2 + k] / VOL_L;
-          x = 2e-4 * F[FI.E_CHEMO] * B * DT * c / (KM * 0.5 + c) * anaer * Math.min(1, (-dG - DGMIN) / 20);
+          x = 2e-4 * F[FI.E_CHEMO] * acc * B * DT * c / (KM * 0.5 + c) * anaer * Math.min(1, (-dG - DGMIN) / 20);
           x = Math.min(x, A[iH2 + k] * 0.4 / 2, A[iCO2 + k] * 0.4);
           if (x > 0) { A[iH2 + k] -= 2 * x; A[iCO2 + k] -= x; a.D += x; S.water += x; gm = ETA_G * -dG * x; a.E += gm; T[k] += (-DH_CHEMO * x - gm) / CAP; }
         }
@@ -857,14 +916,14 @@ var EvoSim = (function () {
         dG = dGT(DH_METH, DG_METH, Tk) + RGAS * Tk * (Math.log(act(A[iCH4 + k])) - lnCO2 - 4 * lnH2);
         if (dG < -DGMIN) {
           c = A[iH2 + k] / VOL_L;
-          x = 2e-4 * F[FI.E_METH] * B * DT * c / (KM * 0.5 + c) * anaer * Math.min(1, (-dG - DGMIN) / 20);
+          x = 2e-4 * F[FI.E_METH] * acc * B * DT * c / (KM * 0.5 + c) * anaer * Math.min(1, (-dG - DGMIN) / 20);
           x = Math.min(x, A[iH2 + k] * 0.4 / 4, A[iCO2 + k] * 0.4);
           if (x > 0) { A[iH2 + k] -= 4 * x; A[iCO2 + k] -= x; A[iCH4 + k] += x; S.water += 2 * x; gm = ETA_G * -dG * x; a.E += gm; T[k] += (-DH_METH * x - gm) / CAP; }
         }
       }
       var Pabs = 0, lightUsed = 0;
       if (F[FI.PIG] > 0 && S.light[k] > 0) { // light: water-splitting photosynthesis, or just a light pump
-        Pabs = S.light[k] * ASPEC * Math.min(1, F[FI.PIG]) * B * DT;
+        Pabs = S.light[k] * ASPEC * Math.min(1, F[FI.PIG]) * acc * B * DT;
         var ph = Math.min(F[FI.E_PHOTO], F[FI.PIG]);
         var dGp = dGT(DH_PHOTO, DG_PHOTO, Tk) + RGAS * Tk * (LN_DOMIN + Math.log(act(A[iO2 + k])) - lnCO2);
         x = ph > 0 ? Math.min(0.3 * Pabs / Math.max(100, dGp) * Math.min(1, ph), A[iCO2 + k] * 0.4) : 0;
@@ -874,8 +933,8 @@ var EvoSim = (function () {
         a.E += gain; T[k] += (Pabs - gain - DH_PHOTO * x) / CAP; lightUsed = gain + Math.max(0, DH_PHOTO * x);
       }
       // --- enzymes: each runs one reaction from the library, chosen by its binding pockets ---
-      var EZ = EP.enz; if (EZ && EZ.length) lightUsed = runEnzymes(S, a, k, EZ, Tk, B, anaer, Pabs, lightUsed);
-      if (F[FI.T_DOM] > 0) { c = A[iDOM + k] / VOL_L; x = Math.min(1e-4 * F[FI.T_DOM] * B * DT * c / (KM + c), A[iDOM + k] * 0.4); if (x > 0) { A[iDOM + k] -= x; a.D += x; } }
+      var EZ = EP.enz; if (EZ && EZ.length) lightUsed = runEnzymes(S, a, k, EZ, Tk, B * acc, anaer, Pabs, lightUsed);
+      if (F[FI.T_DOM] > 0) { c = A[iDOM + k] / VOL_L; x = Math.min(1e-4 * F[FI.T_DOM] * acc * B * DT * c / (KM + c), A[iDOM + k] * 0.4); if (x > 0) { A[iDOM + k] -= x; a.D += x; } }
       if (F[FI.DIGEST] > 0) { c = A[iPOM + k] / VOL_L; x = Math.min(1e-4 * F[FI.DIGEST] * B * DT * c / (KM + c), A[iPOM + k] * 0.4); if (x > 0) { A[iPOM + k] -= x; digestInto(S, a, k, x); } }
       // --- burn stored sugar for energy when the reserve is low ---
       if (a.E < EBUF * B && a.D > 0) {
@@ -899,7 +958,7 @@ var EvoSim = (function () {
       var upkeep = M0 * (1 + EP.cost / 400 + F[FI.FLAG] * 0.5) * B * DT, starving = false;
       // --- signalling: stored sugar turned into signal molecules and released ---
       if (F[FI.SIG_MAKE] > 0 && a.D > 0) {
-        x = Math.min(2e-5 * F[FI.SIG_MAKE] * B * DT, a.D * 0.2);
+        x = Math.min(2e-5 * F[FI.SIG_MAKE] * (BA ? Math.max(0, 1 + 2 * BA[5]) : 1) * B * DT, a.D * 0.2);
         if (x > 0) { a.D -= x; A[iSIG + k] += x; var sc2 = Math.min(a.E, 10 * x); a.E -= sc2; T[k] += sc2 / CAP; }
       }
       if (a.E >= upkeep) { a.E -= upkeep; T[k] += upkeep / CAP; } else { T[k] += a.E / CAP; a.E = 0; starving = true; }
@@ -915,13 +974,17 @@ var EvoSim = (function () {
         }
       }
       // --- hunting ---
-      if (anyPred && F[FI.PRED] > 0.15 && r() < 0.02 * F[FI.PRED]) {
+      if (anyPred && F[FI.PRED] > 0.15 && (!BA || BA[4] > -0.3) && r() < 0.02 * F[FI.PRED] * (BA ? 1 + 2 * Math.max(0, BA[4]) : 1)) {
         var cnt = 0, pick = -1;
-        var myB = a.cl ? CLB[a.cl] : a.B;
+        var myB = a.cl ? CLB[a.cl] : a.B, soloB = myB, pack = 1;
+        if (BA && BA[4] > 0.3) { // hunting together: kin hunters in the same spot add their size
+          for (var q6 = heads[k]; q6 >= 0; q6 = nexts[q6]) { var h6 = ag[q6]; if (q6 !== i && !h6.dead && (!a.cl || h6.cl !== a.cl) && isKin(S, a.g, h6.g) && phx(S, h6).F[FI.PRED] > 0.15 && phx(S, h6).neu.length) { myB += h6.cl ? CLB[h6.cl] : h6.B; pack++; } }
+        }
         for (var q = heads[k]; q >= 0; q = nexts[q]) { var pr = ag[q]; if (q !== i && !pr.dead && (pr.cl ? CLB[pr.cl] : pr.B) < myB * 1.2 && (!pr.cl || pr.cl !== a.cl)) { cnt++; if (r() * cnt < 1) pick = q; } }
         if (pick >= 0) {
-          var prey = ag[pick], pf = phx(S, prey).F;
-          if (r() < 0.8 * (1 - 0.7 * Math.min(1, pf[FI.MEMB])) * (pf[FI.PRED] > F[FI.PRED] ? 0.3 : 1)) {
+          var prey = ag[pick], pf = phx(S, prey).F, preyB = prey.cl ? CLB[prey.cl] : prey.B;
+          if (r() < 0.8 * (1 - 0.7 * Math.min(1, pf[FI.MEMB])) * (pf[FI.PRED] > F[FI.PRED] ? 0.3 : 1) * (isEdge(prey) ? 1 : 0.2)) {
+            if (pack > 1 && preyB >= soloB * 1.2) { S.stats.packKills = (S.stats.packKills || 0) + 1; if (!S.firsts.pack) { S.firsts.pack = 1; log(S, 'Pack hunting: ' + pack + ' related hunters bring down prey bigger than any of them could alone.', 'first'); } }
             digestInto(S, a, k, prey.B); a.D += prey.D; a.E += prey.E * 0.5; T[k] += prey.E * 0.5 / CAP;
             prey.B = 0; prey.D = 0; prey.E = 0; prey.dead = 2; S.stats.eaten++;
           }
@@ -933,7 +996,8 @@ var EvoSim = (function () {
       hazard += Math.min(5e-4, (o2 / 0.002) * 6e-5) * (1 - Math.min(1, F[FI.OXPROT]));   // oxygen poisoning
       if (r() < hazard * DT) { kill(S, a, k, starving ? 'starved' : (o2 > 0.002 ? 'oxygen' : 'died')); continue; }
       // --- movement: currents, eddies, sinking, swimming, convection, sticking ---
-      if (a.cl && r() < 3e-5 * DT * (1 - Math.min(1, F[FI.GLUE]))) a.cl = 0;   // glue gives way
+      if (a.cl && r() < 3e-5 * DT * (1 - Math.min(1, F[FI.GLUE])) * (BA && BA[6] > 0.3 ? 0.2 : 1)) a.cl = 0;   // glue gives way
+      if (BA && BA[6] < -0.5 && a.att) a.att = 0;   // let go of the floor
       if (!a.att && a.cl && CLMOVE[a.cl]) {      // the rest of a cluster follows its first member
         a.x += CLMOVE[a.cl][0]; a.y += CLMOVE[a.cl][1];
         if (a.x < 0) a.x += L; if (a.x >= L) a.x -= L;
@@ -941,15 +1005,18 @@ var EvoSim = (function () {
       } else if (!a.att) {
         var ii = k % NX, jj = (k / NX) | 0;
         var u = 0.5 * (UF[k] + UF[jj * NX + (ii + 1) % NX]), v = 0.5 * (VF[jj * NX + ii] + VF[(jj + 1) * NX + ii]);
-        var sw = 5e-5 * Math.min(1, F[FI.FLAG]), dx = u * DT + gauss(S) * EDDY, dy = v * DT + gauss(S) * EDDY + 2e-6 * DT;
+        var sw = 5e-5 * Math.min(1, F[FI.FLAG]) * (BA ? Math.max(0, 1 + BA[0] + Math.max(0, BA[3]) * SV[7]) : 1), dx = u * DT + gauss(S) * EDDY, dy = v * DT + gauss(S) * EDDY + 2e-6 * DT;
         if (sw > 0) {
-          if (F[FI.SENSE] > 0.1) { // steer up a gradient (light if it has pigment, else food)
+          if (F[FI.SENSE] > 0.1) { // steer up a gradient: by instinct (light if it has pigment, else food) or as its neurons decide
             var up = jj > 0 ? k - NX : k, dn = jj < NY - 1 ? k + NX : k, lf = jj * NX + (ii + NX - 1) % NX, rt = jj * NX + (ii + 1) % NX;
-            var fld = F[FI.PIG] > 0.2 ? S.light : null, base = F[FI.E_RESP] > 0.2 ? iO2 : (F[FI.E_CHEMO] + F[FI.E_METH] > 0.2 ? iH2 : iDOM);
-            var val = function (kk) { return fld ? fld[kk] : A[base + kk]; };
-            var gx = val(rt) - val(lf), gy = val(dn) - val(up);
+            var fbase = F[FI.E_RESP] > 0.2 ? iO2 : (F[FI.E_CHEMO] + F[FI.E_METH] > 0.2 || (EP.enz && EP.enz.length) ? iH2 : iDOM);
+            var wF = BA ? BA[1] : (F[FI.PIG] > 0.2 ? 0 : 1), wL = BA ? BA[2] : (F[FI.PIG] > 0.2 ? 1 : 0);
+            var gx = 0, gy = 0;
+            if (wF) { var fs = function (kk) { return A[fbase + kk]; }, gfx = fs(rt) - fs(lf), gfy = fs(dn) - fs(up), gfn = Math.hypot(gfx, gfy) || 1; gx += wF * gfx / gfn; gy += wF * gfy / gfn; }
+            if (wL) { var glx = S.light[rt] - S.light[lf], gly = S.light[dn] - S.light[up], gln = Math.hypot(glx, gly) || 1; gx += wL * glx / gln; gy += wL * gly / gln; }
             if (gx !== 0 || gy !== 0) { var want = Math.atan2(gy, gx); a.dir += Math.sin(want - a.dir) * Math.min(1, F[FI.SENSE]) * 0.8; }
           }
+          if (BA && BA[3] > 0.3 && SV[7] > 0) a.dir += Math.PI * 0.5 + r() * Math.PI;   // flee: dart off in a new direction
           a.dir += gauss(S) * 0.6; dx += Math.cos(a.dir) * sw * DT; dy += Math.sin(a.dir) * sw * DT;
         }
         if (jj > 0) { var dT = T[k] - T[k - NX]; if (dT > 0.01 && r() < Math.min(0.3, dT)) dy -= DX; }
@@ -957,7 +1024,7 @@ var EvoSim = (function () {
         a.x += dx; a.y += dy;
         if (a.x < 0) a.x += L; if (a.x >= L) a.x -= L;
         if (a.y < 0.002) a.y = 0.004 - a.y;
-        if (a.y > H - 0.002) { a.y = H - 0.002; if (F[FI.ADH] > 0.25 && r() < F[FI.ADH]) a.att = 1; }
+        if (a.y > H - 0.002) { a.y = H - 0.002; if (F[FI.ADH] > 0.25 && r() < F[FI.ADH] * (BA && BA[6] > 0.3 ? 2 : 1)) a.att = 1; }
       } else if (r() < 2e-4 * DT * (1 - Math.min(1, F[FI.ADH]))) a.att = 0;
       // --- division ---
       if (a.B >= 2 * B0 && n + births.length < MAXPOP) {
@@ -969,6 +1036,22 @@ var EvoSim = (function () {
             var ms = S.geno[ag[mate].g].seq, len3 = Math.min(100 + Math.floor(r() * 500), ms.length - 1, seq0.length - 1);
             var from3 = Math.floor(r() * (ms.length - len3)), to3 = Math.floor(r() * (seq0.length - len3));
             seq0 = seq0.slice(0, to3) + ms.substr(from3, len3) + seq0.slice(to3 + len3); swapped = true; S.stats.swaps = (S.stats.swaps || 0) + 1;
+          }
+        }
+        if (BA && BA[7] > 0.3 && !swapped) { // mating: find a willing relative here and mix genomes (recombination)
+          var best = -1, bestShow = -1, nCand = 0;
+          for (var q7 = heads[k]; q7 >= 0; q7 = nexts[q7]) { var m7 = ag[q7]; if (q7 === i || m7.dead || m7.g === a.g || !isKin(S, a.g, m7.g)) continue;
+            var P7 = phx(S, m7); if (!P7.canMate) continue; nCand++;
+            var show = P7.F[FI.SIG_MAKE] + 0.3 * (m7.E / (EBUF * m7.B + 1e-12)) + r() * 0.05;   // the showiest, best-fed partner wins
+            if (show > bestShow) { bestShow = show; best = q7; } }
+          if (best >= 0) {
+            var ps = S.geno[ag[best].g].seq, cut = Math.floor(seq0.length * (0.2 + 0.6 * r())), anc = seq0.substr(cut, 12), at7 = ps.indexOf(anc);
+            if (at7 >= 0) {
+              seq0 = seq0.slice(0, cut) + ps.slice(at7); swapped = true; S.stats.matings = (S.stats.matings || 0) + 1;
+              var mc = Math.min(a.E, 0.05 * EBUF * a.B); a.E -= mc; T[k] += mc / CAP;
+              if (!S.firsts.mate) { S.firsts.mate = 1; log(S, 'Mating: two related cells mix their DNA to make offspring for the first time.', 'first'); }
+              if (nCand >= 2 && !S.firsts.mateChoice) { S.firsts.mateChoice = 1; log(S, 'Mate choice: with several willing partners around, cells pick the showiest, best-fed one — the start of courtship.', 'first'); }
+            }
           }
         }
         if (anyComp && F[FI.COMP] > 0.2 && r() < 0.5 * Math.min(1, F[FI.COMP])) {
@@ -990,16 +1073,16 @@ var EvoSim = (function () {
     for (i = 0; i < n; i++) { a = ag[i]; if (a.dead) { S.geno[a.g].n--; S.stats.deaths++; } else out.push(a); }
     S.agents = out.concat(births);
     // members of a cluster share energy (the total is unchanged)
-    var sumE = {}, cnt3 = {}, q4;
-    if (S.nextCluster) for (q4 = 0; q4 < S.agents.length; q4++) { a = S.agents[q4]; if (a.cl) { sumE[a.cl] = (sumE[a.cl] || 0) + a.E; cnt3[a.cl] = (cnt3[a.cl] || 0) + 1; } }
-    if (S.nextCluster) for (q4 = 0; q4 < S.agents.length; q4++) { a = S.agents[q4]; if (a.cl) { if (cnt3[a.cl] < 2) { a.cl = 0; continue; } a.E += 0.2 * (sumE[a.cl] / cnt3[a.cl] - a.E); } }
+    var sumE = {}, sumD = {}, cnt3 = {}, q4;
+    if (S.nextCluster) for (q4 = 0; q4 < S.agents.length; q4++) { a = S.agents[q4]; if (a.cl) { sumE[a.cl] = (sumE[a.cl] || 0) + a.E; sumD[a.cl] = (sumD[a.cl] || 0) + a.D; cnt3[a.cl] = (cnt3[a.cl] || 0) + 1; } }
+    if (S.nextCluster) for (q4 = 0; q4 < S.agents.length; q4++) { a = S.agents[q4]; if (a.cl) { if (cnt3[a.cl] < 2) { a.cl = 0; continue; } a.E += 0.2 * (sumE[a.cl] / cnt3[a.cl] - a.E); a.D += 0.2 * (sumD[a.cl] / cnt3[a.cl] - a.D); } }
     if (S.step % 60 === 0) lifeCensus(S);
   }
 
   var TAKE_NAME = { E_METH: 'Methane makers', E_FERM: 'Fermenters', T_DOM: 'Organic eaters', DIGEST: 'Scavengers', PRED: 'Predators', PIG: 'Light-catching cells',
     E_PHOTO: 'Photosynthesizers', E_RESP: 'Oxygen breathers', OXPROT: 'Oxygen-proof cells', FLAG: 'Swimmers', ADH: 'Mat-forming cells', SENSE: 'Sensing swimmers',
     SW_LIGHT: 'Cells with light switches', SW_FOOD: 'Cells with food switches', SW_O2: 'Cells with oxygen switches', SW_HUNGER: 'Cells with hunger switches',
-    SW_SIGNAL: 'Signal-listening cells', SIG_MAKE: 'Signal makers', CONJ: 'Gene swappers', GLUE: 'Clustering cells', COMP: 'DNA scavengers' };
+    SW_SIGNAL: 'Signal-listening cells', SIG_MAKE: 'Signal makers', CONJ: 'Gene swappers', GLUE: 'Clustering cells', COMP: 'DNA scavengers', SW_EDGE: 'Cells with inner and outer jobs', NEUR: 'Cells with neurons' };
   var FIRST_TEXT = {
     E_METH: 'Methane makers evolve — a new way to live off vent hydrogen, releasing methane into the water and air.',
     E_FERM: 'Fermenters evolve — cells that live by splitting sugar without any oxygen.',
@@ -1021,10 +1104,12 @@ var EvoSim = (function () {
     SIG_MAKE: 'Signal makers evolve — cells release the first chemical messages.',
     CONJ: 'Gene swapping evolves — cells now trade pieces of DNA with their neighbours.',
     GLUE: 'Cell glue evolves — daughter cells stay stuck together.',
-    COMP: 'DNA uptake evolves — cells pick up loose DNA left by the dead and splice it into their own.'
+    COMP: 'DNA uptake evolves — cells pick up loose DNA left by the dead and splice it into their own.',
+    SW_EDGE: 'Bodies with jobs: cells now switch genes on or off depending on whether they sit on the outside or inside of their body.',
+    NEUR: 'The first neuron — a protein that links what a cell senses to what it does.'
   };
   // ---- Life forms: colonies grouped by which abilities they have (strong = above 0.3) ----
-  var FORM_FUNCS = ['E_CHEMO', 'E_METH', 'E_FERM', 'E_RESP', 'E_PHOTO', 'PIG', 'T_DOM', 'DIGEST', 'PRED', 'FLAG', 'SENSE', 'ADH', 'OXPROT', 'GLUE', 'CONJ', 'COMP', 'SIG_MAKE'];
+  var FORM_FUNCS = ['E_CHEMO', 'E_METH', 'E_FERM', 'E_RESP', 'E_PHOTO', 'PIG', 'T_DOM', 'DIGEST', 'PRED', 'FLAG', 'SENSE', 'ADH', 'OXPROT', 'GLUE', 'CONJ', 'COMP', 'SIG_MAKE', 'SW_EDGE', 'NEUR'];
   function signature(P) { var F = P.F, sig = [], rx = {}; FORM_FUNCS.forEach(function (id) { if (F[FI[id]] > 0.3) sig.push(id); });
     if (P.enz) P.enz.forEach(function (e) { if (e[1] > 0.3 && !rx[e[0]]) { rx[e[0]] = 1; } });
     Object.keys(rx).map(Number).sort(function (p, q) { return p - q; }).forEach(function (r) { sig.push('R' + r); });
@@ -1043,7 +1128,7 @@ var EvoSim = (function () {
     if (h.T_DOM && core.indexOf('organic eater') !== 0) adj.push('organic-eating');
     if (h.DIGEST && core.indexOf('scavenger') !== 0) adj.push('scavenging');
     if (h.FLAG) adj.push('swimming'); if (h.SENSE) adj.push('sensing'); if (h.ADH) adj.push('mat-forming'); if (h.OXPROT) adj.push('oxygen-proof');
-    if (h.GLUE) adj.push('clustering'); if (h.CONJ) adj.push('gene-swapping'); if (h.COMP) adj.push('DNA-scavenging'); if (h.SIG_MAKE) adj.push('signalling');
+    if (h.GLUE) adj.push('clustering'); if (h.CONJ) adj.push('gene-swapping'); if (h.COMP) adj.push('DNA-scavenging'); if (h.SW_EDGE) adj.push('body-building'); if (h.NEUR) adj.push('nerve-wired'); if (h.SIG_MAKE) adj.push('signalling');
     var n = (adj.length ? adj.join(', ') + ' ' : '') + core; return n.charAt(0).toUpperCase() + n.slice(1);
   }
   function formsCensus(S, ag) {
@@ -1073,8 +1158,9 @@ var EvoSim = (function () {
     for (i = 0; i < n; i++) { var F = phx(S, ag[i]).F; for (f = 0; f < NF; f++) if (F[f] > 0.3) counts[f]++; alive[ag[i].g] = 1; biomass += ag[i].B; }
     var ng = Object.keys(alive).length;
     S.census = { pop: n, genotypes: ng, biomass: biomass, funcs: Array.from(counts) };
-    S.hasPred = false; S.hasConj = false; S.hasComp = false;
-    for (i = 0; i < n; i++) { var Fq = phx(S, ag[i]).F; if (Fq[FI.PRED] > 0.15) S.hasPred = true; if (Fq[FI.CONJ] > 0.2) S.hasConj = true; if (Fq[FI.COMP] > 0.2) S.hasComp = true; }
+    S.hasPred = false; S.hasConj = false; S.hasComp = false; S.hasBrain = false; var nBrain3 = 0;
+    for (i = 0; i < n; i++) { var Fq = phx(S, ag[i]).F; if (Fq[FI.PRED] > 0.15) S.hasPred = true; if (Fq[FI.CONJ] > 0.2) S.hasConj = true; if (Fq[FI.COMP] > 0.2) S.hasComp = true; var nq = phx(S, ag[i]).neu.length; if (nq) S.hasBrain = true; if (nq >= 3) nBrain3++; }
+    if (nBrain3 >= 5 && !S.firsts.brain3) { S.firsts.brain3 = 1; log(S, 'Simple brains: colonies now carry 3 or more working neurons wired between their senses and their actions.', 'first'); }
     if (S.edna && S.edna.length) { var keepFrom = 0; while (keepFrom < S.edna.length && S.t - S.edna[keepFrom].t > EDNA_LIFE) keepFrom++; if (keepFrom) S.edna.splice(0, keepFrom); }
     S.census.edna = S.edna ? S.edna.length : 0;
     formsCensus(S, ag);
@@ -1152,7 +1238,7 @@ var EvoSim = (function () {
       cluster: a.cl ? S.agents.filter(function (o) { return o.cl === a.cl; }).length : 0,
       genes: P.genes.map(function (gn) { var best = null, bv = 0; for (var f in gn.acts) if (gn.acts[f] > bv) { bv = gn.acts[f]; best = +f; }
         return { at: gn.at, len: gn.len, strength: gn.strength, func: best, act: bv, prot: gn.prot,
-          reg: gn.reg ? { sw: gn.reg.sw, repress: gn.reg.repress } : null, enz: gn.enz ? { name: RXP[gn.enz.r].name || null, text: RXP[gn.enz.r].text } : null, ctl: gn.ctl.map(function (c) { return { sw: c.sw, repress: c.repress }; }) }; })
+          reg: gn.reg ? { sw: gn.reg.sw, repress: gn.reg.repress } : null, enz: gn.enz ? { name: RXP[gn.enz.r].name || null, text: RXP[gn.enz.r].text } : null, neu: gn.neu ? neuText(gn.neu) : null, ctl: gn.ctl.map(function (c) { return { sw: c.sw, repress: c.repress }; }) }; })
     };
   }
 
@@ -1222,7 +1308,7 @@ var EvoSim = (function () {
       chemv: CHEMV, rs: S.rs.a, gs: S.gs === undefined ? null : S.gs, base: S.base, ocean: Array.from(S.ocean), flowA: S.flowA || 0, fp: fingerprint(S), saved: Date.now(),
       grid: [NX, NY, NS],
       life: {
-        seeded: S.lifeSeeded, hasPred: !!S.hasPred, hasConj: !!S.hasConj, hasComp: !!S.hasComp, edna: (S.edna || []).map(function (f) { return [f.k, f.t, packSeq(f.seq)]; }), nextGeno: S.nextGeno, nextAgent: S.nextAgent, nextCluster: S.nextCluster, forms: S.forms, hist: S.hist, stats: S.stats, lastDieOff: S.lastDieOff || null,
+        seeded: S.lifeSeeded, hasPred: !!S.hasPred, hasConj: !!S.hasConj, hasComp: !!S.hasComp, hasBrain: !!S.hasBrain, edna: (S.edna || []).map(function (f) { return [f.k, f.t, packSeq(f.seq)]; }), nextGeno: S.nextGeno, nextAgent: S.nextAgent, nextCluster: S.nextCluster, forms: S.forms, hist: S.hist, stats: S.stats, lastDieOff: S.lastDieOff || null,
         agents: S.agents.map(function (a) { return [a.x, a.y, a.B, a.D, a.E, a.g, a.gen, a.born, a.att, a.dir, a.id, a.cl || 0]; }),
         geno: Object.keys(S.geno).map(function (id) { var g = S.geno[id]; return [+id, packSeq(g.seq), g.parent, g.t, g.n, g.hue]; })
       }
@@ -1262,7 +1348,7 @@ var EvoSim = (function () {
     if (h.life) {
       var lf = h.life; S.lifeSeeded = lf.seeded; S.nextGeno = lf.nextGeno; S.hist = lf.hist; S.stats = lf.stats; S.lastDieOff = lf.lastDieOff || undefined;
       S.geno = {}; lf.geno.forEach(function (g) { S.geno[g[0]] = { seq: unpackSeq(g[1]), parent: g[2], t: g[3], n: g[4], hue: g[5] }; });
-      S.nextAgent = lf.nextAgent || 0; S.hasPred = !!lf.hasPred; S.hasConj = !!lf.hasConj; S.hasComp = !!lf.hasComp; S.edna = (lf.edna || []).map(function (f) { return { k: f[0], t: f[1], seq: unpackSeq(f[2]) }; }); S.nextCluster = lf.nextCluster || 0; S.forms = lf.forms || {};
+      S.nextAgent = lf.nextAgent || 0; S.hasPred = !!lf.hasPred; S.hasConj = !!lf.hasConj; S.hasComp = !!lf.hasComp; S.hasBrain = !!lf.hasBrain; S.edna = (lf.edna || []).map(function (f) { return { k: f[0], t: f[1], seq: unpackSeq(f[2]) }; }); S.nextCluster = lf.nextCluster || 0; S.forms = lf.forms || {};
       S.agents = lf.agents.map(function (q) { return mkAgent(q[10] !== undefined ? q[10] : S.nextAgent++, q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7], q[8], q[9], q[11] || 0); });
       for (var pid in phenoCache) delete phenoCache[pid];
     }
@@ -1270,6 +1356,7 @@ var EvoSim = (function () {
     else if (oldNS === NS && fingerprint(S) !== h.fp) throw new Error('Save file is damaged (fingerprint mismatch)');
     if (h.v !== 1 && (h.chemv || 1) !== CHEMV) { S.base = totals(S); S.base.energy -= S.ledger.sunIn + S.ledger.ventHeat - S.ledger.surfOut; log(S, 'Upgraded to real thermodynamics: reactions now run on Gibbs free energy, which depends on temperature and concentrations.', 'info'); }
     if (oldNS < NS && h.v !== 1) log(S, 'Upgraded to v0.6: gene switches, signals, gene swapping and cell glue can now evolve.', 'info');
+    if (!S.firsts.up10) { S.firsts.up10 = 1; log(S, 'Upgraded to v1.0: bodies and behaviour — cells in a cluster can take inner and outer jobs, and neurons can wire senses to actions (hunting in packs, fleeing, mating).', 'info'); }
     if (!S.firsts.up09) { S.firsts.up09 = 1; log(S, 'Upgraded to v0.9: dead cells now leave fragments of their DNA in the water, and cells can evolve a way to pick them up.', 'info'); }
     if (!S.firsts.up08) { S.firsts.up08 = 1; log(S, 'Upgraded to v0.8: enzymes — cells can now evolve any of 52 balanced chemical reactions, each set by the binding pockets of a protein.', 'info'); }
     if (S.lifeSeeded && S.agents.length) lifeCensus(S);
@@ -1288,7 +1375,7 @@ var EvoSim = (function () {
     },
     pack: function (buf) { return new Response(new Blob([buf]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(); },
     unpack: function (buf) { var u = new Uint8Array(buf, 0, 2); if (u[0] !== 0x1f || u[1] !== 0x8b) return Promise.resolve(buf); return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); },
-    FUNCS: FUNCS, describeAgent: describeAgent, phenoOf: function (S, a) { return phx(S, a).F; }, FI: FI, readGenome: readGenome, CODON: CODON,
+    FUNCS: FUNCS, describeAgent: describeAgent, phenoOf: function (S, a) { return phx(S, a).F; }, brainOf: function (S, a) { return phx(S, a).neu.length; }, SENSES: SENSES, ACTIONS: ACTIONS, FI: FI, readGenome: readGenome, CODON: CODON,
     SPECIES: SPECIES, IDX: IDX, NX: NX, NY: NY, N: N, DX: DX, DT: DT, DAY: DAY, YEAR_DAYS: YEAR_DAYS, VOL_L: VOL_L,
     VENT_X0: VENT_X0, VENT_X1: VENT_X1, PSI: PSI, H: H, L: L,
     create: create, step: step, check: check, fingerprint: fingerprint, stats: stats, sunAt: sunAt, airTemp: airTemp,

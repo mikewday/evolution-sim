@@ -97,7 +97,7 @@
 <body>
 <div id="wrap">
   <header>
-    <div><h1>Primordial Pond</h1><div class="sub">v0.9 · enzymes + DNA pickup from the dead</div></div>
+    <div><h1>Primordial Pond</h1><div class="sub">v1.0 · bodies and behaviour</div></div>
     <div id="saveBox"><span id="saveDot"></span><span id="saveTxt">Not saved yet</span><button id="saveNow">Save now</button><button id="folderBtn" hidden>Folder…</button></div>
     <div id="clock"><b id="clockMain">—</b><small id="clockSub">—</small><small id="lifeLine"></small></div>
   </header>
@@ -165,9 +165,9 @@ var workerSrc = document.getElementById('simcode').textContent + '\n(' + functio
   var S = null, speed = 600, paused = false, carry = 0, lastWall = 0, lastCheck = 0, sentEvents = null, achieved = 0;
   function frame() {
     var A = new Float32Array(S.A), T = new Float32Array(S.T), Lt = new Float32Array(S.light), sed = new Float32Array(S.sed);
-    var ag = S.agents, P = new Float32Array(ag.length * 11), FI = EvoSim.FI;
-    for (var q = 0; q < ag.length; q++) { var a = ag[q], F = EvoSim.phenoOf(S, a), o = q * 11, G = S.geno[a.g];
-      P[o] = a.x; P[o + 1] = a.y; P[o + 2] = a.B; P[o + 3] = G ? G.hue : 0; P[o + 4] = F[FI.PIG]; P[o + 5] = F[FI.FLAG]; P[o + 6] = F[FI.PRED]; P[o + 7] = a.att; P[o + 8] = F[FI.MEMB]; P[o + 9] = F[FI.E_PHOTO]; P[o + 10] = a.cl || 0; }
+    var ag = S.agents, P = new Float32Array(ag.length * 12), FI = EvoSim.FI;
+    for (var q = 0; q < ag.length; q++) { var a = ag[q], F = EvoSim.phenoOf(S, a), o = q * 12, G = S.geno[a.g];
+      P[o] = a.x; P[o + 1] = a.y; P[o + 2] = a.B; P[o + 3] = G ? G.hue : 0; P[o + 4] = F[FI.PIG]; P[o + 5] = F[FI.FLAG]; P[o + 6] = F[FI.PRED]; P[o + 7] = a.att; P[o + 8] = F[FI.MEMB]; P[o + 9] = F[FI.E_PHOTO]; P[o + 10] = a.cl || 0; P[o + 11] = EvoSim.brainOf(S, a); }
     var msg = { type: 'frame', cells: P, census: S.census, hist: (Date.now() - (frame.lh || 0) > 1000) ? (frame.lh = Date.now(), S.hist.slice(-400)) : null, lstats: S.stats, seeded: S.lifeSeeded, t: S.t, step: S.step, A: A, T: T, light: Lt, sed: sed, atm: Array.from(S.atm), surge: S.surge, flowA: S.flowA || 0, achieved: achieved, stats: EvoSim.stats(S), fp: EvoSim.fingerprint(S) };
     var now = Date.now(); if (now - lastCheck > 1000) { msg.check = EvoSim.check(S); lastCheck = now; }
     var lastE = S.events[S.events.length - 1];
@@ -501,13 +501,19 @@ function draw() {
 var follow = null; // the colony shown in the inspector
 function drawCells(sx, wy, sy, now) {
   var P = F.cells; if (!P || !P.length) return;
-  var n = P.length / 11, base = Math.max(1.6, Math.min(W, Hh) / 260);
+  var ST = 12, n = P.length / ST, base = Math.max(1.6, Math.min(W, Hh) / 260);
   ctx.save(); ctx.beginPath(); ctx.rect(0, wy, W, layout.wh + 2); ctx.clip();
-  var lastOf = {}; ctx.lineWidth = Math.max(1, base * 0.6); ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-  for (var q0 = 0; q0 < n; q0++) { var cl = P[q0 * 11 + 10]; if (!cl) continue; var px0 = P[q0 * 11] * sx, py0 = wy + P[q0 * 11 + 1] * sy, prev = lastOf[cl];
-    if (prev && Math.abs(prev[0] - px0) < W / 4) { ctx.beginPath(); ctx.moveTo(prev[0], prev[1]); ctx.lineTo(px0, py0); ctx.stroke(); } lastOf[cl] = [px0, py0]; }
+  // bodies: a shared skin around each cluster; cells on the inside are drawn paler than those on the outside
+  var CX = {}, CY = {}, CN = {}, CD = {}, q0, cl;
+  for (q0 = 0; q0 < n; q0++) { cl = P[q0 * ST + 10]; if (!cl) continue; if (!CN[cl]) { CN[cl] = 0; CX[cl] = 0; CY[cl] = 0; CD[cl] = 0; } CN[cl]++; CX[cl] += P[q0 * ST]; CY[cl] += P[q0 * ST + 1]; }
+  for (cl in CN) { CX[cl] /= CN[cl]; CY[cl] /= CN[cl]; }
+  function cdist(q1) { var c1 = P[q1 * ST + 10]; return Math.hypot(P[q1 * ST] - CX[c1], P[q1 * ST + 1] - CY[c1]); }
+  for (q0 = 0; q0 < n; q0++) { cl = P[q0 * ST + 10]; if (cl) CD[cl] += cdist(q0) / CN[cl]; }
+  for (q0 = 0; q0 < n; q0++) { cl = P[q0 * ST + 10]; if (!cl || CN[cl] < 2) continue;
+    var rr0 = base * (0.8 + Math.sqrt(P[q0 * ST + 2] / 0.005) * 0.55) * 2.1;
+    ctx.fillStyle = 'hsla(' + P[q0 * ST + 3] + ',60%,60%,0.16)'; ctx.beginPath(); ctx.arc(P[q0 * ST] * sx, wy + P[q0 * ST + 1] * sy, rr0, 0, 6.283); ctx.fill(); }
   for (var q = 0; q < n; q++) {
-    var o = q * 11, x = P[o] * sx, y = wy + P[o + 1] * sy, B = P[o + 2], hue = P[o + 3], pig = P[o + 4], flag = P[o + 5], pred = P[o + 6], att = P[o + 7], memb = P[o + 8], photo = P[o + 9];
+    var o = q * ST, x = P[o] * sx, y = wy + P[o + 1] * sy, B = P[o + 2], hue = P[o + 3], pig = P[o + 4], flag = P[o + 5], pred = P[o + 6], att = P[o + 7], memb = P[o + 8], photo = P[o + 9];
     var r = base * (0.8 + Math.sqrt(B / 0.005) * 0.55);
     var col = photo > 0.3 && pig > 0.3 ? 'hsl(' + (110 + (hue % 30)) + ',70%,48%)' : pig > 0.3 ? 'hsl(' + (290 + (hue % 30)) + ',55%,55%)' : 'hsl(' + hue + ',70%,62%)';
     if (flag > 0.2) { // a wavy tail
@@ -516,9 +522,11 @@ function drawCells(sx, wy, sy, now) {
       for (var s = 0; s <= 6; s++) { var d = r + s * r * 0.35, px = x - Math.cos(ang) * d + Math.sin(wob + s) * r * 0.18 * -Math.sin(ang), py = y - Math.sin(ang) * d + Math.sin(wob + s) * r * 0.18 * Math.cos(ang); s ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
       ctx.stroke(); ctx.globalAlpha = 1;
     }
-    ctx.fillStyle = col; ctx.beginPath();
+    var cl1 = P[o + 10], inner = cl1 && CN[cl1] >= 5 && cdist(q) < 0.85 * CD[cl1];
+    ctx.fillStyle = col; ctx.globalAlpha = inner ? 0.55 : 1; ctx.beginPath();
     if (att) ctx.ellipse(x, y, r * 1.3, r * 0.7, 0, 0, 6.283); else ctx.arc(x, y, r, 0, 6.283);
-    ctx.fill();
+    ctx.fill(); ctx.globalAlpha = 1;
+    if (P[o + 11] > 0) { ctx.fillStyle = '#ffd27a'; ctx.beginPath(); ctx.arc(x, y, Math.max(0.8, r * (0.25 + 0.08 * Math.min(4, P[o + 11]))), 0, 6.283); ctx.fill(); }
     if (memb > 0.3 || pred > 0.15) { ctx.lineWidth = pred > 0.15 ? 1.6 : 0.5 + memb; ctx.strokeStyle = pred > 0.15 ? '#ff5a4a' : 'rgba(255,255,255,0.45)'; ctx.stroke(); }
   }
   if (follow) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(follow.x * sx, wy + follow.y * sy, base * 5, 0, 6.283); ctx.stroke(); }
@@ -673,6 +681,8 @@ function onInspect(m) {
   var SWN = { light: 'light', food: 'food', o2: 'oxygen', hunger: 'hunger', signal: 'signals' };
   d.genes.forEach(function (g) {
     var nm = g.func !== null ? esc(FN[g.func].name) + (g.act < 0.3 ? ' (weak)' : '') : 'no known function';
+    if (g.neu) nm += ' <small style="color:#ffd27a">· ' + esc(g.neu) + '</small>';
+    else if (g.func !== null && FN[g.func].id === 'NEUR') nm += ' <small style="color:var(--dim)">· not wired to anything</small>';
     if (g.enz) nm += ' <small style="color:#9fd0ff">· ' + esc((g.enz.name ? g.enz.name + ': ' : '') + g.enz.text) + '</small>';
     else if (g.func !== null && FN[g.func].id === 'ENZ') nm += ' <small style="color:var(--dim)">· pockets fit no known reaction</small>';
     if (g.reg) nm += ' <small style="color:var(--acc)">· ' + (g.reg.repress ? 'switches off' : 'switches on') + ' with ' + SWN[g.reg.sw] + '</small>';
@@ -861,7 +871,7 @@ var treeData = null, treeHit = [];
 document.getElementById('treeBtn').onclick = function () { document.getElementById('treeBox').classList.add('open'); act().postMessage({ cmd: 'tree' }); };
 document.getElementById('refreshTree').onclick = function () { act().postMessage({ cmd: 'tree' }); };
 document.getElementById('closeTree').onclick = function () { document.getElementById('treeBox').classList.remove('open'); };
-var SHORT = { T_DOM: 'organic eater', T_NH3: 'ammonia pump', T_PO4: 'phosphate pump', E_CHEMO: 'H₂ fixer', E_METH: 'methane', E_FERM: 'fermenter', E_RESP: 'O₂ breather', E_PHOTO: 'photosynthesis', PIG: 'pigment', FLAG: 'swimming', ADH: 'sticky', SENSE: 'sensing', PRED: 'predator', DIGEST: 'scavenger', MEMB: 'membrane', OXPROT: 'O₂ shield', REPAIR: 'DNA repair', ENZ: 'enzyme', COMP: 'DNA uptake' };
+var SHORT = { T_DOM: 'organic eater', T_NH3: 'ammonia pump', T_PO4: 'phosphate pump', E_CHEMO: 'H₂ fixer', E_METH: 'methane', E_FERM: 'fermenter', E_RESP: 'O₂ breather', E_PHOTO: 'photosynthesis', PIG: 'pigment', FLAG: 'swimming', ADH: 'sticky', SENSE: 'sensing', PRED: 'predator', DIGEST: 'scavenger', MEMB: 'membrane', OXPROT: 'O₂ shield', REPAIR: 'DNA repair', ENZ: 'enzyme', COMP: 'DNA uptake', SW_EDGE: 'position switch', NEUR: 'neuron' };
 function drawTree(m) {
   treeData = m; var nodes = m.nodes, byId = {}, kids = {}, roots = [];
   nodes.forEach(function (n) { byId[n.id] = n; kids[n.id] = []; });
@@ -923,7 +933,7 @@ var HOW = { E_CHEMO: 'makes its own food from CO₂ and vent hydrogen', E_METH: 
   MEMB: 'has a tough membrane', T_NH3: 'pumps in ammonia', T_PO4: 'pumps in phosphate', REPAIR: 'repairs its DNA',
   SW_LIGHT: 'switches some genes on or off with daylight', SW_FOOD: 'switches some genes on or off when food is near', SW_O2: 'switches some genes on or off with oxygen',
   SW_HUNGER: 'switches some genes on or off when hungry', SW_SIGNAL: 'listens for neighbours’ chemical signals', SIG_MAKE: 'releases chemical signals',
-  CONJ: 'swaps pieces of DNA with neighbours', GLUE: 'lives in clusters of cells stuck together', ENZ: '', COMP: 'picks up DNA from dead cells and splices it in' };
+  CONJ: 'swaps pieces of DNA with neighbours', GLUE: 'lives in clusters of cells stuck together', ENZ: '', COMP: 'picks up DNA from dead cells and splices it in', SW_EDGE: 'inner and outer cells of its body do different jobs', NEUR: 'has neurons linking senses to actions' };
 function renderForms(d) {
   var list = document.getElementById('formsList'), fs = d.forms.slice();
   fs.sort(function (a, b) { return (a.extinct - b.extinct) || (b.n - a.n) || (b.last - a.last); });
