@@ -773,14 +773,15 @@ function setSaveStatus(kind, msg) {
   document.getElementById('saveDot').className = folderOK === false && kind === 'ok' ? 'warn' : kind;
   document.getElementById('saveTxt').textContent = msg || ('Saved ' + ago(lastSaveAt) + (lastSaveWhere === 'saves folder' ? ' to ' + folderLabel() : ' in this browser only'));
 }
-function saveNow() { if (!worldOn || saving) return; saving = true; document.getElementById('saveTxt').textContent = 'Saving…'; worker.postMessage({ cmd: 'save' }); }
+var VIEW_ONLY = /[?&]load=/.test(location.search); // watching a published save: never write over this browser's own saves
+function saveNow() { if (!worldOn || saving || VIEW_ONLY) return; saving = true; document.getElementById('saveTxt').textContent = 'Saving…'; worker.postMessage({ cmd: 'save' }); }
 document.getElementById('saveNow').onclick = saveNow;
 if (FS_OK) { var fb2 = document.getElementById('folderBtn'); fb2.hidden = false; fb2.onclick = async function () { if (await chooseFolder()) { lastHistoryAt = 0; saveNow(); syncMomentsToFolder(); } }; }
 setInterval(function () {
   if (!worldOn) return;
   if (Date.now() - lastSaveAt > AUTOSAVE_MS) saveNow(); else if (lastSaveAt) setSaveStatus(document.getElementById('saveDot').className, '');
 }, 20000);
-window.addEventListener('pagehide', function () { if (worldOn) worker.postMessage({ cmd: 'save' }); });
+window.addEventListener('pagehide', function () { if (worldOn && !VIEW_ONLY) worker.postMessage({ cmd: 'save' }); });
 
 function toast(msg) { var t = document.getElementById('toast'); t.textContent = msg; t.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(function () { t.style.opacity = 0; }, 5000); }
 
@@ -971,7 +972,7 @@ function onLoaded(m) {
   curSeed = m.seed; worldOn = true; F = null; events = []; shownEvents = 0; loadMomentsList();
   document.getElementById('startup').style.display = 'none';
   worker.postMessage({ cmd: 'speed', v: SPEEDS[speedIdx][1] }); worker.postMessage({ cmd: 'pause', v: paused });
-  if (pendingLoad === 'new') saveNow(); else { lastSaveAt = Date.now(); lastSaveWhere = dirHandle ? 'saves folder' : 'browser'; setSaveStatus(dirHandle ? 'ok' : 'warn', 'Resumed — fingerprint ' + m.fp); }
+  if (pendingLoad === 'new') saveNow(); else { lastSaveAt = Date.now(); lastSaveWhere = dirHandle ? 'saves folder' : 'browser'; setSaveStatus(dirHandle ? 'ok' : 'warn', VIEW_ONLY ? 'Watching only — nothing is saved' : 'Resumed — fingerprint ' + m.fp); }
   try { if (FS_OK && navigator.wakeLock) navigator.wakeLock.request('screen').catch(function () {}); } catch (e) {}
 }
 function load(buf) { pendingLoad = 'load'; prevBuf = buf.slice(0); worker.postMessage({ cmd: 'load', buf: buf }, [buf]); }
@@ -1017,7 +1018,11 @@ async function buildStartup() {
   } else foot.textContent = 'Saving to a folder needs Chrome or Edge opened from the file on your PC. Here, the world is saved in this browser only.';
 }
 document.getElementById('fileIn').onchange = async function () { var f = this.files[0]; if (f) load(await f.arrayBuffer()); this.value = ''; };
-buildStartup();
+if (VIEW_ONLY) { // ?load=<url of an .evo file>: open that world to watch (nothing is saved)
+  var lu = decodeURIComponent(location.search.match(/[?&]load=([^&]+)/)[1]);
+  document.getElementById('startMsg').textContent = 'Loading ' + lu + '…';
+  fetch(lu).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(load).catch(function (e) { document.getElementById('startMsg').textContent = 'Could not load that world (' + e.message + ').'; });
+} else buildStartup();
 
 requestAnimationFrame(draw);
 })();
