@@ -61,7 +61,8 @@ var EvoSim = (function () {
   var VENT_X0 = 108, VENT_X1 = 112;                    // vent cells on the floor
   var VENT_HEAT = 30;                                  // W
   var VENT_FLUX = { H2: 4e-4, H2S: 3e-4, Fe: 3e-4, CO2: 4e-4, NH3: 4e-5, PO4: 1e-5 }; // mmol/s
-  var WEATHER_K = 3e-5;                                // carbonate weathering at the floor, 1/s
+  var WEATHER_K = 3e-5;
+  var RIVER = { PO4: 6e-6, NH3: 2e-5, Fe: 5e-5, HCO3: 2e-4 };  // mmol/s at full flow                                // carbonate weathering at the floor, 1/s
 
   // Open-sea water the pond slowly exchanges with (mM): a lagoon flushed through a channel.
   var SEAWATER = { HCO3: 2.0, CO2: 0.68, NH3: 0.05, PO4: 0.005, Fe: 0.05, H2S: 0.01, DOM: 0.02, H2: 0.0005, CH4: 0.007 };
@@ -88,7 +89,7 @@ var EvoSim = (function () {
       water: 0,                         // net water made (+) or used (-) by reactions, mmol
       ledger: { sunIn: 0, ventHeat: 0, surfOut: 0 },
       surge: 1, surgeUntil: 0, nextSurgeCheck: 0,
-      events: [], firsts: { up08: 1, up09: 1, up10: 1 },
+      events: [], firsts: { up08: 1, up09: 1, up10: 1, up11: 1 },
       rs: { a: (seed ^ 0x9E3779B9) >>> 0 }, gs: null,
       agents: [], geno: {}, forms: {}, nextGeno: 0, nextAgent: 0, nextCluster: 0, lifeSeeded: false, hist: [], census: null,
       stats: { births: 0, deaths: 0, eaten: 0, mutants: 0 }
@@ -111,16 +112,75 @@ var EvoSim = (function () {
 
   function log(S, msg, kind) { S.events.push({ t: S.t, msg: msg, kind: kind || 'info' }); if (S.events.length > 400) S.events.shift(); }
 
+  // ---- Earth timeline: a cooling planet, a brightening sun, rising land, rare catastrophes ----
+  // Everything here is fixed by the world's seed and its age, so a run is still exactly repeatable.
+  var YEAR = YEAR_DAYS * DAY;
+  function geoEnv(Y) { if (Y < 150) return 1; if (Y > 650) return 0; return 0.5 * (1 + Math.cos(Math.PI * (Y - 150) / 500)); } // the planet's inner heat
+  var PLAN = { seed: null };
+  function earthPlan(seed) {
+    if (PLAN.seed === seed) return PLAN;
+    var r = rng((seed ^ 0x5EAF100D) >>> 0), vents = [], cats = [];
+    vents.push({ x0: VENT_X0, start: 0, life: 150 + r() * 100, peak: 1, first: true, mix: { H2: 1, H2S: 1, Fe: 1 } });   // where life begins
+    var tn = vents[0].life * (0.55 + 0.5 * r());
+    while (vents.length < 40) {
+      var env = geoEnv(tn); if (env < 0.04) break;
+      var life = (30 + r() * 120) * (0.5 + 0.5 * env);
+      vents.push({ x0: 4 + Math.floor(r() * (NX - 12)), start: tn, life: life, peak: env * (0.5 + 0.7 * r()), mix: { H2: 0.4 + 1.2 * r(), H2S: 0.4 + 1.2 * r(), Fe: 0.4 + 1.2 * r() } });
+      tn += life * (0.35 + 0.65 * r()) + r() * 50 * (1.2 - env);
+    }
+    for (var tc = 60 + r() * 90; tc < 5000; tc += 90 + r() * 180) { var u = r(); cats.push({ t: tc, kind: u < 0.35 ? 'impact' : u < 0.65 ? 'ice' : 'eruption', size: 0.5 + r(), len: 2 + r() * 4 }); }
+    PLAN = { seed: seed, vents: vents, cats: cats }; return PLAN;
+  }
+  function ventStrength(v, Y) {
+    var a = Y - v.start; if (a < 0 || a > v.life) return 0;
+    return v.peak * (v.first ? 1 : Math.min(1, a / 2)) * Math.min(1, (v.life - a) / (0.3 * v.life));   // grows, holds, then slowly fades
+  }
+  function ventsNow(seed, t) { var Y = t / YEAR, P = earthPlan(seed), out = [];
+    P.vents.forEach(function (v, i) { if (v.start <= Y) out.push({ i: i, x0: v.x0, x1: v.x0 + 4, s: ventStrength(v, Y) }); }); return out; }
+  function climate(seed, t) { // sunlight and air-temperature changes from the young sun and from catastrophes
+    var Y = t / YEAR, sun = 0.85 + 0.15 * Math.min(1, Y / 1000), dT = 0, P = earthPlan(seed);
+    for (var i = 0; i < P.cats.length; i++) { var c = P.cats[i], a = Y - c.t; if (c.t > Y) break; if (a > 8) continue;
+      if (c.kind === 'impact' && a < 0.5) sun *= 1 - 0.7 * c.size * (1 - a / 0.5) / 1.5;                   // dust blots out the sun
+      if (c.kind === 'eruption' && a < 1) sun *= 1 - 0.3 * c.size * (1 - a) / 1.5;                         // volcanic winter
+      if (c.kind === 'ice' && a < c.len) dT -= 14 * c.size / 1.5 * Math.min(1, a / 0.7, (c.len - a) / 0.7); // an ice age
+    }
+    return { sun: sun, dT: dT };
+  }
+  function earthEvents(S) {
+    var Y = S.t / YEAR, P = earthPlan(S.seed), A = S.A, T = S.T, f = S.firsts, i, k;
+    if (Y >= 150 && !f.cool) { f.cool = 1; log(S, 'The planet is cooling: from now on its vents will grow weaker and rarer, until they stop altogether.', 'earth'); }
+    P.vents.forEach(function (v, vi) {
+      var x = ((v.x0 + 2) * DX).toFixed(1);
+      if (vi > 0 && Y >= v.start && !f['vopen' + vi]) { f['vopen' + vi] = 1; log(S, 'A new vent opens on the floor at ' + x + ' m' + (v.peak < 0.4 ? ' — a weak one' : '') + '.', 'earth'); }
+      if (Y >= v.start + v.life * 0.7 && Y < v.start + v.life && !f['vfade' + vi]) { f['vfade' + vi] = 1; log(S, 'The vent at ' + x + ' m is starting to fade.', 'earth'); }
+      if (Y >= v.start + v.life && !f['vclose' + vi]) { f['vclose' + vi] = 1;
+        var anyLeft = P.vents.some(function (w, wi) { return wi !== vi && ventStrength(w, Y) > 0; }), later = P.vents.some(function (w) { return w.start > Y; });
+        log(S, (!anyLeft && !later ? 'The last vent goes cold. From now on the pond runs on sunlight alone.' : 'The vent at ' + x + ' m has gone cold.' + (anyLeft ? '' : ' No vent is active right now.')), 'earth'); }
+    });
+    if (Y >= 250 && !f.river) { f.river = 1; log(S, 'Land is rising: a river starts washing weathered rock — phosphate, iron, minerals — in from the left shore.', 'earth'); }
+    P.cats.forEach(function (c, ci) {
+      if (Y < c.t || f['cat' + ci]) return; f['cat' + ci] = 1;
+      if (c.kind === 'impact') { var dT = 4 * c.size, q = 0; for (k = 0; k < N; k++) { T[k] += dT; q += dT * CAP; } S.ledger.ventHeat += q;
+        log(S, 'Impact! A meteorite strikes nearby: the water heats by ' + dT.toFixed(0) + ' °C and dust darkens the sky for months.', 'earth'); }
+      else if (c.kind === 'eruption') { var g = { CO2: 1e-3, H2S: 2e-5, H2: 2e-5 }; for (var id in g) { var amt = AIR_MMOL * g[id] * c.size; S.atm[IDX[id]] += amt; S.crust[IDX[id]] -= amt; }
+        log(S, 'A huge volcanic eruption fills the air with CO₂ and sulfur gas; ash dims the sun for a year.', 'earth'); }
+      else log(S, 'An ice age begins: the air turns bitterly cold for about ' + Math.round(c.len) + ' years.', 'earth');
+    });
+    var o2f = S.atm[IDX.O2] / AIR_MMOL;
+    if (o2f > 0.002 && !f.goe) { f.goe = 1; log(S, 'The Great Oxidation: oxygen made by life is building up in the air.', 'earth'); }
+    if (ozoneOf(S) > 0.9 && !f.ozone) { f.ozone = 1; log(S, 'An ozone layer forms: the deadly ultraviolet at the surface fades, and the bright shallows open up to life.', 'earth'); }
+  }
+  function ozoneOf(S) { return Math.min(1, (S.atm[IDX.O2] / AIR_MMOL) / 0.002); }  // shield strength (~1% of today's oxygen is enough)
   // ---- Clock / sun ----
-  function sunAt(t) {
+  function sunAt(t, seed) {
     var day = t / DAY, phase = day - Math.floor(day);
     var elev = Math.sin(2 * Math.PI * (phase - 0.25));          // 0 at 6am & 6pm, 1 at noon
     var season = 1 + 0.25 * Math.sin(2 * Math.PI * day / YEAR_DAYS);
-    return elev > 0 ? 1000 * elev * season : 0;
+    return elev > 0 ? 1000 * elev * season * (seed === undefined ? 1 : climate(seed, t).sun) : 0;
   }
-  function airTemp(t) {
+  function airTemp(t, seed) {
     var day = t / DAY, phase = day - Math.floor(day);
-    return 293.15 + 4 * Math.sin(2 * Math.PI * (phase - 0.375)) + 3 * Math.sin(2 * Math.PI * day / YEAR_DAYS);
+    return 293.15 + 4 * Math.sin(2 * Math.PI * (phase - 0.375)) + 3 * Math.sin(2 * Math.PI * day / YEAR_DAYS) + (seed === undefined ? 0 : climate(seed, t).dT);
   }
   function windAt(S) { // smooth deterministic gusting from day index
     var d = S.t / DAY, i = Math.floor(d), f = d - i;
@@ -321,7 +381,7 @@ var EvoSim = (function () {
     if (S.step % 10 === 0) buildFlow(S);
 
     // Sunlight, absorbed with depth (Beer–Lambert); the rest warms the floor water.
-    var sun = sunAt(t), Pcol = sun * AREA, att = Math.exp(-ATTEN * DX);
+    var sun = sunAt(t, S.seed), Pcol = sun * AREA, att = Math.exp(-ATTEN * DX);
     for (i = 0; i < NX; i++) {
       var I = sun;
       for (j = 0; j < NY; j++) {
@@ -335,7 +395,7 @@ var EvoSim = (function () {
     S.ledger.sunIn += Pcol * NX * DT;
 
     // Surface heat loss (net long-wave + evaporation + contact with air)
-    var Ta = airTemp(t);
+    var Ta = airTemp(t, S.seed);
     for (i = 0; i < NX; i++) {
       var q = (25 * (T[i] - Ta) + 300) * AREA * DT;
       T[i] -= q / CAP; S.ledger.surfOut += q;
@@ -350,12 +410,19 @@ var EvoSim = (function () {
       }
     }
     if (S.surge !== 1 && t >= S.surgeUntil) { S.surge = 1; log(S, 'Vent surge ends.', 'event'); }
-    var nv = VENT_X1 - VENT_X0;
-    for (i = VENT_X0; i < VENT_X1; i++) {
-      k = (NY - 1) * NX + i;
-      var h = VENT_HEAT * S.surge * DT / nv; T[k] += h / CAP; S.ledger.ventHeat += h;
-      for (var id in VENT_FLUX) { s = IDX[id]; var amt = VENT_FLUX[id] * S.surge * DT / nv; A[s * N + k] += amt; S.crust[s] -= amt; }
+    var VN = ventsNow(S.seed, t), nv = 4;
+    for (var vi = 0; vi < VN.length; vi++) { var vs = VN[vi].s; if (vs <= 0) continue; var vmix = earthPlan(S.seed).vents[VN[vi].i].mix;
+      for (i = VN[vi].x0; i < VN[vi].x1; i++) {
+        k = (NY - 1) * NX + i;
+        var h = VENT_HEAT * vs * S.surge * DT / nv; T[k] += h / CAP; S.ledger.ventHeat += h;
+        for (var id in VENT_FLUX) { s = IDX[id]; var amt = VENT_FLUX[id] * (vmix[id] || 1) * vs * S.surge * DT / nv; A[s * N + k] += amt; S.crust[s] -= amt; }
+      }
     }
+    // Rivers: once land rises, weathered rock washes in at the left shore
+    var Yr = t / YEAR, riv = Yr < 250 ? 0 : Math.min(1, (Yr - 250) / 200);
+    if (riv > 0) for (j = 0; j < 3; j++) { k = j * NX;
+      for (var rid in RIVER) { s = IDX[rid]; var ra = RIVER[rid] * riv * DT / 3; A[s * N + k] += ra; S.crust[s] -= ra; } }
+    if (S.step % 60 === 0) earthEvents(S);
     // Floor carbonate rock neutralizes acidity: H+ + CaCO3 -> Ca2+ + HCO3- (calcium stays in the rock budget)
     var hp = IDX.Hp, hb = IDX.HCO3;
     // Net: CO2 + H2O + CO3(rock) -> 2 HCO3-   (the crust's share is booked as -HCO3 +H+, i.e. -CO3)
@@ -852,7 +919,7 @@ var EvoSim = (function () {
     for (q = 0; q < NACT; q++) av[q] = Math.tanh(av[q]);
   }
   function isKin(S, g1, g2) { if (g1 === g2) return true; var a = S.geno[g1], b = S.geno[g2]; return !!(a && b && (a.parent === g2 || b.parent === g1 || (a.parent >= 0 && a.parent === b.parent))); }
-  var CGX = null, CGY, CGR, CGD, CGN;
+  var CGX = null, CGY, CGR, CGD, CGN, UV_K = 1e-5;
   function lifeStep(S) {
     if (!S.lifeSeeded) { if (S.t >= DAY) seedLife(S); else return; }
     var A = S.A, T = S.T, r = S.rand, ag = S.agents, n = ag.length, i, a, k;
@@ -860,7 +927,7 @@ var EvoSim = (function () {
     var iCO2 = IDX.CO2 * N, iH2 = IDX.H2 * N, iO2 = IDX.O2 * N, iDOM = IDX.DOM * N, iNH3 = IDX.NH3 * N, iPO4 = IDX.PO4 * N, iH2S = IDX.H2S * N, iCH4 = IDX.CH4 * N, iPOM = IDX.POM * N;
     var iSIG = IDX.SIG * N;
     var anyPred = !!S.hasPred, anyConj = !!S.hasConj, anyComp = !!S.hasComp, CLN = {}, CLB = {}, CLMOVE = {};
-    var anyBrain = !!S.hasBrain, nCl = 0;
+    var anyBrain = !!S.hasBrain, nCl = 0, uvOn = 1 - ozoneOf(S);
     if (S.nextCluster) { // body geometry: centre of each cluster and which members sit on its outside
       var cmap = new Map();
       for (i = 0; i < n; i++) { var cl0 = ag[i].cl, ci = -1; if (cl0) { ci = cmap.get(cl0); if (ci === undefined) { ci = nCl++; cmap.set(cl0, ci); CLN[cl0] = 0; CLB[cl0] = 0; } CLN[cl0]++; CLB[cl0] += ag[i].B; } ag[i]._ci = ci; }
@@ -994,6 +1061,7 @@ var EvoSim = (function () {
       var hazard = 1.5e-6;                                         // background (viruses, grazing)
       if (starving) hazard += 1e-4;
       hazard += Math.min(5e-4, (o2 / 0.002) * 6e-5) * (1 - Math.min(1, F[FI.OXPROT]));   // oxygen poisoning
+      if (uvOn) { var lf0 = S.light[k] / 1000; hazard += UV_K * uvOn * lf0 * lf0 * lf0 * (1 - 0.7 * Math.min(1, F[FI.MEMB])) * (1 - 0.5 * Math.min(1, F[FI.PIG])); } // ultraviolet near the surface
       if (r() < hazard * DT) { kill(S, a, k, starving ? 'starved' : (o2 > 0.002 ? 'oxygen' : 'died')); continue; }
       // --- movement: currents, eddies, sinking, swimming, convection, sticking ---
       if (a.cl && r() < 3e-5 * DT * (1 - Math.min(1, F[FI.GLUE])) * (BA && BA[6] > 0.3 ? 0.2 : 1)) a.cl = 0;   // glue gives way
@@ -1356,6 +1424,7 @@ var EvoSim = (function () {
     else if (oldNS === NS && fingerprint(S) !== h.fp) throw new Error('Save file is damaged (fingerprint mismatch)');
     if (h.v !== 1 && (h.chemv || 1) !== CHEMV) { S.base = totals(S); S.base.energy -= S.ledger.sunIn + S.ledger.ventHeat - S.ledger.surfOut; log(S, 'Upgraded to real thermodynamics: reactions now run on Gibbs free energy, which depends on temperature and concentrations.', 'info'); }
     if (oldNS < NS && h.v !== 1) log(S, 'Upgraded to v0.6: gene switches, signals, gene swapping and cell glue can now evolve.', 'info');
+    if (!S.firsts.up11) { S.firsts.up11 = 1; log(S, 'Upgraded to v1.1: Earth timeline — vents now fade as the planet cools, the sun brightens, land and rivers rise, ultraviolet burns the surface until an ozone layer forms, and rare catastrophes strike.', 'info'); }
     if (!S.firsts.up10) { S.firsts.up10 = 1; log(S, 'Upgraded to v1.0: bodies and behaviour — cells in a cluster can take inner and outer jobs, and neurons can wire senses to actions (hunting in packs, fleeing, mating).', 'info'); }
     if (!S.firsts.up09) { S.firsts.up09 = 1; log(S, 'Upgraded to v0.9: dead cells now leave fragments of their DNA in the water, and cells can evolve a way to pick them up.', 'info'); }
     if (!S.firsts.up08) { S.firsts.up08 = 1; log(S, 'Upgraded to v0.8: enzymes — cells can now evolve any of 52 balanced chemical reactions, each set by the binding pockets of a protein.', 'info'); }
@@ -1378,7 +1447,7 @@ var EvoSim = (function () {
     FUNCS: FUNCS, describeAgent: describeAgent, phenoOf: function (S, a) { return phx(S, a).F; }, brainOf: function (S, a) { return phx(S, a).neu.length; }, SENSES: SENSES, ACTIONS: ACTIONS, FI: FI, readGenome: readGenome, CODON: CODON,
     SPECIES: SPECIES, IDX: IDX, NX: NX, NY: NY, N: N, DX: DX, DT: DT, DAY: DAY, YEAR_DAYS: YEAR_DAYS, VOL_L: VOL_L,
     VENT_X0: VENT_X0, VENT_X1: VENT_X1, PSI: PSI, H: H, L: L,
-    create: create, step: step, check: check, fingerprint: fingerprint, stats: stats, sunAt: sunAt, airTemp: airTemp,
+    create: create, step: step, check: check, fingerprint: fingerprint, stats: stats, sunAt: sunAt, airTemp: airTemp, ventsNow: ventsNow, earthPlan: earthPlan, climate: climate, ozoneOf: ozoneOf, YEAR: YEAR,
     flowAt: function (x, y) { // m/s at a point (for drawing drifting motes)
       var i = Math.max(0, Math.min(NX - 1, Math.floor(x / DX))), j = Math.max(0, Math.min(NY - 1, Math.floor(y / DX)));
       var k = j * NX + i; return [UF[k], VF[j * NX + i] + VF[Math.min(NY, j + 1) * NX + i]];
