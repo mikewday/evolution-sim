@@ -6,7 +6,7 @@ and DNA-based life evolving in it. Live page: https://mikewday.github.io/evoluti
 Runs entirely in the browser (Chrome or Edge). The official world runs on one PC and saves to a
 folder on that PC (Choose saves folder); visitors who open the page start their own world.
 
-## Status (v0.6, Dec 2026)
+## Status (v0.7, Dec 2026)
 - Phase 1 done: water world (real substances and reaction energies, heat, light, currents,
   vent, sediment, finite atmosphere). Every element and every joule is conserved and checked.
 - Save & resume: saves every 5 min to the saves folder (latest.evo, previous.evo, history-*.evo).
@@ -31,6 +31,10 @@ folder on that PC (Choose saves folder); visitors who open the page start their 
   is actually expressed. Signal molecules (made from stored sugar, sensed by receivers). Gene swapping
   via a pilus at division. Cell glue: daughters stay attached, clusters move together, share energy and
   are too big for small predators. All of these must evolve; the ledger stays exact.
+- v0.7: real thermodynamics. Every substance has a standard Gibbs energy; reactions (in the water and
+  in cells) run only when ΔG < 0 at the actual temperature and concentrations, and slow near
+  equilibrium. Cells capture half of a reaction's free energy (needing at least 10 kJ/mol); the rest,
+  and the enthalpy balance, become heat, so the energy ledger stays exact. Organics are acetate-like.
 - The live run started its water world at 3 am Dec 6 and got life at day 1,533 (Year 43).
 
 ## Phases

@@ -7,24 +7,29 @@ var EvoSim = (function () {
 
   // ---- Substances (standard enthalpies of formation, kJ/mol, aqueous where relevant) ----
   var SPECIES = [
-    { id: 'CO2', name: 'Carbon dioxide', el: { C: 1, O: 2 }, Hf: -413.8, henry: 0.034 },
-    { id: 'O2', name: 'Oxygen', el: { O: 2 }, Hf: -11.7, henry: 0.0013 },
-    { id: 'H2', name: 'Hydrogen', el: { H: 2 }, Hf: -4.2, henry: 0.00078 },
-    { id: 'CH4', name: 'Methane', el: { C: 1, H: 4 }, Hf: -89.0, henry: 0.0014 },
-    { id: 'H2S', name: 'Hydrogen sulfide', el: { H: 2, S: 1 }, Hf: -39.7, henry: 0.1 },
-    { id: 'NH3', name: 'Ammonia', el: { N: 1, H: 3 }, Hf: -80.3 },
-    { id: 'PO4', name: 'Phosphate', el: { H: 2, P: 1, O: 4 }, Hf: -1302.6 },
-    { id: 'Fe', name: 'Dissolved iron (Fe2+)', el: { Fe: 1 }, Hf: -89.1 },
-    { id: 'SO4', name: 'Sulfate', el: { S: 1, O: 4 }, Hf: -909.3 },
-    { id: 'Hp', name: 'Acidity (H+)', el: { H: 1 }, Hf: 0 },
-    { id: 'HCO3', name: 'Bicarbonate', el: { H: 1, C: 1, O: 3 }, Hf: -692.0 },
-    { id: 'DOM', name: 'Dissolved organics', el: { C: 1, H: 2, O: 1 }, Hf: -212.2 },
-    { id: 'FeS', name: 'Iron sulfide (solid)', el: { Fe: 1, S: 1 }, Hf: -100.0, settle: 1e-4 },
-    { id: 'Fe2O3', name: 'Iron oxide / rust (solid)', el: { Fe: 2, O: 3 }, Hf: -824.2, settle: 2e-4 },
-    { id: 'POM', name: 'Dead organic matter (particles)', el: { C: 1, H: 1.66, O: 0.58, N: 0.2, P: 0.02, S: 0.01 }, Hf: -91.0, settle: 2e-5 },
-    { id: 'SIG', name: 'Signal molecules', el: { C: 1, H: 2, O: 1 }, Hf: -212.2 }
+    { id: 'CO2', name: 'Carbon dioxide', el: { C: 1, O: 2 }, Gf: -385.98, Hf: -413.8, henry: 0.034 },
+    { id: 'O2', name: 'Oxygen', el: { O: 2 }, Gf: 16.4, Hf: -11.7, henry: 0.0013 },
+    { id: 'H2', name: 'Hydrogen', el: { H: 2 }, Gf: 17.6, Hf: -4.2, henry: 0.00078 },
+    { id: 'CH4', name: 'Methane', el: { C: 1, H: 4 }, Gf: -34.39, Hf: -89.0, henry: 0.0014 },
+    { id: 'H2S', name: 'Hydrogen sulfide', el: { H: 2, S: 1 }, Gf: -27.87, Hf: -39.7, henry: 0.1 },
+    { id: 'NH3', name: 'Ammonia', el: { N: 1, H: 3 }, Gf: -26.57, Hf: -80.3 },
+    { id: 'PO4', name: 'Phosphate', el: { H: 2, P: 1, O: 4 }, Gf: -1130.39, Hf: -1302.6 },
+    { id: 'Fe', name: 'Dissolved iron (Fe2+)', el: { Fe: 1 }, Gf: -78.87, Hf: -89.1 },
+    { id: 'SO4', name: 'Sulfate', el: { S: 1, O: 4 }, Gf: -744.63, Hf: -909.3 },
+    { id: 'Hp', name: 'Acidity (H+)', el: { H: 1 }, Gf: 0, Hf: 0 },
+    { id: 'HCO3', name: 'Bicarbonate', el: { H: 1, C: 1, O: 3 }, Gf: -586.85, Hf: -692.0 },
+    { id: 'DOM', name: 'Dissolved organics', el: { C: 1, H: 2, O: 1 }, Gf: -198.3, Hf: -242.9 },
+    { id: 'FeS', name: 'Iron sulfide (solid)', el: { Fe: 1, S: 1 }, Gf: -100.4, Hf: -100.0, settle: 1e-4 },
+    { id: 'Fe2O3', name: 'Iron oxide / rust (solid)', el: { Fe: 2, O: 3 }, Gf: -742.2, Hf: -824.2, settle: 2e-4 },
+    { id: 'POM', name: 'Dead organic matter (particles)', el: { C: 1, H: 1.66, O: 0.58, N: 0.2, P: 0.02, S: 0.01 }, Gf: -67.0, Hf: -91.0, settle: 2e-5 },
+    { id: 'SIG', name: 'Signal molecules', el: { C: 1, H: 2, O: 1 }, Gf: -198.3, Hf: -242.9 }
   ];
-  var WATER = { el: { H: 2, O: 1 }, Hf: -285.8 };
+  var WATER = { el: { H: 2, O: 1 }, Hf: -285.8, Gf: -237.18 };
+  var CHEMV = 2;                  // version of the chemistry tables (saves made with another version get their ledger rebased)
+  var RGAS = 0.0083145;           // kJ/(mol K)
+  // Gibbs energy of a reaction at temperature T from its standard enthalpy and Gibbs energy (Gibbs–Helmholtz, constant ΔS)
+  function dGT(dH, dG0, T) { return dH - T * (dH - dG0) / 298.15; }
+  function act(mmol) { var m = mmol / (0.125 * 1000); return m > 1e-12 ? m : 1e-12; }   // mmol in a patch -> molar activity
   var ELEMENTS = ['C', 'H', 'O', 'N', 'P', 'S', 'Fe'];
   var NS = SPECIES.length;
   var IDX = {};
@@ -176,11 +181,19 @@ var EvoSim = (function () {
       var hsum = 0, sid;
       for (sid in R.p) hsum += R.p[sid] * (sid === 'W' ? WATER.Hf : SPECIES[IDX[sid]].Hf);
       for (sid in R.r) hsum -= R.r[sid] * SPECIES[IDX[sid]].Hf;
-      R.dH = hsum; R.ri = Object.keys(R.r).map(function (x) { return [IDX[x], R.r[x]]; });
+      var gsum = 0;
+      for (sid in R.p) gsum += R.p[sid] * (sid === 'W' ? WATER.Gf : SPECIES[IDX[sid]].Gf);
+      for (sid in R.r) gsum -= R.r[sid] * SPECIES[IDX[sid]].Gf;
+      R.dH = hsum; R.dG0 = gsum; R.ri = Object.keys(R.r).map(function (x) { return [IDX[x], R.r[x]]; });
       R.pi = Object.keys(R.p).map(function (x) { return [x === 'W' ? -1 : IDX[x], R.p[x]]; });
+      // terms of the reaction quotient: dissolved species only (water and solids have activity 1)
+      R.qt = [];
+      R.ri.forEach(function (q) { if (!SPECIES[q[0]].settle) R.qt.push([q[0], -q[1]]); });
+      R.pi.forEach(function (q) { if (q[0] >= 0 && !SPECIES[q[0]].settle) R.qt.push([q[0], q[1]]); });
     });
   })();
-  var CUR_A = null, CUR_T = null;   // the arrays the phases work on (set each step; helpers attach to shared ones)
+  var CUR_A = null, CUR_T = null, CUR_STEP = 0;
+  var THF = new Float64Array(N * REACTIONS.length);   // thermodynamic brake per patch & reaction, refreshed every 10 steps   // the arrays the phases work on (set each step; helpers attach to shared ones)
   function chemChunk(c) {
     var A = CUR_A, T = CUR_T, k0 = Math.floor(N * c / NCHUNK), k1 = Math.floor(N * (c + 1) / NCHUNK), ob = c * (REACTIONS.length + 1), water = 0;
     for (var r = 0; r < REACTIONS.length; r++) {
@@ -189,6 +202,14 @@ var EvoSim = (function () {
         var rate = R.k * VOL_L, lim = Infinity, q2;
         for (q2 = 0; q2 < nri; q2++) { var a2 = A[R.ri[q2][0] * N + k]; rate *= a2 / VOL_L; var L2 = a2 / R.ri[q2][1]; if (L2 < lim) lim = L2; }
         var x = rate * DT; if (x > lim * 0.5) x = lim * 0.5; if (!(x > 1e-15)) continue;
+        // thermodynamics: only runs downhill, and slows to a stop as it nears equilibrium
+        var ti = r * N + k;
+        if (CUR_STEP % 10 === 0) {
+          var Tk = T[k], lnQ = 0; for (q2 = 0; q2 < R.qt.length; q2++) lnQ += R.qt[q2][1] * Math.log(act(A[R.qt[q2][0] * N + k]));
+          var dG = dGT(R.dH, R.dG0, Tk) + RGAS * Tk * lnQ;
+          THF[ti] = dG >= 0 ? 0 : 1 - Math.exp(dG / (RGAS * Tk));
+        }
+        x *= THF[ti]; if (!(x > 1e-15)) continue;
         for (q2 = 0; q2 < nri; q2++) A[R.ri[q2][0] * N + k] -= x * R.ri[q2][1];
         for (q2 = 0; q2 < R.pi.length; q2++) { var ps = R.pi[q2]; if (ps[0] < 0) water += x * ps[1]; else A[ps[0] * N + k] += x * ps[1]; }
         T[k] -= x * R.dH / CAP; made += x;
@@ -208,7 +229,7 @@ var EvoSim = (function () {
   function runPhase(phase) {
     if (!PAR) { doShare(phase, 0, 1); return; }
     var ctrl = PAR.ctrl, nt = PAR.helpers + 1;
-    ctrl[1] = phase; ctrl[3] = NSUB; Atomics.store(ctrl, 2, 0); Atomics.add(ctrl, 0, 1); Atomics.notify(ctrl, 0);
+    ctrl[1] = phase; ctrl[3] = NSUB; ctrl[4] = CUR_STEP % 10 === 0 ? 1 : 0; Atomics.store(ctrl, 2, 0); Atomics.add(ctrl, 0, 1); Atomics.notify(ctrl, 0);
     doShare(phase, 0, nt);
     var d; while ((d = Atomics.load(ctrl, 2)) < PAR.helpers) Atomics.wait(ctrl, 2, d);
   }
@@ -225,7 +246,7 @@ var EvoSim = (function () {
     if (ready) ready();
     for (;;) {
       Atomics.wait(ctrl, 0, g); g = Atomics.load(ctrl, 0);
-      NSUB = ctrl[3]; doShare(ctrl[1], threadIndex, nt);
+      NSUB = ctrl[3]; CUR_STEP = ctrl[4] ? 0 : 1; doShare(ctrl[1], threadIndex, nt);
       Atomics.add(ctrl, 2, 1); Atomics.notify(ctrl, 2);
     }
   }
@@ -295,7 +316,7 @@ var EvoSim = (function () {
 
   function step(S) {
     var A = S.A, T = S.T, t = S.t, i, j, k, s;
-    CUR_A = A; CUR_T = T;
+    CUR_A = A; CUR_T = T; CUR_STEP = S.step;
     if (S.step % 10 === 0) buildFlow(S);
 
     // Sunlight, absorbed with depth (Beer–Lambert); the rest warms the floor water.
@@ -590,6 +611,12 @@ var EvoSim = (function () {
   var DH_FERM = Hf('CO2') + Hf('CH4') - 2 * HF_DOM;                  // 2CH2O -> CO2 + CH4
   var DH_RESP = Hf('CO2') + HfW - HF_DOM - Hf('O2');                 // CH2O + O2 -> CO2 + H2O
   var DH_PHOTO = HF_DOM + Hf('O2') - Hf('CO2') - HfW;                // CO2 + H2O -> CH2O + O2 (needs light)
+  var Gf = function (id) { return SPECIES[IDX[id]].Gf; }, GfW = WATER.Gf, GF_DOM = SPECIES[IDX.DOM].Gf;
+  var DG_CHEMO = GF_DOM + GfW - Gf('CO2') - 2 * Gf('H2'), DG_METH = Gf('CH4') + 2 * GfW - Gf('CO2') - 4 * Gf('H2');
+  var DG_FERM = Gf('CO2') + Gf('CH4') - 2 * GF_DOM, DG_RESP = Gf('CO2') + GfW - GF_DOM - Gf('O2'), DG_PHOTO = GF_DOM + Gf('O2') - Gf('CO2') - GfW;
+  var ETA_G = 0.5;            // share of a reaction's free energy a cell captures (ATP); the rest becomes heat
+  var DGMIN = 10;             // kJ/mol: below this much free energy a cell can't make use of a reaction
+  var LN_DOMIN = Math.log(1e-3); // stored organics inside a cell are kept near 1 mM
 
   var phenoCache = {};
   function pheno(S, gid) { var p = phenoCache[gid]; if (!p) { p = phenoCache[gid] = readGenome(S.geno[gid].seq); } return p; }
@@ -684,22 +711,30 @@ var EvoSim = (function () {
       }
       var EP = expressed(P, COND), F = EP.F;
       // --- energy & carbon gathering ---
-      if (F[FI.E_CHEMO] > 0) { // CO2 + 2H2 -> sugar
-        c = A[iH2 + k] / VOL_L;
-        x = 2e-4 * F[FI.E_CHEMO] * B * DT * c / (KM * 0.5 + c) * anaer;
-        x = Math.min(x, A[iH2 + k] * 0.4 / 2, A[iCO2 + k] * 0.4);
-        if (x > 0) { A[iH2 + k] -= 2 * x; A[iCO2 + k] -= x; a.D += x; S.water += x; rel = -DH_CHEMO * x; a.E += ETA * rel; T[k] += (1 - ETA) * rel / CAP; }
+      var Tk = T[k], lnCO2 = Math.log(act(A[iCO2 + k])), lnH2 = Math.log(act(A[iH2 + k])), dG, gm;
+      if (F[FI.E_CHEMO] > 0) { // CO2 + 2H2 -> organics (acetogen-like): runs only while it releases free energy
+        dG = dGT(DH_CHEMO, DG_CHEMO, Tk) + RGAS * Tk * (LN_DOMIN - lnCO2 - 2 * lnH2);
+        if (dG < -DGMIN) {
+          c = A[iH2 + k] / VOL_L;
+          x = 2e-4 * F[FI.E_CHEMO] * B * DT * c / (KM * 0.5 + c) * anaer * Math.min(1, (-dG - DGMIN) / 20);
+          x = Math.min(x, A[iH2 + k] * 0.4 / 2, A[iCO2 + k] * 0.4);
+          if (x > 0) { A[iH2 + k] -= 2 * x; A[iCO2 + k] -= x; a.D += x; S.water += x; gm = ETA_G * -dG * x; a.E += gm; T[k] += (-DH_CHEMO * x - gm) / CAP; }
+        }
       }
       if (F[FI.E_METH] > 0) { // CO2 + 4H2 -> CH4 + 2H2O
-        c = A[iH2 + k] / VOL_L;
-        x = 2e-4 * F[FI.E_METH] * B * DT * c / (KM * 0.5 + c) * anaer;
-        x = Math.min(x, A[iH2 + k] * 0.4 / 4, A[iCO2 + k] * 0.4);
-        if (x > 0) { A[iH2 + k] -= 4 * x; A[iCO2 + k] -= x; A[iCH4 + k] += x; S.water += 2 * x; rel = -DH_METH * x; a.E += ETA * rel; T[k] += (1 - ETA) * rel / CAP; }
+        dG = dGT(DH_METH, DG_METH, Tk) + RGAS * Tk * (Math.log(act(A[iCH4 + k])) - lnCO2 - 4 * lnH2);
+        if (dG < -DGMIN) {
+          c = A[iH2 + k] / VOL_L;
+          x = 2e-4 * F[FI.E_METH] * B * DT * c / (KM * 0.5 + c) * anaer * Math.min(1, (-dG - DGMIN) / 20);
+          x = Math.min(x, A[iH2 + k] * 0.4 / 4, A[iCO2 + k] * 0.4);
+          if (x > 0) { A[iH2 + k] -= 4 * x; A[iCO2 + k] -= x; A[iCH4 + k] += x; S.water += 2 * x; gm = ETA_G * -dG * x; a.E += gm; T[k] += (-DH_METH * x - gm) / CAP; }
+        }
       }
       if (F[FI.PIG] > 0 && S.light[k] > 0) { // light: water-splitting photosynthesis, or just a light pump
         var Pabs = S.light[k] * ASPEC * Math.min(1, F[FI.PIG]) * B * DT;
         var ph = Math.min(F[FI.E_PHOTO], F[FI.PIG]);
-        x = ph > 0 ? Math.min(0.3 * Pabs / DH_PHOTO * Math.min(1, ph), A[iCO2 + k] * 0.4) : 0;
+        var dGp = dGT(DH_PHOTO, DG_PHOTO, Tk) + RGAS * Tk * (LN_DOMIN + Math.log(act(A[iO2 + k])) - lnCO2);
+        x = ph > 0 ? Math.min(0.3 * Pabs / Math.max(100, dGp) * Math.min(1, ph), A[iCO2 + k] * 0.4) : 0;
         var gain = (ph > 0 ? 0.2 : 0.05) * Pabs;
         T[k] -= Pabs / CAP;                                  // light that would have warmed the water
         if (x > 0) { A[iCO2 + k] -= x; S.water -= x; a.D += x; A[iO2 + k] += x; }
@@ -711,12 +746,18 @@ var EvoSim = (function () {
       if (a.E < EBUF * B && a.D > 0) {
         need = EBUF * B - a.E;
         if (F[FI.E_RESP] > 0 && o2 > 0) {
-          x = Math.min(need / (ETA * -DH_RESP), a.D, A[iO2 + k] * 0.4, 3e-4 * F[FI.E_RESP] * B * DT);
-          if (x > 0) { a.D -= x; A[iO2 + k] -= x; A[iCO2 + k] += x; S.water += x; rel = -DH_RESP * x; a.E += ETA * rel; T[k] += (1 - ETA) * rel / CAP; need -= ETA * rel; }
+          dG = dGT(DH_RESP, DG_RESP, Tk) + RGAS * Tk * (lnCO2 - LN_DOMIN - Math.log(act(A[iO2 + k])));
+          if (dG < -DGMIN) {
+            x = Math.min(need / (ETA_G * -dG), a.D, A[iO2 + k] * 0.4, 3e-4 * F[FI.E_RESP] * B * DT);
+            if (x > 0) { a.D -= x; A[iO2 + k] -= x; A[iCO2 + k] += x; S.water += x; gm = ETA_G * -dG * x; a.E += gm; T[k] += (-DH_RESP * x - gm) / CAP; need -= gm; }
+          }
         }
-        if (need > 0 && F[FI.E_FERM] > 0) {
-          x = Math.min(need / (ETA * -DH_FERM), a.D / 2, 2e-4 * F[FI.E_FERM] * B * DT);
-          if (x > 0) { a.D -= 2 * x; A[iCO2 + k] += x; A[iCH4 + k] += x; rel = -DH_FERM * x; a.E += ETA * rel; T[k] += (1 - ETA) * rel / CAP; }
+        if (need > 0 && F[FI.E_FERM] > 0) { // 2 organics -> CO2 + CH4 (acetate-splitting)
+          dG = dGT(DH_FERM, DG_FERM, Tk) + RGAS * Tk * (lnCO2 + Math.log(act(A[iCH4 + k])) - 2 * LN_DOMIN);
+          if (dG < -DGMIN) {
+            x = Math.min(need / (ETA_G * -dG), a.D / 2, 2e-4 * F[FI.E_FERM] * B * DT);
+            if (x > 0) { a.D -= 2 * x; A[iCO2 + k] += x; A[iCH4 + k] += x; gm = ETA_G * -dG * x; a.E += gm; T[k] += (-DH_FERM * x - gm) / CAP; }
+          }
         }
       }
       // --- upkeep (protein turnover etc.): bigger, busier genomes cost more ---
@@ -1021,7 +1062,7 @@ var EvoSim = (function () {
     var head = {
       v: VERSION, seed: S.seed, step: S.step, t: S.t, water: S.water, ledger: S.ledger, surge: S.surge,
       surgeUntil: S.surgeUntil, nextSurgeCheck: S.nextSurgeCheck, events: S.events, firsts: S.firsts,
-      rs: S.rs.a, gs: S.gs === undefined ? null : S.gs, base: S.base, ocean: Array.from(S.ocean), flowA: S.flowA || 0, fp: fingerprint(S), saved: Date.now(),
+      chemv: CHEMV, rs: S.rs.a, gs: S.gs === undefined ? null : S.gs, base: S.base, ocean: Array.from(S.ocean), flowA: S.flowA || 0, fp: fingerprint(S), saved: Date.now(),
       grid: [NX, NY, NS],
       life: {
         seeded: S.lifeSeeded, hasPred: !!S.hasPred, hasConj: !!S.hasConj, nextGeno: S.nextGeno, nextAgent: S.nextAgent, nextCluster: S.nextCluster, forms: S.forms, hist: S.hist, stats: S.stats, lastDieOff: S.lastDieOff || null,
@@ -1070,6 +1111,7 @@ var EvoSim = (function () {
     }
     if (h.v === 1) { S.base = totals(S); S.base.energy -= S.ledger.sunIn + S.ledger.ventHeat - S.ledger.surfOut; log(S, 'Upgraded from a v0.2 save: life will be seeded into this pond.', 'info'); }
     else if (oldNS === NS && fingerprint(S) !== h.fp) throw new Error('Save file is damaged (fingerprint mismatch)');
+    if (h.v !== 1 && (h.chemv || 1) !== CHEMV) { S.base = totals(S); S.base.energy -= S.ledger.sunIn + S.ledger.ventHeat - S.ledger.surfOut; log(S, 'Upgraded to real thermodynamics: reactions now run on Gibbs free energy, which depends on temperature and concentrations.', 'info'); }
     if (oldNS < NS && h.v !== 1) log(S, 'Upgraded to v0.6: gene switches, signals, gene swapping and cell glue can now evolve.', 'info');
     if (S.lifeSeeded && S.agents.length) lifeCensus(S);
     return S;
