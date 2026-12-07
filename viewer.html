@@ -506,7 +506,7 @@ function drawCells(sx, wy, sy, now) {
   for (var q = 0; q < n; q++) {
     var o = q * 10, x = P[o] * sx, y = wy + P[o + 1] * sy, B = P[o + 2], hue = P[o + 3], pig = P[o + 4], flag = P[o + 5], pred = P[o + 6], att = P[o + 7], memb = P[o + 8], photo = P[o + 9];
     var r = base * (0.8 + Math.sqrt(B / 0.005) * 0.55);
-    var col = photo > 0.2 ? 'hsl(' + (110 + (hue % 30)) + ',70%,48%)' : pig > 0.2 ? 'hsl(' + (290 + (hue % 30)) + ',55%,55%)' : 'hsl(' + hue + ',70%,62%)';
+    var col = photo > 0.3 && pig > 0.3 ? 'hsl(' + (110 + (hue % 30)) + ',70%,48%)' : pig > 0.3 ? 'hsl(' + (290 + (hue % 30)) + ',55%,55%)' : 'hsl(' + hue + ',70%,62%)';
     if (flag > 0.2) { // a wavy tail
       ctx.strokeStyle = col; ctx.globalAlpha = 0.7; ctx.lineWidth = Math.max(0.6, r * 0.18); ctx.beginPath();
       var ang = (hue * 0.07 + q) % 6.283, wob = now * 0.012 + q;
@@ -896,7 +896,7 @@ document.getElementById('refreshForms').onclick = function () { act().postMessag
 document.getElementById('closeForms').onclick = function () { document.getElementById('formsBox').classList.remove('open'); };
 function drawColony(c, F, hue) {
   var w = 64, h = 64; c.width = w * dpr; c.height = h * dpr; var g = c.getContext('2d'); g.scale(dpr, dpr);
-  var FI = E.FI, photo = F[FI.E_PHOTO] > 0.2 && F[FI.PIG] > 0.2, pig = F[FI.PIG] > 0.2;
+  var FI = E.FI, photo = F[FI.E_PHOTO] > 0.3 && F[FI.PIG] > 0.3, pig = F[FI.PIG] > 0.3;
   var col = photo ? 'hsl(' + (110 + hue % 30) + ',70%,48%)' : pig ? 'hsl(' + (290 + hue % 30) + ',55%,55%)' : 'hsl(' + hue + ',70%,62%)';
   var r = 15;
   if (F[FI.FLAG] > 0.2) { g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); for (var s = 0; s <= 8; s++) { var x = 32 - r - s * 3.2, y = 32 + Math.sin(s * 1.3) * 3; s ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
