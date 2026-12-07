@@ -97,7 +97,7 @@
 <body>
 <div id="wrap">
   <header>
-    <div><h1>Primordial Pond</h1><div class="sub">v0.7 · real thermodynamics (Gibbs free energy)</div></div>
+    <div><h1>Primordial Pond</h1><div class="sub">v0.8 · open-ended enzymes on real thermodynamics</div></div>
     <div id="saveBox"><span id="saveDot"></span><span id="saveTxt">Not saved yet</span><button id="saveNow">Save now</button><button id="folderBtn" hidden>Folder…</button></div>
     <div id="clock"><b id="clockMain">—</b><small id="clockSub">—</small><small id="lifeLine"></small></div>
   </header>
@@ -673,6 +673,8 @@ function onInspect(m) {
   var SWN = { light: 'light', food: 'food', o2: 'oxygen', hunger: 'hunger', signal: 'signals' };
   d.genes.forEach(function (g) {
     var nm = g.func !== null ? esc(FN[g.func].name) + (g.act < 0.3 ? ' (weak)' : '') : 'no known function';
+    if (g.enz) nm += ' <small style="color:#9fd0ff">· ' + esc((g.enz.name ? g.enz.name + ': ' : '') + g.enz.text) + '</small>';
+    else if (g.func !== null && FN[g.func].id === 'ENZ') nm += ' <small style="color:var(--dim)">· pockets fit no known reaction</small>';
     if (g.reg) nm += ' <small style="color:var(--acc)">· ' + (g.reg.repress ? 'switches off' : 'switches on') + ' with ' + SWN[g.reg.sw] + '</small>';
     if (g.ctl && g.ctl.length) nm += ' <small style="color:#ffd38a">· controlled by ' + g.ctl.map(function (c) { return SWN[c.sw]; }).join(', ') + '</small>';
     h += '<div><span>' + nm + '</span><span>' + g.len + ' amino acids · ' + Math.round(g.strength * 100) + '% on</span></div>'; });
@@ -859,7 +861,7 @@ var treeData = null, treeHit = [];
 document.getElementById('treeBtn').onclick = function () { document.getElementById('treeBox').classList.add('open'); act().postMessage({ cmd: 'tree' }); };
 document.getElementById('refreshTree').onclick = function () { act().postMessage({ cmd: 'tree' }); };
 document.getElementById('closeTree').onclick = function () { document.getElementById('treeBox').classList.remove('open'); };
-var SHORT = { T_DOM: 'organic eater', T_NH3: 'ammonia pump', T_PO4: 'phosphate pump', E_CHEMO: 'H₂ fixer', E_METH: 'methane', E_FERM: 'fermenter', E_RESP: 'O₂ breather', E_PHOTO: 'photosynthesis', PIG: 'pigment', FLAG: 'swimming', ADH: 'sticky', SENSE: 'sensing', PRED: 'predator', DIGEST: 'scavenger', MEMB: 'membrane', OXPROT: 'O₂ shield', REPAIR: 'DNA repair' };
+var SHORT = { T_DOM: 'organic eater', T_NH3: 'ammonia pump', T_PO4: 'phosphate pump', E_CHEMO: 'H₂ fixer', E_METH: 'methane', E_FERM: 'fermenter', E_RESP: 'O₂ breather', E_PHOTO: 'photosynthesis', PIG: 'pigment', FLAG: 'swimming', ADH: 'sticky', SENSE: 'sensing', PRED: 'predator', DIGEST: 'scavenger', MEMB: 'membrane', OXPROT: 'O₂ shield', REPAIR: 'DNA repair', ENZ: 'enzyme' };
 function drawTree(m) {
   treeData = m; var nodes = m.nodes, byId = {}, kids = {}, roots = [];
   nodes.forEach(function (n) { byId[n.id] = n; kids[n.id] = []; });
@@ -921,7 +923,7 @@ var HOW = { E_CHEMO: 'makes its own food from CO₂ and vent hydrogen', E_METH: 
   MEMB: 'has a tough membrane', T_NH3: 'pumps in ammonia', T_PO4: 'pumps in phosphate', REPAIR: 'repairs its DNA',
   SW_LIGHT: 'switches some genes on or off with daylight', SW_FOOD: 'switches some genes on or off when food is near', SW_O2: 'switches some genes on or off with oxygen',
   SW_HUNGER: 'switches some genes on or off when hungry', SW_SIGNAL: 'listens for neighbours’ chemical signals', SIG_MAKE: 'releases chemical signals',
-  CONJ: 'swaps pieces of DNA with neighbours', GLUE: 'lives in clusters of cells stuck together' };
+  CONJ: 'swaps pieces of DNA with neighbours', GLUE: 'lives in clusters of cells stuck together', ENZ: '' };
 function renderForms(d) {
   var list = document.getElementById('formsList'), fs = d.forms.slice();
   fs.sort(function (a, b) { return (a.extinct - b.extinct) || (b.n - a.n) || (b.last - a.last); });
@@ -942,6 +944,7 @@ function renderForms(d) {
     if (f.F) {
       var ul = document.createElement('ul'), any = false;
       E.FUNCS.forEach(function (fn, i) { var v = f.F[i]; if (v > 0.3 && HOW[fn.id]) { var li = document.createElement('li'); li.textContent = HOW[fn.id].charAt(0).toUpperCase() + HOW[fn.id].slice(1); ul.appendChild(li); any = true; } });
+      (f.rx || []).forEach(function (t) { var li = document.createElement('li'); li.textContent = t; ul.appendChild(li); any = true; });
       if (any) body.appendChild(ul);
       drawColony(cv, f.F, f.hue);
     } else drawColony(cv, new Array(E.FUNCS.length).fill(0), f.hue);
