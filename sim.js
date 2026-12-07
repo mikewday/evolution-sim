@@ -48,7 +48,7 @@ var EvoSim = (function () {
   var DT = 60;                                         // s per step
   var DAY = 86400, YEAR_DAYS = 36;                     // compressed year: 36 days
   var ATTEN = 0.8;                                     // light attenuation, 1/m
-  var KDIFF = 1e-5;                                    // eddy diffusivity, m^2/s
+  var KDIFF = 1e-5, EDDY = 0;                                    // eddy diffusivity, m^2/s
   var KGAS = 2e-5;                                     // gas transfer velocity, m/s
   var AIR_MMOL = 3200 * 41.6 * 1000;                   // air column above the slice
   var VENT_X0 = 108, VENT_X1 = 112;                    // vent cells on the floor
@@ -71,8 +71,8 @@ var EvoSim = (function () {
     seed = seed >>> 0;
     var S = {
       seed: seed, step: 0, t: 0,
-      A: new Float64Array(NS * N),      // amounts, mmol, species-major
-      T: new Float64Array(N),           // temperature, K
+      A: SHARED ? SHARED.A.fill(0) : new Float64Array(NS * N),      // amounts, mmol, species-major
+      T: SHARED ? SHARED.T.fill(0) : new Float64Array(N),           // temperature, K
       light: new Float64Array(N),       // W/m^2 at patch centre
       sed: new Float64Array(NS * NX),   // sediment per column, mmol
       atm: new Float64Array(NS),        // atmosphere, mmol
@@ -82,8 +82,8 @@ var EvoSim = (function () {
       ledger: { sunIn: 0, ventHeat: 0, surfOut: 0 },
       surge: 1, surgeUntil: 0, nextSurgeCheck: 0,
       events: [], firsts: {},
-      rs: { a: (seed ^ 0x9E3779B9) >>> 0 },
-      agents: [], geno: {}, nextGeno: 0, nextAgent: 0, lifeSeeded: false, hist: [], census: null,
+      rs: { a: (seed ^ 0x9E3779B9) >>> 0 }, gs: null,
+      agents: [], geno: {}, forms: {}, nextGeno: 0, nextAgent: 0, lifeSeeded: false, hist: [], census: null,
       stats: { births: 0, deaths: 0, eaten: 0, mutants: 0 }
     };
     S.rand = function () { return rngNext(S.rs); };
@@ -146,6 +146,7 @@ var EvoSim = (function () {
 
   // Fused transport: currents (upwind) + eddy mixing for every field in one pass per sub-step.
   // Each face's exchange is computed from the same product on both sides, so matter is conserved.
+  EDDY = Math.sqrt(2 * KDIFF * DT);
   var NBL = new Int32Array(N), NBR = new Int32Array(N), NBU = new Int32Array(N), NBD = new Int32Array(N);
   (function () { for (var j = 0; j < NY; j++) for (var i = 0; i < NX; i++) { var k = j * NX + i;
     NBL[k] = j * NX + (i + NX - 1) % NX; NBR[k] = j * NX + (i + 1) % NX; NBU[k] = j > 0 ? k - NX : k; NBD[k] = j < NY - 1 ? k + NX : k; } })();
@@ -164,6 +165,66 @@ var EvoSim = (function () {
       CL[k] = Math.max(0, cl) + a; CR[k] = Math.max(0, -cr) + a;
       CU[k] = hasU ? Math.max(0, ct) + a : 0; CD[k] = hasD ? Math.max(0, -cb) + a : 0;
       CS[k] = 1 - (Math.max(0, -cl) + a) - (Math.max(0, cr) + a) - (hasU ? Math.max(0, -ct) + a : 0) - (hasD ? Math.max(0, cb) + a : 0);
+    }
+  }
+  // ---- Parallel engine: chemistry chunks and transported fields can be shared across CPU cores ----
+  var NCHUNK = 4, CHEMOUT = new Float64Array(NCHUNK * 8);
+  (function prepReactions() {
+    REACTIONS.forEach(function (R) {
+      var hsum = 0, sid;
+      for (sid in R.p) hsum += R.p[sid] * (sid === 'W' ? WATER.Hf : SPECIES[IDX[sid]].Hf);
+      for (sid in R.r) hsum -= R.r[sid] * SPECIES[IDX[sid]].Hf;
+      R.dH = hsum; R.ri = Object.keys(R.r).map(function (x) { return [IDX[x], R.r[x]]; });
+      R.pi = Object.keys(R.p).map(function (x) { return [x === 'W' ? -1 : IDX[x], R.p[x]]; });
+    });
+  })();
+  var CUR_A = null, CUR_T = null;   // the arrays the phases work on (set each step; helpers attach to shared ones)
+  function chemChunk(c) {
+    var A = CUR_A, T = CUR_T, k0 = Math.floor(N * c / NCHUNK), k1 = Math.floor(N * (c + 1) / NCHUNK), ob = c * (REACTIONS.length + 1), water = 0;
+    for (var r = 0; r < REACTIONS.length; r++) {
+      var R = REACTIONS[r], made = 0, nri = R.ri.length;
+      for (var k = k0; k < k1; k++) {
+        var rate = R.k * VOL_L, lim = Infinity, q2;
+        for (q2 = 0; q2 < nri; q2++) { var a2 = A[R.ri[q2][0] * N + k]; rate *= a2 / VOL_L; var L2 = a2 / R.ri[q2][1]; if (L2 < lim) lim = L2; }
+        var x = rate * DT; if (x > lim * 0.5) x = lim * 0.5; if (!(x > 1e-15)) continue;
+        for (q2 = 0; q2 < nri; q2++) A[R.ri[q2][0] * N + k] -= x * R.ri[q2][1];
+        for (q2 = 0; q2 < R.pi.length; q2++) { var ps = R.pi[q2]; if (ps[0] < 0) water += x * ps[1]; else A[ps[0] * N + k] += x * ps[1]; }
+        T[k] -= x * R.dH / CAP; made += x;
+      }
+      CHEMOUT[ob + r] = made;
+    }
+    CHEMOUT[ob + REACTIONS.length] = water;
+  }
+  function transIndex(i) { if (i === 0) transportField(CUR_T); else transportField(CUR_A.subarray((i - 1) * N, i * N)); }
+  // A phase's work split into units; thread t of nt does units u with u % nt == t
+  function doShare(phase, t, nt) {
+    if (phase === 1) { for (var c = t; c < NCHUNK; c += nt) chemChunk(c); }
+    else if (phase === 3) { for (var c3 = t; c3 < NCHUNK; c3 += nt) convectCols(Math.floor(NX * c3 / NCHUNK), Math.floor(NX * (c3 + 1) / NCHUNK)); }
+    else if (phase === 2) { for (var i = t; i < NS + 1; i += nt) transIndex(i); }
+  }
+  var PAR = null; // { ctrl: Int32Array, helpers: n }
+  function runPhase(phase) {
+    if (!PAR) { doShare(phase, 0, 1); return; }
+    var ctrl = PAR.ctrl, nt = PAR.helpers + 1;
+    ctrl[1] = phase; ctrl[3] = NSUB; Atomics.store(ctrl, 2, 0); Atomics.add(ctrl, 0, 1); Atomics.notify(ctrl, 0);
+    doShare(phase, 0, nt);
+    var d; while ((d = Atomics.load(ctrl, 2)) < PAR.helpers) Atomics.wait(ctrl, 2, d);
+  }
+  var SHARED = null; // shared buffers for A, T and the transport coefficients
+  function makeShared() {
+    function f64(n) { return new Float64Array(new SharedArrayBuffer(n * 8)); }
+    SHARED = { A: f64(NS * N), T: f64(N), CS: f64(N), CL: f64(N), CR: f64(N), CU: f64(N), CD: f64(N), OUT: f64(NCHUNK * 8), ctrl: new Int32Array(new SharedArrayBuffer(64)) };
+    CS = SHARED.CS; CL = SHARED.CL; CR = SHARED.CR; CU = SHARED.CU; CD = SHARED.CD; CHEMOUT = SHARED.OUT;
+    return SHARED;
+  }
+  function attachShared(sh, threadIndex, nt, ready) { // in a helper thread
+    SHARED = sh; CS = sh.CS; CL = sh.CL; CR = sh.CR; CU = sh.CU; CD = sh.CD; CHEMOUT = sh.OUT; CUR_A = sh.A; CUR_T = sh.T;
+    var ctrl = sh.ctrl, g = Atomics.load(ctrl, 0);
+    if (ready) ready();
+    for (;;) {
+      Atomics.wait(ctrl, 0, g); g = Atomics.load(ctrl, 0);
+      NSUB = ctrl[3]; doShare(ctrl[1], threadIndex, nt);
+      Atomics.add(ctrl, 2, 1); Atomics.notify(ctrl, 2);
     }
   }
   var TMP = new Float64Array(N), TMPA = null;
@@ -215,9 +276,9 @@ var EvoSim = (function () {
     F.set(TMP);
   }
   // Convective adjustment: warmer (lighter) water below cooler water overturns and mixes.
-  function convect(S) {
-    var T = S.T, A = S.A;
-    for (var i = 0; i < NX; i++) for (var j = NY - 1; j > 0; j--) {
+  function convectCols(i0, i1) { // columns are independent, so they can be split across threads
+    var T = CUR_T, A = CUR_A;
+    for (var i = i0; i < i1; i++) for (var j = NY - 1; j > 0; j--) {
       var lo = j * NX + i, up = lo - NX, dT = T[lo] - T[up];
       if (dT > 0.002) {
         var m = Math.min(0.45, dT * 2);
@@ -232,6 +293,7 @@ var EvoSim = (function () {
 
   function step(S) {
     var A = S.A, T = S.T, t = S.t, i, j, k, s;
+    CUR_A = A; CUR_T = T;
     if (S.step % 10 === 0) buildFlow(S);
 
     // Sunlight, absorbed with depth (Beer–Lambert); the rest warms the floor water.
@@ -304,29 +366,14 @@ var EvoSim = (function () {
       }
     }
 
-    // Chemistry: mass-action rates, heat released/absorbed = -ΔH
+    // Chemistry: mass-action rates, heat released/absorbed = -ΔH (run in fixed chunks, possibly in parallel)
+    runPhase(1);
+    var water = 0, madeR = new Float64Array(REACTIONS.length);
+    for (var ch = 0; ch < NCHUNK; ch++) { var ob = ch * (REACTIONS.length + 1); for (var rr = 0; rr < REACTIONS.length; rr++) madeR[rr] += CHEMOUT[ob + rr]; water += CHEMOUT[ob + REACTIONS.length]; }
+    S.water += water;
     for (var r = 0; r < REACTIONS.length; r++) {
       var R = REACTIONS[r];
-      if (R.dH === undefined) {
-        var hsum = 0, sid;
-        for (sid in R.p) hsum += R.p[sid] * (sid === 'W' ? WATER.Hf : SPECIES[IDX[sid]].Hf);
-        for (sid in R.r) hsum -= R.r[sid] * SPECIES[IDX[sid]].Hf;
-        R.dH = hsum; R.ri = Object.keys(R.r).map(function (x) { return [IDX[x], R.r[x]]; });
-        R.pi = Object.keys(R.p).map(function (x) { return [x === 'W' ? -1 : IDX[x], R.p[x]]; });
-      }
-      var made = 0;
-      for (k = 0; k < N; k++) {
-        var rate = R.k * VOL_L, lim = Infinity;
-        for (var q2 = 0; q2 < R.ri.length; q2++) {
-          var a2 = A[R.ri[q2][0] * N + k]; rate *= a2 / VOL_L;
-          var L2 = a2 / R.ri[q2][1]; if (L2 < lim) lim = L2;
-        }
-        var x = rate * DT; if (x > lim * 0.5) x = lim * 0.5; if (!(x > 1e-15)) continue;
-        for (q2 = 0; q2 < R.ri.length; q2++) A[R.ri[q2][0] * N + k] -= x * R.ri[q2][1];
-        for (q2 = 0; q2 < R.pi.length; q2++) { var ps = R.pi[q2]; if (ps[0] < 0) S.water += x * ps[1]; else A[ps[0] * N + k] += x * ps[1]; }
-        T[k] -= x * R.dH / CAP; made += x;
-      }
-      if (made > 1e-6 && !S.firsts[R.name]) { S.firsts[R.name] = 1; log(S, 'First ' + R.name.toLowerCase() + '.', 'chem'); }
+      if (madeR[r] > 1e-6 && !S.firsts[R.name]) { S.firsts[R.name] = 1; log(S, 'First ' + R.name.toLowerCase() + '.', 'chem'); }
     }
 
     lifeStep(S);
@@ -354,8 +401,8 @@ var EvoSim = (function () {
     }
 
     // Transport: currents (sub-stepped for stability), mixing, convection
-    transportField(T); for (s = 0; s < NS; s++) transportField(A.subarray(s * N, s * N + N));
-    convect(S);
+    runPhase(2);
+    runPhase(3);
 
     S.step++; S.t += DT;
     if (S.t % DAY === 0) {
@@ -517,13 +564,19 @@ var EvoSim = (function () {
     return { seq: seq, n: n };
   }
 
-  function gauss(r) { var u = Math.max(1e-12, r()), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+  // Normal random numbers, two per draw (the spare is part of the saved state so resumes stay exact)
+  function gauss(S) {
+    if (S.gs !== null && S.gs !== undefined) { var z = S.gs; S.gs = null; return z; }
+    var u = Math.max(1e-12, S.rand()), v = S.rand(), m = Math.sqrt(-2 * Math.log(u)), a = 2 * Math.PI * v;
+    S.gs = m * Math.sin(a); return m * Math.cos(a);
+  }
+  function phx(S, a) { return a.P || (a.P = pheno(S, a.g)); }
 
   function seedLife(S) {
     var seq = seedGenome(S.seed), gid = newGeno(S, seq, -1, 150), r = S.rand;
     var x0 = (VENT_X0 + VENT_X1) / 2 * DX;
     for (var i = 0; i < 120; i++) {
-      var B = B0 * (1 + r()), x = x0 + gauss(r) * 0.15, y = H - 0.02 - Math.abs(gauss(r)) * 0.25;
+      var B = B0 * (1 + r()), x = x0 + gauss(S) * 0.15, y = H - 0.02 - Math.abs(gauss(S)) * 0.25;
       // seed biomass is assembled from the water's own ingredients
       var k = patchOf(x, y); takeForBiomass(S, k, B);
       S.agents.push({ id: S.nextAgent++, x: (x + L) % L, y: y, B: B, D: 0, E: 0, g: gid, gen: 0, born: S.t, att: 0, dir: r() * 6.283 });
@@ -558,7 +611,7 @@ var EvoSim = (function () {
     if (!n) return;
     var iCO2 = IDX.CO2 * N, iH2 = IDX.H2 * N, iO2 = IDX.O2 * N, iDOM = IDX.DOM * N, iNH3 = IDX.NH3 * N, iPO4 = IDX.PO4 * N, iH2S = IDX.H2S * N, iCH4 = IDX.CH4 * N, iPOM = IDX.POM * N;
     var anyPred = false;
-    for (i = 0; i < n; i++) if (pheno(S, ag[i].g).F[FI.PRED] > 0.15) { anyPred = true; break; }
+    for (i = 0; i < n; i++) if (phx(S, ag[i]).F[FI.PRED] > 0.15) { anyPred = true; break; }
     if (anyPred) { // bucket cells by patch so predators can find prey
       if (!heads) { heads = new Int32Array(N); } heads.fill(-1); nexts = new Int32Array(n);
       for (i = n - 1; i >= 0; i--) { k = patchOf(ag[i].x, ag[i].y); nexts[i] = heads[k]; heads[k] = i; }
@@ -566,7 +619,7 @@ var EvoSim = (function () {
     var births = [];
     for (i = 0; i < n; i++) {
       a = ag[i]; if (a.dead) continue;
-      var P = pheno(S, a.g), F = P.F; k = patchOf(a.x, a.y);
+      var P = phx(S, a), F = P.F; k = patchOf(a.x, a.y);
       var B = a.B, c, x, rel, need;
       var o2 = A[iO2 + k] / VOL_L, anaer = 1 / (1 + o2 / 0.003);
       // --- energy & carbon gathering ---
@@ -624,7 +677,7 @@ var EvoSim = (function () {
         var cnt = 0, pick = -1;
         for (var q = heads[k]; q >= 0; q = nexts[q]) { var pr = ag[q]; if (q !== i && !pr.dead && pr.B < a.B * 1.2) { cnt++; if (r() * cnt < 1) pick = q; } }
         if (pick >= 0) {
-          var prey = ag[pick], pf = pheno(S, prey.g).F;
+          var prey = ag[pick], pf = phx(S, prey).F;
           if (r() < 0.8 * (1 - 0.7 * Math.min(1, pf[FI.MEMB])) * (pf[FI.PRED] > F[FI.PRED] ? 0.3 : 1)) {
             digestInto(S, a, k, prey.B); a.D += prey.D; a.E += prey.E * 0.5; T[k] += prey.E * 0.5 / CAP;
             prey.B = 0; prey.D = 0; prey.E = 0; prey.dead = 'eaten'; S.stats.eaten++;
@@ -640,7 +693,7 @@ var EvoSim = (function () {
       if (!a.att) {
         var ii = k % NX, jj = (k / NX) | 0;
         var u = 0.5 * (UF[k] + UF[jj * NX + (ii + 1) % NX]), v = 0.5 * (VF[jj * NX + ii] + VF[(jj + 1) * NX + ii]);
-        var sw = 5e-5 * Math.min(1, F[FI.FLAG]), dx = u * DT + gauss(r) * Math.sqrt(2 * KDIFF * DT), dy = v * DT + gauss(r) * Math.sqrt(2 * KDIFF * DT) + 2e-6 * DT;
+        var sw = 5e-5 * Math.min(1, F[FI.FLAG]), dx = u * DT + gauss(S) * EDDY, dy = v * DT + gauss(S) * EDDY + 2e-6 * DT;
         if (sw > 0) {
           if (F[FI.SENSE] > 0.1) { // steer up a gradient (light if it has pigment, else food)
             var up = jj > 0 ? k - NX : k, dn = jj < NY - 1 ? k + NX : k, lf = jj * NX + (ii + NX - 1) % NX, rt = jj * NX + (ii + 1) % NX;
@@ -649,7 +702,7 @@ var EvoSim = (function () {
             var gx = val(rt) - val(lf), gy = val(dn) - val(up);
             if (gx !== 0 || gy !== 0) { var want = Math.atan2(gy, gx); a.dir += Math.sin(want - a.dir) * Math.min(1, F[FI.SENSE]) * 0.8; }
           }
-          a.dir += gauss(r) * 0.6; dx += Math.cos(a.dir) * sw * DT; dy += Math.sin(a.dir) * sw * DT;
+          a.dir += gauss(S) * 0.6; dx += Math.cos(a.dir) * sw * DT; dy += Math.sin(a.dir) * sw * DT;
         }
         if (jj > 0) { var dT = T[k] - T[k - NX]; if (dT > 0.01 && r() < Math.min(0.3, dT)) dy -= DX; }
         a.x += dx; a.y += dy;
@@ -660,9 +713,9 @@ var EvoSim = (function () {
       // --- division ---
       if (a.B >= 2 * B0 && n + births.length < MAXPOP) {
         var parentG = S.geno[a.g], m = mutate(S, parentG.seq, F[FI.REPAIR]);
-        var half = a.B / 2, d = { id: S.nextAgent++, x: (a.x + gauss(r) * 0.002 + L) % L, y: Math.min(H - 0.002, Math.max(0.002, a.y + gauss(r) * 0.002)), B: half, D: a.D / 2, E: a.E / 2, g: a.g, gen: a.gen + 1, born: S.t, att: a.att, dir: r() * 6.283 };
+        var half = a.B / 2, d = { id: S.nextAgent++, x: (a.x + gauss(S) * 0.002 + L) % L, y: Math.min(H - 0.002, Math.max(0.002, a.y + gauss(S) * 0.002)), B: half, D: a.D / 2, E: a.E / 2, g: a.g, gen: a.gen + 1, born: S.t, att: a.att, dir: r() * 6.283 };
         a.B = half; a.D /= 2; a.E /= 2; a.gen++;
-        if (m.n > 0) { d.g = newGeno(S, m.seq, a.g, (parentG.hue + gauss(r) * 9 + 360) % 360); S.stats.mutants++; }
+        if (m.n > 0) { d.g = newGeno(S, m.seq, a.g, (parentG.hue + gauss(S) * 9 + 360) % 360); S.stats.mutants++; }
         S.geno[d.g].n++; births.push(d); S.stats.births++;
       }
     }
@@ -687,11 +740,48 @@ var EvoSim = (function () {
     ADH: 'Sticky cells evolve — they glue themselves to the floor and build mats.',
     SENSE: 'Sensing evolves — swimming cells steer toward what they need.'
   };
+  // ---- Life forms: colonies grouped by which abilities they have (strong = above 0.3) ----
+  var FORM_FUNCS = ['E_CHEMO', 'E_METH', 'E_FERM', 'E_RESP', 'E_PHOTO', 'PIG', 'T_DOM', 'DIGEST', 'PRED', 'FLAG', 'SENSE', 'ADH', 'OXPROT'];
+  function signature(F) { var sig = []; FORM_FUNCS.forEach(function (id) { if (F[FI[id]] > 0.3) sig.push(id); }); return sig.join('+') || 'NONE'; }
+  function formName(sig) {
+    var h = {}; sig.split('+').forEach(function (x) { h[x] = 1; });
+    var core = h.E_PHOTO && h.PIG ? 'photosynthesizer' : h.PRED ? 'predator' : h.E_RESP ? 'oxygen breather' : h.E_METH && h.E_CHEMO ? 'methane-making hydrogen eater' : h.E_METH ? 'methane maker' : h.E_CHEMO ? 'hydrogen eater' : h.DIGEST ? 'scavenger' : h.T_DOM ? 'organic eater' : h.E_FERM ? 'fermenter' : h.PIG ? 'light-pump drifter' : 'drifter';
+    var adj = [];
+    if (h.PIG && !h.E_PHOTO && core !== 'light-pump drifter') adj.push('light-catching');
+    if (h.E_FERM && core !== 'fermenter') adj.push('fermenting');
+    if (h.T_DOM && core !== 'organic eater') adj.push('organic-eating');
+    if (h.DIGEST && core !== 'scavenger') adj.push('scavenging');
+    if (h.FLAG) adj.push('swimming'); if (h.SENSE) adj.push('sensing'); if (h.ADH) adj.push('mat-forming'); if (h.OXPROT) adj.push('oxygen-proof');
+    var n = (adj.length ? adj.join(', ') + ' ' : '') + core; return n.charAt(0).toUpperCase() + n.slice(1);
+  }
+  function formsCensus(S, ag) {
+    var cur = {}, i;
+    for (i = 0; i < ag.length; i++) {
+      var sg = signature(phx(S, ag[i]).F), c = cur[sg] || (cur[sg] = { n: 0, strains: {}, B: 0, ex: ag[i].g });
+      c.n++; c.strains[ag[i].g] = 1; c.B += ag[i].B;
+    }
+    var reg = S.forms, bootstrap = Object.keys(reg).length === 0;
+    function depth(g) { var d = 0; while (g >= 0 && S.geno[g] && d < 100000) { g = S.geno[g].parent; d++; } return d; }
+    for (var sg2 in cur) {
+      var c2 = cur[sg2], f = reg[sg2];
+      if (!f && c2.n >= 5) { // a new form: find what its earliest living member's ancestors were
+        // trace the member closest to the first ancestor back until the abilities differ
+        var from = null, hops = 0, gs = Object.keys(c2.strains).map(Number), g = gs[0], bd = 1e9;
+        gs.forEach(function (x) { var d = depth(x); if (d < bd) { bd = d; g = x; } });
+        while (g >= 0 && S.geno[g] && hops++ < 100000) { var ps = signature(pheno(S, g).F); if (ps !== sg2) { from = ps; break; } g = S.geno[g].parent; }
+        f = reg[sg2] = { sig: sg2, name: formName(sg2), first: S.t, from: from, peak: 0, last: S.t, n: 0, extinct: false };
+        if (S.lifeSeeded && from && !bootstrap) log(S, 'A new form of life: ' + f.name.toLowerCase() + ', evolved from ' + (reg[from] ? reg[from].name.toLowerCase() : 'an earlier form') + '.', 'form');
+      }
+      if (f) { f.n = c2.n; f.strains = Object.keys(c2.strains).length; f.B = c2.B; f.last = S.t; f.ex = c2.ex; if (c2.n > f.peak) f.peak = c2.n; if (f.extinct) { f.extinct = false; } }
+    }
+    for (var k in reg) if (!cur[k] || cur[k].n === 0) { if (!reg[k].extinct && reg[k].n > 0) { reg[k].extinct = true; reg[k].n = 0; reg[k].strains = 0; if (reg[k].peak >= 20) log(S, reg[k].name + 's have died out.', 'event'); } }
+  }
   function lifeCensus(S) { // runs once a simulated hour
     var ag = S.agents, n = ag.length, counts = new Float64Array(NF), alive = {}, biomass = 0, i, f;
-    for (i = 0; i < n; i++) { var F = pheno(S, ag[i].g).F; for (f = 0; f < NF; f++) if (F[f] > 0.3) counts[f]++; alive[ag[i].g] = 1; biomass += ag[i].B; }
+    for (i = 0; i < n; i++) { var F = phx(S, ag[i]).F; for (f = 0; f < NF; f++) if (F[f] > 0.3) counts[f]++; alive[ag[i].g] = 1; biomass += ag[i].B; }
     var ng = Object.keys(alive).length;
     S.census = { pop: n, genotypes: ng, biomass: biomass, funcs: Array.from(counts) };
+    formsCensus(S, ag);
     S.hist.push([S.t, n, ng, biomass]); if (S.hist.length > 2000) S.hist.splice(0, S.hist.length - 2000);
     for (f = 0; f < NF; f++) {
       var id = FUNCS[f].id;
@@ -819,10 +909,10 @@ var EvoSim = (function () {
     var head = {
       v: VERSION, seed: S.seed, step: S.step, t: S.t, water: S.water, ledger: S.ledger, surge: S.surge,
       surgeUntil: S.surgeUntil, nextSurgeCheck: S.nextSurgeCheck, events: S.events, firsts: S.firsts,
-      rs: S.rs.a, base: S.base, ocean: Array.from(S.ocean), flowA: S.flowA || 0, fp: fingerprint(S), saved: Date.now(),
+      rs: S.rs.a, gs: S.gs === undefined ? null : S.gs, base: S.base, ocean: Array.from(S.ocean), flowA: S.flowA || 0, fp: fingerprint(S), saved: Date.now(),
       grid: [NX, NY, NS],
       life: {
-        seeded: S.lifeSeeded, nextGeno: S.nextGeno, nextAgent: S.nextAgent, hist: S.hist, stats: S.stats, lastDieOff: S.lastDieOff || null,
+        seeded: S.lifeSeeded, nextGeno: S.nextGeno, nextAgent: S.nextAgent, forms: S.forms, hist: S.hist, stats: S.stats, lastDieOff: S.lastDieOff || null,
         agents: S.agents.map(function (a) { return [a.x, a.y, a.B, a.D, a.E, a.g, a.gen, a.born, a.att, a.dir, a.id]; }),
         geno: Object.keys(S.geno).map(function (id) { var g = S.geno[id]; return [+id, packSeq(g.seq), g.parent, g.t, g.n, g.hue]; })
       }
@@ -856,13 +946,13 @@ var EvoSim = (function () {
     });
     S.step = h.step; S.t = h.t; S.water = h.water; S.ledger = h.ledger; S.surge = h.surge; S.surgeUntil = h.surgeUntil;
     if (h.ocean && h.ocean.length === NS) S.ocean.set(h.ocean);
-    S.nextSurgeCheck = h.nextSurgeCheck; S.events = h.events; S.firsts = h.firsts; S.rs.a = h.rs; S.base = h.base; S.flowA = h.flowA;
+    S.nextSurgeCheck = h.nextSurgeCheck; S.events = h.events; S.firsts = h.firsts; S.rs.a = h.rs; S.gs = h.gs === undefined ? null : h.gs; S.base = h.base; S.flowA = h.flowA;
     // The current field is rebuilt every 10 steps; saves are only made on those boundaries, so rebuild it now.
     if (S.step % 10 === 0) { buildFlow(S); }
     if (h.life) {
       var lf = h.life; S.lifeSeeded = lf.seeded; S.nextGeno = lf.nextGeno; S.hist = lf.hist; S.stats = lf.stats; S.lastDieOff = lf.lastDieOff || undefined;
       S.geno = {}; lf.geno.forEach(function (g) { S.geno[g[0]] = { seq: unpackSeq(g[1]), parent: g[2], t: g[3], n: g[4], hue: g[5] }; });
-      S.nextAgent = lf.nextAgent || 0;
+      S.nextAgent = lf.nextAgent || 0; S.forms = lf.forms || {};
       S.agents = lf.agents.map(function (q) { return { id: q[10] !== undefined ? q[10] : S.nextAgent++, x: q[0], y: q[1], B: q[2], D: q[3], E: q[4], g: q[5], gen: q[6], born: q[7], att: q[8], dir: q[9] }; });
       for (var pid in phenoCache) delete phenoCache[pid];
     }
@@ -874,9 +964,17 @@ var EvoSim = (function () {
 
   return {
     serialize: serialize, deserialize: deserialize, readHeader: readHeader, familyTree: familyTree,
+    makeShared: makeShared, signatureOf: function (S, a) { return signature(phx(S, a).F); }, formName: formName, attachShared: attachShared, setParallel: function (ctrl, helpers) { PAR = helpers > 0 ? { ctrl: ctrl, helpers: helpers } : null; },
+    _doShare: doShare, _setCur: function (A, T) { CUR_A = A; CUR_T = T; },
+    formsGallery: function (S) {
+      var out = []; for (var k in S.forms) { var f = S.forms[k], ex = f.ex !== undefined && S.geno[f.ex] ? f.ex : null;
+        out.push({ sig: f.sig, name: f.name, first: f.first, from: f.from, fromName: f.from && S.forms[f.from] ? S.forms[f.from].name : null, n: f.n, strains: f.strains || 0, peak: f.peak, last: f.last, extinct: f.extinct,
+          F: ex !== null ? Array.from(pheno(S, ex).F) : null, hue: ex !== null ? S.geno[ex].hue : 150, ex: ex }); }
+      return { forms: out, pop: S.agents.length, t: S.t };
+    },
     pack: function (buf) { return new Response(new Blob([buf]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(); },
     unpack: function (buf) { var u = new Uint8Array(buf, 0, 2); if (u[0] !== 0x1f || u[1] !== 0x8b) return Promise.resolve(buf); return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); },
-    FUNCS: FUNCS, describeAgent: describeAgent, phenoOf: function (S, a) { return pheno(S, a.g).F; }, FI: FI, readGenome: readGenome, CODON: CODON,
+    FUNCS: FUNCS, describeAgent: describeAgent, phenoOf: function (S, a) { return phx(S, a).F; }, FI: FI, readGenome: readGenome, CODON: CODON,
     SPECIES: SPECIES, IDX: IDX, NX: NX, NY: NY, N: N, DX: DX, DT: DT, DAY: DAY, YEAR_DAYS: YEAR_DAYS, VOL_L: VOL_L,
     VENT_X0: VENT_X0, VENT_X1: VENT_X1, PSI: PSI, H: H, L: L,
     create: create, step: step, check: check, fingerprint: fingerprint, stats: stats, sunAt: sunAt, airTemp: airTemp,

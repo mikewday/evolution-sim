@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Primordial Pond</title>
+<script src="coi-serviceworker.js"></script>
 <style>
   :root { --bg:#05090c; --panel:rgba(10,18,22,.88); --line:rgba(140,200,200,.16); --ink:#d8e8e6; --dim:#7f9b98; --acc:#7fe0c8; --warn:#ffb36b; }
   * { box-sizing:border-box; }
@@ -40,7 +41,7 @@
   .ok { color:var(--acc); } .bad { color:var(--warn); }
   #events div { padding:4px 0; border-bottom:1px solid var(--line); font-size:12.5px; }
   #events div small { color:var(--dim); display:block; font-size:11px; }
-  #events .first { color:var(--acc); } #events .chem { color:#9fc3d9; } #events .event { color:#ffd38a; }
+  #events .first, #events .form { color:var(--acc); } #events .chem { color:#9fc3d9; } #events .event { color:#ffd38a; }
   .note { color:var(--dim); font-size:12px; margin-top:6px; }
   #closeSide { float:right; }
   #saveBox { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--dim); }
@@ -75,7 +76,15 @@
   #replayBar { position:absolute; left:50%; top:10px; transform:translateX(-50%); background:rgba(40,24,6,.92); border:1px solid #ffb36b; color:#ffe2bf; border-radius:10px; padding:6px 10px; display:none; align-items:center; gap:10px; font-size:13px; max-width:94%; z-index:3; }
   #replayBar b { color:#fff; font-weight:600; }
   #moments, #treeBox { position:absolute; right:0; top:0; bottom:0; width:min(420px,100%); background:var(--panel); border-left:1px solid var(--line); transform:translateX(105%); transition:transform .25s; overflow-y:auto; padding:12px 14px 24px; backdrop-filter:blur(6px); z-index:4; }
-  #moments.open, #treeBox.open { transform:none; }
+  #moments.open, #treeBox.open, #formsBox.open { transform:none; }
+  #formsBox { position:absolute; right:0; top:0; bottom:0; width:min(760px,100%); background:var(--panel); border-left:1px solid var(--line); transform:translateX(105%); transition:transform .25s; overflow-y:auto; padding:12px 14px 24px; backdrop-filter:blur(6px); z-index:4; }
+  #formsList { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr)); gap:10px; margin-top:10px; }
+  .form { border:1px solid var(--line); border-radius:10px; padding:10px; display:flex; gap:10px; }
+  .form.extinct { opacity:.55; }
+  .form canvas { position:static; width:64px; height:64px; flex:none; border-radius:8px; background:rgba(20,60,64,.6); }
+  .form h4 { margin:0 0 3px; font-size:14px; } .form .meta { color:var(--dim); font-size:12px; margin-bottom:5px; }
+  .form ul { margin:4px 0 6px; padding-left:16px; font-size:12.5px; } .form li { margin:1px 0; }
+  .form .share { height:5px; background:rgba(255,255,255,.07); border-radius:3px; margin:4px 0; } .form .share i { display:block; height:5px; background:var(--acc); border-radius:3px; }
   #treeBox { width:min(980px,100%); }
   .mom { border-bottom:1px solid var(--line); padding:9px 0; display:flex; gap:10px; align-items:flex-start; }
   .mom div { flex:1; } .mom small { color:var(--dim); display:block; font-size:11.5px; margin-top:2px; }
@@ -88,7 +97,7 @@
 <body>
 <div id="wrap">
   <header>
-    <div><h1>Primordial Pond</h1><div class="sub">v0.4.1 · first life — DNA cells, Moments and the family tree</div></div>
+    <div><h1>Primordial Pond</h1><div class="sub">v0.5 · life forms, multi-core speed</div></div>
     <div id="saveBox"><span id="saveDot"></span><span id="saveTxt">Not saved yet</span><button id="saveNow">Save now</button><button id="folderBtn" hidden>Folder…</button></div>
     <div id="clock"><b id="clockMain">—</b><small id="clockSub">—</small><small id="lifeLine"></small></div>
   </header>
@@ -101,6 +110,10 @@
     <div id="pausedBanner">Paused — press <b>▶</b> to continue</div>
     <aside id="moments"><button class="closeX" id="closeMoments" style="float:right">Close</button><h2 style="font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:4px 0 6px">Moments</h2>
       <div class="note">Key events are caught automatically. Each clip starts about half a day before the event and replays it exactly — the same world, the same cells, the same mutations.</div><div id="momList"></div></aside>
+    <aside id="formsBox"><button id="closeForms" style="float:right">Close</button><button id="refreshForms" style="float:right;margin-right:6px">Refresh</button>
+      <h2 style="font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:4px 0 6px">Life forms</h2>
+      <div class="note">Colonies grouped by what they can do. A new form is recorded once 5 colonies share a combination of abilities; extinct forms stay on the record.</div>
+      <div id="formsList"></div></aside>
     <aside id="treeBox"><button id="closeTree" style="float:right">Close</button><button id="refreshTree" style="float:right;margin-right:6px">Refresh</button>
       <h2 style="font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:4px 0 6px">Living family tree</h2>
       <div class="note">Every strain with living descendants, from the first ancestor (left) to now (right). Branch thickness = how many living colonies descend from it. Labels mark where an ability was gained. Tap a branch for details.</div>
@@ -125,7 +138,7 @@
     <div class="group"><button id="play" title="Pause / play">❚❚</button></div>
     <div class="group" id="speeds"><label>Speed</label></div>
     <div class="group" id="views"><label>View</label></div>
-    <button id="momBtn">Moments</button><button id="treeBtn">Family tree</button>
+    <button id="formsBtn">Life forms</button><button id="momBtn">Moments</button><button id="treeBtn">Family tree</button>
     <button id="info">Ledger &amp; events</button>
   </footer>
 </div>
@@ -202,20 +215,36 @@ var workerSrc = document.getElementById('simcode').textContent + '\n(' + functio
     if (wantFrame) { wantFrame = false; frame(); }
     setTimeout(loop, paused ? 50 : 1);
   }
+  var helpersReady = null, coresUsed = 1;
+  function startHelpers() { // spread water & chemistry over extra CPU cores, when the page allows shared memory
+    if (helpersReady) return helpersReady;
+    var cores = (self.navigator && navigator.hardwareConcurrency) || 1, n = Math.min(3, cores - 1);
+    if (!self.crossOriginIsolated || typeof SharedArrayBuffer === 'undefined' || n < 1) { helpersReady = Promise.resolve(0); return helpersReady; }
+    var sh = EvoSim.makeShared(), waits = [];
+    for (var t = 1; t <= n; t++) waits.push(new Promise(function (res) { var w = new Worker(self.location.href); w.onmessage = function () { res(); }; w.postMessage({ role: 'helper', sh: sh, t: t, nt: n + 1 }); }));
+    helpersReady = Promise.all(waits).then(function () { EvoSim.setParallel(sh.ctrl, n); coresUsed = n + 1; return n; });
+    return helpersReady;
+  }
   onmessage = function (e) {
     var m = e.data;
+    if (m.role === 'helper') { EvoSim.attachShared(m.sh, m.t, m.nt, function () { postMessage('ready'); }); return; }
     if (m.cmd === 'new' || m.cmd === 'load' || m.cmd === 'replay') {
-      var got = m.cmd === 'new' ? Promise.resolve(null) : EvoSim.unpack(m.buf);
+      var got = (m.cmd === 'replay' ? Promise.resolve(0) : startHelpers()).then(function () { return m.cmd === 'new' ? null : EvoSim.unpack(m.buf); });
       got.then(function (raw) {
         try { S = m.cmd === 'new' ? EvoSim.create(m.seed) : EvoSim.deserialize(raw); }
         catch (err) { postMessage({ type: 'loaded', ok: false, err: String(err.message || err) }); return; }
         isReplay = m.cmd === 'replay'; replayEnd = m.endStep || 0; ring = []; lastEv = S.events[S.events.length - 1] || null;
         if (!isReplay) snapshot();
-        sentEvents = null; postMessage({ type: 'loaded', ok: true, step: S.step, seed: S.seed, fp: EvoSim.fingerprint(S), replay: isReplay });
+        sentEvents = null; postMessage({ type: 'loaded', ok: true, step: S.step, seed: S.seed, fp: EvoSim.fingerprint(S), replay: isReplay, cores: isReplay ? 1 : coresUsed });
         lastWall = performance.now(); if (!running) { running = true; loop(); }
       }).catch(function (err) { postMessage({ type: 'loaded', ok: false, err: String(err.message || err) }); });
     }
     else if (m.cmd === 'tree' && S) postMessage({ type: 'tree', nodes: EvoSim.familyTree(S, 150), t: S.t });
+    else if (m.cmd === 'forms' && S) postMessage({ type: 'forms', data: EvoSim.formsGallery(S) });
+    else if (m.cmd === 'inspectForm' && S) {
+      for (var q1 = 0; q1 < S.agents.length; q1++) if (EvoSim.signatureOf(S, S.agents[q1]) === m.sig) {
+        var a1 = S.agents[q1]; postMessage({ type: 'inspect', req: m.req, data: EvoSim.describeAgent(S, a1), x: a1.x, y: a1.y, t: S.t }); return; }
+    }
     else if (m.cmd === 'save') { if (S) wantSave = true; }
     else if (m.cmd === 'inspect' && S) {
       var best = -1, bd = m.r * m.r;
@@ -237,6 +266,7 @@ worker.onmessage = function (e) { handle(e.data, false); };
 function handle(m, fromReplay) {
   if (m.type === 'moment') { if (!fromReplay) persistMoment(m); return; }
   if (m.type === 'tree') { if (fromReplay === replaying) drawTree(m); return; }
+  if (m.type === 'forms') { if (fromReplay === replaying) renderForms(m.data); return; }
   if (m.type === 'replayEnd') { if (fromReplay) replayFinished(); return; }
   if (m.type === 'loaded' && fromReplay) { if (!m.ok) { toast('Could not replay: ' + m.err); backToLive(); } return; }
   if (m.type === 'frame' && fromReplay !== replaying) { if (!fromReplay) { if (m.events) liveEvents = m.events.slice(); liveF = m; } return; }
@@ -510,7 +540,7 @@ function updateText() {
   if (ach < want * 0.7) { if (!slowSince) slowSince = tnow; fastSince = 0; } else { if (!fastSince) fastSince = tnow; slowSince = 0; }
   if (slowSince && tnow - slowSince > 3000) atMax = true; if (fastSince && tnow - fastSince > 3000) atMax = false;
   if (tnow - lastSpeedShown > 1000) { shownAch = ach; lastSpeedShown = tnow; }
-  var speedTxt = paused ? 'paused' : atMax ? 'max speed here: ' + speedLabel(shownAch) : SPEEDS[speedIdx][0];
+  var speedTxt = (paused ? 'paused' : atMax ? 'max speed here: ' + speedLabel(shownAch) : SPEEDS[speedIdx][0]) + (coresInUse > 1 && !replaying ? ' · ' + coresInUse + ' cores' : '');
   document.getElementById('clockSub').textContent = cp.season + ' · ' + F.stats.meanT.toFixed(1) + ' °C · ' + speedTxt;
   var cz = F.census;
   document.getElementById('lifeLine').textContent = !F.seeded ? 'No life yet — seeded at the vent on day 2' : cz ? 'Life: ' + cz.pop.toLocaleString() + ' colonies · ' + cz.genotypes.toLocaleString() + ' strains' : '';
@@ -547,7 +577,7 @@ function updateText() {
   ['O2', 'CO2', 'HCO3', 'H2', 'CH4', 'H2S', 'Fe', 'NH3', 'PO4', 'SO4', 'DOM', 'FeS', 'Fe2O3'].forEach(function (id) { ph += row(E.SPECIES[IDX[id]].name, fmt(m[id], 'mM')); });
   document.getElementById('pond').innerHTML = ph;
   var s = F.stats.sed; document.getElementById('sedi').innerHTML = row('Iron sulfide', (s.FeS / 1000).toFixed(3) + ' mol') + row('Iron oxide (rust)', (s.Fe2O3 / 1000).toFixed(3) + ' mol');
-  document.getElementById('world').innerHTML = row('Seed', curSeed) + row('Steps', F.step.toLocaleString()) + row('State fingerprint', '<code>' + F.fp + '</code>') + row('Size', '8 m × 2.4 m slice · 7,680 water patches') + '<div class="note">Same seed + same steps = same fingerprint. That is what will let any moment be replayed exactly.</div>';
+  document.getElementById('world').innerHTML = row('Seed', curSeed) + row('Steps', F.step.toLocaleString()) + row('State fingerprint', '<code>' + F.fp + '</code>') + row('Size', '8 m × 2.4 m slice · 7,680 water patches') + row('Processor cores in use', coresInUse + (coresInUse === 1 ? (self.crossOriginIsolated ? '' : ' (multi-core needs the website version)') : '')) + '<div class="note">Same seed + same steps = same fingerprint. That is what will let any moment be replayed exactly.</div>';
   renderEvents();
 }
 function drawSpark() {
@@ -649,6 +679,7 @@ function onInspect(m) {
 }
 
 // ---------- Saving & resuming ----------
+var coresInUse = 1;
 var worldOn = false, curSeed = SEED, dirHandle = null, lastSaveAt = 0, lastSaveWhere = '', saving = false, prevBuf = null;
 var FS_OK = typeof window.showDirectoryPicker === 'function' && window.top === window.self;
 var AUTOSAVE_MS = 5 * 60 * 1000, HISTORY_MS = 30 * 60 * 1000, KEEP_RECENT = 48;
@@ -859,10 +890,59 @@ document.getElementById('treeCv').addEventListener('click', function (ev) {
   info.lastChild.textContent = best.desc.toLocaleString() + ' living colonies descend from it (' + best.own + ' with this exact DNA). Abilities: ' + (ab.join(', ') || 'none strong');
 });
 
+// ---------- Life forms ----------
+document.getElementById('formsBtn').onclick = function () { document.getElementById('formsBox').classList.add('open'); act().postMessage({ cmd: 'forms' }); };
+document.getElementById('refreshForms').onclick = function () { act().postMessage({ cmd: 'forms' }); };
+document.getElementById('closeForms').onclick = function () { document.getElementById('formsBox').classList.remove('open'); };
+function drawColony(c, F, hue) {
+  var w = 64, h = 64; c.width = w * dpr; c.height = h * dpr; var g = c.getContext('2d'); g.scale(dpr, dpr);
+  var FI = E.FI, photo = F[FI.E_PHOTO] > 0.2 && F[FI.PIG] > 0.2, pig = F[FI.PIG] > 0.2;
+  var col = photo ? 'hsl(' + (110 + hue % 30) + ',70%,48%)' : pig ? 'hsl(' + (290 + hue % 30) + ',55%,55%)' : 'hsl(' + hue + ',70%,62%)';
+  var r = 15;
+  if (F[FI.FLAG] > 0.2) { g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); for (var s = 0; s <= 8; s++) { var x = 32 - r - s * 3.2, y = 32 + Math.sin(s * 1.3) * 3; s ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
+  if (F[FI.ADH] > 0.3) { g.fillStyle = 'rgba(255,255,255,.15)'; g.fillRect(8, 50, 48, 4); }
+  g.fillStyle = col; g.beginPath(); if (F[FI.ADH] > 0.3) g.ellipse(32, 40, r * 1.3, r * 0.7, 0, 0, 6.283); else g.arc(32, 32, r, 0, 6.283); g.fill();
+  if (F[FI.MEMB] > 0.3) { g.lineWidth = 1 + 2 * Math.min(1, F[FI.MEMB]); g.strokeStyle = 'rgba(255,255,255,.55)'; g.stroke(); }
+  if (F[FI.PRED] > 0.15) { g.lineWidth = 2.5; g.strokeStyle = '#ff5a4a'; g.stroke(); }
+  if (F[FI.SENSE] > 0.2) { g.fillStyle = '#ffe28a'; g.beginPath(); g.arc(32 + r * 0.55, 32 - r * 0.35, 3, 0, 6.283); g.fill(); }
+}
+var HOW = { E_CHEMO: 'makes its own food from CO₂ and vent hydrogen', E_METH: 'gets energy by turning hydrogen and CO₂ into methane', E_FERM: 'can ferment stored sugar when energy runs low',
+  E_RESP: 'burns food with oxygen', E_PHOTO: 'makes food from sunlight, releasing oxygen', PIG: 'catches sunlight with a pigment (a small light-powered energy pump)', T_DOM: 'eats dissolved organic matter',
+  DIGEST: 'feeds on the remains of the dead', PRED: 'hunts and swallows other cells', FLAG: 'swims with a tail', SENSE: 'steers toward what it needs', ADH: 'sticks to the floor in mats', OXPROT: 'survives oxygen',
+  MEMB: 'has a tough membrane', T_NH3: 'pumps in ammonia', T_PO4: 'pumps in phosphate', REPAIR: 'repairs its DNA' };
+function renderForms(d) {
+  var list = document.getElementById('formsList'), fs = d.forms.slice();
+  fs.sort(function (a, b) { return (a.extinct - b.extinct) || (b.n - a.n) || (b.last - a.last); });
+  list.innerHTML = '';
+  if (!fs.length) { list.innerHTML = '<div class="note">No forms recorded yet — they are tallied once an hour of sim time.</div>'; return; }
+  fs.forEach(function (f) {
+    var card = document.createElement('div'); card.className = 'form' + (f.extinct ? ' extinct' : '');
+    var cv = document.createElement('canvas'); card.appendChild(cv); var body = document.createElement('div'); body.style.flex = '1'; card.appendChild(body);
+    var h = document.createElement('h4'); h.textContent = f.name; body.appendChild(h);
+    var meta = document.createElement('div'); meta.className = 'meta';
+    meta.textContent = f.extinct ? 'Extinct — last seen ' + clockParts(f.last).main + ' · peak ' + f.peak.toLocaleString() + ' colonies'
+      : f.n.toLocaleString() + ' colonies · ' + Math.round(f.n / Math.max(1, d.pop) * 100) + '% of all life · ' + f.strains.toLocaleString() + ' strains';
+    body.appendChild(meta);
+    if (!f.extinct) { var bar = document.createElement('div'); bar.className = 'share'; bar.innerHTML = '<i style="width:' + Math.min(100, f.n / Math.max(1, d.pop) * 100).toFixed(1) + '%"></i>'; body.appendChild(bar); }
+    var origin = document.createElement('div'); origin.className = 'meta';
+    origin.textContent = 'First recorded ' + clockParts(f.first).main + ' · ' + (f.from ? 'evolved from: ' + (f.fromName || 'an earlier form') : 'descends directly from the first ancestor');
+    body.appendChild(origin);
+    if (f.F) {
+      var ul = document.createElement('ul'), any = false;
+      E.FUNCS.forEach(function (fn, i) { var v = f.F[i]; if (v > 0.3 && HOW[fn.id]) { var li = document.createElement('li'); li.textContent = HOW[fn.id].charAt(0).toUpperCase() + HOW[fn.id].slice(1); ul.appendChild(li); any = true; } });
+      if (any) body.appendChild(ul);
+      drawColony(cv, f.F, f.hue);
+    } else drawColony(cv, new Array(E.FUNCS.length).fill(0), f.hue);
+    if (!f.extinct) { var b = document.createElement('button'); b.textContent = 'Inspect a member'; b.onclick = function () { document.getElementById('formsBox').classList.remove('open'); act().postMessage({ cmd: 'inspectForm', sig: f.sig, req: ++inspReq }); }; body.appendChild(b); }
+    list.appendChild(card);
+  });
+}
+
 var pendingLoad = null;
 function onLoaded(m) {
   var msgEl = document.getElementById('startMsg');
   if (!m.ok) { msgEl.textContent = 'Could not open that save: ' + m.err; return; }
+  coresInUse = m.cores || 1;
   curSeed = m.seed; worldOn = true; F = null; events = []; shownEvents = 0; loadMomentsList();
   document.getElementById('startup').style.display = 'none';
   worker.postMessage({ cmd: 'speed', v: SPEEDS[speedIdx][1] }); worker.postMessage({ cmd: 'pause', v: paused });

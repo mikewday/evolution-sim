@@ -6,7 +6,7 @@ and DNA-based life evolving in it. Live page: https://mikewday.github.io/evoluti
 Runs entirely in the browser (Chrome or Edge). The official world runs on one PC and saves to a
 folder on that PC (Choose saves folder); visitors who open the page start their own world.
 
-## Status (v0.4.1, Dec 2026)
+## Status (v0.5, Dec 2026)
 - Phase 1 done: water world (real substances and reaction energies, heat, light, currents,
   vent, sediment, finite atmosphere). Every element and every joule is conserved and checked.
 - Save & resume: saves every 5 min to the saves folder (latest.evo, previous.evo, history-*.evo).
@@ -22,6 +22,10 @@ folder on that PC (Choose saves folder); visitors who open the page start their 
   automatically and saved as replayable clips in saves\moments (*.evoclip + moments.json). A clip is a
   compressed save from ~12 h before the event; replaying re-runs it exactly. Living family tree view.
   Saves are gzip-compressed (about 4-5x smaller); older uncompressed saves still load.
+- v0.5: Life forms screen (colonies grouped by abilities: how each lives, share of life, when it
+  appeared, what it evolved from, extinct forms kept). Multi-core: water, chemistry and convection are
+  split across up to 4 CPU threads with bit-identical results (needs the website version, which uses
+  coi-serviceworker.js to enable shared memory on GitHub Pages). Faster life code.
 - The live run started its water world at 3 am Dec 6 and got life at day 1,533 (Year 43).
 
 ## Phases
