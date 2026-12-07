@@ -97,7 +97,7 @@
 <body>
 <div id="wrap">
   <header>
-    <div><h1>Primordial Pond</h1><div class="sub">v1.1 · bodies, behaviour and an Earth timeline</div></div>
+    <div><h1>Primordial Pond</h1><div class="sub">v1.1 · bodies, behaviour and an Earth timeline · live watch</div></div>
     <div id="saveBox"><span id="saveDot"></span><span id="saveTxt">Not saved yet</span><button id="saveNow">Save now</button><button id="folderBtn" hidden>Folder…</button></div>
     <div id="clock"><b id="clockMain">—</b><small id="clockSub">—</small><small id="lifeLine"></small></div>
   </header>
@@ -776,10 +776,10 @@ async function verifyFolder(h) {
 function folderLabel() { return dirHandle ? '“' + dirHandle.name + '”' + (folderOK ? ' ✓' : folderOK === false ? ' (not the evolution-sim saves folder)' : '') : ''; }
 function setSaveStatus(kind, msg) {
   document.getElementById('saveDot').className = folderOK === false && kind === 'ok' ? 'warn' : kind;
-  if (typeof VIEW_ONLY !== 'undefined' && VIEW_ONLY) { document.getElementById('saveDot').className = 'warn'; document.getElementById('saveTxt').textContent = 'Watching only — nothing is saved'; return; }
+  if (typeof VIEW_ONLY !== 'undefined' && VIEW_ONLY) { document.getElementById('saveDot').className = 'warn'; document.getElementById('saveTxt').textContent = LIVE ? 'Live pond · snapshot from the PC taken ' + ago(LIVE.saved) + ' · playing forward from there' : 'Watching only — nothing is saved'; return; }
   document.getElementById('saveTxt').textContent = msg || ('Saved ' + ago(lastSaveAt) + (lastSaveWhere === 'saves folder' ? ' to ' + folderLabel() : ' in this browser only'));
 }
-var VIEW_ONLY = /[?&]load=/.test(location.search); // watching a published save: never write over this browser's own saves
+var WATCH = /[?&]watch\b/.test(location.search), LIVE = null, VIEW_ONLY = WATCH || /[?&]load=/.test(location.search); // watching a published save: never write over this browser's own saves
 function saveNow() { if (!worldOn || saving || VIEW_ONLY) return; saving = true; document.getElementById('saveTxt').textContent = 'Saving…'; worker.postMessage({ cmd: 'save' }); }
 document.getElementById('saveNow').onclick = saveNow;
 if (FS_OK) { var fb2 = document.getElementById('folderBtn'); fb2.hidden = false; fb2.onclick = async function () { if (await chooseFolder()) { lastHistoryAt = 0; saveNow(); syncMomentsToFolder(); } }; }
@@ -1004,6 +1004,11 @@ async function buildStartup() {
       load(pick);
     });
   }
+  fetch('live/live.json?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    if (!j || WATCH) return; var b = document.createElement('button'); b.className = 'opt' + (!dirHandle && !localH ? ' primary' : ''); b.innerHTML = '<b></b><small></small>';
+    b.firstChild.textContent = 'Watch the live pond'; b.lastChild.textContent = (j.name || 'The pond') + ' running on the creator\u2019s PC · Year ' + j.year + ' · ' + j.pop.toLocaleString() + ' colonies · updated ' + ago(j.saved);
+    b.onclick = function () { location.href = location.pathname + '?watch'; }; opts.insertBefore(b, opts.firstChild);
+  }).catch(function () {});
   if (localH) opt('Resume save in this browser', describe(localH) + ' · saved ' + ago(localH.saved), !dirHandle, function () { load(local); });
   opt('Open a save file…', 'Any .evo file, e.g. from the history saves', false, function () { document.getElementById('fileIn').click(); });
   var nb = opt('Start a new world', '', !dirHandle && !localH, async function () {
@@ -1024,7 +1029,12 @@ async function buildStartup() {
   } else foot.textContent = 'Saving to a folder needs Chrome or Edge opened from the file on your PC. Here, the world is saved in this browser only.';
 }
 document.getElementById('fileIn').onchange = async function () { var f = this.files[0]; if (f) load(await f.arrayBuffer()); this.value = ''; };
-if (VIEW_ONLY) { // ?load=<url of an .evo file>: open that world to watch (nothing is saved)
+if (WATCH) { // ?watch: the live pond — the newest snapshot published from the PC, played forward in this browser
+  document.getElementById('startMsg').textContent = 'Fetching the live pond…';
+  fetch('live/live.json?' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
+    LIVE = j; return fetch('live/' + j.file + '?' + j.saved, { cache: 'no-store' });
+  }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(load).catch(function (e) { document.getElementById('startMsg').textContent = 'The live pond is not available right now (' + e.message + ').'; buildStartup(); });
+} else if (VIEW_ONLY) { // ?load=<url of an .evo file>: open that world to watch (nothing is saved)
   var lu = decodeURIComponent(location.search.match(/[?&]load=([^&]+)/)[1]);
   document.getElementById('startMsg').textContent = 'Loading ' + lu + '…';
   fetch(lu).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(load).catch(function (e) { document.getElementById('startMsg').textContent = 'Could not load that world (' + e.message + ').'; });

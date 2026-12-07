@@ -50,3 +50,9 @@ folder on that PC (Choose saves folder); visitors who open the page start their 
 - index.html  the app (open this)        - test-run.html  self-starting test copy (browser-only saves)
 - sim.js      the simulation core          - viewer.html    the page template
 - saves\      world saves                 - ..\evolution-sim-versions\  every version
+
+## Watch the live pond
+
+https://mikewday.github.io/evolution-sim/?watch opens the newest snapshot of Pond 2, which runs on the creator's PC. It is published every few hours and plays forward in your browser exactly as it does on the PC (the simulation is deterministic). Nothing you do there changes the real pond.
+
+Publishing: `node tools/publish-live.js <latest.evo>` checks the save and writes `live/pond2.evo` and `live/live.json`.
