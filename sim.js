@@ -140,7 +140,7 @@ var EvoSim = (function () {
       water: 0,                         // net water made (+) or used (-) by reactions, mmol
       ledger: { sunIn: 0, ventHeat: 0, surfOut: 0 },
       surge: 1, surgeUntil: 0, nextSurgeCheck: 0,
-      events: [], firsts: { up08: 1, up09: 1, up10: 1, up11: 1 },
+      events: [], firsts: { up08: 1, up09: 1, up10: 1, up11: 1, up13: 1 },
       rs: { a: (seed ^ 0x9E3779B9) >>> 0 }, gs: null,
       agents: [], geno: {}, forms: {}, nextGeno: 0, nextAgent: 0, nextCluster: 0, lifeSeeded: false, hist: [], census: null,
       stats: { births: 0, deaths: 0, eaten: 0, mutants: 0 }
@@ -669,10 +669,13 @@ var EvoSim = (function () {
     var p = at + 6, ins = [], outs = [];
     for (var q = 0; q < 4 && p + 1 < prot.length; q++, p += 2) { var w = aaWeight(prot[p + 1]); if (w) ins.push([AAS.indexOf(prot[p]) % NSENS, w]); }
     for (q = 0; q < 2 && p + 1 < prot.length; q++, p += 2) { w = aaWeight(prot[p + 1]); if (w) outs.push([AAS.indexOf(prot[p]) % NACT, w]); }
-    return ins.length && outs.length ? { ins: ins, outs: outs } : null;
+    var links = [];   // the next 4 amino acids: connections FROM other neurons (numbered by their order along the DNA), felt one step later
+    for (q = 0; q < 2 && p + 1 < prot.length; q++, p += 2) { w = aaWeight(prot[p + 1]); if (w) links.push([AAS.indexOf(prot[p]) % 8, w]); }
+    return (ins.length || links.length) && (outs.length || links.length) ? { ins: ins, outs: outs, links: links } : null;
   }
-  function neuText(nn) { function f(w) { return (w > 0 ? '+' : '−') + Math.abs(w).toFixed(1); }
-    return nn.ins.map(function (x) { return SENSES[x[0]] + ' ' + f(x[1]); }).join(', ') + ' → ' + nn.outs.map(function (x) { return ACTIONS[x[0]] + ' ' + f(x[1]); }).join(', '); }
+  function neuText(nn, self) { function f(w) { return (w > 0 ? '+' : '−') + Math.abs(w).toFixed(1); }
+    var ins = nn.ins.map(function (x) { return SENSES[x[0]] + ' ' + f(x[1]); }).concat((nn.links || []).map(function (x) { return (x[0] === self ? 'its own last state (memory)' : 'neuron ' + (x[0] + 1)) + ' ' + f(x[1]); }));
+    return (self !== undefined ? 'neuron ' + (self + 1) + ': ' : '') + ins.join(', ') + ' → ' + (nn.outs.length ? nn.outs.map(function (x) { return ACTIONS[x[0]] + ' ' + f(x[1]); }).join(', ') : 'other neurons only'); }
   function pocketSpecies(trip) { // which metabolite does this 3-amino-acid pocket hold (if any)?
     if (!trip || trip.length < 3) return null; var best = null, bs = 1.99;
     for (var i = 0; i < POCKET_IDS.length; i++) { var sig = POCKET[POCKET_IDS[i]], sc = 0;
@@ -728,7 +731,7 @@ var EvoSim = (function () {
     var dynamic = false;
     genes.forEach(function (g) { g.ctl = []; genes.forEach(function (rg) { if (rg.reg && rg.reg.word === g.op) { g.ctl.push(rg.reg); dynamic = true; } }); });
     var enzList = []; genes.forEach(function (g) { if (g.enz) enzList.push([g.enz.r, g.enz.act * g.strength]); });
-    var neuList = []; genes.forEach(function (g) { if (g.neu) neuList.push([g.neu, g.neu.act * g.strength]); });
+    var neuList = []; genes.forEach(function (g) { if (g.neu) { g.neuIdx = neuList.length; neuList.push([g.neu, g.neu.act * g.strength]); } });
     var canMate = neuList.some(function (n) { return n[0].outs.some(function (o) { return o[0] === 7 && o[1] > 0; }); });
     return { F: F, genes: genes, cost: cost, dynamic: dynamic, enz: enzList, neu: neuList, canMate: canMate };
   }
@@ -850,7 +853,7 @@ var EvoSim = (function () {
 
   // Every colony record has the same fields in the same order, so the JS engine can keep its fast path.
   function mkAgent(id, x, y, B, D, E, g, gen, born, att, dir, cl) {
-    return { id: id, x: x, y: y, B: B, D: D, E: E, g: g, gen: gen, born: born, att: att, dir: dir, cl: cl, P: null, dead: 0, _ci: -1 };
+    return { id: id, x: x, y: y, B: B, D: D, E: E, g: g, gen: gen, born: born, att: att, dir: dir, cl: cl, P: null, dead: 0, _ci: -1, nm: null };
   }
   function seedLife(S) {
     var seq = seedGenome(S.seed), gid = newGeno(S, seq, -1, 150), r = S.rand;
@@ -959,14 +962,19 @@ var EvoSim = (function () {
     return lightUsed;
   }
   var SV = new Float64Array(NSENS), AV = new Float64Array(NACT), HV = new Float64Array(16);
-  function think(NEU, sv, av) { // a tiny nervous system: each neuron sums its weighted senses, actions sum the neurons
-    for (var q = 0; q < NACT; q++) av[q] = 0;
-    for (var n = 0; n < NEU.length; n++) {
-      var nn = NEU[n][0], lev = Math.min(1.5, NEU[n][1]), h = 0, j;
+  var HN = new Float64Array(64);
+  function think(NEU, sv, av, a) { // a small nervous system: neurons sum their senses and the other neurons' last states, actions sum the neurons
+    var nN = Math.min(NEU.length, 64), mem = a.nm, q, n, j;
+    if (!mem || mem.length !== nN) { mem = a.nm = []; for (q = 0; q < nN; q++) mem.push(0); }
+    for (q = 0; q < NACT; q++) av[q] = 0;
+    for (n = 0; n < nN; n++) {
+      var nn = NEU[n][0], lev = Math.min(1.5, NEU[n][1]), h = 0;
       for (j = 0; j < nn.ins.length; j++) h += nn.ins[j][1] * sv[nn.ins[j][0]];
-      h = DM.tanh(h) * lev;
-      for (j = 0; j < nn.outs.length; j++) av[nn.outs[j][0]] += nn.outs[j][1] * h;
+      if (nn.links) for (j = 0; j < nn.links.length; j++) { var src = nn.links[j][0]; if (src < nN) h += nn.links[j][1] * mem[src]; }
+      HN[n] = DM.tanh(h) * lev;
+      for (j = 0; j < nn.outs.length; j++) av[nn.outs[j][0]] += nn.outs[j][1] * HN[n];
     }
+    for (n = 0; n < nN; n++) mem[n] = HN[n];   // what each neuron felt this minute is remembered for the next
     for (q = 0; q < NACT; q++) av[q] = DM.tanh(av[q]);
   }
   function isKin(S, g1, g2) { if (g1 === g2) return true; var a = S.geno[g1], b = S.geno[g2]; return !!(a && b && (a.parent === g2 || b.parent === g1 || (a.parent >= 0 && a.parent === b.parent))); }
@@ -1019,7 +1027,7 @@ var EvoSim = (function () {
           if (isKin(S, a.g, o5.g)) nKin++; else if (ob < myBs * 1.2) nPrey++; else if (ob > myBs && phx(S, o5).F[FI.PRED] > 0.15) nThreat++; }
         SV[0] = 1; SV[1] = COND.light; SV[2] = COND.food; SV[3] = COND.o2; SV[4] = COND.hunger; SV[5] = COND.signal;
         SV[6] = Math.min(1, nPrey / 3); SV[7] = Math.min(1, nThreat); SV[8] = Math.min(1, nKin / 3); SV[9] = a.y / H; SV[10] = COND.edge;
-        think(brain, SV, AV); BA = AV;
+        think(brain, SV, AV, a); BA = AV;
       }
       // --- energy & carbon gathering ---
       var Tk = T[k], lnCO2 = DM.log(act(A[iCO2 + k])), lnH2 = DM.log(act(A[iH2 + k])), dG, gm;
@@ -1180,7 +1188,7 @@ var EvoSim = (function () {
         }
         var m = mutate(S, seq0, F[FI.REPAIR]); if (swapped) m.n++;
         var half = a.B / 2, dX = (a.x + gauss(S) * 0.002 + L) % L, dY = Math.min(H - 0.002, Math.max(0.002, a.y + gauss(S) * 0.002)), d = mkAgent(S.nextAgent++, dX, dY, half, a.D / 2, a.E / 2, a.g, a.gen + 1, S.t, a.att, r() * 6.283, 0);
-        a.B = half; a.D /= 2; a.E /= 2; a.gen++;
+        a.B = half; a.D /= 2; a.E /= 2; a.gen++; if (a.nm) d.nm = a.nm.slice();
         if (F[FI.GLUE] > 0.3 && (!a.cl || (CLN[a.cl] || 1) < 32) && r() < Math.min(1, F[FI.GLUE])) { // daughters stay stuck
           if (!a.cl) { a.cl = ++S.nextCluster; CLN[a.cl] = 1; }
           d.cl = a.cl; CLN[a.cl]++; d.x = (a.x + (r() - 0.5) * 0.006 + L) % L; d.y = Math.min(H - 0.002, Math.max(0.002, a.y + (r() - 0.5) * 0.006));
@@ -1290,6 +1298,8 @@ var EvoSim = (function () {
     S.census = { pop: n, genotypes: ng, biomass: biomass, funcs: Array.from(counts) };
     S.hasPred = false; S.hasConj = false; S.hasComp = false; S.hasBrain = false; var nBrain3 = 0;
     for (i = 0; i < n; i++) { var Fq = phx(S, ag[i]).F; if (Fq[FI.PRED] > 0.15) S.hasPred = true; if (Fq[FI.CONJ] > 0.2) S.hasConj = true; if (Fq[FI.COMP] > 0.2) S.hasComp = true; var nq = phx(S, ag[i]).neu.length; if (nq) S.hasBrain = true; if (nq >= 3) nBrain3++; }
+    var nLoop = 0; if (!S.firsts.memory) for (i = 0; i < n; i++) { if (phx(S, ag[i]).neu.some(function (e) { return e[0].links && e[0].links.length; })) nLoop++; }
+    if (nLoop >= 5 && !S.firsts.memory) { S.firsts.memory = 1; log(S, 'Memory: neurons now feed into each other, so what a cell sensed a moment ago can shape what it does next.', 'first'); }
     if (nBrain3 >= 5 && !S.firsts.brain3) { S.firsts.brain3 = 1; log(S, 'Simple brains: colonies now carry 3 or more working neurons wired between their senses and their actions.', 'first'); }
     if (S.edna && S.edna.length) { var keepFrom = 0; while (keepFrom < S.edna.length && S.t - S.edna[keepFrom].t > EDNA_LIFE) keepFrom++; if (keepFrom) S.edna.splice(0, keepFrom); }
     S.census.edna = S.edna ? S.edna.length : 0;
@@ -1391,7 +1401,7 @@ var EvoSim = (function () {
       cluster: a.cl ? S.agents.filter(function (o) { return o.cl === a.cl; }).length : 0,
       genes: P.genes.map(function (gn) { var best = null, bv = 0; for (var f in gn.acts) if (gn.acts[f] > bv) { bv = gn.acts[f]; best = +f; }
         return { at: gn.at, len: gn.len, strength: gn.strength, func: best, act: bv, prot: gn.prot,
-          reg: gn.reg ? { sw: gn.reg.sw, repress: gn.reg.repress } : null, enz: gn.enz ? { name: RXP[gn.enz.r].name || null, text: RXP[gn.enz.r].text } : null, neu: gn.neu ? neuText(gn.neu) : null, ctl: gn.ctl.map(function (c) { return { sw: c.sw, repress: c.repress }; }) }; })
+          reg: gn.reg ? { sw: gn.reg.sw, repress: gn.reg.repress } : null, enz: gn.enz ? { name: RXP[gn.enz.r].name || null, text: RXP[gn.enz.r].text } : null, neu: gn.neu ? neuText(gn.neu, gn.neuIdx) : null, ctl: gn.ctl.map(function (c) { return { sw: c.sw, repress: c.repress }; }) }; })
     };
   }
 
@@ -1462,7 +1472,7 @@ var EvoSim = (function () {
       grid: [NX, NY, NS],
       life: {
         seeded: S.lifeSeeded, hasPred: !!S.hasPred, hasConj: !!S.hasConj, hasComp: !!S.hasComp, hasBrain: !!S.hasBrain, edna: (S.edna || []).map(function (f) { return [f.k, f.t, packSeq(f.seq)]; }), nextGeno: S.nextGeno, nextAgent: S.nextAgent, nextCluster: S.nextCluster, forms: S.forms, hist: S.hist, stats: S.stats, lastDieOff: S.lastDieOff || null,
-        agents: S.agents.map(function (a) { return [a.x, a.y, a.B, a.D, a.E, a.g, a.gen, a.born, a.att, a.dir, a.id, a.cl || 0]; }),
+        agents: S.agents.map(function (a) { return a.nm ? [a.x, a.y, a.B, a.D, a.E, a.g, a.gen, a.born, a.att, a.dir, a.id, a.cl || 0, a.nm] : [a.x, a.y, a.B, a.D, a.E, a.g, a.gen, a.born, a.att, a.dir, a.id, a.cl || 0]; }),
         geno: Object.keys(S.geno).map(function (id) { var g = S.geno[id]; return [+id, packSeq(g.seq), g.parent, g.t, g.n, g.hue]; })
       }
     };
@@ -1504,13 +1514,14 @@ var EvoSim = (function () {
       var lf = h.life; S.lifeSeeded = lf.seeded; S.nextGeno = lf.nextGeno; S.hist = lf.hist; S.stats = lf.stats; S.lastDieOff = lf.lastDieOff || undefined;
       S.geno = {}; lf.geno.forEach(function (g) { S.geno[g[0]] = { seq: unpackSeq(g[1]), parent: g[2], t: g[3], n: g[4], hue: g[5] }; });
       S.nextAgent = lf.nextAgent || 0; S.hasPred = !!lf.hasPred; S.hasConj = !!lf.hasConj; S.hasComp = !!lf.hasComp; S.hasBrain = !!lf.hasBrain; S.edna = (lf.edna || []).map(function (f) { return { k: f[0], t: f[1], seq: unpackSeq(f[2]) }; }); S.nextCluster = lf.nextCluster || 0; S.forms = lf.forms || {};
-      S.agents = lf.agents.map(function (q) { return mkAgent(q[10] !== undefined ? q[10] : S.nextAgent++, q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7], q[8], q[9], q[11] || 0); });
+      S.agents = lf.agents.map(function (q) { var a = mkAgent(q[10] !== undefined ? q[10] : S.nextAgent++, q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7], q[8], q[9], q[11] || 0); if (q[12]) a.nm = q[12]; return a; });
       for (var pid in phenoCache) delete phenoCache[pid];
     }
     if (h.v === 1) { S.base = totals(S); S.base.energy -= S.ledger.sunIn + S.ledger.ventHeat - S.ledger.surfOut; log(S, 'Upgraded from a v0.2 save: life will be seeded into this pond.', 'info'); }
     else if (oldNS === NS && fingerprint(S) !== h.fp) throw new Error('Save file is damaged (fingerprint mismatch)');
     if (h.v !== 1 && (h.chemv || 1) !== CHEMV) { S.base = totals(S); S.base.energy -= S.ledger.sunIn + S.ledger.ventHeat - S.ledger.surfOut; log(S, 'Upgraded to real thermodynamics: reactions now run on Gibbs free energy, which depends on temperature and concentrations.', 'info'); }
     if (oldNS < NS && h.v !== 1) log(S, 'Upgraded to v0.6: gene switches, signals, gene swapping and cell glue can now evolve.', 'info');
+    if (!S.firsts.up13) { S.firsts.up13 = 1; log(S, 'Upgraded to v1.3: real nervous systems — neurons can now connect to other neurons and to themselves, giving cells memory, rhythms and chains of reflexes.', 'info'); }
     if (!S.firsts.up11) { S.firsts.up11 = 1; log(S, 'Upgraded to v1.1: Earth timeline — vents now fade as the planet cools, the sun brightens, land and rivers rise, ultraviolet burns the surface until an ozone layer forms, and rare catastrophes strike.', 'info'); }
     if (!S.firsts.up10) { S.firsts.up10 = 1; log(S, 'Upgraded to v1.0: bodies and behaviour — cells in a cluster can take inner and outer jobs, and neurons can wire senses to actions (hunting in packs, fleeing, mating).', 'info'); }
     if (!S.firsts.up09) { S.firsts.up09 = 1; log(S, 'Upgraded to v0.9: dead cells now leave fragments of their DNA in the water, and cells can evolve a way to pick them up.', 'info'); }
