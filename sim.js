@@ -888,7 +888,7 @@ var EvoSim = (function () {
   }
 
   // ---- Life constants ----
-  var B0 = 0.005, BMAX = 3 * B0, MAXPOP = 4000;          // birth biomass (mmol C), size cap, population cap
+  var B0 = 0.005, BMAX = 3 * B0, MAXPOP = 4000, BIG = 64 * B0;   // when the pond is full, colonies keep growing (to ~10^10 cells) instead of stopping          // birth biomass (mmol C), size cap, population cap
   var ETA = 0.4;                                          // share of reaction energy captured as usable energy
   var EC = 100;                                           // J to build 1 mmol of biomass (ATP cost)
   var M0 = 6e-4;                                          // upkeep, J per mmol biomass per s
@@ -1242,7 +1242,26 @@ var EvoSim = (function () {
   var DH_GLOW = SPECIES[IDX.CO2].Hf + WATER.Hf - SPECIES[IDX.DOM].Hf - SPECIES[IDX.O2].Hf;   // kJ/mol, about −425
   // Add v to a big running total without losing the small change to rounding (Neumaier summation); the lost part is kept in c.
   function acct(arr, c, i, v) { var a0 = arr[i], t = a0 + v; if (Math.abs(a0) >= Math.abs(v)) c[i] += (a0 - t) + v; else c[i] += (v - t) + a0; arr[i] = t; }
+  // A full pond: the computer can only follow MAXPOP colonies, but a real pond holds billions of cells. So when it is nearly full,
+  // colonies keep growing past the usual size (each one then stands for more cells), and twin colonies — same strain, same spot —
+  // are merged now and then into one bigger colony. That frees room for newcomers without making anyone die to make space.
+  function mergeColonies(S) {
+    var ag = S.agents, n = ag.length, need = n - Math.floor(0.85 * MAXPOP), keep = new Map(), merged = 0;
+    for (var i = 0; i < n && merged < need; i++) {
+      var a = ag[i]; if (a.dead) continue;
+      var P = phx(S, a), BP = P.body || bodyOf(P); if (BP.multi) continue;   // separate many-celled organisms stay separate
+      var key = patchOf(a.x, a.y) * 7 + a.att + '|' + a.g + '|' + a.sym, j = keep.get(key);
+      if (j === undefined || ag[j].B + a.B > BIG) { keep.set(key, i); continue; }
+      var b = ag[j];
+      b.B += a.B; b.D += a.D; b.E += a.E;
+      if (a.sp) { b.sp = b.sp || []; for (var q = 0; q < a.sp.length; q++) if (b.sp.indexOf(a.sp[q]) < 0) b.sp.push(a.sp[q]); if (b.sp.length > 8) b.sp.splice(0, b.sp.length - 8); }
+      a.B = 0; a.D = 0; a.E = 0; a.dead = 1; S.stats.deaths--; merged++;
+    }
+    S.stats.merged = (S.stats.merged || 0) + merged;
+  }
   function lifeStep(S) {
+    if (S.step % 60 === 0 && S.agents.length > 0.92 * MAXPOP) mergeColonies(S);
+    var bmax = S.agents.length >= 0.95 * MAXPOP ? BIG : BMAX;
     if (!S.lifeSeeded) { if (S.t >= DAY) seedLife(S); else return; }
     var A = S.A, T = S.T, r = S.rand, ag = S.agents, n = ag.length, i, a, k;
     if (!n) return;
@@ -1372,7 +1391,7 @@ var EvoSim = (function () {
       if (a.E >= upkeep) { a.E -= upkeep; T[k] += upkeep / CAP; } else { T[k] += a.E / CAP; a.E = 0; starving = true; }
       // --- nitrogen fixation: N2 + 1.5 organics + 1.5 H2O -> 2 NH3 + 1.5 CO2, paid for with about 16 ATP per N2 ---
       // Nitrogenase is wrecked by oxygen; an oxygen shield protects it partly. Only worth running when ammonia is scarce.
-      if (F[FI.FIX] > 0.1 && !starving && a.D > 0 && a.B < BMAX) {
+      if (F[FI.FIX] > 0.1 && !starving && a.D > 0 && a.B < bmax) {
         var nNeed = 0.2 * 1.2e-4 * Bt * DT - A[iNH3 + k] * 0.4, oxk = anaer + (1 - anaer) * 0.5 * Math.min(1, F[FI.OXPROT]);
         if (nNeed > 0) {
           x = Math.min(nNeed / 2, 4e-5 * Math.min(1.5, F[FI.FIX]) * Bt * DT * oxk, A[iN2 + k] * 0.4, a.D / 1.5, Math.max(0, a.E - 0.3 * EBUF * B) / E_FIX);
@@ -1384,14 +1403,14 @@ var EvoSim = (function () {
         }
       }
       // --- growth: sugar + nitrogen + phosphorus + sulfur + energy -> biomass ---
-      if (!starving && a.D > 0 && a.B < BMAX) {
+      if (!starving && a.D > 0 && a.B < bmax) {
         var fN = A[iNH3 + k] / VOL_L, fP = A[iPO4 + k] / VOL_L;
         // Without a pump: only uncharged NH3 slips through the membrane, and at pond pH almost all ammonia is charged NH4+ (pKa 9.25),
         // so the leak is large only in alkaline water or when ammonia is plentiful. Phosphate is always charged: barely any gets in unaided.
         var hM = Math.max(1e-12, A[IDX.Hp * N + k] / VOL_L * 1e-3), nh3 = fN / (1 + hM / 5.62e-10);
         var nut = Math.min(Math.min(1, fN / (0.002 + fN) * Math.min(1, F[FI.T_NH3]) + Math.min(1, nh3 / 0.01)), fP / (0.0002 + fP) * (0.02 + 0.98 * Math.min(1, F[FI.T_PO4])));
         var g = 1.2e-4 * Bt * DT * nut;
-        g = Math.min(g, a.D, Math.max(0, (a.E - 0.3 * EBUF * B) / EC), A[iNH3 + k] * 0.4 / 0.2, A[iPO4 + k] * 0.4 / 0.02, A[iH2S + k] * 0.4 / 0.01, BMAX - a.B);
+        g = Math.min(g, a.D, Math.max(0, (a.E - 0.3 * EBUF * B) / EC), A[iNH3 + k] * 0.4 / 0.2, A[iPO4 + k] * 0.4 / 0.02, A[iH2S + k] * 0.4 / 0.01, bmax - a.B);
         if (g > 0) {
           a.D -= g; A[iNH3 + k] -= 0.2 * g; A[iPO4 + k] -= 0.02 * g; A[iH2S + k] -= 0.01 * g; S.water += 0.5 * g; a.B += g;
           a.E -= EC * g; T[k] += (EC * g - DH_BIO * g) / CAP;
@@ -1412,7 +1431,7 @@ var EvoSim = (function () {
             if (pack > 1 && preyC > Math.max(1, BP.cells / 2)) { S.stats.packKills = (S.stats.packKills || 0) + 1; if (!S.firsts.pack) { S.firsts.pack = 1; log(S, 'Pack hunting: ' + pack + ' related hunters bring down prey bigger than any of them could alone.', 'first'); } }
             if (prey.B - bite < B0 * 0.02) bite = prey.B;   // the last of them
             var fr = bite / prey.B, dD = prey.D * fr, dE = prey.E * fr;
-            if (!BP.multi && preyC === 1 && F[FI.HOST] > 0.2 && a.sym < 0 && prey.sym < 0 && r() < 0.15 * Math.min(1, F[FI.HOST]) && a.B + bite < BMAX) {
+            if (!BP.multi && preyC === 1 && F[FI.HOST] > 0.2 && a.sym < 0 && prey.sym < 0 && r() < 0.15 * Math.min(1, F[FI.HOST]) && a.B + bite < bmax) {
               // endosymbiosis: the swallowed cells are not digested — they live on inside as partners
               a.sym = prey.g; a.B += bite; a.D += dD; a.E += dE; a.P = null; S.stats.captures = (S.stats.captures || 0) + 1;
               if (!S.firsts.endo) { S.firsts.endo = 1; log(S, 'Endosymbiosis: a cell swallows another and keeps it alive inside as a partner — the kind of merger that gave Earth its complex cells.', 'first'); }

@@ -522,7 +522,7 @@ function drawCells(sx, wy, sy, now) {
   ctx.save(); ctx.beginPath(); ctx.rect(0, wy, W, layout.wh + 2); ctx.clip();
   for (var q = 0; q < n; q++) {
     var o = q * ST, x = P[o] * sx, y = wy + P[o + 1] * sy, B = P[o + 2], hue = P[o + 3], pig = P[o + 4], flag = P[o + 5], pred = P[o + 6], att = P[o + 7], memb = P[o + 8], photo = P[o + 9];
-    var r = base * (0.8 + Math.sqrt(B / 0.005) * 0.55);
+    var r = base * (0.8 + Math.sqrt(Math.min(B, 0.015) / 0.005) * 0.55 + 0.3 * Math.log2(Math.max(1, B / 0.015)));   // big merged colonies grow slowly on screen
     var col = photo > 0.3 && pig > 0.3 ? 'hsl(' + (110 + (hue % 30)) + ',70%,48%)' : pig > 0.3 ? 'hsl(' + (290 + (hue % 30)) + ',55%,55%)' : 'hsl(' + hue + ',70%,62%)';
     if (flag > 0.2 && P[o + 10] < 3) { // a wavy tail
       ctx.strokeStyle = col; ctx.globalAlpha = 0.7; ctx.lineWidth = Math.max(0.6, r * 0.18); ctx.beginPath();
