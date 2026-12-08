@@ -851,6 +851,7 @@ cv.addEventListener('click', function (ev) {
   for (var pi = 0; pi < pinHits.length; pi++) { var ph = pinHits[pi]; if (Math.abs(ph.x - x) < 8 && Math.abs(ph.y - y) < 9) {
     var mm = moments.find(function (mo) { return Math.abs(mo.tEvent - ph.e.t) < 1 && mo.seed === curSeed; });
     if (mm) playMoment(mm); else toast(ph.e.msg); return; } }
+  if (looking && lookMouse && Math.hypot(x - lookMouse.x, y - lookMouse.y) < LENS_R) { x = lookMouse.x + (x - lookMouse.x) / LENS_Z; y = lookMouse.y + (y - lookMouse.y) / LENS_Z; }   // a tap inside the magnifier means what it shows
   var wx = x / W * E.L, wyy = (y - layout.wy) / layout.wh * E.H, pick = nearestCell(x, y, 34);
   lastClick = ev;
   if (pick) act().postMessage({ cmd: 'inspect', id: pick.id, req: ++inspReq });   // the colony you saw, wherever it has moved since
@@ -1223,12 +1224,14 @@ function awayCheck() {
   if (!last || last.seed !== F.seed || F.t - last.t < 6 * 3600) return;
   var evs = (events || []).filter(function (e) { return e.t > last.t && (e.kind === 'first' || e.kind === 'event' || e.kind === 'earth'); });
   var dt = F.t - last.t, yrs = dt / (E.DAY * 36), wall = Date.now() - last.wall;
-  var box = document.getElementById('away'), h = '<h3>While you were away</h3><div class="note">' + (wall > 36e5 ? Math.round(wall / 36e5) + ' hours' : Math.max(1, Math.round(wall / 6e4)) + ' minutes') + ' of real time · ' + (yrs >= 1 ? yrs.toFixed(1) + ' sim-years' : Math.round(dt / E.DAY) + ' sim-days') + ' passed</div>';
+  var plural = function (n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); };
+  var box = document.getElementById('away'), h = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3>While you were away</h3><button id="awayOk">Back to the pond</button></div><div class="note">' + (wall > 36e5 ? plural(Math.round(wall / 36e5), 'hour') : plural(Math.max(1, Math.round(wall / 6e4)), 'minute')) + ' of real time · ' + (yrs >= 1 ? yrs.toFixed(1) + ' sim-years' : Math.round(dt / E.DAY) + ' sim-days') + ' passed</div>';
   h += '<div class="big"><div>Colonies<b>' + last.pop.toLocaleString() + ' → ' + F.census.pop.toLocaleString() + '</b></div><div>Strains<b>' + last.ng.toLocaleString() + ' → ' + F.census.genotypes.toLocaleString() + '</b></div><div>New abilities<b>' + evs.filter(function (e) { return e.kind === 'first'; }).length + '</b></div></div>';
   var pri = function (e) { return e.kind === 'first' ? 3 : /die-off|Fading out|Comeback|extinct/.test(e.msg) || e.kind === 'earth' ? 2 : /have died out/.test(e.msg) ? 0 : 1; };
   var shown = evs.map(function (e, i) { return [e, i]; }).sort(function (a, b) { return pri(b[0]) - pri(a[0]) || b[1] - a[1]; }).slice(0, 8).map(function (x) { return x[0]; }).sort(function (a, b) { return b.t - a.t; });
   if (!shown.length) h += '<div class="note">A quiet stretch: no big events.</div>';
-  box.innerHTML = h; shown.forEach(function (e) {
+  box.innerHTML = h; document.getElementById('awayOk').onclick = function () { box.style.display = 'none'; };
+  shown.forEach(function (e) {
     var row = document.createElement('div'); row.className = 'ev'; var s = document.createElement('span'); s.textContent = clockParts(e.t).main + ' — ' + e.msg; row.appendChild(s);
     var mm = moments.find(function (mo) { return Math.abs(mo.tEvent - e.t) < 1 && mo.seed === curSeed; });
     if (mm) { var b = document.createElement('button'); b.textContent = 'Play'; b.onclick = function () { box.style.display = 'none'; playMoment(mm); }; row.appendChild(b); }
@@ -1247,14 +1250,16 @@ cv.addEventListener('touchstart', function (ev) {
   if (ev.touches.length !== 1) return; var r = cv.getBoundingClientRect(), t = ev.touches[0]; holdPt = { x: t.clientX - r.left, y: t.clientY - r.top };
   clearTimeout(holdT); holdT = setTimeout(function () { touchLook = true; looking = true; lookUntil = performance.now() + 60000; lookMouse = { x: holdPt.x, y: holdPt.y - 70 }; }, 350);
 }, { passive: true });
+var touchStart = null;
 cv.addEventListener('touchmove', function (ev) {
   var r = cv.getBoundingClientRect(), t = ev.touches[0]; holdPt = { x: t.clientX - r.left, y: t.clientY - r.top };
-  if (touchLook) { lookMouse = { x: holdPt.x, y: holdPt.y - 70 }; lookUntil = performance.now() + 60000; ev.preventDefault(); } else clearTimeout(holdT);
+  if (!touchLook && touchStart && Math.hypot(holdPt.x - touchStart.x, holdPt.y - touchStart.y) > 10) { touchLook = true; clearTimeout(holdT); }   // sliding a finger brings up the magnifier
+  if (touchLook) { looking = true; lookMouse = { x: holdPt.x, y: holdPt.y - 70 }; lookUntil = performance.now() + 60000; ev.preventDefault(); }
 }, { passive: false });
+cv.addEventListener('touchstart', function (ev) { if (ev.touches.length === 1) { var r = cv.getBoundingClientRect(); touchStart = { x: ev.touches[0].clientX - r.left, y: ev.touches[0].clientY - r.top }; } }, { passive: true });
 cv.addEventListener('touchend', function (ev) {
-  clearTimeout(holdT);
-  if (touchLook) { touchLook = false; ev.preventDefault(); var pick = hl; lookUntil = performance.now() + 1200;
-    if (pick) act().postMessage({ cmd: 'inspect', id: pick.id, req: ++inspReq }); }
+  clearTimeout(holdT); touchStart = null;
+  if (touchLook) { touchLook = false; ev.preventDefault(); lookUntil = performance.now() + 3500; }   // lift: the picture and the magnifier stay for a few seconds — tap the colony in it
 }, { passive: false });
 document.getElementById('rewBtn').onclick = function () { if (replaying) { toast('Already replaying — press Back to live first.'); return; } worker.postMessage({ cmd: 'rewind' }); };
 document.getElementById('momBtn').onclick = function () { document.getElementById('moments').classList.toggle('open'); };
