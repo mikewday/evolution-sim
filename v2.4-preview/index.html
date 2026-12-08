@@ -2542,6 +2542,8 @@ function resize() {
   var skyH = Math.max(40, Hh * 0.13), floorH = Math.max(22, Hh * 0.07);
   layout = { skyH: skyH, floorH: floorH, wy: skyH, wh: Hh - skyH - floorH };
 }
+function liveVent() { var best = null; (F && F.vents || []).forEach(function (q) { if (q.s > 0 && (!best || q.s > best.s)) best = q; }); return best; }
+function deepX() { if (!F || !F.floor) return NX / 2; var a = 0, n = 0; for (var i = 0; i < NX; i++) if (F.floor[i] === NY - 1) { a += i; n++; } return n ? a / n : NX / 2; }
 function setPan(x) { panX = Math.max(0, Math.min(W - VIEWW, x || 0)); VIEWX = panX; cv.style.left = panMode ? -panX + 'px' : ''; }
 function panTo(xPx, force) { if (!panMode) return; if (force || xPx < panX + 40 || xPx > panX + VIEWW - 40) panTarget = Math.max(0, Math.min(W - VIEWW, xPx - VIEWW / 2)); }
 function panToWorld(x, force) { if (x !== undefined && x !== null) panTo(x / E.L * W, force); }
@@ -2563,7 +2565,8 @@ function drawMini(now) {
   miniCv.addEventListener('pointermove', function (ev) { if (dragging) at(ev); });
   miniCv.addEventListener('pointerup', function () { dragging = false; });
   document.getElementById('goShal').onclick = function () { if (F && F.floor) { var best = 0, bi = 0; for (var i = 0; i < NX; i++) if (NY - F.floor[i] > best) { best = NY - F.floor[i]; bi = i; } panTo((bi < NX / 2 ? 18 : bi) / NX * W, true); } else panTo(0, true); };
-  document.getElementById('goVent').onclick = function () { var v = F && F.vents && F.vents.filter(function (q) { return q.s > 0; })[0]; panTo(v ? (v.x0 + v.x1) / 2 / NX * W : W / 2, true); };
+  // "Vent" while one is alive (the hottest, if several); once the planet's vents have all gone cold it becomes "Deep" and goes to the basin
+  document.getElementById('goVent').onclick = function () { var v = liveVent(); panTo(v ? (v.x0 + v.x1) / 2 / NX * W : deepX() / NX * W, true); };
 })();
 
 var motes = []; (function () { var r = 12345; function rnd() { r = (r * 16807) % 2147483647; return r / 2147483647; }
@@ -2642,6 +2645,7 @@ function draw() {
   if (panMode && !panInit && F.vents) { panInit = true; document.getElementById('goVent').onclick(); }
   if (panTarget !== null) { setPan(panX + (panTarget - panX) * 0.22); if (Math.abs(panTarget - panX) < 1) { setPan(panTarget); panTarget = null; } }
   document.getElementById('goShal').style.display = F.floor ? '' : 'none';
+  var gv = document.getElementById('goVent'), gl = liveVent() ? 'Vent' : 'Deep'; if (gv.textContent !== gl) gv.textContent = gl;
   var now = performance.now(), wallDt = Math.min(0.1, (now - lastDraw) / 1000); lastDraw = now;
   var simDt = F.t - lastSimT; if (simDt < 0) simDt = 0; lastSimT = F.t;
   computeRange(); paintWater();
