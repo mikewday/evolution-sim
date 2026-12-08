@@ -70,6 +70,38 @@
   #cell .genes span:last-child { color:var(--dim); white-space:nowrap; }
   #cell canvas { position:static; width:100%; height:46px; margin-top:6px; border-radius:6px; }
   #cell .close { min-height:32px; min-width:64px; }
+  #ticker { display:flex; gap:8px; align-items:center; padding:5px 14px; font-size:13px; color:#cfe; border-bottom:1px solid var(--line); cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #ticker #tickDot { color:#7fe0c8; font-size:10px; } #ticker.fresh #tickDot { color:#ffd27a; animation:tick 1s ease-in-out 3; }
+  #tickTxt { overflow:hidden; text-overflow:ellipsis; }
+  @keyframes tick { 50% { opacity:.2; } }
+  #vitals { position:absolute; right:12px; bottom:12px; display:flex; gap:6px; z-index:3; pointer-events:none; }
+  #vitals .vs { background:rgba(8,14,20,.72); border:1px solid var(--line); border-radius:8px; padding:4px 7px; min-width:86px; }
+  #vitals .vs b { display:block; font-size:13px; color:#e8fff8; } #vitals .vs span { font-size:10px; color:#8ab; text-transform:uppercase; letter-spacing:.05em; }
+  #vitals canvas { width:72px; height:18px; display:block; position:static; }
+  #away { position:absolute; left:50%; top:46%; transform:translate(-50%,-50%); width:min(460px,calc(100% - 24px)); max-height:80%; overflow:auto; background:var(--panel); border:1px solid #7fe0c8; border-radius:12px; padding:14px 16px; z-index:8; display:none; box-shadow:0 10px 40px rgba(0,0,0,.5); }
+  #away h3 { margin:0 0 4px; font-size:16px; } #away .big { display:flex; gap:10px; flex-wrap:wrap; margin:8px 0; }
+  #away .big div { background:rgba(127,224,200,.08); border-radius:8px; padding:6px 10px; font-size:12px; color:#8ab; } #away .big b { display:block; font-size:16px; color:#e8fff8; }
+  #away .ev { display:flex; gap:8px; align-items:center; justify-content:space-between; padding:6px 0; border-top:1px solid var(--line); font-size:13px; }
+  #turnTip { display:none; position:absolute; left:50%; top:10px; transform:translateX(-50%); background:rgba(8,14,20,.85); border:1px solid var(--line); border-radius:8px; padding:5px 8px; font-size:12px; z-index:4; white-space:nowrap; }
+  #moreBtn { display:none; }
+  /* ---- phones and narrow windows: the same controls, rearranged (nothing removed) ---- */
+  @media (max-width:700px) {
+    header { padding:6px 10px; } header .sub, header #clockSub, header #lifeLine, header #saveBox { display:none !important; }
+    header.expanded #saveBox { display:flex !important; } header.expanded #clockSub, header.expanded #lifeLine { display:block !important; }
+    #clock { cursor:pointer; } #clockMain::after { content:' ▾'; color:#8ab; font-size:11px; }
+    #ticker { padding:4px 10px; font-size:12px; }
+    footer { flex-wrap:nowrap; overflow-x:auto; }
+    footer #speeds, footer #views, footer #formsBtn, footer #treeBtn, footer #info, footer #rewBtn { display:none; }
+    #moreBtn { display:inline-block; margin-left:auto; }
+    footer.open { position:fixed; left:0; right:0; bottom:0; flex-wrap:wrap; max-height:72vh; overflow-y:auto; background:#0b1519; z-index:20; box-shadow:0 -10px 30px rgba(0,0,0,.5); border-radius:14px 14px 0 0; }
+    footer.open #speeds, footer.open #views, footer.open #formsBtn, footer.open #treeBtn, footer.open #info, footer.open #rewBtn { display:flex; }
+    footer.open #moreBtn { order:-1; width:100%; }
+    #cell { left:0; right:0; bottom:0; width:auto; max-height:62%; border-radius:14px 14px 0 0; }
+    #vitals { left:6px; right:6px; bottom:6px; justify-content:space-between; } #vitals .vs { min-width:0; flex:1; padding:3px 5px; } #vitals canvas { width:100%; height:14px; }
+    #vitals .vs b { font-size:12px; }
+    button { min-height:36px; }
+  }
+  @media (max-width:700px) and (orientation:portrait) { #turnTip.show { display:block; } }
   #cell .cellbar { display:flex; gap:6px; align-items:center; margin-bottom:6px; }
   #cell .cellbar .grow { flex:1; font-size:12px; color:#8ab; }
   #cell .cellbar button { min-height:32px; }
@@ -105,8 +137,12 @@
     <div id="saveBox"><span id="saveDot"></span><span id="saveTxt">Not saved yet</span><button id="saveNow">Save now</button><button id="folderBtn" hidden>Folder…</button></div>
     <div id="clock"><b id="clockMain">—</b><small id="clockSub">—</small><small id="lifeLine"></small></div>
   </header>
+  <div id="ticker" title="Latest news from the pond — tap for Moments"><span id="tickDot">●</span><span id="tickTxt">Waiting for news…</span></div>
   <div id="stage">
     <canvas id="cv"></canvas>
+    <div id="vitals"></div>
+    <div id="away"></div>
+    <div id="turnTip">Turn your phone sideways to see the whole pond <button id="turnX">OK</button></div>
     <div id="legend"><div id="legName"></div><div class="bar" id="legBar"></div><div class="ends"><span id="legLo"></span><span id="legHi"></span></div></div>
     <div id="probe"></div>
     <div id="cell"></div>
@@ -144,6 +180,7 @@
     <div class="group" id="views"><label>View</label></div>
     <button id="formsBtn">Life forms</button><button id="momBtn">Moments</button><button id="rewBtn" title="Replay the last few sim-hours exactly as they happened">⟲ Rewind</button><button id="treeBtn">Family tree</button>
     <button id="info">Ledger &amp; events</button>
+    <button id="moreBtn">More ▴</button>
   </footer>
 </div>
 
@@ -541,7 +578,7 @@ function draw() {
   if (looking && lookMouse) lookLens(sx, wy, sy, now);
   else if (follow && follow.id !== undefined && document.getElementById('cell').style.display === 'block') spotLens(sx, wy, sy, now);
   if (replaying && replayMeta) replayMarks(sx, wy, sy, now);
-  updateText();
+  updateText(); tickerUpdate(); if (!replaying) { vitalsUpdate(); awayCheck(); awaySave(); }
   document.getElementById('pausedBanner').style.display = paused && !replaying ? 'block' : 'none';
   if (follow && follow.id !== undefined && now - (follow.at || 0) > 1000 && document.getElementById('cell').style.display === 'block') { follow.at = now; act().postMessage({ cmd: 'inspect', id: follow.id, req: ++inspReq, refresh: true }); }
 }
@@ -840,7 +877,7 @@ function howPlan(d) {
     wall: I('WALL') > 0.3, mem: I('MEMB') > 0.3, glow: I('LUX') > 0.3, sticky: I('ADH') > 0.3, crispr: I('CRISPR') > 0.3, sleeping: d.sleeping, multi: d.body && d.body.multi, cells: d.body ? d.body.cells : 1, hue: d.hue };
 }
 function howShow(box, d) {
-  if (!howCv) { howCv = document.createElement('div'); howCv.innerHTML = '<div style="font-size:12px;color:#9fd;margin:6px 0 2px">How it works</div><canvas style="width:100%;height:150px;display:block;border-radius:8px;background:rgba(10,30,40,.6)"></canvas>'; requestAnimationFrame(howTick); }
+  if (!howCv) { howCv = document.createElement('div'); howCv.innerHTML = '<div style="font-size:12px;color:#9fd;margin:6px 0 2px">How it works</div><canvas style="position:static;width:100%;height:150px;display:block;border-radius:8px;background:rgba(10,30,40,.6)"></canvas>'; requestAnimationFrame(howTick); }
   if (!howD || howD.id !== d.id) howT0 = performance.now();
   howD = d; howParts = howPlan(d);
   var after = box.querySelector('h3'); after = after && after.nextElementSibling ? after.nextElementSibling.nextElementSibling : null; box.insertBefore(howCv, after);   // just under the name and its one-line summary
@@ -1132,6 +1169,86 @@ function backToLive() {
   speedIdx = liveSpeedIdx; paused = livePaused; syncButtons(); document.getElementById('play').textContent = paused ? '▶' : '❚❚';
   document.getElementById('replayBar').style.display = 'none'; hideReplayCap();
 }
+// ---------- Phones: tap the clock for details; "More" opens every other control in a sheet ----------
+document.getElementById('clock').onclick = function () { if (innerWidth <= 700) document.querySelector('header').classList.toggle('expanded'); };
+document.getElementById('moreBtn').onclick = function () { var f = document.querySelector('footer'); f.classList.toggle('open'); this.textContent = f.classList.contains('open') ? 'Close ▾' : 'More ▴'; };
+document.querySelector('footer').addEventListener('click', function (ev) { if (ev.target.id !== 'moreBtn' && ev.target.tagName === 'BUTTON' && this.classList.contains('open') && /formsBtn|treeBtn|info|rewBtn|momBtn/.test(ev.target.id)) { this.classList.remove('open'); document.getElementById('moreBtn').textContent = 'More ▴'; } });
+(function () { var t = document.getElementById('turnTip'); try { if (!localStorage.getItem('pp-turn')) t.classList.add('show'); } catch (e) {} document.getElementById('turnX').onclick = function () { t.classList.remove('show'); try { localStorage.setItem('pp-turn', '1'); } catch (e) {} }; })();
+// ---------- Headline ticker: the newest notable event, in plain words ----------
+var tickLast = null;
+function tickerUpdate() {
+  if (!events || !events.length) return;
+  for (var i = events.length - 1; i >= 0; i--) { var e = events[i]; if (e.kind === 'first' || e.kind === 'event' || e.kind === 'earth') {
+    if (tickLast !== e) { tickLast = e; var el = document.getElementById('ticker'); document.getElementById('tickTxt').textContent = clockParts(e.t).main + ' — ' + e.msg; el.classList.remove('fresh'); void el.offsetWidth; el.classList.add('fresh'); }
+    return; } }
+}
+document.getElementById('ticker').onclick = function () { document.getElementById('moments').classList.add('open'); };
+// ---------- Vital signs: four numbers with a week-long trend line each ----------
+var vit = { t: [], pop: [], ng: [], o2: [], vir: [] }, vitLastT = -1, vitDrawn = 0;
+function vitalsUpdate() {
+  if (!F || !F.census) return;
+  var hourT = Math.floor(F.t / 3600);
+  if (vitLastT < 0 && F.hist) F.hist.slice(-168).forEach(function (h) { vit.t.push(h[0]); vit.pop.push(h[1]); vit.ng.push(h[2]); vit.o2.push(NaN); vit.vir.push(NaN); });
+  if (hourT !== vitLastT) { vitLastT = hourT; vit.t.push(F.t); vit.pop.push(F.census.pop); vit.ng.push(F.census.genotypes); vit.o2.push(F.atm[IDX.O2] / (3200 * 41.6 * 1000) * 100); vit.vir.push(F.census.virN || 0);
+    for (var k in vit) if (vit[k].length > 168) vit[k].splice(0, vit[k].length - 168); }
+  var now = performance.now(); if (now - vitDrawn < 1000) return; vitDrawn = now;
+  var box = document.getElementById('vitals');
+  if (!box.children.length) [['pop', 'Colonies'], ['ng', 'Strains'], ['o2', 'Oxygen in air'], ['vir', 'Viruses']].forEach(function (d) { var e = document.createElement('div'); e.className = 'vs'; e.innerHTML = '<span>' + d[1] + '</span><b id="v_' + d[0] + '">—</b><canvas id="vc_' + d[0] + '"></canvas>'; box.appendChild(e); });
+  var o2now = F.atm[IDX.O2] / (3200 * 41.6 * 1000) * 100, vn = F.census.virN || 0;
+  document.getElementById('v_pop').textContent = F.census.pop.toLocaleString();
+  document.getElementById('v_ng').textContent = F.census.genotypes.toLocaleString();
+  document.getElementById('v_o2').textContent = o2now < 0.001 ? 'none yet' : (o2now < 1 ? o2now.toPrecision(2) : o2now.toFixed(1)) + '%';
+  document.getElementById('v_vir').textContent = vn < 1 ? 'none' : vn < 1e6 ? Math.round(vn).toLocaleString() : (vn / 1e9 >= 1 ? (vn / 1e9).toFixed(1) + ' billion' : (vn / 1e6).toFixed(1) + ' million');
+  ['pop', 'ng', 'o2', 'vir'].forEach(function (k) {
+    var c = document.getElementById('vc_' + k), w = c.clientWidth, h = c.clientHeight; if (!w) return;
+    c.width = w * dpr; c.height = h * dpr; var g = c.getContext('2d'); g.scale(dpr, dpr);
+    var a = vit[k].filter(function (x) { return x === x; }); if (a.length < 2) return;
+    var lo = Math.min.apply(null, a), hi = Math.max.apply(null, a), span = Math.max(hi - lo, 0.15 * Math.abs(hi), 1e-12), mid = (hi + lo) / 2; lo = mid - span / 2; hi = mid + span / 2;   // small wobbles stay small
+    g.strokeStyle = '#7fe0c8'; g.lineWidth = 1.2; g.beginPath();
+    a.forEach(function (x, i) { var px = i / (a.length - 1) * (w - 2) + 1, py = h - 2 - (x - lo) / (hi - lo) * (h - 4); i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.stroke();
+  });
+}
+// ---------- "While you were away": what happened since this browser last looked at this pond ----------
+var awayDone = false, awaySavedAt = 0, AWAY_KEY = 'pp-last-' + (/[?&]pond=(\w+)/.exec(location.search) || [0, WATCH ? 'watch' : 'main'])[1];
+function awayCheck() {
+  if (awayDone || !F || !F.census || replaying) return; awayDone = true;
+  var last = null; try { last = JSON.parse(localStorage.getItem(AWAY_KEY) || 'null'); } catch (e) {}
+  if (!last || last.seed !== F.seed || F.t - last.t < 6 * 3600) return;
+  var evs = (events || []).filter(function (e) { return e.t > last.t && (e.kind === 'first' || e.kind === 'event' || e.kind === 'earth'); });
+  var dt = F.t - last.t, yrs = dt / (E.DAY * 36), wall = Date.now() - last.wall;
+  var box = document.getElementById('away'), h = '<h3>While you were away</h3><div class="note">' + (wall > 36e5 ? Math.round(wall / 36e5) + ' hours' : Math.max(1, Math.round(wall / 6e4)) + ' minutes') + ' of real time · ' + (yrs >= 1 ? yrs.toFixed(1) + ' sim-years' : Math.round(dt / E.DAY) + ' sim-days') + ' passed</div>';
+  h += '<div class="big"><div>Colonies<b>' + last.pop.toLocaleString() + ' → ' + F.census.pop.toLocaleString() + '</b></div><div>Strains<b>' + last.ng.toLocaleString() + ' → ' + F.census.genotypes.toLocaleString() + '</b></div><div>New abilities<b>' + evs.filter(function (e) { return e.kind === 'first'; }).length + '</b></div></div>';
+  var pri = function (e) { return e.kind === 'first' ? 3 : /die-off|Fading out|Comeback|extinct/.test(e.msg) || e.kind === 'earth' ? 2 : /have died out/.test(e.msg) ? 0 : 1; };
+  var shown = evs.map(function (e, i) { return [e, i]; }).sort(function (a, b) { return pri(b[0]) - pri(a[0]) || b[1] - a[1]; }).slice(0, 8).map(function (x) { return x[0]; }).sort(function (a, b) { return b.t - a.t; });
+  if (!shown.length) h += '<div class="note">A quiet stretch: no big events.</div>';
+  box.innerHTML = h; shown.forEach(function (e) {
+    var row = document.createElement('div'); row.className = 'ev'; var s = document.createElement('span'); s.textContent = clockParts(e.t).main + ' — ' + e.msg; row.appendChild(s);
+    var mm = moments.find(function (mo) { return Math.abs(mo.tEvent - e.t) < 1 && mo.seed === curSeed; });
+    if (mm) { var b = document.createElement('button'); b.textContent = 'Play'; b.onclick = function () { box.style.display = 'none'; playMoment(mm); }; row.appendChild(b); }
+    box.appendChild(row); });
+  if (evs.length > 8) { var more = document.createElement('div'); more.className = 'note'; more.textContent = '…and ' + (evs.length - 8) + ' more in Moments and the event list.'; box.appendChild(more); }
+  var ok = document.createElement('button'); ok.textContent = 'Back to the pond'; ok.style.marginTop = '10px'; ok.onclick = function () { box.style.display = 'none'; }; box.appendChild(ok);
+  box.style.display = 'block';
+}
+function awaySave() {
+  if (!F || !F.census || replaying || !awayDone) return; var now = Date.now(); if (now - awaySavedAt < 30000) return; awaySavedAt = now;
+  try { localStorage.setItem(AWAY_KEY, JSON.stringify({ seed: F.seed, t: F.t, pop: F.census.pop, ng: F.census.genotypes, wall: now })); } catch (e) {}
+}
+// ---------- Touch: press and hold to freeze the picture and get the magnifier; lift to pick the colony under your finger ----------
+var holdT = null, holdPt = null, touchLook = false;
+cv.addEventListener('touchstart', function (ev) {
+  if (ev.touches.length !== 1) return; var r = cv.getBoundingClientRect(), t = ev.touches[0]; holdPt = { x: t.clientX - r.left, y: t.clientY - r.top };
+  clearTimeout(holdT); holdT = setTimeout(function () { touchLook = true; looking = true; lookUntil = performance.now() + 60000; lookMouse = { x: holdPt.x, y: holdPt.y - 70 }; }, 350);
+}, { passive: true });
+cv.addEventListener('touchmove', function (ev) {
+  var r = cv.getBoundingClientRect(), t = ev.touches[0]; holdPt = { x: t.clientX - r.left, y: t.clientY - r.top };
+  if (touchLook) { lookMouse = { x: holdPt.x, y: holdPt.y - 70 }; lookUntil = performance.now() + 60000; ev.preventDefault(); } else clearTimeout(holdT);
+}, { passive: false });
+cv.addEventListener('touchend', function (ev) {
+  clearTimeout(holdT);
+  if (touchLook) { touchLook = false; ev.preventDefault(); var pick = hl; lookUntil = performance.now() + 1200;
+    if (pick) act().postMessage({ cmd: 'inspect', id: pick.id, req: ++inspReq }); }
+}, { passive: false });
 document.getElementById('rewBtn').onclick = function () { if (replaying) { toast('Already replaying — press Back to live first.'); return; } worker.postMessage({ cmd: 'rewind' }); };
 document.getElementById('momBtn').onclick = function () { document.getElementById('moments').classList.toggle('open'); };
 document.getElementById('closeMoments').onclick = function () { document.getElementById('moments').classList.remove('open'); };
