@@ -195,7 +195,7 @@ var workerSrc = document.getElementById('simcode').textContent + '\n(' + functio
     var snap = null;
     for (var q = ring.length - 1; q >= 0; q--) if (ring[q].t <= e.t - 12 * 3600) { snap = ring[q]; break; }
     if (!snap) snap = ring[0]; if (!snap) return;
-    var meta = { title: e.msg, kind: e.kind, tEvent: e.t, tStart: snap.t, startStep: snap.step, endStep: Math.round((e.t + 6 * 3600) / EvoSim.DT), seed: S.seed, created: Date.now(), version: '0.4' };
+    var meta = { title: e.msg, kind: e.kind, tEvent: e.t, x: e.x, y: e.y, tStart: snap.t, startStep: snap.step, endStep: Math.round((e.t + 6 * 3600) / EvoSim.DT), seed: S.seed, created: Date.now(), version: '0.4' };
     EvoSim.pack(snap.buf.slice(0)).then(function (z) { postMessage({ type: 'moment', meta: meta, buf: z }, [z]); });
   }
   function loop() {
@@ -513,6 +513,7 @@ function draw() {
     ctx.fillStyle = vg; ctx.fillRect(vc - vh * 2, fy - vh * 2.4, vh * 4, vh * 2.4);
   });
 
+  if (replaying && replayMeta) replayMarks(sx, wy, sy, now);
   updateText();
   document.getElementById('pausedBanner').style.display = paused && !replaying ? 'block' : 'none';
   if (follow && follow.id !== undefined && now - (follow.at || 0) > 1000 && document.getElementById('cell').style.display === 'block') { follow.at = now; act().postMessage({ cmd: 'inspect', id: follow.id, req: ++inspReq, refresh: true }); }
@@ -903,6 +904,21 @@ async function playMoment(meta) {
   document.getElementById('moments').classList.remove('open');
   showReplayBar(false);
 }
+// During a replay: a caption counting down to the moment, then explaining it, and a ring pulsing where it happens
+function replayMarks(sx, wy, sy, now) {
+  var m = replayMeta, dt = m.tEvent - F.t, cap = document.getElementById('replayCap');
+  if (!cap) { cap = document.createElement('div'); cap.id = 'replayCap'; cap.style.cssText = 'position:absolute;left:50%;bottom:64px;transform:translateX(-50%);max-width:min(720px,92vw);background:rgba(8,14,20,.88);border:1px solid #7fe0c8;color:#e8fff8;border-radius:10px;padding:8px 12px;font-size:14px;line-height:1.35;pointer-events:none;z-index:5'; document.body.appendChild(cap); }
+  cap.style.display = 'block';
+  var hrs = dt / 3600;
+  cap.textContent = dt > 0 ? 'Coming up in ' + (hrs >= 1 ? hrs.toFixed(1) + ' sim-hours' : Math.max(1, Math.round(dt / 60)) + ' sim-minutes') + ': ' + m.title + (m.x !== undefined ? ' Watch the ring.' : '')
+                           : 'This is the moment: ' + m.title;
+  if (m.x === undefined || dt > 3 * 3600) return;
+  var px = m.x * sx, py = wy + m.y * sy, ph = (now / 600) % 1, rr = 14 + 26 * ph;
+  ctx.save(); ctx.strokeStyle = 'rgba(127,224,200,' + (0.9 - 0.8 * ph).toFixed(2) + ')'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(px, py, rr, 0, 6.283); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(px, py, 10, 0, 6.283); ctx.stroke(); ctx.restore();
+}
+function hideReplayCap() { var c = document.getElementById('replayCap'); if (c) c.style.display = 'none'; }
 function showReplayBar(done) {
   var bar = document.getElementById('replayBar'); bar.style.display = 'flex'; bar.innerHTML = '';
   var t = document.createElement('span'); t.innerHTML = (done ? 'Replay finished: ' : 'Replay: ') + '<b></b>'; t.lastChild.textContent = replayMeta.title; bar.appendChild(t);
@@ -914,7 +930,7 @@ function backToLive() {
   if (replayW) { replayW.terminate(); replayW = null; }
   replaying = false; replayMeta = null; F = liveF; events = liveEvents; follow = null; document.getElementById('cell').style.display = 'none';
   speedIdx = liveSpeedIdx; paused = livePaused; syncButtons(); document.getElementById('play').textContent = paused ? '▶' : '❚❚';
-  document.getElementById('replayBar').style.display = 'none';
+  document.getElementById('replayBar').style.display = 'none'; hideReplayCap();
 }
 document.getElementById('momBtn').onclick = function () { document.getElementById('moments').classList.toggle('open'); };
 document.getElementById('closeMoments').onclick = function () { document.getElementById('moments').classList.remove('open'); };
