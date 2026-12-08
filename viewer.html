@@ -138,7 +138,7 @@
     <div class="group"><button id="play" title="Pause / play">❚❚</button></div>
     <div class="group" id="speeds"><label>Speed</label></div>
     <div class="group" id="views"><label>View</label></div>
-    <button id="formsBtn">Life forms</button><button id="momBtn">Moments</button><button id="treeBtn">Family tree</button>
+    <button id="formsBtn">Life forms</button><button id="momBtn">Moments</button><button id="rewBtn" title="Replay the last few sim-hours exactly as they happened">⟲ Rewind</button><button id="treeBtn">Family tree</button>
     <button id="info">Ledger &amp; events</button>
   </footer>
 </div>
@@ -242,6 +242,19 @@ var workerSrc = document.getElementById('simcode').textContent + '\n(' + functio
       }).catch(function (err) { postMessage({ type: 'loaded', ok: false, err: String(err.message || err) }); });
     }
     else if (m.cmd === 'tree' && S) postMessage({ type: 'tree', nodes: EvoSim.familyTree(S, 150), t: S.t });
+    else if (m.cmd === 'kin' && S) {   // colonies sharing an ancestor strain within a few mutations of the chosen one
+      var me = null; for (var k0 = 0; k0 < S.agents.length; k0++) if (S.agents[k0].id === m.id) { me = S.agents[k0]; break; }
+      if (!me) { postMessage({ type: 'kin', id: m.id, ids: [] }); return; }
+      var anc = {}, g0 = me.g, dd = 0; while (g0 !== undefined && g0 >= 0 && dd <= 12) { anc[g0] = dd; var G0 = S.geno[g0]; g0 = G0 ? G0.parent : -1; dd++; }
+      var out = [];
+      for (var k1 = 0; k1 < S.agents.length; k1++) { var g1 = S.agents[k1].g, d1 = 0; while (g1 !== undefined && g1 >= 0 && d1 <= 12) { if (anc[g1] !== undefined && anc[g1] + d1 <= 12) { out.push(S.agents[k1].id); break; } var G1 = S.geno[g1]; g1 = G1 ? G1.parent : -1; d1++; } }
+      postMessage({ type: 'kin', id: m.id, ids: out });
+    }
+    else if (m.cmd === 'rewind' && S && !isReplay) {   // the oldest snapshot kept in memory, to replay up to now
+      var sn = ring[0]; if (!sn) return;
+      var meta = { title: 'Back to the present', rewind: true, tEvent: S.t, tStart: sn.t, startStep: sn.step, endStep: S.step, seed: S.seed };
+      EvoSim.pack(sn.buf.slice(0)).then(function (z) { postMessage({ type: 'rewind', meta: meta, buf: z }, [z]); });
+    }
     else if (m.cmd === 'forms' && S) postMessage({ type: 'forms', data: EvoSim.formsGallery(S) });
     else if (m.cmd === 'inspectForm' && S) {
       for (var q1 = 0; q1 < S.agents.length; q1++) if (EvoSim.signatureOf(S, S.agents[q1]) === m.sig) {
@@ -276,6 +289,8 @@ function handle(m, fromReplay) {
   if (m.type === 'save') { persist(m); return; }
   if (m.type === 'loaded') { onLoaded(m); return; }
   if (m.type === 'inspect') { onInspect(m); return; }
+  if (m.type === 'kin') { if (follow && m.id === follow.id && kinOn) kinSet = new Set(m.ids); return; }
+  if (m.type === 'rewind') { startReplay(m.meta, m.buf); return; }
   if (m.events) { events = m.events.slice(); if (!fromReplay) { liveEvents = events; onNewEvents(); } }
   if (!m.check && F && F.check) m.check = F.check;
   if (!m.hist && F && F.hist) m.hist = F.hist;
@@ -515,7 +530,11 @@ function draw() {
     ctx.fillStyle = vg; ctx.fillRect(vc - vh * 2, fy - vh * 2.4, vh * 4, vh * 2.4);
   });
 
+  if (kinOn && kinSet && follow) kinRings(sx, wy, sy);
+  pinsDraw(sx, wy, sy, now);
+  if (camOn && follow && follow.id !== undefined && document.getElementById('cell').style.display === 'block') followCam(sx, wy, sy, now);
   if (looking && lookMouse) lookLens(sx, wy, sy, now);
+  else if (follow && follow.id !== undefined && document.getElementById('cell').style.display === 'block') spotLens(sx, wy, sy, now);
   if (replaying && replayMeta) replayMarks(sx, wy, sy, now);
   updateText();
   document.getElementById('pausedBanner').style.display = paused && !replaying ? 'block' : 'none';
@@ -572,7 +591,7 @@ function drawCells(sx, wy, sy, now) {
     if (P[o + 11] > 0) { ctx.fillStyle = '#ffd27a'; ctx.beginPath(); ctx.arc(x, y, Math.max(0.8, r * (0.25 + 0.08 * Math.min(4, P[o + 11]))), 0, 6.283); ctx.fill(); }
     if (memb > 0.3 || pred > 0.15) { ctx.lineWidth = pred > 0.15 ? 1.6 : 0.5 + memb; ctx.strokeStyle = pred > 0.15 ? '#ff5a4a' : 'rgba(255,255,255,0.45)'; ctx.stroke(); }
   }
-  if (follow) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(follow.x * sx, wy + follow.y * sy, base * 5, 0, 6.283); ctx.stroke(); }
+  if (follow) { var fp = cellPos(follow.id) || { x: follow.x * sx, y: wy + follow.y * sy }; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5 / DRAWZ; ctx.beginPath(); ctx.arc(fp.x, fp.y, base * 5 / Math.sqrt(DRAWZ), 0, 6.283); ctx.stroke(); }
   ctx.restore();
 }
 function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
@@ -693,22 +712,82 @@ function nearestCell(mx, my, maxPx) {
   for (var q = 0; q < n; q++) { var x = P[q * 19] * sx, y = layout.wy + P[q * 19 + 1] * sy, dx = x - mx, dy = y - my, d2 = dx * dx + dy * dy; if (d2 < bd) { bd = d2; best = { id: F.ids[q], x: x, y: y, wx: P[q * 19], wy: P[q * 19 + 1], hue: P[q * 19 + 3], B: P[q * 19 + 2] }; } }
   return best;
 }
+// A magnifier at (mx, my): the water and the colonies are drawn again three times larger, so they stay sharp
+function lens(mx, my, sx, wy, sy, now, ring, tip, tipCol) {
+  var R = LENS_R, Z = LENS_Z;
+  ctx.save(); ctx.beginPath(); ctx.arc(mx, my, R, 0, 6.283); ctx.clip();
+  ctx.fillStyle = '#04121a'; ctx.fillRect(mx - R, my - R, 2 * R, 2 * R);
+  ctx.translate(mx, my); ctx.scale(Z, Z); ctx.translate(-mx, -my);
+  ctx.drawImage(off, 0, wy, W, layout.wh);
+  DRAWZ = Z; drawCells(sx, wy, sy, now); DRAWZ = 1;
+  if (ring) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5 / Z; ctx.beginPath(); ctx.arc(ring.x, ring.y, 7 / Z * 1.6, 0, 6.283); ctx.stroke(); }
+  ctx.restore(); ctx.save();
+  ctx.strokeStyle = 'rgba(127,224,200,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(mx, my, R, 0, 6.283); ctx.stroke();
+  ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center';
+  var tw = ctx.measureText(tip).width + 16; ctx.fillStyle = 'rgba(8,14,20,.85)'; ctx.fillRect(mx - tw / 2, my + R + 6, tw, 20);
+  ctx.fillStyle = tipCol; ctx.fillText(tip, mx, my + R + 20); ctx.restore();
+}
 function lookLens(sx, wy, sy, now) {
   var mx = lookMouse.x, my = lookMouse.y;
   hl = nearestCell(mx, my, 34);
-  if (hl) { ctx.save(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(hl.x, hl.y, 7, 0, 6.283); ctx.stroke(); ctx.restore(); }
-  // the magnifier: a circle showing the area under the mouse three times larger
-  var R = LENS_R, s = R / LENS_Z;
-  ctx.save(); ctx.beginPath(); ctx.arc(mx, my, R, 0, 6.283); ctx.clip();
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.drawImage(cv, (mx - s) * dpr, (my - s) * dpr, 2 * s * dpr, 2 * s * dpr, (mx - R) * dpr, (my - R) * dpr, 2 * R * dpr, 2 * R * dpr);
-  ctx.restore(); ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.strokeStyle = 'rgba(127,224,200,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(mx, my, R, 0, 6.283); ctx.stroke();
-  ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center';
-  var tip = hl ? 'Click to look inside this colony' : 'Picture held still — the pond keeps running';
-  var tw = ctx.measureText(tip).width + 16; ctx.fillStyle = 'rgba(8,14,20,.85)'; ctx.fillRect(mx - tw / 2, my + R + 6, tw, 20);
-  ctx.fillStyle = hl ? '#7fe0c8' : '#cfe'; ctx.fillText(tip, mx, my + R + 20); ctx.restore();
+  var pin = pinHits.find(function (ph) { return Math.abs(ph.x - mx) < 8 && Math.abs(ph.y - my) < 9; });
+  if (pin) { lens(mx, my, sx, wy, sy, now, null, 'Pin: ' + pin.e.msg.slice(0, 70) + (pin.e.msg.length > 70 ? '…' : '') + ' — click to replay', '#ffd27a'); return; }
+  lens(mx, my, sx, wy, sy, now, hl, hl ? 'Click to look inside this colony' : 'Picture held still — the pond keeps running', hl ? '#7fe0c8' : '#cfe');
 }
+// While a colony's panel is open, the magnifier sits on it and follows it; ◀ ▶ step through every living colony, left to right
+function cellPos(id) {
+  if (!F || !F.ids) return null; var P = F.cells, sx = W / E.L, sy = layout.wh / E.H;
+  for (var q = 0; q < F.ids.length; q++) if (F.ids[q] === id) return { x: P[q * 19] * sx, y: layout.wy + P[q * 19 + 1] * sy, q: q };
+  return null;
+}
+function spotLens(sx, wy, sy, now) {
+  var p = cellPos(follow.id); if (!p) return;
+  var n = F.ids.length, rank = 0, x0 = F.cells[p.q * 19];
+  for (var q = 0; q < n; q++) if (F.cells[q * 19] < x0) rank++;
+  lens(p.x, p.y, sx, wy, sy, now, null, 'Colony ' + (rank + 1) + ' of ' + n + '  ·  ◀ ▶ to step', '#7fe0c8');
+}
+var camOn = false, kinOn = false, kinSet = null, kinAt = 0, DRAWZ = 1;
+window.__pondDebug = function () { var c = F && F.cells ? [F.cells[0] * W / E.L, layout.wy + F.cells[1] * layout.wh / E.H] : null; return { kin: kinSet ? kinSet.size : null, kinOn: kinOn, follow: follow && follow.id, cell0: c }; };
+// Follow cam: a picture-in-picture in the top-right corner, six times closer, tracking the chosen colony
+function followCam(sx, wy, sy, now) {
+  var p = cellPos(follow.id); if (!p) return;
+  var bw = Math.min(320, W * 0.32), bh = bw * 0.62, bx = W - bw - 12, by = wy + 10, Z = 6;
+  ctx.save(); ctx.beginPath(); ctx.rect(bx, by, bw, bh); ctx.clip(); ctx.fillStyle = '#04121a'; ctx.fillRect(bx, by, bw, bh);
+  ctx.translate(bx + bw / 2, by + bh / 2); ctx.scale(Z, Z); ctx.translate(-p.x, -p.y);
+  ctx.drawImage(off, 0, wy, W, layout.wh); DRAWZ = Z; drawCells(sx, wy, sy, now); DRAWZ = 1;
+  ctx.restore(); ctx.save(); ctx.strokeStyle = 'rgba(127,224,200,.9)'; ctx.lineWidth = 2; ctx.strokeRect(bx, by, bw, bh);
+  ctx.font = '11px system-ui, sans-serif'; ctx.fillStyle = 'rgba(8,14,20,.8)'; ctx.fillRect(bx, by + bh - 18, bw, 18); ctx.fillStyle = '#cfe'; ctx.textAlign = 'left';
+  ctx.fillText('Follow cam · 6× · width shown ≈ ' + (bw / Z / W * E.L * 100).toFixed(1) + ' cm', bx + 6, by + bh - 5); ctx.restore();
+}
+// Relatives: every colony within a dozen mutations of the chosen one gets a thin ring
+function kinRings(sx, wy, sy) {
+  if (!F.ids) return; ctx.save(); ctx.strokeStyle = 'rgba(255,224,130,.85)'; ctx.lineWidth = 1.2;
+  for (var q = 0; q < F.ids.length; q++) if (kinSet.has(F.ids[q])) { ctx.beginPath(); ctx.arc(F.cells[q * 19] * sx, wy + F.cells[q * 19 + 1] * sy, 6, 0, 6.283); ctx.stroke(); }
+  ctx.restore();
+}
+// Event pins: where recent firsts and die-offs happened (last 3 sim-days); click a pin to replay it
+var pinHits = [];
+function pinsDraw(sx, wy, sy, now) {
+  pinHits = []; if (!events || !F) return;
+  ctx.save(); ctx.font = '10px system-ui, sans-serif';
+  for (var i = events.length - 1; i >= 0; i--) { var e = events[i]; if (F.t - e.t > 3 * E.DAY) break; if (e.x === undefined) continue;
+    var px = e.x * sx, py = wy + e.y * sy, c = /die-off/.test(e.msg) ? '#ff6b6b' : e.kind === 'first' ? '#ffd27a' : '#9fd0ff';
+    ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(px, py - 9); ctx.lineTo(px + 5, py - 3); ctx.lineTo(px, py + 3); ctx.lineTo(px - 5, py - 3); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.stroke(); pinHits.push({ x: px, y: py - 3, e: e }); }
+  ctx.restore();
+}
+function stepCell(dir) {
+  if (!F || !F.ids || !follow) return;
+  var n = F.ids.length, order = []; for (var q = 0; q < n; q++) order.push(q);
+  order.sort(function (a, b) { return F.cells[a * 19] - F.cells[b * 19] || F.ids[a] - F.ids[b]; });
+  var cur = order.findIndex(function (q) { return F.ids[q] === follow.id; });
+  var nx = order[((cur < 0 ? 0 : cur + dir) + n) % n];
+  act().postMessage({ cmd: 'inspect', id: F.ids[nx], req: ++inspReq });
+}
+document.addEventListener('keydown', function (ev) {
+  if (document.getElementById('cell').style.display !== 'block' || /INPUT|TEXTAREA/.test((ev.target || {}).tagName || '')) return;
+  if (ev.key === 'ArrowRight') { stepCell(1); ev.preventDefault(); } else if (ev.key === 'ArrowLeft') { stepCell(-1); ev.preventDefault(); }
+});
 cv.addEventListener('mousemove', function (ev) {
   var r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
   if (y >= layout.wy && y <= layout.wy + layout.wh) { looking = true; lookUntil = performance.now() + LOOK_MS; lookMouse = { x: x, y: y }; }
@@ -720,6 +799,9 @@ cv.addEventListener('click', function (ev) {
   if (!F) return;
   var r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
   if (y < layout.wy || y > layout.wy + layout.wh) return;
+  for (var pi = 0; pi < pinHits.length; pi++) { var ph = pinHits[pi]; if (Math.abs(ph.x - x) < 8 && Math.abs(ph.y - y) < 9) {
+    var mm = moments.find(function (mo) { return Math.abs(mo.tEvent - ph.e.t) < 1 && mo.seed === curSeed; });
+    if (mm) playMoment(mm); else toast(ph.e.msg); return; } }
   var wx = x / W * E.L, wyy = (y - layout.wy) / layout.wh * E.H, pick = nearestCell(x, y, 34);
   lastClick = ev;
   if (pick) act().postMessage({ cmd: 'inspect', id: pick.id, req: ++inspReq });   // the colony you saw, wherever it has moved since
@@ -814,9 +896,10 @@ function onInspect(m) {
   if (d.F[E.FI.E_CHEMO] > 0.2) main.push('eats vent hydrogen'); if (d.F[E.FI.E_METH] > 0.2) main.push('makes methane');
   if (d.F[E.FI.T_DOM] > 0.2) main.push('eats dissolved organics'); if (d.F[E.FI.DIGEST] > 0.2) main.push('scavenges the dead'); if (d.F[E.FI.PRED] > 0.15) main.push('hunts other cells');
   var age = (m.t - d.born) / 3600;
-  var h = '<button class="close" id="cellClose">Close</button><h3><span class="sw" style="background:' + col + '"></span>Strain #' + d.gid + '</h3>';
+  var h = '<button class="close" id="cellClose">Close</button><span style="position:absolute;right:70px;top:12px;display:flex;gap:4px"><button id="cellPrev" title="Previous colony (←)">◀</button><button id="cellNext" title="Next colony (→)">▶</button></span><h3><span class="sw" style="background:' + col + '"></span>Strain #' + d.gid + '</h3>';
   h += '<div class="sub">' + esc(main.join(' · ') || 'barely getting by') + '<br>' + d.lineageDepth.toLocaleString() + ' mutations of descent from the first ancestor · generation ' + d.gen.toLocaleString() + ' · ' + d.relatives + ' colonies share this exact DNA</div>';
   if (d.symbiont) h += '<div class="sub" style="color:#8fe3a8">Carries a captured partner cell (strain #' + d.symbiont.gid + ') living inside it' + (d.symbiont.abilities.length ? ', which adds: ' + esc(d.symbiont.abilities.join(', ').toLowerCase()) : '') + '.</div>';
+  h += '<div style="display:flex;gap:6px;margin:6px 0"><button id="camBtn">' + (camOn ? 'Hide' : 'Show') + ' follow cam</button><button id="kinBtn">' + (kinOn ? 'Hide' : 'Show') + ' relatives</button></div>';
   h += row('Size', (d.B / 0.005).toFixed(2) + '× a newborn colony') + row('Stored sugar', (d.D * 1000).toFixed(2) + ' µmol') + row('Energy reserve', d.E.toFixed(1) + ' J') + row('Age', age < 48 ? age.toFixed(1) + ' h' : (age / 24).toFixed(1) + ' days') + row('Where', d.att ? 'stuck to the floor' : 'drifting / swimming') + (d.topt !== undefined ? row('Best temperature', d.topt.toFixed(0) + ' °C (set by its proteins\u2019 make-up)') : '') + (d.rec !== undefined ? row('Virus door', d.rec ? 'its pump shape “' + d.rec + '”' + (d.immune ? ' · remembers ' + d.immune + ' virus' + (d.immune > 1 ? 'es' : '') : '') + (d.viruses && d.viruses.length ? ' · ' + d.viruses.length + ' virus strain' + (d.viruses.length > 1 ? 's' : '') + ' here can infect it' : '') + (d.sleeping ? ' · carries a sleeping virus (it entered through the ' + d.sleeping + ')' : '') : 'no pump a virus can grab') : '') + (function (b) { if (!b) return ''; var L = b.len * 1000, Ls = L >= 10 ? (L / 10).toFixed(1) + ' cm' : L >= 1 ? L.toFixed(1) + ' mm' : (L * 1000).toFixed(0) + ' µm';
     var kind = !b.D ? 'a single cell' : !b.multi ? 'a small clump of ' + b.cells + ' cells' : b.upright ? 'an upright frond of about ' + b.cells.toLocaleString() + ' cells' : 'a body of about ' + b.cells.toLocaleString() + ' cells' + (b.elong > 0.3 ? ', long and thin' : '');
     return row('Body', kind + ' · about ' + Ls + ' long') + (b.multi ? row('Body plan', Math.round(b.sf * 100) + '% of cells on the surface (they catch light and food) · lives about ' + (b.life / 86400).toFixed(1) + ' days') : ''); })(d.body);
@@ -837,6 +920,10 @@ function onInspect(m) {
   box.innerHTML = h; box.style.display = 'block';
   howShow(box, d);
   document.getElementById('cellClose').onclick = closeCell;
+  document.getElementById('camBtn').onclick = function () { camOn = !camOn; this.textContent = (camOn ? 'Hide' : 'Show') + ' follow cam'; };
+  document.getElementById('kinBtn').onclick = function () { kinOn = !kinOn; kinSet = null; this.textContent = (kinOn ? 'Hide' : 'Show') + ' relatives'; if (kinOn) act().postMessage({ cmd: 'kin', id: d.id }); };
+  if (kinOn && (!kinSet || performance.now() - kinAt > 3000)) { kinAt = performance.now(); act().postMessage({ cmd: 'kin', id: d.id }); }
+  document.getElementById('cellPrev').onclick = function () { stepCell(-1); }; document.getElementById('cellNext').onclick = function () { stepCell(1); };
   box.scrollTop = keepScroll;
   var c = document.getElementById('dna'), w = c.clientWidth, hh = c.clientHeight; c.width = w * dpr; c.height = hh * dpr; var g2 = c.getContext('2d'); g2.scale(dpr, dpr);
   var seq = d.seq, per = Math.max(1, Math.ceil(seq.length / w)), cols = { A: [90, 200, 110], C: [80, 140, 230], G: [230, 180, 70], T: [230, 90, 80] };
@@ -995,6 +1082,10 @@ async function playMoment(meta) {
   if (!bytes) { var md = await momentsDir(); if (md) { try { bytes = await (await (await md.getFileHandle(meta.file)).getFile()).arrayBuffer(); } catch (e) {} } }
   if (!bytes) { toast('That clip’s file isn’t available here.'); return; }
   var c; try { c = clipParse(bytes); } catch (e) { toast('That clip file is damaged.'); return; }
+  startReplay(c.meta, c.buf);
+}
+function startReplay(meta, buf) {
+  var c = { meta: meta, buf: buf };
   if (replayW) replayW.terminate();
   replayW = new Worker(workerURL); replayW.onmessage = function (e) { handle(e.data, true); };
   if (!replaying) { liveSpeedIdx = speedIdx; livePaused = paused; }
@@ -1011,6 +1102,7 @@ function replayMarks(sx, wy, sy, now) {
   if (!cap) { cap = document.createElement('div'); cap.id = 'replayCap'; cap.style.cssText = 'position:absolute;left:50%;bottom:64px;transform:translateX(-50%);max-width:min(720px,92vw);background:rgba(8,14,20,.88);border:1px solid #7fe0c8;color:#e8fff8;border-radius:10px;padding:8px 12px;font-size:14px;line-height:1.35;pointer-events:none;z-index:5'; document.body.appendChild(cap); }
   cap.style.display = 'block';
   var hrs = dt / 3600;
+  if (m.rewind) { cap.textContent = 'Rewound — ' + (dt > 0 ? (dt / 3600).toFixed(1) + ' sim-hours until the moment you pressed Rewind. Everything replays exactly as it happened.' : 'This is where you pressed Rewind.'); return; }
   cap.textContent = dt > 0 ? 'Coming up in ' + (hrs >= 1 ? hrs.toFixed(1) + ' sim-hours' : Math.max(1, Math.round(dt / 60)) + ' sim-minutes') + ': ' + m.title + (m.x !== undefined ? ' Watch the ring.' : '')
                            : 'This is the moment: ' + m.title;
   if (m.x === undefined || dt > 3 * 3600) return;
@@ -1022,6 +1114,8 @@ function replayMarks(sx, wy, sy, now) {
 function hideReplayCap() { var c = document.getElementById('replayCap'); if (c) c.style.display = 'none'; }
 function showReplayBar(done) {
   var bar = document.getElementById('replayBar'); bar.style.display = 'flex'; bar.innerHTML = '';
+  if (replayMeta.rewind) { var tr = document.createElement('span'); tr.innerHTML = done ? '<b>Caught up</b> with where the pond was when you pressed Rewind' : '<b>Rewind:</b> the last few sim-hours, exactly as they happened'; bar.appendChild(tr);
+    var bk = document.createElement('button'); bk.textContent = 'Back to live'; bk.onclick = backToLive; bar.appendChild(bk); return; }
   var t = document.createElement('span'); t.innerHTML = (done ? 'Replay finished: ' : 'Replay: ') + '<b></b>'; t.lastChild.textContent = replayMeta.title; bar.appendChild(t);
   if (done) { var again = document.createElement('button'); again.textContent = 'Watch again'; again.onclick = function () { playMoment(replayMeta); }; bar.appendChild(again); }
   var back = document.createElement('button'); back.textContent = 'Back to live'; back.onclick = backToLive; bar.appendChild(back);
@@ -1033,6 +1127,7 @@ function backToLive() {
   speedIdx = liveSpeedIdx; paused = livePaused; syncButtons(); document.getElementById('play').textContent = paused ? '▶' : '❚❚';
   document.getElementById('replayBar').style.display = 'none'; hideReplayCap();
 }
+document.getElementById('rewBtn').onclick = function () { if (replaying) { toast('Already replaying — press Back to live first.'); return; } worker.postMessage({ cmd: 'rewind' }); };
 document.getElementById('momBtn').onclick = function () { document.getElementById('moments').classList.toggle('open'); };
 document.getElementById('closeMoments').onclick = function () { document.getElementById('moments').classList.remove('open'); };
 
