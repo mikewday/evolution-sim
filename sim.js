@@ -60,6 +60,29 @@ var EvoSim = (function () {
   // ---- World constants ----
   var NX = 160, NY = 48, DX = 0.05, Z = 0.05;          // 8 m x 2.4 m slice, 5 cm thick
   var N = NX * NY, H = NY * DX, L = NX * DX;
+  // ---- Terrain (v2.4 worlds): a real pond floor — a sunlit shelf about 30 cm deep, a slope, the deep basin with its vents,
+  // and a beach rising again on the far side. Rock cells hold no water: nothing flows, mixes, settles or swims into them.
+  // Older worlds keep the flat 2.4 m floor, and run exactly as before.
+  var TERR = false, FB = new Int32Array(NX), WET = new Uint8Array(N), NWET = N, DC = new Float64Array(NX + 1), CMASK = new Uint8Array((NX + 1) * (NY + 1));
+  var BASIN0 = 64, BASIN1 = 136;
+  function terrainRows(i) { // water depth of column i, in cells
+    function ss(u) { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }
+    if (i < 40) return 6 + (i > 8 && i < 30 ? Math.round(0.6 * Math.sin(i * 0.7)) : 0);   // the shelf, gently uneven
+    if (i < BASIN0) return 6 + Math.round(42 * ss((i - 40) / (BASIN0 - 40)));
+    if (i < BASIN1) return NY;
+    return Math.max(7, Math.round(NY - 41 * ss((i - BASIN1) / (NX - 1 - BASIN1))));   // beach back up to the shelf
+  }
+  function setTerrain(on) {
+    TERR = !!on; NWET = 0; var i, j;
+    for (i = 0; i < NX; i++) { FB[i] = TERR ? terrainRows(i) - 1 : NY - 1; for (j = 0; j < NY; j++) { WET[j * NX + i] = j <= FB[i] ? 1 : 0; NWET += WET[j * NX + i]; } }
+    for (i = 0; i <= NX; i++) DC[i] = TERR ? (Math.max(FB[(i + NX - 1) % NX], FB[i % NX]) + 1) * DX : H;
+    for (j = 0; j <= NY; j++) for (i = 0; i <= NX; i++) { var m = 0;
+      if (TERR) for (var dj = -1; dj <= 0; dj++) for (var di = -1; di <= 0; di++) { var jj = j + dj, ii = (i + di + NX) % NX; if (jj >= 0 && jj < NY && !WET[jj * NX + ii]) m = 1; }
+      CMASK[j * (NX + 1) + i] = m; }
+    PLAN.seed = null;
+  }
+  var TERR_NEW = true;   // new worlds get the shaped floor
+  function floorY(x) { var i = Math.floor(x / DX); if (i < 0) i += NX; if (i >= NX) i -= NX; return (FB[i] + 1) * DX; }
   var VOL_L = DX * DX * Z * 1000;                      // litres per patch (0.125)
   var CAP = VOL_L * 1000 * 4.184;                      // J/K per patch (water)
   var AREA = DX * Z;                                   // m^2 of each surface/floor face
@@ -169,6 +192,7 @@ var EvoSim = (function () {
     // Early-Earth-like air: N2 bulk (inert), CO2 2%, CH4 0.5%, H2 0.1%, no O2
     S.atm[IDX.CO2] = 0.02 * AIR_MMOL; S.atm[IDX.CH4] = 0.005 * AIR_MMOL; S.atm[IDX.H2] = 0.001 * AIR_MMOL;
     addNitrogenAir(S);
+    if (TERR_NEW) { S.firsts.terrain = 1; setTerrain(true); for (k = 0; k < N; k++) if (!WET[k]) for (var s0 = 0; s0 < NS; s0++) S.A[s0 * N + k] = 0; } else setTerrain(false);
     S.base = totals(S);
     log(S, 'World created — seed ' + seed + '. Early-Earth sea: no oxygen, iron-rich water, a hydrothermal vent.');
     return S;
@@ -187,20 +211,22 @@ var EvoSim = (function () {
   var YEAR = YEAR_DAYS * DAY;
   function geoEnv(Y) { if (Y < 150) return 1; if (Y > 650) return 0; return 0.5 * (1 + DM.cos(Math.PI * (Y - 150) / 500)); } // the planet's inner heat
   var PLAN = { seed: null };
+  setTerrain(false);
   function earthPlan(seed, rf) {
-    if (PLAN.seed === seed && PLAN.rf === !!rf) return PLAN;
+    if (PLAN.seed === seed && PLAN.rf === !!rf && PLAN.terr === TERR) return PLAN;
+    var VX = TERR ? function (u) { return BASIN0 + 4 + Math.floor(u * (BASIN1 - BASIN0 - 12)); } : function (u) { return 4 + Math.floor(u * (NX - 12)); };
     var r = rng((seed ^ 0x5EAF100D) >>> 0), vents = [], cats = [];
-    var x00 = rf ? 4 + Math.floor(hash01(seed, 777) * (NX - 12)) : VENT_X0;   // worlds made from v1.8 on put their first vent anywhere
+    var x00 = rf ? VX(hash01(seed, 777)) : VENT_X0;   // worlds made from v1.8 on put their first vent anywhere
     vents.push({ x0: x00, start: 0, life: 150 + r() * 100, peak: 1, first: true, mix: { H2: 1, H2S: 1, Fe: 1 } });   // where life begins
     var tn = vents[0].life * (0.55 + 0.5 * r());
     while (vents.length < 40) {
       var env = geoEnv(tn); if (env < 0.04) break;
       var life = (30 + r() * 120) * (0.5 + 0.5 * env);
-      vents.push({ x0: 4 + Math.floor(r() * (NX - 12)), start: tn, life: life, peak: env * (0.5 + 0.7 * r()), mix: { H2: 0.4 + 1.2 * r(), H2S: 0.4 + 1.2 * r(), Fe: 0.4 + 1.2 * r() } });
+      vents.push({ x0: VX(r()), start: tn, life: life, peak: env * (0.5 + 0.7 * r()), mix: { H2: 0.4 + 1.2 * r(), H2S: 0.4 + 1.2 * r(), Fe: 0.4 + 1.2 * r() } });
       tn += life * (0.35 + 0.65 * r()) + r() * 50 * (1.2 - env);
     }
     for (var tc = 60 + r() * 90; tc < 5000; tc += 90 + r() * 180) { var u = r(); cats.push({ t: tc, kind: u < 0.35 ? 'impact' : u < 0.65 ? 'ice' : 'eruption', size: 0.5 + r(), len: 2 + r() * 4 }); }
-    PLAN = { seed: seed, rf: !!rf, vents: vents, cats: cats }; return PLAN;
+    PLAN = { seed: seed, rf: !!rf, terr: TERR, vents: vents, cats: cats }; return PLAN;
   }
   function ventStrength(v, Y) {
     var a = Y - v.start; if (a < 0 || a > v.life) return 0;
@@ -298,8 +324,8 @@ var EvoSim = (function () {
     var st = stormAt(S.seed, S.t), f = S.firsts;
     if (f && f.up18) { if (st > 0.3 && !S.storming) { S.storming = 1; log(S, 'A storm whips up the pond: strong winds churn the water from top to bottom.', 'event'); } else if (st === 0 && S.storming) { S.storming = 0; log(S, 'The storm passes.', 'event'); } }
     for (var j = 0; j <= NY; j++) for (var i = 0; i <= NX; i++) {
-      var x = i * DX, y = j * DX, p = 0;
-      for (var q = 0; q < modes.length; q++) p += modes[q][0] * H / (Math.PI * modes[q][2]) * DM.sin(modes[q][2] * Math.PI * y / H) * DM.sin(2 * Math.PI * modes[q][1] * x / L + modes[q][3]);
+      var x = i * DX, y = j * DX, p = 0, Hd = TERR ? DC[i] : H;
+      if (!TERR || !CMASK[j * (NX + 1) + i]) for (var q = 0; q < modes.length; q++) p += modes[q][0] * Hd / (Math.PI * modes[q][2]) * DM.sin(modes[q][2] * Math.PI * y / Hd) * DM.sin(2 * Math.PI * modes[q][1] * x / L + modes[q][3]);
       PSI[j * (NX + 1) + i] = p;
     }
     for (j = 0; j < NY; j++) for (i = 0; i < NX; i++) {
@@ -329,10 +355,12 @@ var EvoSim = (function () {
     for (var j = 0; j < NY; j++) for (var i = 0; i < NX; i++) {
       k = j * NX + i;
       var cl = UF[k] * dt / DX, cr = UF[NBR[k]] * dt / DX, ct = VF[j * NX + i] * dt / DX, cb = VF[(j + 1) * NX + i] * dt / DX;
-      var hasU = j > 0, hasD = j < NY - 1;
-      CL[k] = Math.max(0, cl) + a; CR[k] = Math.max(0, -cr) + a;
+      var hasU = j > 0, hasD = j < NY - 1, hasL = true, hasR = true;
+      if (TERR) { if (!WET[k]) { CS[k] = 1; CL[k] = CR[k] = CU[k] = CD[k] = 0; continue; }
+        hasL = !!WET[NBL[k]]; hasR = !!WET[NBR[k]]; hasU = hasU && !!WET[k - NX]; hasD = hasD && !!WET[k + NX]; }
+      CL[k] = hasL ? Math.max(0, cl) + a : 0; CR[k] = hasR ? Math.max(0, -cr) + a : 0;
       CU[k] = hasU ? Math.max(0, ct) + a : 0; CD[k] = hasD ? Math.max(0, -cb) + a : 0;
-      CS[k] = 1 - (Math.max(0, -cl) + a) - (Math.max(0, cr) + a) - (hasU ? Math.max(0, -ct) + a : 0) - (hasD ? Math.max(0, cb) + a : 0);
+      CS[k] = 1 - (hasL ? Math.max(0, -cl) + a : 0) - (hasR ? Math.max(0, cr) + a : 0) - (hasU ? Math.max(0, -ct) + a : 0) - (hasD ? Math.max(0, cb) + a : 0);
     }
   }
   // ---- Parallel engine: chemistry chunks and transported fields can be shared across CPU cores ----
@@ -398,12 +426,13 @@ var EvoSim = (function () {
   var SHARED = null; // shared buffers for A, T and the transport coefficients
   function makeShared() {
     function f64(n) { return new Float64Array(new SharedArrayBuffer(n * 8)); }
-    SHARED = { A: f64(NS * N), T: f64(N), CS: f64(N), CL: f64(N), CR: f64(N), CU: f64(N), CD: f64(N), OUT: f64(NCHUNK * (REACTIONS.length + 1)), ctrl: new Int32Array(new SharedArrayBuffer(64)) };
+    var fbS = new Int32Array(new SharedArrayBuffer(NX * 4)); fbS.set(FB); FB = fbS;
+    SHARED = { FB: fbS, A: f64(NS * N), T: f64(N), CS: f64(N), CL: f64(N), CR: f64(N), CU: f64(N), CD: f64(N), OUT: f64(NCHUNK * (REACTIONS.length + 1)), ctrl: new Int32Array(new SharedArrayBuffer(64)) };
     CS = SHARED.CS; CL = SHARED.CL; CR = SHARED.CR; CU = SHARED.CU; CD = SHARED.CD; CHEMOUT = SHARED.OUT;
     return SHARED;
   }
   function attachShared(sh, threadIndex, nt, ready) { // in a helper thread
-    SHARED = sh; CS = sh.CS; CL = sh.CL; CR = sh.CR; CU = sh.CU; CD = sh.CD; CHEMOUT = sh.OUT; CUR_A = sh.A; CUR_T = sh.T;
+    SHARED = sh; if (sh.FB) FB = sh.FB; CS = sh.CS; CL = sh.CL; CR = sh.CR; CU = sh.CU; CD = sh.CD; CHEMOUT = sh.OUT; CUR_A = sh.A; CUR_T = sh.T;
     var ctrl = sh.ctrl, g = Atomics.load(ctrl, 0);
     if (ready) ready();
     for (;;) {
@@ -463,7 +492,7 @@ var EvoSim = (function () {
   // Convective adjustment: warmer (lighter) water below cooler water overturns and mixes.
   function convectCols(i0, i1) { // columns are independent, so they can be split across threads
     var T = CUR_T, A = CUR_A;
-    for (var i = i0; i < i1; i++) for (var j = NY - 1; j > 0; j--) {
+    for (var i = i0; i < i1; i++) for (var j = FB[i]; j > 0; j--) {
       var lo = j * NX + i, up = lo - NX, dT = T[lo] - T[up];
       if (dT > 0.002) {
         var m = Math.min(0.45, dT * 2);
@@ -489,13 +518,13 @@ var EvoSim = (function () {
     for (i = 0; i < ag0.length; i++) { var a0 = ag0[i]; SHB[patchOf(a0.x, a0.y)] += a0.B; }
     var iPOM = IDX.POM * N, iFeS = IDX.FeS * N, iRust = IDX.Fe2O3 * N;
     for (i = 0; i < NX; i++) {
-      var I = sun;
-      for (j = 0; j < NY; j++) {
+      var I = sun, jb = FB[i];
+      for (j = 0; j <= jb; j++) {
         k = j * NX + i;
         var xa = (ATTEN + 3.6 * (SHB[k] + A[iPOM + k]) / VOL_L + 5 * (A[iFeS + k] + A[iRust + k]) / VOL_L) * DX, att = xa < 0.5 ? 1 / (1 + xa * (1 + xa * (0.5 + xa * (0.16666666666666666 + xa * 0.041666666666666664)))) : DM.exp(-xa);   // exp(-x) by its series when small: fast and the same on every computer
         S.light[k] = I * Math.sqrt(att);
         var Iout = I * att, absorbed = (I - Iout) * AREA * DT;
-        if (j === NY - 1) absorbed += Iout * AREA * DT;
+        if (j === jb) absorbed += Iout * AREA * DT;
         T[k] += absorbed / CAP; I = Iout;
       }
     }
@@ -520,7 +549,7 @@ var EvoSim = (function () {
     var VN = ventsNow(S.seed, t, S.firsts.ventRand), nv = 4;
     for (var vi = 0; vi < VN.length; vi++) { var vs = VN[vi].s; if (vs <= 0) continue; var vmix = earthPlan(S.seed, S.firsts.ventRand).vents[VN[vi].i].mix;
       for (i = VN[vi].x0; i < VN[vi].x1; i++) {
-        k = (NY - 1) * NX + i;
+        k = FB[i] * NX + i;
         var h = VENT_HEAT * vs * S.surge * DT / nv; T[k] += h / CAP; S.ledger.ventHeat += h;
         for (var id in VENT_FLUX) { s = IDX[id]; var amt = VENT_FLUX[id] * (vmix[id] || 1) * vs * S.surge * DT / nv; A[s * N + k] += amt; acct(S.crust, S.crustC, s, -amt); }
       }
@@ -535,7 +564,7 @@ var EvoSim = (function () {
     // Net: CO2 + H2O + CO3(rock) -> 2 HCO3-   (the crust's share is booked as -HCO3 +H+, i.e. -CO3)
     var ic = IDX.CO2, dHw = 2 * SPECIES[hb].Hf - SPECIES[ic].Hf - WATER.Hf - SPECIES[hb].Hf + SPECIES[hp].Hf;
     for (i = 0; i < NX; i++) {
-      k = (NY - 1) * NX + i; var w = A[ic * N + k] * WEATHER_K * DT;
+      k = FB[i] * NX + i; var w = A[ic * N + k] * WEATHER_K * DT;
       A[ic * N + k] -= w; S.water -= w; A[hb * N + k] += 2 * w; acct(S.crust, S.crustC, hb, -w); acct(S.crust, S.crustC, hp, w);
       T[k] -= w * dHw / CAP;
     }
@@ -546,7 +575,7 @@ var EvoSim = (function () {
       for (s = 0; s < NS; s++) {
         if (SPECIES[s].settle) continue;
         var ref = (SEAWATER[SPECIES[s].id] || (SPECIES[s].id === 'Hp' ? 1e-5 : 0)) * VOL_L, o = s * N, net = 0;
-        for (k = 0; k < N; k++) { var dq = (ref - A[o + k]) * fl; A[o + k] += dq; net += dq; }
+        for (k = 0; k < N; k++) { if (TERR && !WET[k]) continue; var dq = (ref - A[o + k]) * fl; A[o + k] += dq; net += dq; }
         acct(S.ocean, S.oceanC, s, -net);
       }
     }
@@ -593,8 +622,8 @@ var EvoSim = (function () {
       var ws = SPECIES[s].settle; if (!ws) continue;
       var fr = Math.min(0.9, ws * DT / DX), o = s * N;
       for (i = 0; i < NX; i++) {
-        var bot = (NY - 1) * NX + i, m2 = A[o + bot] * fr; A[o + bot] -= m2; S.sed[s * NX + i] += m2;
-        for (j = NY - 2; j >= 0; j--) { k = j * NX + i; var mv = A[o + k] * fr; A[o + k] -= mv; A[o + k + NX] += mv; }
+        var bot = FB[i] * NX + i, m2 = A[o + bot] * fr; A[o + bot] -= m2; S.sed[s * NX + i] += m2;
+        for (j = FB[i] - 1; j >= 0; j--) { k = j * NX + i; var mv = A[o + k] * fr; A[o + k] -= mv; A[o + k + NX] += mv; }
       }
     }
 
@@ -605,7 +634,7 @@ var EvoSim = (function () {
       if (!SPECIES[s].settle) continue;
       var bur = 0;
       for (i = 0; i < NX; i++) { var so = s * NX + i, sd = S.sed[so]; if (!(sd > 0)) continue;
-        var up = sd * resus, dn = sd * bury; S.sed[so] = sd - up - dn; A[s * N + (NY - 1) * NX + i] += up; bur += dn; }
+        var up = sd * resus, dn = sd * bury; S.sed[so] = sd - up - dn; A[s * N + FB[i] * NX + i] += up; bur += dn; }
       if (bur > 0) acct(S.crust, S.crustC, s, bur);
     }
 
@@ -1022,7 +1051,7 @@ var EvoSim = (function () {
     var seq = seedGenome(S.seed), gid = newGeno(S, seq, -1, 150), r = S.rand;
     var x0 = (earthPlan(S.seed, S.firsts.ventRand).vents[0].x0 + 2) * DX;
     for (var i = 0; i < 120; i++) {
-      var B = B0 * (1 + r()), x = x0 + gauss(S) * 0.15, y = H - 0.02 - Math.abs(gauss(S)) * 0.25;
+      var B = B0 * (1 + r()), x = x0 + gauss(S) * 0.15, y = (TERR ? floorY(x) : H) - 0.02 - Math.abs(gauss(S)) * 0.25;
       // seed biomass is assembled from the water's own ingredients
       var k = patchOf(x, y); takeForBiomass(S, k, B);
       S.agents.push(mkAgent(S.nextAgent++, (x + L) % L, y, B, 0, 0, gid, 0, S.t, 0, r() * 6.283, 0));
@@ -1032,7 +1061,7 @@ var EvoSim = (function () {
     pheno(S, gid).enz.forEach(function (e) { if (e[1] > 0.3) { S.firsts['rx_' + e[0]] = 1; S.firsts['rxtake_' + e[0]] = 1; } }); // the ancestor's own reactions are not news
     log(S, 'Life appears at the vent: 120 colonies of a hydrogen-eating microbe, the common ancestor of everything that follows.', 'first');
   }
-  function patchOf(x, y) { var i = Math.floor(x / DX), j = Math.floor(y / DX); if (i < 0) i += NX; if (i >= NX) i -= NX; if (j < 0) j = 0; if (j >= NY) j = NY - 1; return j * NX + i; }
+  function patchOf(x, y) { var i = Math.floor(x / DX), j = Math.floor(y / DX); if (i < 0) i += NX; if (i >= NX) i -= NX; if (j < 0) j = 0; if (j > FB[i]) j = FB[i]; return j * NX + i; }
   function takeForBiomass(S, k, B) { // seeding only: the first biomass is assembled from ingredients drawn evenly from the whole pond
     var A = S.A, need = [[IDX.DOM, B], [IDX.NH3, 0.2 * B], [IDX.PO4, 0.02 * B], [IDX.H2S, 0.01 * B]];
     need.forEach(function (nd) {
@@ -1190,8 +1219,9 @@ var EvoSim = (function () {
       if (spread && tot > 0) {
         tmp.fill(0);
         for (k = 0; k < N; k++) { var c0 = vp2[k]; if (!c0) continue; var ii = k % NX, jj = (k - ii) / NX, mv = 0.05 * c0;
-          tmp[k] += c0 - (jj > 0 ? mv : 0) - (jj < NY - 1 ? mv : 0) - 2 * mv;
-          tmp[jj * NX + (ii + 1) % NX] += mv; tmp[jj * NX + (ii + NX - 1) % NX] += mv; if (jj > 0) tmp[k - NX] += mv; if (jj < NY - 1) tmp[k + NX] += mv; }
+          var kR = jj * NX + (ii + 1) % NX, kL = jj * NX + (ii + NX - 1) % NX, oU = jj > 0 && (!TERR || WET[k - NX]), oD = jj < NY - 1 && (!TERR || WET[k + NX]), oL = !TERR || WET[kL], oR = !TERR || WET[kR];
+          tmp[k] += c0 - (oU ? mv : 0) - (oD ? mv : 0) - (oL && oR ? 2 * mv : oL || oR ? mv : 0);
+          if (oR) tmp[kR] += mv; if (oL) tmp[kL] += mv; if (oU) tmp[k - NX] += mv; if (oD) tmp[k + NX] += mv; }
         vp2.set(tmp);
       }
       V[v].n = tot;
@@ -1594,10 +1624,11 @@ var EvoSim = (function () {
           a.dir += gauss(S) * 0.6; dx += DM.cos(a.dir) * sw * DT; dy += DM.sin(a.dir) * sw * DT;
         }
         if (jj > 0) { var dT = T[k] - T[k - NX]; if (dT > 0.01 && r() < Math.min(0.3, dT)) dy -= DX; }
-        a.x += dx; a.y += dy;
+        var ox = a.x; a.x += dx; a.y += dy;
         if (a.x < 0) a.x += L; if (a.x >= L) a.x -= L;
         if (a.y < 0.002) a.y = 0.004 - a.y;
-        if (a.y > H - 0.002) { a.y = H - 0.002; if (F[FI.ADH] > 0.25 && r() < F[FI.ADH] * (BA && BA[6] > 0.3 ? 2 : 1)) a.att = 1; }
+        var fy = H; if (TERR) { fy = floorY(a.x); if (a.y > fy - 0.002 && floorY(ox) > fy) { a.x = ox; fy = floorY(ox); } }   // a wall of rock: bump off it
+        if (a.y > fy - 0.002) { a.y = fy - 0.002; if (F[FI.ADH] > 0.25 && r() < F[FI.ADH] * (BA && BA[6] > 0.3 ? 2 : 1)) a.att = 1; }
       } else if (r() < 2e-4 * DT * (1 - Math.min(1, F[FI.ADH]))) a.att = 0;
       // --- division ---
       if (a.B >= 2 * B0 && n + births.length < MAXPOP) {
@@ -1641,7 +1672,7 @@ var EvoSim = (function () {
         }
         // A mutant starts as a small minority, not as half the colony: here it is followed as its own lineage holding 15% of the
         // cells, and it must out-grow its relatives to spread. Selection, not luck, decides which mutants win.
-        var shr = m.n > 0 ? Math.min(MUT_SHARE, MUT_SHARE * 2 * B0 / a.B) : 0.5, half = a.B * shr, dX = (a.x + gauss(S) * 0.002 + L) % L, dY = Math.min(H - 0.002, Math.max(0.002, a.y + gauss(S) * 0.002)), d = mkAgent(S.nextAgent++, dX, dY, half, a.D * shr, a.E * shr, a.g, a.gen + 1, S.t, a.att, r() * 6.283, 0);
+        var shr = m.n > 0 ? Math.min(MUT_SHARE, MUT_SHARE * 2 * B0 / a.B) : 0.5, half = a.B * shr, dX = (a.x + gauss(S) * 0.002 + L) % L, dY = Math.min(H - 0.002, Math.max(0.002, a.y + gauss(S) * 0.002)), d = (TERR && dY > floorY(dX) - 0.002 && (floorY(dX) < floorY(a.x) && (dX = a.x), dY = floorY(dX) - 0.002)), d = mkAgent(S.nextAgent++, dX, dY, half, a.D * shr, a.E * shr, a.g, a.gen + 1, S.t, a.att, r() * 6.283, 0);
         a.B -= half; a.D -= a.D * shr; a.E -= a.E * shr; a.gen++; if (a.nm) d.nm = a.nm.slice(); if (a.sp) d.sp = a.sp.slice(); if (a.pro) d.pro = a.pro; if (a.sym >= 0 && r() > 0.01) { d.sym = a.sym; d.P = null; }
         if (m.n > 0) { d.g = newGeno(S, m.seq, a.g, (parentG.hue + gauss(S) * 9 + 360) % 360); S.stats.mutants++; var pk = RG_TMP.get(m.seq); if (pk) phenoCache.set(d.g, pk); }
         S.geno[d.g].n++; births.push(d); S.stats.births++;
@@ -1945,9 +1976,9 @@ var EvoSim = (function () {
   }
   function stats(S) {
     var o = {}, s, k;
-    var tsum = 0, tmax = -1e9; for (k = 0; k < N; k++) { tsum += S.T[k]; if (S.T[k] > tmax) tmax = S.T[k]; }
-    o.meanT = tsum / N - 273.15; o.maxT = tmax - 273.15;
-    o.mean = {}; for (s = 0; s < NS; s++) { var a = 0; for (k = 0; k < N; k++) a += S.A[s * N + k]; o.mean[SPECIES[s].id] = a / (N * VOL_L); }
+    var tsum = 0, tmax = -1e9; for (k = 0; k < N; k++) { if (TERR && !WET[k]) continue; tsum += S.T[k]; if (S.T[k] > tmax) tmax = S.T[k]; }
+    o.meanT = tsum / NWET - 273.15; o.maxT = tmax - 273.15;
+    o.mean = {}; for (s = 0; s < NS; s++) { var a = 0; for (k = 0; k < N; k++) a += S.A[s * N + k]; o.mean[SPECIES[s].id] = a / (NWET * VOL_L); }
     var hp = o.mean.Hp; o.pH = -DM.log10(Math.max(1e-14, hp * 1e-3));
     o.atm = {}; for (s = 0; s < NS; s++) if (SPECIES[s].henry) o.atm[SPECIES[s].id] = S.atm[s] / AIR_MMOL;
     o.sed = {}; for (s = 0; s < NS; s++) { var z = 0; for (k = 0; k < NX; k++) z += S.sed[s * NX + k]; o.sed[SPECIES[s].id] = z; }
@@ -2005,7 +2036,7 @@ var EvoSim = (function () {
     S.step = h.step; S.t = h.t; S.water = h.water; S.ledger = h.ledger; S.surge = h.surge; S.surgeUntil = h.surgeUntil;
     if (h.ocean) S.ocean.set(h.ocean.slice(0, NS));
     if (h.crustC) S.crustC.set(h.crustC.slice(0, NS)); if (h.atmC) S.atmC.set(h.atmC.slice(0, NS)); if (h.oceanC) S.oceanC.set(h.oceanC.slice(0, NS));
-    S.nextSurgeCheck = h.nextSurgeCheck; S.events = h.events; S.firsts = h.firsts; S.rs.a = h.rs; S.gs = h.gs === undefined ? null : h.gs; S.base = h.base; S.flowA = h.flowA;
+    S.nextSurgeCheck = h.nextSurgeCheck; S.events = h.events; S.firsts = h.firsts; setTerrain(!!(h.firsts && h.firsts.terrain)); S.rs.a = h.rs; S.gs = h.gs === undefined ? null : h.gs; S.base = h.base; S.flowA = h.flowA;
     // The current field is rebuilt every 10 steps; saves are only made on those boundaries, so rebuild it now.
     if (S.step % 10 === 0) { buildFlow(S); }
     if (h.life) {
@@ -2052,6 +2083,7 @@ var EvoSim = (function () {
     FUNCS: FUNCS, describeAgent: describeAgent, phenoOf: function (S, a) { return phx(S, a).F; }, brainOf: function (S, a) { return phx(S, a).neu.length; }, SENSES: SENSES, ACTIONS: ACTIONS, FI: FI, readGenome: readGenome, CODON: CODON,
     SPECIES: SPECIES, IDX: IDX, NX: NX, NY: NY, N: N, DX: DX, DT: DT, DAY: DAY, YEAR_DAYS: YEAR_DAYS, VOL_L: VOL_L,
     VENT_X0: VENT_X0, VENT_X1: VENT_X1, PSI: PSI, H: H, L: L,
+    floorRows: function () { return TERR ? Array.from(FB) : null; }, floorY: floorY, setNewTerrain: function (v) { TERR_NEW = !!v; },
     create: create, step: step, check: check, fingerprint: fingerprint, stats: stats, sunAt: sunAt, airTemp: airTemp, ventsNow: ventsNow, earthPlan: earthPlan, climate: climate, ozoneOf: ozoneOf, YEAR: YEAR,
     flowModes: flowModes, flowVel: flowVel, stormAt: stormAt,
     flowAt: function (x, y) { // m/s at a point (for drawing drifting motes)

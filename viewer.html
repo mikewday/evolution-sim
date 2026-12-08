@@ -82,6 +82,10 @@
   #away h3 { margin:0 0 4px; font-size:16px; } #away .big { display:flex; gap:10px; flex-wrap:wrap; margin:8px 0; }
   #away .big div { background:rgba(127,224,200,.08); border-radius:8px; padding:6px 10px; font-size:12px; color:#8ab; } #away .big b { display:block; font-size:16px; color:#e8fff8; }
   #away .ev { display:flex; gap:8px; align-items:center; justify-content:space-between; padding:6px 0; border-top:1px solid var(--line); font-size:13px; }
+  #mini { position:absolute; left:0; right:0; top:0; height:30px; display:none; z-index:5; background:rgba(4,10,14,.55); border-bottom:1px solid var(--line); }
+  #mini canvas { position:absolute; left:0; top:0; width:100%; height:100%; touch-action:none; }
+  #mini .go { position:absolute; top:3px; height:24px; min-height:24px; padding:0 8px; font-size:11.5px; background:rgba(8,16,20,.85); }
+  #stage.pan #mini { display:block; } #stage.pan #turnTip { display:none !important; } #stage.pan #replayBar { top:36px; }
   #turnTip { display:none; position:absolute; left:50%; top:10px; transform:translateX(-50%); background:rgba(8,14,20,.85); border:1px solid var(--line); border-radius:8px; padding:5px 8px; font-size:12px; z-index:4; white-space:nowrap; }
   #moreBtn { display:none; }
   /* ---- phones and narrow windows: the same controls, rearranged (nothing removed) ---- */
@@ -156,6 +160,7 @@
   <div id="ticker" title="Latest news from the pond — tap for Moments"><span id="tickDot">●</span><span id="tickTxt">Waiting for news…</span></div>
   <div id="stage">
     <canvas id="cv"></canvas>
+    <div id="mini"><canvas id="miniCv"></canvas><button class="go" id="goShal" style="left:4px">Shallows</button><button class="go" id="goVent" style="right:4px">Vent</button></div>
     <div id="vitals"></div>
     <div id="away"></div>
     <div id="turnTip">Turn your phone sideways to see the whole pond <button id="turnX">OK</button></div>
@@ -228,7 +233,7 @@ var workerSrc = document.getElementById('simcode').textContent + '\n(' + functio
     for (var q = 0; q < ag.length; q++) { var a = ag[q], F = EvoSim.phenoOf(S, a), o = q * 19, G = S.geno[a.g]; IDS[q] = a.id; var BD = EvoSim.bodyInfo(S, a), FF = EvoSim.phenoFull(S, a);
       P[o] = a.x; P[o + 1] = a.y; P[o + 2] = a.B; P[o + 3] = G ? G.hue : 0; P[o + 4] = F[FI.PIG]; P[o + 5] = F[FI.FLAG]; P[o + 6] = F[FI.PRED]; P[o + 7] = a.att; P[o + 8] = F[FI.MEMB]; P[o + 9] = F[FI.E_PHOTO]; P[o + 10] = a.cl || 0; P[o + 11] = EvoSim.brainOf(S, a); P[o + 12] = a.gl || 0; P[o + 13] = a.sym >= 0 && S.geno[a.sym] ? S.geno[a.sym].hue : -1; P[o + 10] = BD.D; P[o + 14] = Math.min(1, FF[FI.ELONG]); P[o + 15] = BD.upright ? 1 : 0; P[o + 16] = BD.len; P[o + 17] = FF[FI.SENSE]; P[o + 18] = a.dir; }
     var VT = new Float32Array(EvoSim.N); for (var vq = 0; vq < S.vp.length; vq++) { var va = S.vp[vq]; for (var kq = 0; kq < VT.length; kq++) VT[kq] += va[kq]; }
-    var msg = { type: 'frame', vtot: VT, ids: IDS, cells: P, census: S.census, hist: (Date.now() - (frame.lh || 0) > 1000) ? (frame.lh = Date.now(), S.hist.slice(-400)) : null, lstats: S.stats, seeded: S.lifeSeeded, t: S.t, step: S.step, A: A, T: T, light: Lt, sed: sed, atm: Array.from(S.atm), surge: S.surge, seed: S.seed, vents: EvoSim.ventsNow(S.seed, S.t, S.firsts.ventRand), modes: S.flowModes || null, storm: EvoSim.stormAt(S.seed, S.t) * (S.firsts.up18 ? 1 : 0), ozone: EvoSim.ozoneOf(S), flowA: S.flowA || 0, achieved: achieved, stats: EvoSim.stats(S), fp: EvoSim.fingerprint(S) };
+    var msg = { type: 'frame', vtot: VT, ids: IDS, cells: P, census: S.census, hist: (Date.now() - (frame.lh || 0) > 1000) ? (frame.lh = Date.now(), S.hist.slice(-400)) : null, lstats: S.stats, seeded: S.lifeSeeded, t: S.t, step: S.step, A: A, T: T, light: Lt, sed: sed, atm: Array.from(S.atm), surge: S.surge, seed: S.seed, vents: EvoSim.ventsNow(S.seed, S.t, S.firsts.ventRand), modes: S.flowModes || null, storm: EvoSim.stormAt(S.seed, S.t) * (S.firsts.up18 ? 1 : 0), ozone: EvoSim.ozoneOf(S), flowA: S.flowA || 0, floor: EvoSim.floorRows(), achieved: achieved, stats: EvoSim.stats(S), fp: EvoSim.fingerprint(S) };
     var now = Date.now(); if (now - lastCheck > 1000) { msg.check = EvoSim.check(S); lastCheck = now; }
     var lastE = S.events[S.events.length - 1];
     if (lastE !== sentEvents) { msg.events = S.events.slice(); sentEvents = lastE; }
@@ -427,14 +432,47 @@ var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 var off = document.createElement('canvas'); off.width = NX; off.height = NY;
 var octx = off.getContext('2d'), img = octx.createImageData(NX, NY);
 var W = 0, Hh = 0, dpr = 1, layout = {};
+// Phones held upright: the pond is three times wider than tall, so the picture is drawn wider than the screen and you pan
+// along it — with the strip at the top, the Shallows / Vent buttons, or automatically to whatever you open or replay.
+var stageEl = document.getElementById('stage'), panMode = false, panX = 0, panTarget = null, VIEWX = 0, VIEWW = 0;
 function resize() {
   dpr = Math.min(2, window.devicePixelRatio || 1);
-  var r = cv.getBoundingClientRect(); W = r.width; Hh = r.height;
+  var sr = stageEl.getBoundingClientRect();
+  panMode = sr.width <= 700 && sr.height > sr.width * 1.05;
+  stageEl.classList.toggle('pan', panMode);
+  var wide = panMode ? Math.round(sr.width * 2.2) : sr.width;
+  cv.style.width = panMode ? wide + 'px' : ''; cv.style.right = panMode ? 'auto' : '';
+  W = wide; Hh = sr.height; VIEWW = sr.width; setPan(panMode ? panX : 0);
   cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr);
   var skyH = Math.max(40, Hh * 0.13), floorH = Math.max(22, Hh * 0.07);
   layout = { skyH: skyH, floorH: floorH, wy: skyH, wh: Hh - skyH - floorH };
 }
+function liveVent() { var best = null; (F && F.vents || []).forEach(function (q) { if (q.s > 0 && (!best || q.s > best.s)) best = q; }); return best; }
+function deepX() { if (!F || !F.floor) return NX / 2; var a = 0, n = 0; for (var i = 0; i < NX; i++) if (F.floor[i] === NY - 1) { a += i; n++; } return n ? a / n : NX / 2; }
+function setPan(x) { panX = Math.max(0, Math.min(W - VIEWW, x || 0)); VIEWX = panX; cv.style.left = panMode ? -panX + 'px' : ''; }
+function panTo(xPx, force) { if (!panMode) return; if (force || xPx < panX + 40 || xPx > panX + VIEWW - 40) panTarget = Math.max(0, Math.min(W - VIEWW, xPx - VIEWW / 2)); }
+function panToWorld(x, force) { if (x !== undefined && x !== null) panTo(x / E.L * W, force); }
 window.addEventListener('resize', resize); resize();
+var miniCv = document.getElementById('miniCv'), mctx = miniCv.getContext('2d'), lastMini = 0;
+function drawMini(now) {
+  if (!panMode || now - lastMini < 250) return; lastMini = now;
+  var mw = miniCv.clientWidth, mh = miniCv.clientHeight; if (!mw) return;
+  if (miniCv.width !== Math.round(mw * dpr)) { miniCv.width = Math.round(mw * dpr); miniCv.height = Math.round(mh * dpr); }
+  mctx.setTransform(dpr, 0, 0, dpr, 0, 0); mctx.clearRect(0, 0, mw, mh);
+  mctx.globalAlpha = 0.85; mctx.drawImage(cv, 0, layout.wy * dpr, cv.width, (layout.wh + layout.floorH) * dpr, 0, 0, mw, mh); mctx.globalAlpha = 1;
+  var vx = panX / W * mw, vw = VIEWW / W * mw;
+  mctx.fillStyle = 'rgba(0,0,0,.35)'; mctx.fillRect(0, 0, vx, mh); mctx.fillRect(vx + vw, 0, mw - vx - vw, mh);
+  mctx.strokeStyle = '#7fe0c8'; mctx.lineWidth = 1.5; mctx.strokeRect(vx + 0.75, 0.75, vw - 1.5, mh - 1.5);
+}
+(function () { var dragging = false;
+  function at(ev) { var r = miniCv.getBoundingClientRect(); panTarget = null; setPan((ev.clientX - r.left) / r.width * W - VIEWW / 2); lastMini = 0; }
+  miniCv.addEventListener('pointerdown', function (ev) { dragging = true; miniCv.setPointerCapture(ev.pointerId); at(ev); });
+  miniCv.addEventListener('pointermove', function (ev) { if (dragging) at(ev); });
+  miniCv.addEventListener('pointerup', function () { dragging = false; });
+  document.getElementById('goShal').onclick = function () { if (F && F.floor) { var best = 0, bi = 0; for (var i = 0; i < NX; i++) if (NY - F.floor[i] > best) { best = NY - F.floor[i]; bi = i; } panTo((bi < NX / 2 ? 18 : bi) / NX * W, true); } else panTo(0, true); };
+  // "Vent" while one is alive (the hottest, if several); once the planet's vents have all gone cold it becomes "Deep" and goes to the basin
+  document.getElementById('goVent').onclick = function () { var v = liveVent(); panTo(v ? (v.x0 + v.x1) / 2 / NX * W : deepX() / NX * W, true); };
+})();
 
 var motes = []; (function () { var r = 12345; function rnd() { r = (r * 16807) % 2147483647; return r / 2147483647; }
   for (var i = 0; i < 420; i++) motes.push({ x: rnd() * E.L, y: rnd() * E.H, a: 0.3 + rnd() * 0.7 }); })();
@@ -489,10 +527,11 @@ function paintWater() {
       var c = cmap(view.map, x), o2 = k * 4; d[o2] = c[0]; d[o2 + 1] = c[1]; d[o2 + 2] = c[2]; d[o2 + 3] = 255;
     }
   }
+  if (F.floor) { var dd = img.data; for (var ci = 0; ci < NX; ci++) { var src = (F.floor[ci] * NX + ci) * 4; for (var cj = F.floor[ci] + 1; cj < NY; cj++) { var dst = (cj * NX + ci) * 4; dd[dst] = dd[src]; dd[dst + 1] = dd[src + 1]; dd[dst + 2] = dd[src + 2]; } } }   // rock holds no water: carry the floor water's colour down so nothing glows at the edges
   octx.putImageData(img, 0, 0);
 }
 
-var lastDraw = performance.now(), lastSimT = 0;
+var lastDraw = performance.now(), lastSimT = 0, panInit = false, sedH = new Float32Array(NX);
 // Saver: when nobody has touched the page for 5 minutes, the picture updates only every few seconds, leaving the CPU to the world.
 var lastInput = performance.now(), lastSaverFrame = 0, SAVER_MS = 5 * 60 * 1000, saverOn = false;
 ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (ev) { window.addEventListener(ev, function () { lastInput = performance.now(); if (saverOn) { saverOn = false; document.getElementById('saverNote').style.display = 'none'; } }, { passive: true }); });
@@ -508,6 +547,10 @@ function draw() {
   act().postMessage({ cmd: 'frame' });
   if (!F) return;
   if (looking && performance.now() > lookUntil) { looking = false; hl = null; if (pendingF) { F = pendingF; pendingF = null; } }   // back to the present
+  if (panMode && !panInit && F.vents) { panInit = true; document.getElementById('goVent').onclick(); }
+  if (panTarget !== null) { setPan(panX + (panTarget - panX) * 0.22); if (Math.abs(panTarget - panX) < 1) { setPan(panTarget); panTarget = null; } }
+  document.getElementById('goShal').style.display = F.floor ? '' : 'none';
+  var gv = document.getElementById('goVent'), gl = liveVent() ? 'Vent' : 'Deep'; if (gv.textContent !== gl) gv.textContent = gl;
   var now = performance.now(), wallDt = Math.min(0.1, (now - lastDraw) / 1000); lastDraw = now;
   var simDt = F.t - lastSimT; if (simDt < 0) simDt = 0; lastSimT = F.t;
   computeRange(); paintWater();
@@ -558,7 +601,8 @@ function draw() {
     p.x += u * vis + (Math.sin(mi * 12.9 + now * 0.0007) * 0.0004) * (simDt > 0 ? 1 : 0);
     p.y += v * vis + (Math.cos(mi * 7.3 + now * 0.0006) * 0.0003) * (simDt > 0 ? 1 : 0);
     if (p.x < 0) p.x += Lm; if (p.x >= Lm) p.x -= Lm;
-    if (p.y < 0.01 || p.y > Hm - 0.01 || (simDt > 0 && Math.random() < 0.004)) { p.x = Math.random() * Lm; p.y = 0.02 + Math.random() * (Hm - 0.04); }
+    var fm = F.floor ? (F.floor[Math.max(0, Math.min(NX - 1, Math.floor(p.x / E.DX)))] + 1) * E.DX : Hm;
+    if (p.y < 0.01 || p.y > fm - 0.01 || (simDt > 0 && Math.random() < 0.004)) { p.x = Math.random() * Lm; p.y = 0.02 + Math.random() * (Hm - 0.04); }
     ctx.globalAlpha = p.a; ctx.fillRect(p.x * sx, wy + p.y * sy, 1.4, 1.4);
   }
   ctx.globalAlpha = 1;
@@ -568,12 +612,13 @@ function draw() {
   ctx.stroke();
   ctx.restore();
 
+  drawTerrain(wy, wh, layout.floorH); drawMats(sx, wy, sy);
   drawCells(sx, wy, sy, now);
   // Floor: rock + sediment, and the vent chimney
   var fy = wy + wh, fh = layout.floorH;
   ctx.fillStyle = '#1b1612'; ctx.fillRect(0, fy, W, fh);
   var colW = W / NX, sedTot = 0;
-  for (var c = 0; c < NX; c++) {
+  for (var c = 0; c < NX && !F.floor; c++) {
     var fesA = F.sed[IDX.FeS * NX + c], rustA = F.sed[IDX.Fe2O3 * NX + c], tot = fesA + rustA; sedTot += tot;
     var hgt = Math.min(fh * 0.85, Math.log(1 + tot * 4) * fh * 0.22);
     if (hgt > 0.3) { var rf = rustA / (tot || 1); ctx.fillStyle = rgb(mix([24, 24, 26], [150, 60, 35], rf)); ctx.fillRect(c * colW, fy, colW + 0.6, hgt); }
@@ -594,11 +639,42 @@ function draw() {
   if (looking && lookMouse) lookLens(sx, wy, sy, now);
   else if (follow && follow.id !== undefined && document.getElementById('cell').style.display === 'block') spotLens(sx, wy, sy, now);
   if (replaying && replayMeta) replayMarks(sx, wy, sy, now);
-  updateText(); tickerUpdate(); if (!replaying) { vitalsUpdate(); awayCheck(); awaySave(); }
+  drawMini(now); updateText(); tickerUpdate(); if (!replaying) { vitalsUpdate(); awayCheck(); awaySave(); }
   document.getElementById('pausedBanner').style.display = paused && !replaying ? 'block' : 'none';
   if (follow && follow.id !== undefined && now - (follow.at || 0) > 1000 && document.getElementById('cell').style.display === 'block') { follow.at = now; act().postMessage({ cmd: 'inspect', id: follow.id, req: ++inspReq, refresh: true }); }
 }
 var follow = null; // the colony shown in the inspector
+// The shaped floor (v2.4 worlds): rock, the mud that settles on it, and the mats that living cells build there
+function floorTop(i, wy, wh) { var fl = F.floor; return fl ? wy + (fl[(i + NX) % NX] + 1) * wh / NY : wy + wh; }
+function drawTerrain(wy, wh, fh) {
+  var fl = F.floor, colW = W / NX, i; sedH.fill(0); if (!fl) return;
+  ctx.save(); ctx.beginPath(); ctx.moveTo(0, wy + wh + fh); ctx.lineTo(0, (floorTop(0, wy, wh) + floorTop(NX - 1, wy, wh)) / 2);
+  for (i = 0; i < NX; i++) ctx.quadraticCurveTo((i + 0.5) * colW, floorTop(i, wy, wh), (i + 1) * colW, (floorTop(i, wy, wh) + floorTop(i + 1, wy, wh)) / 2);
+  ctx.lineTo(W, wy + wh + fh); ctx.closePath();
+  var g = ctx.createLinearGradient(0, wy, 0, wy + wh + fh); g.addColorStop(0, '#4a3c2e'); g.addColorStop(0.5, '#2a221b'); g.addColorStop(1, '#17130f');
+  ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = 'rgba(200,170,120,.28)'; ctx.lineWidth = 1.2; ctx.stroke();
+  var iF = IDX.FeS * NX, iR = IDX.Fe2O3 * NX, iP = IDX.POM * NX, iV = IDX.VIV !== undefined ? IDX.VIV * NX : -1;
+  for (i = 0; i < NX; i++) {
+    var y = floorTop(i, wy, wh), steep = Math.abs(floorTop(i + 1, wy, wh) - floorTop(i - 1, wy, wh)) > 2.5 * wh / NY; if (steep) continue;   // mud slides off steep slopes
+    var min = F.sed[iF + i] + F.sed[iR + i] + (iV >= 0 ? F.sed[iV + i] : 0), pom = F.sed[iP + i];
+    var hm = Math.min(7, Math.log(1 + min) * 1.1), hp = Math.min(9, Math.log(1 + pom * 4) * 2.2);
+    if (hm > 0.3) { var rf = F.sed[iR + i] / (min || 1); ctx.fillStyle = rgb(mix([22, 22, 24], [150, 60, 35], rf)); ctx.fillRect(i * colW, y - hm, colW + 0.6, hm); }
+    if (hp > 0.3) { ctx.fillStyle = 'rgba(96,84,46,.9)'; ctx.fillRect(i * colW, y - hm - hp, colW + 0.6, hp); }   // soft organic ooze
+    sedH[i] = hm + hp;
+  }
+  ctx.restore();
+}
+function drawMats(sx, wy, sy) {
+  var P = F.cells; if (!P || !P.length) return;
+  var mb = new Float32Array(NX), top = new Float32Array(NX), colr = new Array(NX), colW = W / NX;
+  for (var o = 0; o < P.length; o += 19) { if (!P[o + 7]) continue;
+    var c = Math.max(0, Math.min(NX - 1, Math.floor(P[o] / E.L * NX))), B = P[o + 2], hue = P[o + 3], pig = P[o + 4], photo = P[o + 9];
+    mb[c] += B; if (B > top[c]) { top[c] = B; colr[c] = photo > 0.3 && pig > 0.3 ? 'hsla(' + (105 + hue % 25) + ',62%,40%,.92)' : pig > 0.3 ? 'hsla(' + (285 + hue % 25) + ',48%,48%,.92)' : 'hsla(' + hue + ',22%,80%,.85)'; } }
+  var wh = layout.wh, rowH = wh / NY;
+  for (c = 0; c < NX; c++) { if (!mb[c]) continue;
+    var th = Math.min(rowH * 1.6, 1.4 + 1.7 * Math.log2(1 + mb[c] / 0.01)), y = floorTop(c, wy, wh) - sedH[c];
+    ctx.fillStyle = colr[c]; ctx.beginPath(); ctx.ellipse((c + 0.5) * colW, y, colW * 0.85, th, 0, Math.PI, 2 * Math.PI); ctx.fill(); }
+}
 function drawCells(sx, wy, sy, now) {
   var P = F.cells; if (!P || !P.length) return;
   var ST = 19, n = P.length / ST, base = Math.max(1.6, Math.min(W, Hh) / 260);
@@ -814,7 +890,7 @@ window.__pondDebug = function () { var c = F && F.cells ? [F.cells[0] * W / E.L,
 // Follow cam: a picture-in-picture in the top-right corner, six times closer, tracking the chosen colony
 function followCam(sx, wy, sy, now) {
   var p = cellPos(follow.id); if (!p) return;
-  var bw = Math.min(320, W * 0.32), bh = bw * 0.62, bx = W - bw - 12, by = wy + 10, Z = 6;
+  var bw = Math.min(320, VIEWW * 0.32), bh = bw * 0.62, bx = VIEWX + VIEWW - bw - 12, by = wy + 10 + (panMode ? 30 : 0), Z = 6;
   ctx.save(); ctx.beginPath(); ctx.rect(bx, by, bw, bh); ctx.clip(); ctx.fillStyle = '#04121a'; ctx.fillRect(bx, by, bw, bh);
   ctx.translate(bx + bw / 2, by + bh / 2); ctx.scale(Z, Z); ctx.translate(-p.x, -p.y);
   ctx.drawImage(off, 0, wy, W, layout.wh); DRAWZ = Z; drawCells(sx, wy, sy, now); DRAWZ = 1;
@@ -944,6 +1020,7 @@ function closeCell() { follow = null; inspReq++; document.getElementById('cell')
 function onInspect(m) {
   var box = document.getElementById('cell');
   if (m.req !== inspReq) return;                       // an older answer, or the panel was closed
+  if (!m.gone && m.data) panToWorld(m.x);
   if (m.gone) {
     if (!follow) return;
     follow = null; var nt = document.createElement('div'); nt.className = 'note'; nt.style.color = 'var(--warn)';
@@ -1175,6 +1252,7 @@ function startReplay(meta, buf) {
   if (replayW) replayW.terminate();
   replayW = new Worker(workerURL); replayW.onmessage = function (e) { handle(e.data, true); };
   if (!replaying) { liveSpeedIdx = speedIdx; livePaused = paused; }
+  if (meta && meta.x !== undefined) panToWorld(meta.x, true);
   replaying = true; replayMeta = c.meta; F = null; follow = null; document.getElementById('cell').style.display = 'none';
   speedIdx = 2; paused = false; syncButtons(); document.getElementById('play').textContent = '❚❚';
   replayW.postMessage({ cmd: 'replay', buf: c.buf, endStep: c.meta.endStep }, [c.buf]);
