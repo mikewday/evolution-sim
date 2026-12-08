@@ -759,9 +759,11 @@ var idb = (function () {
   function tx(mode, fn) { return db().then(function (d) { return new Promise(function (res, rej) {
     var t = d.transaction('kv', mode), st = t.objectStore('kv'), out = fn(st);
     t.oncomplete = function () { res(out && out.result); }; t.onerror = function () { rej(t.error); }; }); }); }
+  // ?pond=4 keeps that pond's folder, browser save and clips apart from the pond running in another tab
+  var NSP = (function () { var m = /[?&]pond=(\w+)/.exec(location.search); return m ? 'p' + m[1] + ':' : ''; })();
   return {
-    get: function (k) { return tx('readonly', function (s) { return s.get(k); }).catch(function () { return undefined; }); },
-    set: function (k, v) { return tx('readwrite', function (s) { s.put(v, k); }).catch(function () {}); }
+    get: function (k) { return tx('readonly', function (s) { return s.get(NSP + k); }).catch(function () { return undefined; }); },
+    set: function (k, v) { return tx('readwrite', function (s) { s.put(v, NSP + k); }).catch(function () {}); }
   };
 })();
 async function headerOf(buf) { try { return E.readHeader(await E.unpack(buf)).head; } catch (e) { return null; } }
