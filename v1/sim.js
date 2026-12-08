@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Michael Day. All rights reserved. Primordial Pond, built with Claude (Anthropic). No license is granted; see LICENSE at https://github.com/mikewday/evolution-sim
 // ===== Evolution Sim — Phase 1 core: the water world =====
 // Deterministic, mass- and energy-conserving model of a vertical slice of a shallow
 // early-Earth sea with a hydrothermal vent. Units: metres, seconds, mmol, joules, kelvin.

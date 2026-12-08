@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Michael Day. All rights reserved. Primordial Pond, built with Claude (Anthropic). No license is granted; see LICENSE at https://github.com/mikewday/evolution-sim
 // Publish a save as a public "live pond": node tools/publish-live.js <save.evo> [name] [slug]
 // Pond 2 (default, v1 engine): checks the save, copies it to live/pond2.evo and writes live/live.json.
 // Pond 3 (slug "pond3", v2 engine): copies it to live/pond3.evo and writes live/pond3.json.
