@@ -26,7 +26,9 @@ var EvoSim = (function () {
     { id: 'SIG2', name: 'Signal 2 (short-lived)', el: { C: 1, H: 2, O: 1 }, Gf: -198.3, Hf: -242.9 },
     { id: 'SIG3', name: 'Signal 3 (long-lasting)', el: { C: 1, H: 2, O: 1 }, Gf: -198.3, Hf: -242.9 },
     { id: 'N2', name: 'Nitrogen gas', el: { N: 2 }, Gf: 18.7, Hf: -10.4, henry: 0.00065 },
-    { id: 'NO3', name: 'Nitrate', el: { N: 1, O: 3 }, Gf: -108.74, Hf: -205.0 }
+    { id: 'NO3', name: 'Nitrate', el: { N: 1, O: 3 }, Gf: -108.74, Hf: -205.0 },
+    // Vivianite, Fe3(PO4)2·8H2O: in oxygen-free, iron-rich water (like the early oceans) it locks phosphate away as a mineral
+    { id: 'VIV', name: 'Vivianite (iron phosphate mineral)', el: { Fe: 3, P: 2, O: 16, H: 16 }, Gf: -4381.6, Hf: -5180.0, settle: 1e-4 }
   ];
   var WATER = { el: { H: 2, O: 1 }, Hf: -285.8, Gf: -237.18 };
   var CHEMV = 3;                  // version of the chemistry tables (saves made with another version get their ledger rebased)
@@ -49,7 +51,9 @@ var EvoSim = (function () {
     { name: 'Signal breakdown', r: { SIG: 1 }, p: { DOM: 1 }, k: 2e-5 },
     { name: 'Signal 2 breakdown', r: { SIG2: 1 }, p: { DOM: 1 }, k: 2e-4 },   // an alarm call: gone within hours
     { name: 'Signal 3 breakdown', r: { SIG3: 1 }, p: { DOM: 1 }, k: 2e-6 },   // a scent mark: lingers for days
-    { name: 'Decay of dead matter', r: { POM: 1 }, p: { DOM: 1, NH3: 0.2, PO4: 0.02, H2S: 0.01, W: -0.5 }, k: 2e-6 }
+    { name: 'Decay of dead matter', r: { POM: 1 }, p: { DOM: 1, NH3: 0.2, PO4: 0.02, H2S: 0.01, W: -0.5 }, k: 2e-6 },
+    { name: 'Vivianite (iron phosphate) precipitation', r: { Fe: 3, PO4: 2, W: 8 }, p: { VIV: 1, Hp: 4 }, k: 1e-3 },
+    { name: 'Vivianite dissolving', r: { VIV: 1, Hp: 4 }, p: { Fe: 3, PO4: 2, W: 8 }, k: 10 }
   ];
 
   // ---- World constants ----
@@ -110,7 +114,7 @@ var EvoSim = (function () {
   })();
   var DT = 60;                                         // s per step
   var DAY = 86400, YEAR_DAYS = 36;                     // compressed year: 36 days
-  var ATTEN = 0.8;                                     // light attenuation, 1/m
+  var ATTEN = 0.8, SHADE = null;                                     // light attenuation, 1/m
   var KDIFF = 1e-5, EDDY = 0;                                    // eddy diffusivity, m^2/s
   var KGAS = 2e-5;                                     // gas transfer velocity, m/s
   var AIR_MMOL = 3200 * 41.6 * 1000;                   // air column above the slice
@@ -471,11 +475,17 @@ var EvoSim = (function () {
     if (S.step % 10 === 0) buildFlow(S);
 
     // Sunlight, absorbed with depth (Beer–Lambert); the rest warms the floor water.
-    var sun = sunAt(t, S.seed), Pcol = sun * AREA, att = DM.exp(-ATTEN * DX);
+    // Water itself dims the light, and so does everything in it: living cells (self-shading — a dense bloom darkens the water
+    // below it), dead particles and minerals. About 3.6 per metre for each mM of carbon in cells or particles, as in real lakes.
+    var sun = sunAt(t, S.seed), Pcol = sun * AREA, SHB = SHADE || (SHADE = new Float64Array(N)), ag0 = S.agents;
+    SHB.fill(0);
+    for (i = 0; i < ag0.length; i++) { var a0 = ag0[i]; SHB[patchOf(a0.x, a0.y)] += a0.B; }
+    var iPOM = IDX.POM * N, iFeS = IDX.FeS * N, iRust = IDX.Fe2O3 * N;
     for (i = 0; i < NX; i++) {
       var I = sun;
       for (j = 0; j < NY; j++) {
         k = j * NX + i;
+        var xa = (ATTEN + 3.6 * (SHB[k] + A[iPOM + k]) / VOL_L + 5 * (A[iFeS + k] + A[iRust + k]) / VOL_L) * DX, att = xa < 0.5 ? 1 / (1 + xa * (1 + xa * (0.5 + xa * (0.16666666666666666 + xa * 0.041666666666666664)))) : DM.exp(-xa);   // exp(-x) by its series when small: fast and the same on every computer
         S.light[k] = I * Math.sqrt(att);
         var Iout = I * att, absorbed = (I - Iout) * AREA * DT;
         if (j === NY - 1) absorbed += Iout * AREA * DT;
@@ -579,6 +589,17 @@ var EvoSim = (function () {
         var bot = (NY - 1) * NX + i, m2 = A[o + bot] * fr; A[o + bot] -= m2; S.sed[s * NX + i] += m2;
         for (j = NY - 2; j >= 0; j--) { k = j * NX + i; var mv = A[o + k] * fr; A[o + k] -= mv; A[o + k + NX] += mv; }
       }
+    }
+
+    // The floor: currents and burrowing stir settled matter back up (much more in storms); deeper layers are slowly buried
+    // for good, and become part of the crust — taking their carbon, phosphorus and iron out of play.
+    var resus = DT * 6e-7 * (S.storming ? 20 : 1), bury = DT * 3.2e-8;   // ~20 days to be stirred back up; ~a decade to be buried
+    for (s = 0; s < NS; s++) {
+      if (!SPECIES[s].settle) continue;
+      var bur = 0;
+      for (i = 0; i < NX; i++) { var so = s * NX + i, sd = S.sed[so]; if (!(sd > 0)) continue;
+        var up = sd * resus, dn = sd * bury; S.sed[so] = sd - up - dn; A[s * N + (NY - 1) * NX + i] += up; bur += dn; }
+      if (bur > 0) acct(S.crust, S.crustC, s, bur);
     }
 
     // Transport: currents (sub-stepped for stability), mixing, convection
@@ -988,7 +1009,7 @@ var EvoSim = (function () {
 
   // Every colony record has the same fields in the same order, so the JS engine can keep its fast path.
   function mkAgent(id, x, y, B, D, E, g, gen, born, att, dir, cl) {
-    return { id: id, x: x, y: y, B: B, D: D, E: E, g: g, gen: gen, born: born, att: att, dir: dir, cl: cl, P: null, dead: 0, _ci: -1, nm: null, gl: 0, sym: -1, sp: null };
+    return { id: id, x: x, y: y, B: B, D: D, E: E, g: g, gen: gen, born: born, att: att, dir: dir, cl: cl, P: null, dead: 0, _ci: -1, nm: null, gl: 0, sym: -1, sp: null, pro: null };
   }
   function seedLife(S) {
     var seq = seedGenome(S.seed), gid = newGeno(S, seq, -1, 150), r = S.rand;
@@ -1035,64 +1056,125 @@ var EvoSim = (function () {
         if (av > bv) { var mb = motifBest(g.prot, FUNCS[fi].motif); if (mb && mb[1] + 6 <= g.prot.length) { bv = av; best = g.prot.substr(mb[1] + 3, 3); P.recAt = g.at >= 0 ? g.at + 3 * (mb[1] + 3) : -1; } } } }
     return P.rec = best;
   }
+  // Several surface proteins can serve as a virus's door, as on real bacteria: the three pumps, the outer-membrane protein,
+  // the tail (flagellum) and the sticky hairs (pili/adhesins). Each virus strain uses one of them. Fewer copies of the
+  // protein on the surface means fewer places to land.
+  var DOORS = null, DOOR_NAMES = ['organic-food pump', 'ammonia pump', 'phosphate pump', 'outer-membrane protein', 'tail', 'sticky hairs'];
+  function recsOf(P) {
+    if (P.recs) return P.recs;
+    if (!DOORS) DOORS = [FI.T_DOM, FI.T_NH3, FI.T_PO4, FI.MEMB, FI.FLAG, FI.ADH];
+    var out = [];
+    for (var d = 0; d < DOORS.length; d++) {
+      var fi = DOORS[d], best = null, bv = 0;
+      for (var gi = 0; gi < P.genes.length; gi++) { var g = P.genes[gi], av = (g.acts[fi] || 0) * g.strength;
+        if (av > bv) { var mb = motifBest(g.prot, FUNCS[fi].motif); if (mb && mb[1] + 6 <= g.prot.length) { bv = av; best = { rec: g.prot.substr(mb[1] + 3, 3), at: g.at >= 0 ? g.at + 3 * (mb[1] + 3) : -1, amt: Math.min(1, P.F[fi] / 0.2) }; } } }
+      out.push(best);
+    }
+    return P.recs = out;
+  }
+  function doorMatch(P, V) {   // how well a virus strain fits this cell (0..1)
+    if (!(V.door >= 0)) { var rc = recOf(P); return rc ? recMatch(rc, V.rec) : 0; }   // strains from before v2.1: the main pump
+    var d = recsOf(P)[V.door]; return d ? recMatch(d.rec, V.rec) * d.amt : 0;
+  }
   function recMatch(a, b) { if (!a || !b) return 0; var sc = 0; for (var j = 0; j < 3; j++) sc += a[j] === b[j] ? 1 : (AA_CLASS[a[j]] === AA_CLASS[b[j]] ? 0.4 : 0); sc /= 3; return sc * sc * sc * sc; }
-  function newVirus(S, rec, parent, k, amount) {
+  function newVirus(S, rec, parent, k, amount, door, temp, cargo) {
+    if (S.vir.length >= VMAX) { var lo = 0; for (var q = 1; q < S.vir.length; q++) if ((S.vir[q].n || 0) < (S.vir[lo].n || 0)) lo = q; S.vir.splice(lo, 1); S.vp.splice(lo, 1); }   // only so many strains can be followed: the rarest is dropped
     var id = S.nextVir++, arr = new Float64Array(N); arr[k] = amount;
-    S.vir.push({ id: id, rec: rec, parent: parent, t: S.t }); S.vp.push(arr);
+    S.vir.push({ id: id, rec: rec, parent: parent, t: S.t, door: door === undefined ? -1 : door, temp: temp || 0, cargo: cargo || null }); S.vp.push(arr);
     if (!S.firsts.virus) { S.firsts.virus = 1; log(S, 'Viruses: a piece of a cell\'s DNA escapes in a protein shell and starts copying itself inside cells like the one it came from.', 'first'); }
     return id;
   }
   // A colony is ~10^8 cells, so a mutant with a differently shaped pump is almost always somewhere in it. Under attack that mutant
   // survives while the rest burst, and soon the colony is all mutant: resistance by changing the door (it may make the pump worse).
   var SENSE_CODONS = null;
-  function tryResist(S, a, P, vrec, m) {
-    if (!(P.recAt >= 0)) return false;
+  function tryResist(S, a, P, V0, m) {
+    var vrec = V0.rec, dr = V0.door >= 0 ? recsOf(P)[V0.door] : null, at0 = V0.door >= 0 ? (dr ? dr.at : -1) : (recOf(P), P.recAt);
+    if (!(at0 >= 0)) return false;
     if (!SENSE_CODONS) { SENSE_CODONS = []; for (var c in CODON) if (CODON[c] !== '*') SENSE_CODONS.push(c); SENSE_CODONS.sort(); }
-    var seq = S.geno[a.g].seq, at = P.recAt + 3 * Math.floor(S.rand() * 3), cod = SENSE_CODONS[Math.floor(S.rand() * SENSE_CODONS.length)];
+    var seq = S.geno[a.g].seq, at = at0 + 3 * Math.floor(S.rand() * 3), cod = SENSE_CODONS[Math.floor(S.rand() * SENSE_CODONS.length)];
     if (at + 3 > seq.length || seq.substr(at, 3) === cod) return false;
-    var ns = seq.slice(0, at) + cod + seq.slice(at + 3), NP = readGenomeCached(ns), nr = recOf(NP);
-    if (nr && recMatch(nr, vrec) >= 0.5 * m) return false;   // no escape: the mutant is infected just as well
+    var ns = seq.slice(0, at) + cod + seq.slice(at + 3), NP = readGenomeCached(ns);
+    if (doorMatch(NP, V0) >= 0.5 * m) return false;   // no escape: the mutant is infected just as well
     var parent = S.geno[a.g]; a.g = newGeno(S, ns, a.g, (parent.hue + 7) % 360); S.geno[a.g].n++; parent.n--; phenoCache.set(a.g, NP); a.P = null; S.stats.mutants++;
-    if (!S.firsts.vresist) { S.firsts.vresist = 1; log(S, 'Virus resistance: a colony under attack is taken over by mutants whose pump has a new shape the virus cannot grab.', 'first'); }
+    if (!S.firsts.vresist) { S.firsts.vresist = 1; log(S, 'Virus resistance: a colony under attack is taken over by mutants whose ' + (V0.door >= 0 ? DOOR_NAMES[V0.door] : 'pump') + ' has a new shape the virus cannot grab.', 'first'); }
     return true;
   }
   function mutRec(S, rec) { var AAs = 'ACDEFGHIKLMNPQRSTVWY', j = Math.floor(S.rand() * 3); return rec.substr(0, j) + AAs[Math.floor(S.rand() * 20)] + rec.substr(j + 1); }
+  // A piece of host DNA (one gene with its switch) that a virus shell can carry to another cell
+  function geneChunk(S, a, r) {
+    var seq = S.geno[a.g].seq, G = readGenomeCached(seq).genes; if (!G.length) return null;
+    var g = G[Math.floor(r() * G.length)], pr = seq.lastIndexOf('TATAAT', g.at), end = Math.min(seq.length, g.at + 3 * (g.len + 1));
+    return pr >= 0 && g.at - pr <= 36 && end - pr < 700 ? seq.slice(pr, end) : null;
+  }
+  function transduce(S, a, chunk) {   // the carried gene lands in the new host's DNA
+    var seq = S.geno[a.g].seq; if (seq.length + chunk.length > 6000) return;
+    var at = Math.floor(S.rand() * seq.length), ns = seq.slice(0, at) + chunk + seq.slice(at), parent = S.geno[a.g];
+    a.g = newGeno(S, ns, a.g, (parent.hue + 11) % 360); S.geno[a.g].n++; parent.n--; a.P = null; S.stats.mutants++; S.stats.transduced = (S.stats.transduced || 0) + 1;
+    if (!S.firsts.transduce) { S.firsts.transduce = 1; log(S, 'Viruses move genes: a virus delivers a gene it picked up from one host into another, unrelated cell.', 'first'); }
+  }
+  // A sleeping virus wakes now and then (much more often in a starving or sun-burnt host): part of the colony bursts and releases it
+  function induce(S, a, P, k) {
+    var stress = (a.E < 0.1 * EBUF * a.B ? 1 : 0) + (1 - ozoneOf(S)) * Math.min(1, S.light[k] / 300) * 0.3;
+    if (S.rand() >= 5 * DT * (2e-6 + 4e-5 * stress)) return;
+    var pr = a.pro, V = S.vir, vi = -1;
+    for (var q = 0; q < V.length; q++) if (V[q].id === pr[0]) { vi = q; break; }
+    var f = 0.3, dB = a.B * f, made = BURST * (dB / CELL_MMOL);
+    S.A[IDX.POM * N + k] += dB; S.A[IDX.DOM * N + k] += a.D * f; S.T[k] += a.E * f / CAP;
+    a.B -= dB; a.D -= a.D * f; a.E -= a.E * f; S.stats.lysed = (S.stats.lysed || 0) + dB;
+    if (vi >= 0) S.vp[vi][k] += made; else { var nid = newVirus(S, pr[2], pr[0], k, made, pr[1], pr[3], null); a.pro = [nid, pr[1], pr[2], pr[3]]; }
+    if (!S.firsts.induce) { S.firsts.induce = 1; log(S, 'A sleeping virus wakes: under stress, part of a colony bursts and releases a virus it had carried quietly for generations.', 'first'); }
+    if (a.B < 2e-4) kill(S, a, k, 'virus');
+  }
   function virusStep(S) {
     var r = S.rand, ag = S.agents, n0 = ag.length, V = S.vir, i, v, k;
     // now and then a stretch of some cell's DNA escapes and becomes a virus of that cell's kind (viruses arose many times on Earth)
-    if (n0 > 300 && V.length < VMAX && r() < DT / (20 * DAY)) {
-      var h = ag[Math.floor(r() * n0)], hr = h && !h.dead ? recOf(phx(S, h)) : null;
-      if (hr) newVirus(S, hr, -1, patchOf(h.x, h.y), 1e6);
+    if (n0 > 300 && r() < DT / (20 * DAY)) {
+      var h = ag[Math.floor(r() * n0)];
+      if (h && !h.dead) { var hd = recsOf(phx(S, h)), dd = Math.floor(r() * hd.length);
+        if (hd[dd] && hd[dd].amt > 0.2) newVirus(S, hd[dd].rec, -1, patchOf(h.x, h.y), 1e6, dd, r() * 0.6, null); }
     }
-    if (!V.length) return;
+    var anyPro = false;
     var hasCr = FI.CRISPR, VEV = 5;   // infections are worked out every 5th step, over 5 steps' time (each step's chance is small)
     for (i = 0; S.step % VEV === 0 && i < n0; i++) {
       var a = ag[i]; if (a.dead) continue;
-      var P = phx(S, a), rc = recOf(P); if (!rc) continue;
+      var P = phx(S, a);
       k = patchOf(a.x, a.y);
+      if (a.pro) induce(S, a, P, k);
+      if (a.dead || !V.length) continue;
       var shield = -1;
       for (v = 0; v < V.length; v++) {
         var vp = S.vp[v], Vk = vp[k]; if (Vk < 1) continue;
-        var vc = P.vmc || (P.vmc = {}), m = vc[V[v].id]; if (m === undefined) m = vc[V[v].id] = recMatch(rc, V[v].rec); if (m < 0.01) continue;   // cached per strain and virus
+        var vc = P.vmc || (P.vmc = {}), m = vc[V[v].id]; if (m === undefined) m = vc[V[v].id] = doorMatch(P, V[v]); if (m < 0.01) continue;   // cached per strain and virus
         if (shield < 0) { var BP = P.body || bodyOf(P); shield = (1 - 0.5 * Math.min(1, P.F[FI.MEMB])) * (1 - 0.6 * Math.min(1, P.F[FI.WALL])) * BP.sf; }
         var p = 1 - DM.exp(-ADS * Vk / PATCH_ML * (VEV * DT / 60) * m * shield), cells = a.B / CELL_MMOL, hit = cells * p;
-        if (a.sp && a.sp.indexOf(V[v].id) >= 0) { vp[k] = Math.max(0, Vk - hit); continue; }      // remembered: the injected DNA is cut up
+        if ((a.sp && a.sp.indexOf(V[v].id) >= 0) || (a.pro && a.pro[0] === V[v].id)) { vp[k] = Math.max(0, Vk - hit); continue; }      // remembered (CRISPR), or already carrying this virus asleep: the injected DNA is shut down
+        // a temperate virus may go to sleep in the host's DNA instead of bursting it — more often when hosts are starving
+        if (!a.pro && V[v].temp > 0 && r() < V[v].temp * (a.E < 0.2 * EBUF * a.B ? 1 : 0.5) * Math.min(1, 10 * p)) {   // the sleepers take over the colony only when infection is heavy (they are immune to their own virus)
+          a.pro = [V[v].id, V[v].door, V[v].rec, V[v].temp]; vp[k] = Math.max(0, Vk - hit);
+          if (!S.firsts.lysogen) { S.firsts.lysogen = 1; log(S, 'Sleeping viruses: a virus tucks its DNA into a cell\'s genome instead of bursting it, and is copied along with every division.', 'first'); }
+          if (V[v].cargo && r() < 0.01) transduce(S, a, V[v].cargo);   // gene delivery is rare
+          continue;
+        }
         if (P.F[hasCr] > 0.3 && r() < 0.1 * Math.min(1, P.F[hasCr])) {                             // a few survivors file a snippet of it away
           (a.sp || (a.sp = [])).push(V[v].id); if (a.sp.length > 8) a.sp.shift();
           if (!S.firsts.crispr) { S.firsts.crispr = 1; log(S, 'Immune memory: cells keep a snippet of a virus\'s DNA and use it to cut up that virus when it comes back (CRISPR).', 'first'); }
         }
         var f = Math.min(0.5, p), dB = a.B * f, made = BURST * hit * Math.min(1, 0.2 + a.E / (EBUF * a.B + 1e-30));
+        if (r() < 0.02) V[v].cargo = geneChunk(S, a, r);   // now and then a shell packs a piece of the host's DNA by mistake
         S.A[IDX.POM * N + k] += dB; S.A[IDX.DOM * N + k] += a.D * f; S.T[k] += a.E * f / CAP;
         a.B -= dB; a.D -= a.D * f; a.E -= a.E * f; S.stats.lysed = (S.stats.lysed || 0) + dB;
         vp[k] = Math.max(0, Vk - hit) + made;
         var mu = made * V_MUT;                                    // fibre mutants: a new strain now and then
-        if (V.length < VMAX && S.t - (S.vmutT || -1e9) > 3 * 3600 && r() < Math.min(0.003, mu)) { S.vmutT = S.t; newVirus(S, mutRec(S, V[v].rec), V[v].id, k, 1000); }   // most fibre mutants are lost at once: follow only the rare ones that get going
+        if (S.t - (S.vmutT || -1e9) > 3 * 3600 && r() < Math.min(0.003, mu)) { S.vmutT = S.t;
+          var nd = V[v].door, nr = mutRec(S, V[v].rec);
+          if (r() < 0.05) { nd = Math.floor(r() * 6); nr = mutRec(S, mutRec(S, nr)); }   // rarely, new fibres that grab a different surface protein
+          newVirus(S, nr, V[v].id, k, 1000, nd, Math.max(0, Math.min(1, V[v].temp + gauss(S) * 0.1)), V[v].cargo); }   // most fibre mutants are lost at once: follow only the rare ones that get going
         if (a.B < 2e-4) { kill(S, a, k, 'virus'); break; }
-        if (S.rand() < 2 * f && tryResist(S, a, P, V[v].rec, m)) break;
+        if (S.rand() < 2 * f && tryResist(S, a, P, V[v], m)) break;
       }
     }
     // particles break down (faster in sunlight without an ozone layer), and drift to neighbouring water
-    if (S.step % VEV !== 0) return;   // decay and drift are also worked out every 5th step
+    if (S.step % VEV !== 0 || !V.length) return;   // decay and drift are also worked out every 5th step
     var uv = 1 - ozoneOf(S), spread = S.step % 10 === 0, tmp = spread ? new Float64Array(N) : null;
     for (v = V.length - 1; v >= 0; v--) {
       var vp2 = S.vp[v], tot = 0;
@@ -1523,7 +1605,7 @@ var EvoSim = (function () {
         // A mutant starts as a small minority, not as half the colony: here it is followed as its own lineage holding 15% of the
         // cells, and it must out-grow its relatives to spread. Selection, not luck, decides which mutants win.
         var shr = m.n > 0 ? MUT_SHARE : 0.5, half = a.B * shr, dX = (a.x + gauss(S) * 0.002 + L) % L, dY = Math.min(H - 0.002, Math.max(0.002, a.y + gauss(S) * 0.002)), d = mkAgent(S.nextAgent++, dX, dY, half, a.D * shr, a.E * shr, a.g, a.gen + 1, S.t, a.att, r() * 6.283, 0);
-        a.B -= half; a.D -= a.D * shr; a.E -= a.E * shr; a.gen++; if (a.nm) d.nm = a.nm.slice(); if (a.sp) d.sp = a.sp.slice(); if (a.sym >= 0 && r() > 0.01) { d.sym = a.sym; d.P = null; }
+        a.B -= half; a.D -= a.D * shr; a.E -= a.E * shr; a.gen++; if (a.nm) d.nm = a.nm.slice(); if (a.sp) d.sp = a.sp.slice(); if (a.pro) d.pro = a.pro; if (a.sym >= 0 && r() > 0.01) { d.sym = a.sym; d.P = null; }
         if (m.n > 0) { d.g = newGeno(S, m.seq, a.g, (parentG.hue + gauss(S) * 9 + 360) % 360); S.stats.mutants++; var pk = RG_TMP.get(m.seq); if (pk) phenoCache.set(d.g, pk); }
         S.geno[d.g].n++; births.push(d); S.stats.births++;
       }
@@ -1764,7 +1846,7 @@ var EvoSim = (function () {
       id: a.id, B: a.B, D: a.D, E: a.E, gen: a.gen, born: a.born, att: a.att, gid: a.g, hue: G.hue, symbiont: a.sym >= 0 && S.geno[a.sym] ? { gid: a.sym, hue: S.geno[a.sym].hue, abilities: FUNCS.filter(function (f, fi) { return pheno(S, a.sym).F[fi] > 0.3 && SYM_SET[fi]; }).map(function (f) { return f.name; }) } : null, lineageDepth: depth - 1, genomeLength: G.seq.length,
       seq: G.seq, relatives: G.n, F: Array.from(P.F),
       topt: toptOf(phx(S, a)) - 273.15, rec: recOf(phx(S, a)), immune: a.sp ? a.sp.length : 0,
-      viruses: (function () { var Pr = recOf(phx(S, a)), k0 = patchOf(a.x, a.y), o = []; for (var v = 0; v < S.vir.length; v++) { var mm = recMatch(Pr, S.vir[v].rec); if (mm > 0.01 && S.vp[v][k0] >= 1) o.push({ id: S.vir[v].id, fit: mm, n: S.vp[v][k0], remembered: !!(a.sp && a.sp.indexOf(S.vir[v].id) >= 0) }); } return o; })(),
+      viruses: (function () { var Pa = phx(S, a), k0 = patchOf(a.x, a.y), o = []; for (var v = 0; v < S.vir.length; v++) { var mm = doorMatch(Pa, S.vir[v]); if (mm > 0.01 && S.vp[v][k0] >= 1) o.push({ id: S.vir[v].id, fit: mm, n: S.vp[v][k0], door: S.vir[v].door >= 0 ? DOOR_NAMES[S.vir[v].door] : 'pump', remembered: !!(a.sp && a.sp.indexOf(S.vir[v].id) >= 0) }); } return o; })(), sleeping: a.pro ? (a.pro[1] >= 0 ? DOOR_NAMES[a.pro[1]] : 'pump') : null,
       body: (function () { var Pb = phx(S, a), b = Pb.body || bodyOf(Pb); return { D: b.D, cells: b.cells, multi: b.multi, len: b.len, sf: b.sf, upright: b.upright, life: b.life, elong: Pb.F[FI.ELONG], wall: Pb.F[FI.WALL] }; })(),
       genes: P.genes.map(function (gn) { var best = null, bv = 0; for (var f in gn.acts) if (gn.acts[f] > bv) { bv = gn.acts[f]; best = +f; }
         return { at: gn.at, len: gn.len, strength: gn.strength, func: best, act: bv, prot: gn.prot,
@@ -1843,8 +1925,8 @@ var EvoSim = (function () {
       chemv: CHEMV, storming: S.storming || 0, ldrift: S.ldrift || null, clT: S.clT ? Array.from(S.clT.entries()).map(function (e) { return [e[0]].concat(e[1]); }) : [], glow: (function () { var o = []; for (var q = 0; q < N; q++) if (S.glow[q]) o.push(q, S.glow[q]); return o; })(), rs: S.rs.a, gs: S.gs === undefined ? null : S.gs, base: S.base, ocean: Array.from(S.ocean), crustC: Array.from(S.crustC), atmC: Array.from(S.atmC), oceanC: Array.from(S.oceanC), flowA: S.flowA || 0, fp: fingerprint(S), saved: Date.now(),
       grid: [NX, NY, NS],
       life: {
-        seeded: S.lifeSeeded, nextVir: S.nextVir || 0, vmutT: S.vmutT || null, vir: (S.vir || []).map(function (v) { return [v.id, v.rec, v.parent, v.t, v.n || 0]; }), vp: (S.vp || []).map(function (arr) { var o = []; for (var q = 0; q < N; q++) if (arr[q]) o.push(q, arr[q]); return o; }), hasPred: !!S.hasPred, hasConj: !!S.hasConj, hasComp: !!S.hasComp, hasBrain: !!S.hasBrain, edna: (S.edna || []).map(function (f) { return [f.k, f.t, packSeq(f.seq)]; }), nextGeno: S.nextGeno, nextAgent: S.nextAgent, nextCluster: S.nextCluster, forms: S.forms, hist: S.hist, stats: S.stats, lastDieOff: S.lastDieOff || null,
-        agents: S.agents.map(function (a) { var q = [a.x, a.y, a.B, a.D, a.E, a.g, a.gen, a.born, a.att, a.dir, a.id, a.cl || 0]; if (a.nm || a.sym >= 0 || a.sp) q.push(a.nm || 0); if (a.sym >= 0 || a.sp) q.push(a.sym); if (a.sp) q.push(a.sp); return q; }),
+        seeded: S.lifeSeeded, nextVir: S.nextVir || 0, vmutT: S.vmutT || null, vir: (S.vir || []).map(function (v) { return [v.id, v.rec, v.parent, v.t, v.n || 0, v.door, v.temp || 0, v.cargo || null]; }), vp: (S.vp || []).map(function (arr) { var o = []; for (var q = 0; q < N; q++) if (arr[q]) o.push(q, arr[q]); return o; }), hasPred: !!S.hasPred, hasConj: !!S.hasConj, hasComp: !!S.hasComp, hasBrain: !!S.hasBrain, edna: (S.edna || []).map(function (f) { return [f.k, f.t, packSeq(f.seq)]; }), nextGeno: S.nextGeno, nextAgent: S.nextAgent, nextCluster: S.nextCluster, forms: S.forms, hist: S.hist, stats: S.stats, lastDieOff: S.lastDieOff || null,
+        agents: S.agents.map(function (a) { var q = [a.x, a.y, a.B, a.D, a.E, a.g, a.gen, a.born, a.att, a.dir, a.id, a.cl || 0]; var x = a.sp || a.pro; if (a.nm || a.sym >= 0 || x) q.push(a.nm || 0); if (a.sym >= 0 || x) q.push(a.sym); if (x) q.push(a.sp || 0); if (a.pro) q.push(a.pro); return q; }),
         geno: Object.keys(S.geno).map(function (id) { var g = S.geno[id]; return [+id, packSeq(g.seq), g.parent, g.t, g.n, g.hue]; })
       }
     };
@@ -1886,8 +1968,8 @@ var EvoSim = (function () {
       var lf = h.life; S.lifeSeeded = lf.seeded; S.nextGeno = lf.nextGeno; S.hist = lf.hist; S.stats = lf.stats; S.lastDieOff = lf.lastDieOff || undefined;
       S.geno = {}; lf.geno.forEach(function (g) { S.geno[g[0]] = { seq: unpackSeq(g[1]), parent: g[2], t: g[3], n: g[4], hue: g[5] }; });
       S.nextAgent = lf.nextAgent || 0; S.hasPred = !!lf.hasPred; S.hasConj = !!lf.hasConj; S.hasComp = !!lf.hasComp; S.hasBrain = !!lf.hasBrain; S.edna = (lf.edna || []).map(function (f) { return { k: f[0], t: f[1], seq: unpackSeq(f[2]) }; }); S.nextCluster = lf.nextCluster || 0; S.forms = lf.forms || {};
-      S.agents = lf.agents.map(function (q) { var a = mkAgent(q[10] !== undefined ? q[10] : S.nextAgent++, q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7], q[8], q[9], q[11] || 0); if (q[12]) a.nm = q[12]; if (q[13] !== undefined) a.sym = q[13]; if (q[14]) a.sp = q[14]; return a; });
-      S.nextVir = lf.nextVir || 0; S.vmutT = lf.vmutT || undefined; S.vir = (lf.vir || []).map(function (v) { return { id: v[0], rec: v[1], parent: v[2], t: v[3], n: v[4] }; });
+      S.agents = lf.agents.map(function (q) { var a = mkAgent(q[10] !== undefined ? q[10] : S.nextAgent++, q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7], q[8], q[9], q[11] || 0); if (q[12]) a.nm = q[12]; if (q[13] !== undefined) a.sym = q[13]; if (q[14]) a.sp = q[14]; if (q[15]) a.pro = q[15]; return a; });
+      S.nextVir = lf.nextVir || 0; S.vmutT = lf.vmutT || undefined; S.vir = (lf.vir || []).map(function (v) { return { id: v[0], rec: v[1], parent: v[2], t: v[3], n: v[4], door: v[5] === undefined ? -1 : v[5], temp: v[6] || 0, cargo: v[7] || null }; });
       S.vp = (lf.vp || []).map(function (sp) { var arr = new Float64Array(N); for (var q = 0; q + 1 < sp.length; q += 2) arr[sp[q]] = sp[q + 1]; return arr; });
       phenoCache.clear();
     }
@@ -1896,6 +1978,7 @@ var EvoSim = (function () {
     if (h.v !== 1 && (h.chemv || 1) < 3 && !S.atm[IDX.N2]) { addNitrogenAir(S); log(S, 'Upgraded to v2: nitrogen gas now fills the air and dissolves in the water, nitrate exists, and life can evolve ways to fix, burn and breathe nitrogen.', 'info'); }
     if (h.v !== 1 && (h.chemv || 1) !== CHEMV) { S.base = totals(S); S.base.energy -= S.ledger.sunIn + S.ledger.ventHeat - S.ledger.surfOut; if ((h.chemv || 1) < 2) log(S, 'Upgraded to real thermodynamics: reactions now run on Gibbs free energy, which depends on temperature and concentrations.', 'info'); }
     if (oldNS < IDX.SIG + 1 && h.v !== 1) log(S, 'Upgraded to v0.6: gene switches, signals, gene swapping and cell glue can now evolve.', 'info');
+    if (!S.firsts.up22 && S.lifeSeeded) { S.firsts.up22 = 1; log(S, 'Upgraded to v2.2: viruses can use six different surface proteins as doors, sleep inside a host\'s DNA and carry genes between cells; iron and phosphate can now form the mineral vivianite and sink; the floor is stirred up by storms and slowly buried; cells, dead matter and minerals now shade the water below them.', 'info'); }
     if (!S.firsts.up18) { S.firsts.up18 = 1; log(S, 'Upgraded to v1.8: weather — the currents now shift, drift, reverse and strengthen with the seasons, and storms churn the pond every year or two.', 'info'); }
     if (!S.firsts.up17) { S.firsts.up17 = 1; log(S, 'Upgraded to v1.7: body plans — bodies can grow long, have a head and a tail with different jobs, swim with all their fins, grow up to 64 cells, and walled bodies anchored to the floor can grow upright like plants.', 'info'); }
     if (!S.firsts.up16) { S.firsts.up16 = 1; log(S, 'Upgraded to v1.6: endosymbiosis — hunters can evolve a way to keep a swallowed cell alive inside as a partner, using its metabolism and passing it to their daughters.', 'info'); }
