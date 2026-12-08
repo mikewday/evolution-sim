@@ -3157,7 +3157,7 @@ async function persistMoment(m) {
   var md = await momentsDir();
   if (md) { try { await writeFile(md, meta.file, bytes); where = 'moments folder'; } catch (e) {} }
   try { await idb.set('clip:' + meta.file, bytes); } catch (e) {}
-  moments.push(meta); await idb.set(momKey(), moments);
+  moments.push(meta); await idb.set(momKey(), moments.filter(function (x) { return !x.live; }));
   if (md) { try { await writeFile(md, 'moments.json', new TextEncoder().encode(JSON.stringify(mine(), null, 1)).buffer); } catch (e) {} }
   renderMoments(); toast('Moment captured: ' + meta.title);
 }
@@ -3178,7 +3178,7 @@ async function loadMomentsList() {
   await splitOldMoments();
   var list = ((await idb.get(momKey())) || []).filter(function (x) { return x.seed === curSeed; }), md = await momentsDir();
   if (md) { try { var f = await (await md.getFileHandle('moments.json')).getFile(), arr = JSON.parse(await f.text()), have = {}; list.forEach(function (x) { have[x.file] = 1; }); arr.forEach(function (x) { if (!have[x.file] && x.seed === curSeed) list.push(x); }); } catch (e) {} }
-  list.sort(function (a, b) { return a.tEvent - b.tEvent; }); moments = list; renderMoments();
+  list.sort(function (a, b) { return a.tEvent - b.tEvent; }); moments = list; renderMoments(); mergeLive();
   syncMomentsToFolder();
 }
 // Each world keeps its own moments: in this browser under its own key, and on the PC in that pond's saves\moments folder.
@@ -3190,6 +3190,18 @@ async function splitOldMoments() {   // older versions kept every world's moment
     by[sd].forEach(function (x) { if (!have[x.file]) cur.push(x); }); await idb.set(k, cur); }
   await idb.set('moments', []);
 }
+// Watching the live pond: the moments the PC recorded, published with the snapshot (the newest few playable, the rest as text)
+var liveMoments = [];
+function fetchLiveMoments(j) {
+  fetch('live/' + j.file.replace(/\.evo$/, '') + '-moments.json?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (d) { if (!d || !d.moments) return; liveMoments = d.moments.map(function (m) { m.live = true; return m; }); mergeLive(); }).catch(function () {});
+}
+function mergeLive() {
+  if (!liveMoments.length || curSeed === undefined || curSeed === null) return;
+  var have = {}; moments.forEach(function (m) { have[m.file] = m; });
+  liveMoments.forEach(function (m) { if (m.seed !== curSeed) return; if (have[m.file]) { if (m.clip) have[m.file].clip = m.clip; } else moments.push(m); });
+  moments.sort(function (a, b) { return a.tEvent - b.tEvent; }); renderMoments();
+}
 function mine() { return moments.filter(function (m) { return m.seed === curSeed; }); }
 function renderMoments() {
   var own = mine(), list = own;
@@ -3199,6 +3211,7 @@ function renderMoments() {
   list.slice().reverse().forEach(function (m) {
     var d = document.createElement('div'); d.className = 'mom';
     d.innerHTML = '<span class="kind ' + (m.kind === 'event' || m.kind === 'earth' ? m.kind : '') + '"></span><div></div><button>Play</button>';
+    var playable = !m.live || m.clip; if (!playable) { d.children[2].textContent = 'On PC'; d.children[2].disabled = true; d.children[2].title = 'Only the newest few moments can be replayed here'; d.children[2].style.opacity = .5; }
     d.children[1].textContent = m.title; var sm = document.createElement('small'); sm.textContent = clockParts(m.tEvent).main; d.children[1].appendChild(sm);
     d.children[2].onclick = function () { playMoment(m); };
     box.appendChild(d);
@@ -3208,7 +3221,8 @@ var replayMeta = null, liveSpeedIdx = 1, livePaused = false;
 async function playMoment(meta) {
   var bytes = await idb.get('clip:' + meta.file);
   if (!bytes) { var md = await momentsDir(); if (md) { try { bytes = await (await (await md.getFileHandle(meta.file)).getFile()).arrayBuffer(); } catch (e) {} } }
-  if (!bytes) { toast('That clip’s file isn’t available here.'); return; }
+  if (!bytes && meta.clip) { toast('Loading the clip…'); try { var rr = await fetch('live/' + meta.clip, { cache: 'force-cache' }); if (rr.ok) bytes = await rr.arrayBuffer(); } catch (e) {} }
+  if (!bytes) { toast(meta.live ? 'Only the newest few moments can be replayed here; the full clips stay on the PC.' : 'That clip’s file isn’t available here.'); return; }
   var c; try { c = clipParse(bytes); } catch (e) { toast('That clip file is damaged.'); return; }
   startReplay(c.meta, c.buf);
 }
@@ -3521,7 +3535,8 @@ document.getElementById('fileIn').onchange = async function () { var f = this.fi
 if (WATCH) { // ?watch: the live pond — the newest snapshot published from the PC, played forward in this browser
   document.getElementById('startMsg').textContent = 'Fetching the live pond…';
   fetch('live/pond4.json?' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
-    LIVE = j; return fetch('live/' + j.file + '?' + j.saved, { cache: 'no-store' });
+    LIVE = j; fetchLiveMoments(j);
+    return fetch('live/' + j.file + '?' + j.saved, { cache: 'no-store' });
   }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(load).catch(function (e) { document.getElementById('startMsg').innerHTML = 'The live pond (Pond 4) is not available right now (' + e.message + '). The earlier world, Pond 2, can still be watched <a href="v1/?watch" style="color:#7fe0c8">here</a>.'; buildStartup(); });
 } else if (VIEW_ONLY) { // ?load=<url of an .evo file>: open that world to watch (nothing is saved)
   var lu = decodeURIComponent(location.search.match(/[?&]load=([^&]+)/)[1]);
