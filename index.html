@@ -1541,7 +1541,10 @@ var EvoSim = (function () {
       // --- growth: sugar + nitrogen + phosphorus + sulfur + energy -> biomass ---
       if (!starving && a.D > 0 && a.B < BMAX) {
         var fN = A[iNH3 + k] / VOL_L, fP = A[iPO4 + k] / VOL_L;
-        var nut = Math.min(fN / (0.002 + fN) * (0.15 + 0.85 * Math.min(1, F[FI.T_NH3])), fP / (0.0002 + fP) * (0.15 + 0.85 * Math.min(1, F[FI.T_PO4])));
+        // Without a pump: only uncharged NH3 slips through the membrane, and at pond pH almost all ammonia is charged NH4+ (pKa 9.25),
+        // so the leak is large only in alkaline water or when ammonia is plentiful. Phosphate is always charged: barely any gets in unaided.
+        var hM = Math.max(1e-12, A[IDX.Hp * N + k] / VOL_L * 1e-3), nh3 = fN / (1 + hM / 5.62e-10);
+        var nut = Math.min(Math.min(1, fN / (0.002 + fN) * Math.min(1, F[FI.T_NH3]) + Math.min(1, nh3 / 0.01)), fP / (0.0002 + fP) * (0.02 + 0.98 * Math.min(1, F[FI.T_PO4])));
         var g = 1.2e-4 * Bt * DT * nut;
         g = Math.min(g, a.D, Math.max(0, (a.E - 0.3 * EBUF * B) / EC), A[iNH3 + k] * 0.4 / 0.2, A[iPO4 + k] * 0.4 / 0.02, A[iH2S + k] * 0.4 / 0.01, BMAX - a.B);
         if (g > 0) {
