@@ -845,18 +845,19 @@ async function persistMoment(m) {
   if (md) { try { await writeFile(md, meta.file, bytes); where = 'moments folder'; } catch (e) {} }
   try { await idb.set('clip:' + meta.file, bytes); } catch (e) {}
   moments.push(meta); await idb.set('moments', moments);
-  if (md) { try { await writeFile(md, 'moments.json', new TextEncoder().encode(JSON.stringify(moments, null, 1)).buffer); } catch (e) {} }
+  if (md) { try { await writeFile(md, 'moments.json', new TextEncoder().encode(JSON.stringify(mine(), null, 1)).buffer); } catch (e) {} }
   renderMoments(); toast('Moment captured: ' + meta.title);
 }
 async function syncMomentsToFolder() {
   var md = await momentsDir(); if (!md) return 0;
   var moved = 0;
-  for (var i = 0; i < moments.length; i++) {
-    var m = moments[i], exists = true;
+  var own = mine();   // each saves folder keeps only its own world's moments
+  for (var i = 0; i < own.length; i++) {
+    var m = own[i], exists = true;
     try { await md.getFileHandle(m.file); } catch (e) { exists = false; }
     if (!exists) { var b = await idb.get('clip:' + m.file); if (b) { try { await writeFile(md, m.file, b); moved++; } catch (e) {} } }
   }
-  try { await writeFile(md, 'moments.json', new TextEncoder().encode(JSON.stringify(moments, null, 1)).buffer); } catch (e) {}
+  try { await writeFile(md, 'moments.json', new TextEncoder().encode(JSON.stringify(own, null, 1)).buffer); } catch (e) {}
   if (moved) toast(moved + ' saved moment' + (moved > 1 ? 's' : '') + ' copied into the moments folder.');
   return moved;
 }
@@ -866,12 +867,15 @@ async function loadMomentsList() {
   list.sort(function (a, b) { return a.tEvent - b.tEvent; }); moments = list; renderMoments();
   syncMomentsToFolder();
 }
+var momAll = false;   // show moments from other worlds (other seeds) too
+function mine() { return moments.filter(function (m) { return m.seed === curSeed; }); }
 function renderMoments() {
-  document.getElementById('momBtn').textContent = 'Moments' + (moments.length ? ' (' + moments.length + ')' : '');
+  var own = mine(), others = moments.length - own.length, list = momAll ? moments : own;
+  document.getElementById('momBtn').textContent = 'Moments' + (own.length ? ' (' + own.length + ')' : '');
   var box = document.getElementById('momList');
-  if (!moments.length) { box.innerHTML = '<div class="note" style="margin-top:12px">No moments yet. They appear here as they happen.</div>'; return; }
-  box.innerHTML = '';
-  moments.slice().reverse().forEach(function (m) {
+  box.innerHTML = list.length ? '' : '<div class="note" style="margin-top:12px">No moments in this world yet. They appear here as they happen.</div>';
+  if (others) { var tg = document.createElement('button'); tg.className = 'mini'; tg.style.margin = '10px 0'; tg.textContent = momAll ? 'Show only this world' : 'Also show ' + others + ' from other worlds'; tg.onclick = function () { momAll = !momAll; renderMoments(); }; box.appendChild(tg); }
+  list.slice().reverse().forEach(function (m) {
     var d = document.createElement('div'); d.className = 'mom';
     d.innerHTML = '<span class="kind ' + (m.kind === 'event' || m.kind === 'earth' ? m.kind : '') + '"></span><div></div><button>Play</button>';
     d.children[1].textContent = m.title; var sm = document.createElement('small'); sm.textContent = clockParts(m.tEvent).main + (m.seed !== curSeed ? ' · seed ' + m.seed : ''); d.children[1].appendChild(sm);
