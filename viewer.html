@@ -120,6 +120,13 @@
   #pausedBanner { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); background:rgba(10,18,22,.9); border:1px solid var(--warn); color:#ffe2bf; border-radius:12px; padding:12px 18px; font-size:16px; display:none; pointer-events:none; z-index:2; }
   #replayBar { position:absolute; left:50%; top:10px; transform:translateX(-50%); background:rgba(40,24,6,.92); border:1px solid #ffb36b; color:#ffe2bf; border-radius:10px; padding:6px 10px; display:none; align-items:center; gap:10px; font-size:13px; max-width:94%; z-index:3; }
   #replayBar b { color:#fff; font-weight:600; }
+  #replayBar button.live, .exitRep { background:#ffb36b; color:#2a1606; border-color:#ffb36b; font-weight:600; }
+  @media (max-width:700px), (max-height:520px) {
+    #replayBar { left:8px; right:8px; transform:none; max-width:none; flex-wrap:wrap; gap:6px 8px; padding:8px 10px; z-index:7; }
+    #replayBar span { flex:1 1 100%; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; line-height:1.3; }
+    #replayBar button { flex:1; min-height:38px; }
+  }
+  @media (max-height:520px) { #replayBar { flex-wrap:nowrap; padding:5px 10px; } #replayBar span { flex:1 1 auto; -webkit-line-clamp:1; } #replayBar button { flex:none; min-height:32px; } }
   #moments, #treeBox { position:absolute; right:0; top:0; bottom:0; width:min(420px,100%); background:var(--panel); border-left:1px solid var(--line); transform:translateX(105%); transition:transform .25s; overflow-y:auto; padding:12px 14px 24px; backdrop-filter:blur(6px); z-index:4; }
   #moments.open, #treeBox.open, #formsBox.open { transform:none; }
   #formsBox { position:absolute; right:0; top:0; bottom:0; width:min(760px,100%); background:var(--panel); border-left:1px solid var(--line); transform:translateX(105%); transition:transform .25s; overflow-y:auto; padding:12px 14px 24px; backdrop-filter:blur(6px); z-index:4; }
@@ -184,7 +191,7 @@
     </aside>
   </div>
   <footer>
-    <div class="group"><button id="play" title="Pause / play">❚❚</button></div>
+    <div class="group"><button id="play" title="Pause / play">❚❚</button><button id="exitRep" class="exitRep" style="display:none">✕ Exit replay</button></div>
     <div class="group" id="speeds"><label>Speed</label></div>
     <div class="group" id="views"><label>View</label></div>
     <button id="formsBtn">Life forms</button><button id="momBtn">Moments</button><button id="rewBtn" title="Replay the last few sim-hours exactly as they happened">⟲ Rewind</button><button id="treeBtn">Family tree</button>
@@ -1194,17 +1201,19 @@ function hideReplayCap() { var c = document.getElementById('replayCap'); if (c) 
 function showReplayBar(done) {
   var bar = document.getElementById('replayBar'); bar.style.display = 'flex'; bar.innerHTML = '';
   if (replayMeta.rewind) { var tr = document.createElement('span'); tr.innerHTML = done ? '<b>Caught up</b> with where the pond was when you pressed Rewind' : '<b>Rewind:</b> the last few sim-hours, exactly as they happened'; bar.appendChild(tr);
-    var bk = document.createElement('button'); bk.textContent = 'Back to live'; bk.onclick = backToLive; bar.appendChild(bk); return; }
+    var bk = document.createElement('button'); bk.className = 'live'; bk.textContent = '✕ Back to live'; bk.onclick = backToLive; bar.appendChild(bk); document.getElementById('exitRep').style.display = ''; return; }
   var t = document.createElement('span'); t.innerHTML = (done ? 'Replay finished: ' : 'Replay: ') + '<b></b>'; t.lastChild.textContent = replayMeta.title; bar.appendChild(t);
   if (done) { var again = document.createElement('button'); again.textContent = 'Watch again'; again.onclick = function () { playMoment(replayMeta); }; bar.appendChild(again); }
-  var back = document.createElement('button'); back.textContent = 'Back to live'; back.onclick = backToLive; bar.appendChild(back);
+  var back = document.createElement('button'); back.className = 'live'; back.textContent = '✕ Back to live'; back.onclick = backToLive; bar.appendChild(back);
+  document.getElementById('exitRep').style.display = '';
 }
+document.getElementById('exitRep').onclick = function () { backToLive(); };
 function replayFinished() { paused = true; document.getElementById('play').textContent = '▶'; showReplayBar(true); }
 function backToLive() {
   if (replayW) { replayW.terminate(); replayW = null; }
   replaying = false; replayMeta = null; F = liveF; events = liveEvents; follow = null; document.getElementById('cell').style.display = 'none';
   speedIdx = liveSpeedIdx; paused = livePaused; syncButtons(); document.getElementById('play').textContent = paused ? '▶' : '❚❚';
-  document.getElementById('replayBar').style.display = 'none'; hideReplayCap();
+  document.getElementById('replayBar').style.display = 'none'; hideReplayCap(); document.getElementById('exitRep').style.display = 'none';
 }
 // ---------- Phones: tap the clock for details; "More" opens every other control in a sheet ----------
 document.getElementById('clock').onclick = function () { if (innerWidth <= 700 || innerHeight <= 520) document.querySelector('header').classList.toggle('expanded'); };
