@@ -2818,7 +2818,7 @@ function showProbe(ev) {
 }
 // ---------- Look mode: moving the mouse over the pond holds the picture still, with a magnifier ----------
 // The pond itself never stops: when the mouse rests or leaves, the picture jumps back to the present.
-var looking = false, lookUntil = 0, lookMouse = null, pendingF = null, hl = null, LOOK_MS = 1400, LENS_R = 80, LENS_Z = 3;
+var hlSince = 0, DWELL_MS = 1000, looking = false, lookUntil = 0, lookMouse = null, pendingF = null, hl = null, LOOK_MS = 1400, LENS_R = 80, LENS_Z = 3;
 function nearestCell(mx, my, maxPx) {
   if (!F || !F.cells || !F.ids) return null;
   var P = F.cells, n = P.length / 19, sx = W / E.L, sy = layout.wh / E.H, best = null, bd = maxPx * maxPx;
@@ -2842,10 +2842,15 @@ function lens(mx, my, sx, wy, sy, now, ring, tip, tipCol) {
 }
 function lookLens(sx, wy, sy, now) {
   var mx = lookMouse.x, my = lookMouse.y;
-  hl = nearestCell(mx, my, 34);
+  var prevId = hl ? hl.id : null; hl = nearestCell(mx, my, 34);
+  if (hl && hl.id !== prevId) hlSince = now;   // when the ring settled on this colony
+  if (hl && touchLook) {   // on touch: a ring that fills over one second — lift after it's full to pick this colony
+    var fr = Math.min(1, (now - hlSince) / DWELL_MS); ctx.save(); ctx.strokeStyle = fr >= 1 ? '#7fe0c8' : 'rgba(255,224,130,.95)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(mx, my, LENS_R + 5, -Math.PI / 2, -Math.PI / 2 + fr * 6.283); ctx.stroke(); ctx.restore(); }
   var pin = pinHits.find(function (ph) { return Math.abs(ph.x - mx) < 8 && Math.abs(ph.y - my) < 9; });
   if (pin) { lens(mx, my, sx, wy, sy, now, null, 'Pin: ' + pin.e.msg.slice(0, 70) + (pin.e.msg.length > 70 ? '…' : '') + ' — click to replay', '#ffd27a'); return; }
-  lens(mx, my, sx, wy, sy, now, hl, hl ? 'Click to look inside this colony' : 'Picture held still — the pond keeps running', hl ? '#7fe0c8' : '#cfe');
+  var tipT = !hl ? 'Picture held still — the pond keeps running' : !touchLook ? 'Click to look inside this colony' : now - hlSince >= DWELL_MS ? 'Lift your finger to open this colony' : 'Hold still on it for a second…';
+  lens(mx, my, sx, wy, sy, now, hl, tipT, hl ? '#7fe0c8' : '#cfe');
 }
 // While a colony's panel is open, the magnifier sits on it and follows it; ◀ ▶ step through every living colony, left to right
 function cellPos(id) {
@@ -3324,8 +3329,8 @@ cv.addEventListener('touchstart', function (ev) { if (ev.touches.length === 1) {
 cv.addEventListener('touchend', function (ev) {
   clearTimeout(holdT); touchStart = null;
   if (touchLook) { touchLook = false; ev.preventDefault();
-    if (hl) { act().postMessage({ cmd: 'inspect', id: hl.id, req: ++inspReq }); lookUntil = performance.now() + 600; }   // lift on a ringed colony: that's your pick
-    else lookUntil = performance.now() + 3500; }   // lift on empty water: the magnifier stays a few seconds so you can tap something in it
+    if (hl && performance.now() - hlSince >= DWELL_MS) { act().postMessage({ cmd: 'inspect', id: hl.id, req: ++inspReq }); lookUntil = performance.now() + 600; }   // rested on it for a second: that's your pick
+    else lookUntil = performance.now() + 3500; }   // otherwise the magnifier stays a few seconds so you can tap something in it
 }, { passive: false });
 document.getElementById('rewBtn').onclick = function () { if (replaying) { toast('Already replaying — press Back to live first.'); return; } worker.postMessage({ cmd: 'rewind' }); };
 document.getElementById('momBtn').onclick = function () { document.getElementById('moments').classList.toggle('open'); };
