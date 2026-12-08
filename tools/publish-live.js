@@ -1,10 +1,12 @@
-// Publish a save as the public "live pond": node tools/publish-live.js <save.evo> [name]
-// Checks the save loads cleanly, copies it to live/pond2.evo and writes live/live.json.
+// Publish a save as a public "live pond": node tools/publish-live.js <save.evo> [name] [slug]
+// Pond 2 (default, v1 engine): checks the save, copies it to live/pond2.evo and writes live/live.json.
+// Pond 3 (slug "pond3", v2 engine): copies it to live/pond3.evo and writes live/pond3.json.
 // Accepted one-off ledger offsets in live/ledger-rebase.json (per seed, from a given step on) are
 // added to the save's baseline before the check, and written into the published copy's header.
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
-const E = require(path.join(__dirname, '..', 'sim.js'));
-const src = process.argv[2], name = process.argv[3] || 'Pond 2';
+const src = process.argv[2], name = process.argv[3] || 'Pond 2', slug = process.argv[4] || 'pond2';
+const E = require(path.join(__dirname, '..', slug === 'pond2' ? 'v1' : '.', 'sim.js'));
+const infoFile = slug === 'pond2' ? 'live.json' : slug + '.json';
 if (!src) { console.error('usage: node tools/publish-live.js <save.evo> [name]'); process.exit(2); }
 const raw = fs.readFileSync(src);
 let buf = raw; if (raw[0] === 0x1f && raw[1] === 0x8b) buf = zlib.gunzipSync(raw);
@@ -30,8 +32,8 @@ if (rebase) { // same save, with only the header's baseline moved
 }
 const strains = Object.keys(S.geno).filter(id => S.geno[id].n > 0).length;
 fs.mkdirSync(outDir, { recursive: true });
-fs.writeFileSync(path.join(outDir, 'pond2.evo'), out);
-const info = { name: name, file: 'pond2.evo', seed: S.seed, saved: h.saved, published: Date.now(), t: S.t,
+fs.writeFileSync(path.join(outDir, slug + '.evo'), out);
+const info = { name: name, file: slug + '.evo', seed: S.seed, saved: h.saved, published: Date.now(), t: S.t,
   year: Math.floor(dayN / E.YEAR_DAYS) + 1, day: dayN % E.YEAR_DAYS + 1, pop: S.agents.length, strains: strains, fp: E.fingerprint(S) };
-fs.writeFileSync(path.join(outDir, 'live.json'), JSON.stringify(info, null, 1) + '\n');
+fs.writeFileSync(path.join(outDir, infoFile), JSON.stringify(info, null, 1) + '\n');
 console.log(JSON.stringify(info));

@@ -6,6 +6,14 @@ and DNA-based life evolving in it. Live page: https://mikewday.github.io/evoluti
 Runs entirely in the browser (Chrome or Edge). The official world runs on one PC and saves to a
 folder on that PC (Choose saves folder); visitors who open the page start their own world.
 
+## v2 (Dec 2026) — the main site
+- Bodies built by genes: body size, length, walls and upright fronds; grazing; ageing; bigger bodies run slower per gram.
+- Temperature: each strain's best temperature comes from its proteins' amino-acid make-up (I, V, Y, W, R, E, L share).
+- Nitrogen cycle: N2 in the air, nitrate; nitrogenase, nitrification, denitrification and nitrate-to-ammonia can evolve.
+- Viruses: they enter through the host's nutrient pump; hosts escape by changing it, viruses follow; CRISPR memory can evolve.
+- Mutations sweep a colony at 60% of divisions (tuned on 50-day fresh-world runs).
+- Official world: Pond 3 (saves-pond3), watched at ?watch. Pond 2 and the v1.8 engine live on at /v1/ (watch: /v1/?watch).
+
 ## Status (v0.7, Dec 2026)
 - Phase 1 done: water world (real substances and reaction energies, heat, light, currents,
   vent, sediment, finite atmosphere). Every element and every joule is conserved and checked.
