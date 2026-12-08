@@ -24,10 +24,12 @@ var EvoSim = (function () {
     { id: 'POM', name: 'Dead organic matter (particles)', el: { C: 1, H: 1.66, O: 0.58, N: 0.2, P: 0.02, S: 0.01 }, Gf: -67.0, Hf: -91.0, settle: 2e-5 },
     { id: 'SIG', name: 'Signal molecules', el: { C: 1, H: 2, O: 1 }, Gf: -198.3, Hf: -242.9 },
     { id: 'SIG2', name: 'Signal 2 (short-lived)', el: { C: 1, H: 2, O: 1 }, Gf: -198.3, Hf: -242.9 },
-    { id: 'SIG3', name: 'Signal 3 (long-lasting)', el: { C: 1, H: 2, O: 1 }, Gf: -198.3, Hf: -242.9 }
+    { id: 'SIG3', name: 'Signal 3 (long-lasting)', el: { C: 1, H: 2, O: 1 }, Gf: -198.3, Hf: -242.9 },
+    { id: 'N2', name: 'Nitrogen gas', el: { N: 2 }, Gf: 18.7, Hf: -10.4, henry: 0.00065 },
+    { id: 'NO3', name: 'Nitrate', el: { N: 1, O: 3 }, Gf: -108.74, Hf: -205.0 }
   ];
   var WATER = { el: { H: 2, O: 1 }, Hf: -285.8, Gf: -237.18 };
-  var CHEMV = 2;                  // version of the chemistry tables (saves made with another version get their ledger rebased)
+  var CHEMV = 3;                  // version of the chemistry tables (saves made with another version get their ledger rebased)
   var RGAS = 0.0083145;           // kJ/(mol K)
   // Gibbs energy of a reaction at temperature T from its standard enthalpy and Gibbs energy (Gibbs–Helmholtz, constant ΔS)
   function dGT(dH, dG0, T) { return dH - T * (dH - dG0) / 298.15; }
@@ -141,13 +143,13 @@ var EvoSim = (function () {
       atm: new Float64Array(NS),        // atmosphere, mmol
       crust: new Float64Array(NS),      // net amount given to (+) / taken from (-) the crust
       ocean: new Float64Array(NS),      // net amount given to (+) / taken from (-) the open sea
-      crustC: new Float64Array(NS), oceanC: new Float64Array(NS),   // the rounding left over when adding small amounts to these big totals
+      crustC: new Float64Array(NS), oceanC: new Float64Array(NS), atmC: new Float64Array(NS),   // the rounding left over when adding small amounts to these big totals
       water: 0,                         // net water made (+) or used (-) by reactions, mmol
       ledger: { sunIn: 0, ventHeat: 0, surfOut: 0 },
       surge: 1, surgeUntil: 0, nextSurgeCheck: 0,
       events: [], firsts: { up08: 1, up09: 1, up10: 1, up11: 1, up13: 1, up14: 1, up15: 1, up16: 1, up17: 1, up18: 1, ventRand: 1 },
       rs: { a: (seed ^ 0x9E3779B9) >>> 0 }, gs: null,
-      agents: [], geno: {}, forms: {}, nextGeno: 0, nextAgent: 0, nextCluster: 0, lifeSeeded: false, hist: [], census: null,
+      agents: [], geno: {}, forms: {}, nextGeno: 0, nextAgent: 0, vir: [], vp: [], nextVir: 0, nextCluster: 0, lifeSeeded: false, hist: [], census: null,
       stats: { births: 0, deaths: 0, eaten: 0, mutants: 0 }
     };
     S.rand = function () { return rngNext(S.rs); };
@@ -161,6 +163,7 @@ var EvoSim = (function () {
     }
     // Early-Earth-like air: N2 bulk (inert), CO2 2%, CH4 0.5%, H2 0.1%, no O2
     S.atm[IDX.CO2] = 0.02 * AIR_MMOL; S.atm[IDX.CH4] = 0.005 * AIR_MMOL; S.atm[IDX.H2] = 0.001 * AIR_MMOL;
+    addNitrogenAir(S);
     S.base = totals(S);
     log(S, 'World created — seed ' + seed + '. Early-Earth sea: no oxygen, iron-rich water, a hydrothermal vent.');
     return S;
@@ -540,7 +543,7 @@ var EvoSim = (function () {
         var f = KGAS * AREA * 1000 * (csat - c) * DT;       // mmol into the water
         if (f < 0 && -f > A[s * N + i] * 0.5) f = -A[s * N + i] * 0.5;
         if (f > 0 && f > S.atm[s] * 0.5) f = S.atm[s] * 0.5;
-        A[s * N + i] += f; S.atm[s] -= f;
+        A[s * N + i] += f; acct(S.atm, S.atmC, s, -f);   // the air is a big total: keep the rounding
       }
     }
 
@@ -648,7 +651,9 @@ var EvoSim = (function () {
     { id: 'SW_BACK', name: 'Tail switch', motif: 'RCYDHW', desc: 'turns certain genes on or off in the cells at the back of a body', sw: 'back' },
     { id: 'ELONG', name: 'Axis growth', motif: 'PWMHKE', desc: 'daughter cells are added in a line, so the body grows long instead of round' },
     { id: 'BODY', name: 'Body size regulator', motif: 'WKRYEH', desc: 'keeps cells dividing inside a body before it reproduces: each step up doubles the body' },
-    { id: 'WALL', name: 'Cell wall', motif: 'GWYCTN', desc: 'a stiff wall: harder to eat, slower to swim, and anchored bodies can stand upright' }
+    { id: 'WALL', name: 'Cell wall', motif: 'GWYCTN', desc: 'a stiff wall: harder to eat, slower to swim, and anchored bodies can stand upright' },
+    { id: 'FIX', name: 'Nitrogen fixer (nitrogenase)', motif: 'VNFCMK', desc: 'turns nitrogen gas into ammonia: very costly in energy, and spoiled by oxygen' },
+    { id: 'CRISPR', name: 'Virus memory (CRISPR)', motif: 'KRGDWS', desc: 'keeps snippets of viruses that attacked it, and cuts up those viruses next time' }
   ];
   var NF = FUNCS.length, FI = {};
   FUNCS.forEach(function (f, i) { FI[f.id] = i; });
@@ -676,19 +681,20 @@ var EvoSim = (function () {
     }
     var s = best / m; return s <= 0.55 ? 0 : (function (q) { return q * Math.sqrt(q); })((s - 0.55) / 0.45);
   }
-  var RXLIB = [[[["O2",3],["CH4",2]],[["CO2",1],["DOM",1]],3,0,null,null],[[["O2",2],["CH4",1]],[["CO2",1]],2,0,"methane burning","methanotrophy"],[[["O2",2],["FeS",1]],[["Fe",1],["SO4",1]],0,0,null,null],[[["O2",2],["H2S",1]],[["SO4",1]],0,2,"sulfide burning","sulfide oxidation"],[[["O2",1],["DOM",3]],[["CO2",2],["CH4",1]],1,0,null,null],[[["O2",1],["DOM",1]],[["CO2",1]],1,0,"oxygen breathing","aerobic respiration"],[[["O2",1],["CH4",1]],[["DOM",1]],1,0,null,null],[[["O2",1],["DOM",2]],[["CO2",2],["H2",2]],0,0,null,null],[[["O2",1],["CH4",1]],[["CO2",1],["H2",2]],0,0,null,null],[[["O2",1],["CH4",2]],[["H2",2],["DOM",2]],0,0,null,null],[[["H2",4],["SO4",1]],[["H2S",1]],4,-2,"sulfate breathing with hydrogen","sulfate reduction"],[[["O2",1],["FeS",4]],[["H2S",4],["Fe2O3",2]],-4,0,null,null],[[["O2",1],["Fe",4]],[["Fe2O3",2]],-4,8,"iron rusting for energy","iron oxidation"],[[["O2",1],["H2S",1]],[["H2",2],["SO4",1]],-2,2,null,null],[[["Fe2O3",2],["DOM",1]],[["CO2",1],["Fe",4]],5,-8,"rust breathing with organics","iron reduction"],[[["CO2",1],["H2",4]],[["CH4",1]],2,0,"methane making","methanogenesis"],[[["CH4",1],["Fe2O3",2]],[["Fe",4],["DOM",1]],5,-8,null,null],[[["H2",1],["Fe2O3",1]],[["Fe",2]],3,-4,"rust breathing with hydrogen","iron reduction"],[[["SO4",1],["DOM",2]],[["CO2",2],["H2S",1]],2,-2,"sulfate breathing with organics","sulfate reduction"],[[["H2",2],["DOM",3]],[["CO2",1],["CH4",2]],1,0,null,null],[[["CH4",1],["SO4",1]],[["CO2",1],["H2S",1]],2,-2,"methane eating without oxygen","anaerobic methane oxidation"],[[["H2",2],["DOM",1]],[["CH4",1]],1,0,null,null],[[["CH4",2],["SO4",1]],[["H2S",1],["DOM",2]],2,-2,null,null],[[["CO2",1],["H2",2]],[["DOM",1]],1,0,"hydrogen carbon-fixing","acetogenesis"],[[["DOM",2]],[["CO2",1],["CH4",1]],0,0,"organics splitting","acetate fermentation"],[[["FeS",1]],[["H2S",1],["Fe",1]],0,-2,null,null],[[["H2S",1],["Fe",1]],[["FeS",1]],0,2,null,null],[[["CO2",1],["CH4",1]],[["DOM",2]],0,0,null,null],[[["DOM",1]],[["CO2",1],["H2",2]],-1,0,null,null],[[["H2S",1],["DOM",2]],[["CH4",2],["SO4",1]],-2,2,null,null],[[["CH4",1]],[["H2",2],["DOM",1]],-1,0,null,null],[[["CO2",1],["H2S",1]],[["CH4",1],["SO4",1]],-2,2,null,null],[[["CO2",1],["CH4",2]],[["H2",2],["DOM",3]],-1,0,null,null],[[["CO2",2],["H2S",1]],[["SO4",1],["DOM",2]],-2,2,"sulfur photosynthesis","anoxygenic photosynthesis"],[[["Fe",2]],[["H2",1],["Fe2O3",1]],-3,4,null,null],[[["Fe",4],["DOM",1]],[["CH4",1],["Fe2O3",2]],-5,8,null,null],[[["CH4",1]],[["CO2",1],["H2",4]],-2,0,null,null],[[["CO2",1],["Fe",4]],[["Fe2O3",2],["DOM",1]],-5,8,null,null],[[["H2",2],["SO4",1]],[["O2",1],["H2S",1]],2,-2,null,null],[[["Fe2O3",2]],[["O2",1],["Fe",4]],4,-8,null,null],[[["H2S",4],["Fe2O3",2]],[["O2",1],["FeS",4]],4,0,null,null],[[["H2S",1]],[["H2",4],["SO4",1]],-4,2,null,null],[[["H2",2],["DOM",2]],[["O2",1],["CH4",2]],0,0,null,null],[[["CO2",1],["H2",2]],[["O2",1],["CH4",1]],0,0,null,null],[[["CO2",2],["H2",2]],[["O2",1],["DOM",2]],0,0,null,null],[[["DOM",1]],[["O2",1],["CH4",1]],-1,0,null,null],[[["CO2",1]],[["O2",1],["DOM",1]],-1,0,"oxygenic photosynthesis","water-splitting photosynthesis"],[[["CO2",2],["CH4",1]],[["O2",1],["DOM",3]],-1,0,null,null],[[["SO4",1]],[["O2",2],["H2S",1]],0,-2,null,null],[[["Fe",1],["SO4",1]],[["O2",2],["FeS",1]],0,0,null,null],[[["CO2",1]],[["O2",2],["CH4",1]],-2,0,null,null],[[["CO2",1],["DOM",1]],[["O2",3],["CH4",2]],-3,0,null,null]];
+  var RXLIB = [[[["O2",2],["NH3",1]],[["NO3",1]],1,1,"ammonia burning","nitrification"],[[["NO3",4],["DOM",5]],[["N2",2],["CO2",5]],7,-4,"nitrate breathing with organics","denitrification"],[[["NO3",2],["H2",5]],[["N2",1]],6,-2,"nitrate breathing with hydrogen","denitrification"],[[["NO3",1],["H2",4]],[["NH3",1]],3,-1,"nitrate to ammonia with hydrogen","DNRA"],[[["O2",3],["CH4",2]],[["CO2",1],["DOM",1]],3,0,null,null],[[["O2",2],["CH4",1]],[["CO2",1]],2,0,"methane burning","methanotrophy"],[[["O2",2],["FeS",1]],[["Fe",1],["SO4",1]],0,0,null,null],[[["O2",2],["H2S",1]],[["SO4",1]],0,2,"sulfide burning","sulfide oxidation"],[[["O2",1],["DOM",3]],[["CO2",2],["CH4",1]],1,0,null,null],[[["O2",1],["DOM",1]],[["CO2",1]],1,0,"oxygen breathing","aerobic respiration"],[[["O2",1],["CH4",1]],[["DOM",1]],1,0,null,null],[[["O2",1],["DOM",2]],[["CO2",2],["H2",2]],0,0,null,null],[[["O2",1],["CH4",1]],[["CO2",1],["H2",2]],0,0,null,null],[[["O2",1],["CH4",2]],[["H2",2],["DOM",2]],0,0,null,null],[[["H2",4],["SO4",1]],[["H2S",1]],4,-2,"sulfate breathing with hydrogen","sulfate reduction"],[[["O2",1],["FeS",4]],[["H2S",4],["Fe2O3",2]],-4,0,null,null],[[["O2",1],["Fe",4]],[["Fe2O3",2]],-4,8,"iron rusting for energy","iron oxidation"],[[["O2",1],["H2S",1]],[["H2",2],["SO4",1]],-2,2,null,null],[[["Fe2O3",2],["DOM",1]],[["CO2",1],["Fe",4]],5,-8,"rust breathing with organics","iron reduction"],[[["CO2",1],["H2",4]],[["CH4",1]],2,0,"methane making","methanogenesis"],[[["CH4",1],["Fe2O3",2]],[["Fe",4],["DOM",1]],5,-8,null,null],[[["H2",1],["Fe2O3",1]],[["Fe",2]],3,-4,"rust breathing with hydrogen","iron reduction"],[[["SO4",1],["DOM",2]],[["CO2",2],["H2S",1]],2,-2,"sulfate breathing with organics","sulfate reduction"],[[["H2",2],["DOM",3]],[["CO2",1],["CH4",2]],1,0,null,null],[[["CH4",1],["SO4",1]],[["CO2",1],["H2S",1]],2,-2,"methane eating without oxygen","anaerobic methane oxidation"],[[["H2",2],["DOM",1]],[["CH4",1]],1,0,null,null],[[["CH4",2],["SO4",1]],[["H2S",1],["DOM",2]],2,-2,null,null],[[["CO2",1],["H2",2]],[["DOM",1]],1,0,"hydrogen carbon-fixing","acetogenesis"],[[["DOM",2]],[["CO2",1],["CH4",1]],0,0,"organics splitting","acetate fermentation"],[[["FeS",1]],[["H2S",1],["Fe",1]],0,-2,null,null],[[["H2S",1],["Fe",1]],[["FeS",1]],0,2,null,null],[[["CO2",1],["CH4",1]],[["DOM",2]],0,0,null,null],[[["DOM",1]],[["CO2",1],["H2",2]],-1,0,null,null],[[["H2S",1],["DOM",2]],[["CH4",2],["SO4",1]],-2,2,null,null],[[["CH4",1]],[["H2",2],["DOM",1]],-1,0,null,null],[[["CO2",1],["H2S",1]],[["CH4",1],["SO4",1]],-2,2,null,null],[[["CO2",1],["CH4",2]],[["H2",2],["DOM",3]],-1,0,null,null],[[["CO2",2],["H2S",1]],[["SO4",1],["DOM",2]],-2,2,"sulfur photosynthesis","anoxygenic photosynthesis"],[[["Fe",2]],[["H2",1],["Fe2O3",1]],-3,4,null,null],[[["Fe",4],["DOM",1]],[["CH4",1],["Fe2O3",2]],-5,8,null,null],[[["CH4",1]],[["CO2",1],["H2",4]],-2,0,null,null],[[["CO2",1],["Fe",4]],[["Fe2O3",2],["DOM",1]],-5,8,null,null],[[["H2",2],["SO4",1]],[["O2",1],["H2S",1]],2,-2,null,null],[[["Fe2O3",2]],[["O2",1],["Fe",4]],4,-8,null,null],[[["H2S",4],["Fe2O3",2]],[["O2",1],["FeS",4]],4,0,null,null],[[["H2S",1]],[["H2",4],["SO4",1]],-4,2,null,null],[[["H2",2],["DOM",2]],[["O2",1],["CH4",2]],0,0,null,null],[[["CO2",1],["H2",2]],[["O2",1],["CH4",1]],0,0,null,null],[[["CO2",2],["H2",2]],[["O2",1],["DOM",2]],0,0,null,null],[[["DOM",1]],[["O2",1],["CH4",1]],-1,0,null,null],[[["CO2",1]],[["O2",1],["DOM",1]],-1,0,"oxygenic photosynthesis","water-splitting photosynthesis"],[[["CO2",2],["CH4",1]],[["O2",1],["DOM",3]],-1,0,null,null],[[["SO4",1]],[["O2",2],["H2S",1]],0,-2,null,null],[[["Fe",1],["SO4",1]],[["O2",2],["FeS",1]],0,0,null,null],[[["CO2",1]],[["O2",2],["CH4",1]],-2,0,null,null],[[["CO2",1],["DOM",1]],[["O2",3],["CH4",2]],-3,0,null,null]];
   // RXLIB rows: [substrates [[id,n]...], products [[id,n]...], water made (+) or used (-), H+ made (+) or used (-), name, textbook name]
   // Generated by enumerating every element- and charge-balanced reaction among the metabolites below.
   var RXNOUN = { 'hydrogen carbon-fixing': 'hydrogen carbon-fixer', 'methane making': 'methane maker', 'sulfate breathing with hydrogen': 'sulfate breather',
     'sulfate breathing with organics': 'sulfate breather', 'methane eating without oxygen': 'anaerobic methane eater', 'methane burning': 'methane burner',
     'iron rusting for energy': 'iron rusting microbe', 'rust breathing with hydrogen': 'rust breather', 'rust breathing with organics': 'rust breather', 'sulfide burning': 'sulfide burner',
-    'oxygen breathing': 'oxygen breather', 'organics splitting': 'organics splitter', 'sulfur photosynthesis': 'sulfur photosynthesizer', 'oxygenic photosynthesis': 'photosynthesizer' };
+    'oxygen breathing': 'oxygen breather', 'organics splitting': 'organics splitter', 'sulfur photosynthesis': 'sulfur photosynthesizer', 'oxygenic photosynthesis': 'photosynthesizer',
+    'ammonia burning': 'ammonia burner', 'nitrate breathing with organics': 'nitrate breather', 'nitrate breathing with hydrogen': 'nitrate breather', 'nitrate to ammonia with hydrogen': 'nitrate reducer' };
   // Each metabolite has a 3-amino-acid "shape" an enzyme pocket must resemble to hold it.
-  var POCKET = { CO2: 'RDS', O2: 'WFY', H2: 'GAG', CH4: 'LVI', H2S: 'CMC', NH3: 'NQK', Fe: 'HEH', SO4: 'RKR', FeS: 'CHE', Fe2O3: 'EDE', DOM: 'STN' };
+  var POCKET = { CO2: 'RDS', O2: 'WFY', H2: 'GAG', CH4: 'LVI', H2S: 'CMC', NH3: 'NQK', Fe: 'HEH', SO4: 'RKR', FeS: 'CHE', Fe2O3: 'EDE', DOM: 'STN', N2: 'MPM', NO3: 'KYK' };
   var POCKET_IDS = Object.keys(POCKET);
   var RXP = [], RXKEY = {};
   function rxText(R) {
-    function side(list, w, h, prod) { var t = list.map(function (x) { return (x[1] > 1 ? x[1] + ' ' : '') + x[0].replace('DOM', 'organics').replace('Fe2O3', 'rust').replace('Fe', 'Fe²⁺').replace('SO4', 'SO₄').replace('CO2', 'CO₂').replace('O2', 'O₂').replace('H2S', 'H₂S').replace('H2', 'H₂').replace('CH4', 'CH₄').replace('NH3', 'NH₃'); });
+    function side(list, w, h, prod) { var t = list.map(function (x) { return (x[1] > 1 ? x[1] + ' ' : '') + x[0].replace('NO3', 'NO₃⁻').replace('N2', 'N₂').replace('DOM', 'organics').replace('Fe2O3', 'rust').replace('Fe', 'Fe²⁺').replace('SO4', 'SO₄').replace('CO2', 'CO₂').replace('O2', 'O₂').replace('H2S', 'H₂S').replace('H2', 'H₂').replace('CH4', 'CH₄').replace('NH3', 'NH₃'); });
       if (prod ? w > 0 : w < 0) t.push((Math.abs(w) > 1 ? Math.abs(w) + ' ' : '') + 'H₂O'); if (prod ? h > 0 : h < 0) t.push((Math.abs(h) > 1 ? Math.abs(h) + ' ' : '') + 'H⁺'); return t.join(' + '); }
     return side(R.s, R.w, R.h, false) + ' → ' + side(R.p, R.w, R.h, true);
   }
@@ -845,8 +851,13 @@ var EvoSim = (function () {
     var spacer = ''; for (var i = 0; i < 6; i++) spacer += i < strengthA ? 'A' : 'CGT'[Math.floor(r() * 3)];
     return 'TATAAT' + spacer + 'GGAGG' + 'ATG' + codonsFor(prot, r) + 'TAA' + randomDNA(20 + Math.floor(r() * 40), r);
   }
-  function seedGenome(seed) {
+  function seedGenome(seed) { // the ancestor is a warm-water microbe, like Earth's likely last common ancestor: pick a draw whose proteins suit 28–36 °C
+    var g = null; for (var t = 0; t < 300; t++) { g = seedGenome0(seed + t * 7919); var tc = toptOf(readGenome(g)) - 273.15; if (tc >= 28 && tc <= 36) return g; }
+    return g;
+  }
+  function seedGenome0(seed) {
     var r = rng(seed ^ 0xC0FFEE), g = randomDNA(120, r);
+    function randomAA(n, r) { var s = '', HOT = 'IVYWREL', REST = 'ACDFGHKMNPQST'; for (var i = 0; i < n; i++) s += r() < 0.43 ? HOT[Math.floor(r() * 7)] : REST[Math.floor(r() * 13)]; return s; }   // the ancestor's proteins: a warm-water mix
     function gene(motif, keep, sA) { g += makeGene(randomAA(10, r) + partial(motif, keep, r) + randomAA(14, r), sA, r); }
     // main way of life: an enzyme whose pockets hold CO2 + H2 and release organics (CO2 + 2H2 -> organics + water)
     function enzyme(pk, keep, sA) { g += makeGene(randomAA(10, r) + partial('HGEDRK', keep, r) + pk.map(function (m) { return POCKET[m] || randomAA(3, r); }).join('') + randomAA(12, r), sA, r); }
@@ -869,6 +880,8 @@ var EvoSim = (function () {
     gene('RWQPYG', 3, 2);
     gene('DWHKCR', 4, 2);   // a protein a few mutations away from a neuron
     gene('GTHKPW', 3, 2);   // ... and from a position switch
+    gene('VNFCMK', 3, 1);   // a distant relative of nitrogenase
+    gene('KRGDWS', 3, 1);   // ... and of a CRISPR protein
     gene('WKRYEH', 3, 1); gene('YFKGWD', 3, 1); gene('QHWRPF', 3, 1); gene('EKWNMY', 3, 1); gene('RCYDHW', 3, 1); gene('PWMHKE', 3, 1); gene('GWYCTN', 3, 1);   // distant relatives of later inventions (new worlds only)
     g += randomDNA(400, r);
     return g;
@@ -883,6 +896,8 @@ var EvoSim = (function () {
   var KM = 0.002;                                         // half-saturation, mM
   var ASPEC = 2e-4;                                       // light-catching area, m^2 per mmol biomass at full pigment
   var BIO_EL = SPECIES[IDX.POM].el, HF_BIO = SPECIES[IDX.POM].Hf, HF_DOM = SPECIES[IDX.DOM].Hf;
+  var E_FIX = 800;   // J per mmol N2: 16 ATP at about 50 kJ/mol each
+  var DH_FIX = 2 * SPECIES[IDX.NH3].Hf + 1.5 * SPECIES[IDX.CO2].Hf - SPECIES[IDX.N2].Hf - 1.5 * HF_DOM - 1.5 * WATER.Hf;
   var DH_BIO = HF_BIO + 0.5 * WATER.Hf - (HF_DOM + 0.2 * SPECIES[IDX.NH3].Hf + 0.02 * SPECIES[IDX.PO4].Hf + 0.01 * SPECIES[IDX.H2S].Hf);
   var HfW = WATER.Hf, Hf = function (id) { return SPECIES[IDX[id]].Hf; };
   var DH_CHEMO = HF_DOM + HfW - Hf('CO2') - 2 * Hf('H2');            // CO2 + 2H2 -> CH2O + H2O
@@ -968,7 +983,7 @@ var EvoSim = (function () {
 
   // Every colony record has the same fields in the same order, so the JS engine can keep its fast path.
   function mkAgent(id, x, y, B, D, E, g, gen, born, att, dir, cl) {
-    return { id: id, x: x, y: y, B: B, D: D, E: E, g: g, gen: gen, born: born, att: att, dir: dir, cl: cl, P: null, dead: 0, _ci: -1, nm: null, gl: 0, sym: -1 };
+    return { id: id, x: x, y: y, B: B, D: D, E: E, g: g, gen: gen, born: born, att: att, dir: dir, cl: cl, P: null, dead: 0, _ci: -1, nm: null, gl: 0, sym: -1, sp: null };
   }
   function seedLife(S) {
     var seq = seedGenome(S.seed), gid = newGeno(S, seq, -1, 150), r = S.rand;
@@ -997,6 +1012,95 @@ var EvoSim = (function () {
   function digestInto(S, a, k, B) { // biomass broken back down: sugar to the cell's store, nutrients to the water
     var A = S.A; a.D += B; A[IDX.NH3 * N + k] += 0.2 * B; A[IDX.PO4 * N + k] += 0.02 * B; A[IDX.H2S * N + k] += 0.01 * B; S.water -= 0.5 * B;
     S.T[k] += B * DH_BIO / CAP;
+  }
+  // ---- Viruses ----
+  // A virus is a strand of DNA in a protein shell. Its tail fibres must fit a protein on the host's surface — here the cell's main
+  // nutrient pump, as many real phages use transporters as their door. The fit is a 3-amino-acid shape on each side, so a host can
+  // escape by changing its pump (which may make the pump work worse), and the virus can follow by changing its fibres.
+  // Each colony stands for ~10^8 cells: infection kills a share of them, and each killed cell releases a burst of new particles.
+  // Particles are tracked as counts per patch; their own mass (~1% of their hosts') is left in the dead matter, so the ledger stays exact.
+  var VMAX = 48, CELL_MMOL = 4e-11, BURST = 60, ADS = 3e-9, PATCH_ML = 125, V_MUT = 1e-6;
+  var PUMPS = null;
+  function recOf(P) {
+    if (P.rec !== undefined) return P.rec;
+    if (!PUMPS) PUMPS = [FI.T_DOM, FI.T_NH3, FI.T_PO4];
+    var best = null, bv = 0;
+    for (var gi = 0; gi < P.genes.length; gi++) { var g = P.genes[gi];
+      for (var q = 0; q < 3; q++) { var fi = PUMPS[q], av = (g.acts[fi] || 0) * g.strength;
+        if (av > bv) { var mb = motifBest(g.prot, FUNCS[fi].motif); if (mb && mb[1] + 6 <= g.prot.length) { bv = av; best = g.prot.substr(mb[1] + 3, 3); P.recAt = g.at >= 0 ? g.at + 3 * (mb[1] + 3) : -1; } } } }
+    return P.rec = best;
+  }
+  function recMatch(a, b) { if (!a || !b) return 0; var sc = 0; for (var j = 0; j < 3; j++) sc += a[j] === b[j] ? 1 : (AA_CLASS[a[j]] === AA_CLASS[b[j]] ? 0.4 : 0); sc /= 3; return sc * sc * sc * sc; }
+  function newVirus(S, rec, parent, k, amount) {
+    var id = S.nextVir++, arr = new Float64Array(N); arr[k] = amount;
+    S.vir.push({ id: id, rec: rec, parent: parent, t: S.t }); S.vp.push(arr);
+    if (!S.firsts.virus) { S.firsts.virus = 1; log(S, 'Viruses: a piece of a cell\'s DNA escapes in a protein shell and starts copying itself inside cells like the one it came from.', 'first'); }
+    return id;
+  }
+  // A colony is ~10^8 cells, so a mutant with a differently shaped pump is almost always somewhere in it. Under attack that mutant
+  // survives while the rest burst, and soon the colony is all mutant: resistance by changing the door (it may make the pump worse).
+  var SENSE_CODONS = null;
+  function tryResist(S, a, P, vrec, m) {
+    if (!(P.recAt >= 0)) return false;
+    if (!SENSE_CODONS) { SENSE_CODONS = []; for (var c in CODON) if (CODON[c] !== '*') SENSE_CODONS.push(c); SENSE_CODONS.sort(); }
+    var seq = S.geno[a.g].seq, at = P.recAt + 3 * Math.floor(S.rand() * 3), cod = SENSE_CODONS[Math.floor(S.rand() * SENSE_CODONS.length)];
+    if (at + 3 > seq.length || seq.substr(at, 3) === cod) return false;
+    var ns = seq.slice(0, at) + cod + seq.slice(at + 3), NP = readGenomeCached(ns), nr = recOf(NP);
+    if (nr && recMatch(nr, vrec) >= 0.5 * m) return false;   // no escape: the mutant is infected just as well
+    var parent = S.geno[a.g]; a.g = newGeno(S, ns, a.g, (parent.hue + 7) % 360); S.geno[a.g].n++; parent.n--; phenoCache.set(a.g, NP); a.P = null; S.stats.mutants++;
+    if (!S.firsts.vresist) { S.firsts.vresist = 1; log(S, 'Virus resistance: a colony under attack is taken over by mutants whose pump has a new shape the virus cannot grab.', 'first'); }
+    return true;
+  }
+  function mutRec(S, rec) { var AAs = 'ACDEFGHIKLMNPQRSTVWY', j = Math.floor(S.rand() * 3); return rec.substr(0, j) + AAs[Math.floor(S.rand() * 20)] + rec.substr(j + 1); }
+  function virusStep(S) {
+    var r = S.rand, ag = S.agents, n0 = ag.length, V = S.vir, i, v, k;
+    // now and then a stretch of some cell's DNA escapes and becomes a virus of that cell's kind (viruses arose many times on Earth)
+    if (n0 > 300 && V.length < VMAX && r() < DT / (20 * DAY)) {
+      var h = ag[Math.floor(r() * n0)], hr = h && !h.dead ? recOf(phx(S, h)) : null;
+      if (hr) newVirus(S, hr, -1, patchOf(h.x, h.y), 1e6);
+    }
+    if (!V.length) return;
+    var hasCr = FI.CRISPR;
+    for (i = 0; i < n0; i++) {
+      var a = ag[i]; if (a.dead) continue;
+      var P = phx(S, a), rc = recOf(P); if (!rc) continue;
+      k = patchOf(a.x, a.y);
+      var shield = -1;
+      for (v = 0; v < V.length; v++) {
+        var vp = S.vp[v], Vk = vp[k]; if (Vk < 1) continue;
+        var m = recMatch(rc, V[v].rec); if (m < 0.01) continue;
+        if (shield < 0) { var BP = P.body || bodyOf(P); shield = (1 - 0.5 * Math.min(1, P.F[FI.MEMB])) * (1 - 0.6 * Math.min(1, P.F[FI.WALL])) * BP.sf; }
+        var p = 1 - DM.exp(-ADS * Vk / PATCH_ML * (DT / 60) * m * shield), cells = a.B / CELL_MMOL, hit = cells * p;
+        if (a.sp && a.sp.indexOf(V[v].id) >= 0) { vp[k] = Math.max(0, Vk - hit); continue; }      // remembered: the injected DNA is cut up
+        if (P.F[hasCr] > 0.3 && r() < 0.02 * Math.min(1, P.F[hasCr])) {                             // a few survivors file a snippet of it away
+          (a.sp || (a.sp = [])).push(V[v].id); if (a.sp.length > 8) a.sp.shift();
+          if (!S.firsts.crispr) { S.firsts.crispr = 1; log(S, 'Immune memory: cells keep a snippet of a virus\'s DNA and use it to cut up that virus when it comes back (CRISPR).', 'first'); }
+        }
+        var f = Math.min(0.5, p), dB = a.B * f, made = BURST * hit * Math.min(1, 0.2 + a.E / (EBUF * a.B + 1e-30));
+        S.A[IDX.POM * N + k] += dB; S.A[IDX.DOM * N + k] += a.D * f; S.T[k] += a.E * f / CAP;
+        a.B -= dB; a.D -= a.D * f; a.E -= a.E * f; S.stats.lysed = (S.stats.lysed || 0) + dB;
+        vp[k] = Math.max(0, Vk - hit) + made;
+        var mu = made * V_MUT;                                    // fibre mutants: a new strain now and then
+        if (V.length < VMAX && S.t - (S.vmutT || -1e9) > 3 * 3600 && r() < Math.min(0.003, mu)) { S.vmutT = S.t; newVirus(S, mutRec(S, V[v].rec), V[v].id, k, 1000); }   // most fibre mutants are lost at once: follow only the rare ones that get going
+        if (a.B < 2e-4) { kill(S, a, k, 'virus'); break; }
+        if (S.rand() < 2 * f && tryResist(S, a, P, V[v].rec, m)) break;
+      }
+    }
+    // particles break down (faster in sunlight without an ozone layer), and drift to neighbouring water
+    var uv = 1 - ozoneOf(S), spread = S.step % 10 === 0, tmp = spread ? new Float64Array(N) : null;
+    for (v = V.length - 1; v >= 0; v--) {
+      var vp2 = S.vp[v], tot = 0;
+      for (k = 0; k < N; k++) { if (!vp2[k]) continue; var keep = 1 - DT * (1e-5 + 3e-5 * uv * Math.min(1, S.light[k] / 300)); vp2[k] *= keep; if (vp2[k] < 0.01) vp2[k] = 0; tot += vp2[k]; }
+      if (spread && tot > 0) {
+        tmp.fill(0);
+        for (k = 0; k < N; k++) { var c0 = vp2[k]; if (!c0) continue; var ii = k % NX, jj = (k - ii) / NX, mv = 0.05 * c0;
+          tmp[k] += c0 - (jj > 0 ? mv : 0) - (jj < NY - 1 ? mv : 0) - 2 * mv;
+          tmp[jj * NX + (ii + 1) % NX] += mv; tmp[jj * NX + (ii + NX - 1) % NX] += mv; if (jj > 0) tmp[k - NX] += mv; if (jj < NY - 1) tmp[k + NX] += mv; }
+        vp2.set(tmp);
+      }
+      V[v].n = tot;
+      if (tot < 100) { V.splice(v, 1); S.vp.splice(v, 1); }
+    }
   }
   function kill(S, a, k, why) {
     var A = S.A; A[IDX.POM * N + k] += a.B; A[IDX.DOM * N + k] += a.D; S.T[k] += a.E / CAP;
@@ -1118,6 +1222,20 @@ var EvoSim = (function () {
     mix(FI.FLAG, EFF_THRUST); mix(FI.SENSE, EFF_FRONT); mix(FI.PRED, EFF_FRONT); mix(FI.DIGEST, EFF_CORE);
     cond.edge = 1; cond.front = 0; cond.back = 0; BEXP.cost = cost; return BEXP;
   }
+  // ---- Temperature: every protein has a temperature it works best at ----
+  // Proteins richer in the amino acids I, V, Y, W, R, E and L hold their shape at higher temperatures; across real microbes the share of
+  // these seven predicts the best growth temperature (Zeldovich et al. 2007). Our genomes are tiny samples of a proteome, so the slope is
+  // gentler than the real one (937 °C per unit share) to keep one mutation from moving it by tens of degrees.
+  function toptOf(P) {
+    if (P.topt !== undefined) return P.topt;
+    var n = 0, c = 0, gi, j, pr;
+    for (gi = 0; gi < P.genes.length; gi++) { pr = P.genes[gi].prot; for (j = 0; j < pr.length; j++) { n++; var ch = pr.charCodeAt(j); if (ch === 73 || ch === 86 || ch === 89 || ch === 87 || ch === 82 || ch === 69 || ch === 76) c++; } }
+    var tC = n ? 25 + 300 * (c / n - 0.39) : 25;
+    return P.topt = 273.15 + Math.max(-5, Math.min(105, tC));
+  }
+  // How fast the cell's chemistry runs at temperature T (1 at its best): about halving for every 10 °C colder (Q10 ≈ 2),
+  // and falling off steeply when hotter, as proteins start to unfold.
+  function tempRate(Tk, topt) { var d = Tk - topt; return d <= 0 ? DM.exp(0.0693 * Math.max(d, -60)) : DM.exp(-(d / 6) * (d / 6)); }
   function isKin(S, g1, g2) { if (g1 === g2) return true; var a = S.geno[g1], b = S.geno[g2]; return !!(a && b && (a.parent === g2 || b.parent === g1 || (a.parent >= 0 && a.parent === b.parent))); }
   var CGX = null, CGY, CGR, CGD, CGN, CGH = null, CGS, CGF, UV_K = 1e-5, GLOWN = null;
   var DH_GLOW = SPECIES[IDX.CO2].Hf + WATER.Hf - SPECIES[IDX.DOM].Hf - SPECIES[IDX.O2].Hf;   // kJ/mol, about −425
@@ -1128,7 +1246,7 @@ var EvoSim = (function () {
     var A = S.A, T = S.T, r = S.rand, ag = S.agents, n = ag.length, i, a, k;
     if (!n) return;
     var iCO2 = IDX.CO2 * N, iH2 = IDX.H2 * N, iO2 = IDX.O2 * N, iDOM = IDX.DOM * N, iNH3 = IDX.NH3 * N, iPO4 = IDX.PO4 * N, iH2S = IDX.H2S * N, iCH4 = IDX.CH4 * N, iPOM = IDX.POM * N;
-    var iSIG = IDX.SIG * N, iSIG2 = IDX.SIG2 * N, iSIG3 = IDX.SIG3 * N;
+    var iSIG = IDX.SIG * N, iSIG2 = IDX.SIG2 * N, iSIG3 = IDX.SIG3 * N, iN2 = IDX.N2 * N;
     var anyPred = !!S.hasPred, anyConj = !!S.hasConj, anyComp = !!S.hasComp, CLN = new Map(), CLB = new Map(), CLMOVE = new Map();
     var anyBrain = !!S.hasBrain, nCl = 0, uvOn = 1 - ozoneOf(S), CLTN = new Map(); if (!S.clT) S.clT = new Map();
     if (!GLOWN || GLOWN.length !== N) GLOWN = new Float64Array(N); GLOWN.fill(0);
@@ -1136,6 +1254,7 @@ var EvoSim = (function () {
       if (!heads) { heads = new Int32Array(N); } heads.fill(-1); nexts = new Int32Array(n);
       for (i = n - 1; i >= 0; i--) { k = patchOf(ag[i].x, ag[i].y); nexts[i] = heads[k]; heads[k] = i; }
     }
+    virusStep(S);
     var births = [];
     for (i = 0; i < n; i++) {
       a = ag[i]; if (a.dead) continue;
@@ -1185,12 +1304,12 @@ var EvoSim = (function () {
         }
       }
       // --- energy & carbon gathering ---
-      var Tk = T[k], lnCO2 = DM.log(act(A[iCO2 + k])), lnH2 = DM.log(act(A[iH2 + k])), dG, gm;
+      var Tk = T[k], lnCO2 = DM.log(act(A[iCO2 + k])), lnH2 = DM.log(act(A[iH2 + k])), dG, gm, topt = toptOf(P), tf = tempRate(Tk, topt), Bt = B * tf;
       if (F[FI.E_CHEMO] > 0) { // CO2 + 2H2 -> organics (acetogen-like): runs only while it releases free energy
         dG = dGT(DH_CHEMO, DG_CHEMO, Tk) + RGAS * Tk * (LN_DOMIN - lnCO2 - 2 * lnH2);
         if (dG < -DGMIN) {
           c = A[iH2 + k] / VOL_L;
-          x = 2e-4 * F[FI.E_CHEMO] * acc * B * DT * c / (KM * 0.5 + c) * anaer * Math.min(1, (-dG - DGMIN) / 20);
+          x = 2e-4 * F[FI.E_CHEMO] * acc * Bt * DT * c / (KM * 0.5 + c) * anaer * Math.min(1, (-dG - DGMIN) / 20);
           x = Math.min(x, A[iH2 + k] * 0.4 / 2, A[iCO2 + k] * 0.4);
           if (x > 0) { A[iH2 + k] -= 2 * x; A[iCO2 + k] -= x; a.D += x; S.water += x; gm = ETA_G * -dG * x; a.E += gm; T[k] += (-DH_CHEMO * x - gm) / CAP; }
         }
@@ -1199,7 +1318,7 @@ var EvoSim = (function () {
         dG = dGT(DH_METH, DG_METH, Tk) + RGAS * Tk * (DM.log(act(A[iCH4 + k])) - lnCO2 - 4 * lnH2);
         if (dG < -DGMIN) {
           c = A[iH2 + k] / VOL_L;
-          x = 2e-4 * F[FI.E_METH] * acc * B * DT * c / (KM * 0.5 + c) * anaer * Math.min(1, (-dG - DGMIN) / 20);
+          x = 2e-4 * F[FI.E_METH] * acc * Bt * DT * c / (KM * 0.5 + c) * anaer * Math.min(1, (-dG - DGMIN) / 20);
           x = Math.min(x, A[iH2 + k] * 0.4 / 4, A[iCO2 + k] * 0.4);
           if (x > 0) { A[iH2 + k] -= 4 * x; A[iCO2 + k] -= x; A[iCH4 + k] += x; S.water += 2 * x; gm = ETA_G * -dG * x; a.E += gm; T[k] += (-DH_METH * x - gm) / CAP; }
         }
@@ -1210,36 +1329,36 @@ var EvoSim = (function () {
         Pabs = S.light[kL] * ASPEC * Math.min(1, F[FI.PIG]) * acc * B * DT;
         var ph = Math.min(F[FI.E_PHOTO], F[FI.PIG]);
         var dGp = dGT(DH_PHOTO, DG_PHOTO, Tk) + RGAS * Tk * (LN_DOMIN + DM.log(act(A[iO2 + k])) - lnCO2);
-        x = ph > 0 ? Math.min(0.3 * Pabs / Math.max(100, dGp) * Math.min(1, ph), A[iCO2 + k] * 0.4) : 0;
+        x = ph > 0 ? Math.min(0.3 * Pabs / Math.max(100, dGp) * Math.min(1, ph) * tf, A[iCO2 + k] * 0.4) : 0;
         var gain = (ph > 0 ? 0.2 : 0.05) * Pabs;
         T[k] -= Pabs / CAP;                                  // light that would have warmed the water
         if (x > 0) { A[iCO2 + k] -= x; S.water -= x; a.D += x; A[iO2 + k] += x; }
         a.E += gain; T[k] += (Pabs - gain - DH_PHOTO * x) / CAP; lightUsed = gain + Math.max(0, DH_PHOTO * x);
       }
       // --- enzymes: each runs one reaction from the library, chosen by its binding pockets ---
-      var EZ = EP.enz; if (EZ && EZ.length) lightUsed = runEnzymes(S, a, k, EZ, Tk, B * acc, anaer, Pabs, lightUsed);
-      if (F[FI.T_DOM] > 0) { c = A[iDOM + k] / VOL_L; x = Math.min(1e-4 * F[FI.T_DOM] * acc * B * DT * c / (KM + c), A[iDOM + k] * 0.4); if (x > 0) { A[iDOM + k] -= x; a.D += x; } }
-      if (F[FI.DIGEST] > 0) { c = A[iPOM + k] / VOL_L; x = Math.min(1e-4 * F[FI.DIGEST] * Math.max(acc, BP.multi ? 0.3 : 1) * B * DT * c / (KM + c), A[iPOM + k] * 0.4); if (x > 0) { A[iPOM + k] -= x; digestInto(S, a, k, x); } }
+      var EZ = EP.enz; if (EZ && EZ.length) lightUsed = runEnzymes(S, a, k, EZ, Tk, Bt * acc, anaer, Pabs, lightUsed);
+      if (F[FI.T_DOM] > 0) { c = A[iDOM + k] / VOL_L; x = Math.min(1e-4 * F[FI.T_DOM] * acc * Bt * DT * c / (KM + c), A[iDOM + k] * 0.4); if (x > 0) { A[iDOM + k] -= x; a.D += x; } }
+      if (F[FI.DIGEST] > 0) { c = A[iPOM + k] / VOL_L; x = Math.min(1e-4 * F[FI.DIGEST] * Math.max(acc, BP.multi ? 0.3 : 1) * Bt * DT * c / (KM + c), A[iPOM + k] * 0.4); if (x > 0) { A[iPOM + k] -= x; digestInto(S, a, k, x); } }
       // --- burn stored sugar for energy when the reserve is low ---
       if (a.E < EBUF * B && a.D > 0) {
         need = EBUF * B - a.E;
         if (F[FI.E_RESP] > 0 && o2 > 0) {
           dG = dGT(DH_RESP, DG_RESP, Tk) + RGAS * Tk * (lnCO2 - LN_DOMIN - DM.log(act(A[iO2 + k])));
           if (dG < -DGMIN) {
-            x = Math.min(need / (ETA_G * -dG), a.D, A[iO2 + k] * 0.4, 3e-4 * F[FI.E_RESP] * B * DT);
+            x = Math.min(need / (ETA_G * -dG), a.D, A[iO2 + k] * 0.4, 3e-4 * F[FI.E_RESP] * Bt * DT);
             if (x > 0) { a.D -= x; A[iO2 + k] -= x; A[iCO2 + k] += x; S.water += x; gm = ETA_G * -dG * x; a.E += gm; T[k] += (-DH_RESP * x - gm) / CAP; need -= gm; }
           }
         }
         if (need > 0 && F[FI.E_FERM] > 0) { // 2 organics -> CO2 + CH4 (acetate-splitting)
           dG = dGT(DH_FERM, DG_FERM, Tk) + RGAS * Tk * (lnCO2 + DM.log(act(A[iCH4 + k])) - 2 * LN_DOMIN);
           if (dG < -DGMIN) {
-            x = Math.min(need / (ETA_G * -dG), a.D / 2, 2e-4 * F[FI.E_FERM] * B * DT);
+            x = Math.min(need / (ETA_G * -dG), a.D / 2, 2e-4 * F[FI.E_FERM] * Bt * DT);
             if (x > 0) { a.D -= 2 * x; A[iCO2 + k] += x; A[iCH4 + k] += x; gm = ETA_G * -dG * x; a.E += gm; T[k] += (-DH_FERM * x - gm) / CAP; }
           }
         }
       }
       // --- upkeep (protein turnover etc.): bigger, busier genomes cost more ---
-      var upkeep = M0 * (1 + EP.cost / 400 + F[FI.FLAG] * 0.5) * B * DT, starving = false;
+      var upkeep = M0 * (1 + EP.cost / 400 + F[FI.FLAG] * 0.5) * B * DT * (Tk > topt ? 1 + 4 * (1 - tf) : Math.max(0.25, tf)), starving = false;   // cold slows upkeep; heat costs repairs
       // --- signalling: stored sugar turned into signal molecules and released ---
       if (F[FI.SIG_MAKE] > 0 && a.D > 0) {
         x = Math.min(2e-5 * F[FI.SIG_MAKE] * (BA ? Math.max(0, 1 + 2 * BA[5]) : 1) * B * DT, a.D * 0.2);
@@ -1250,11 +1369,24 @@ var EvoSim = (function () {
           a.D -= x; A[(sg2 ? iSIG3 : iSIG2) + k] += x; var sc3 = Math.min(a.E, 10 * x); a.E -= sc3; T[k] += sc3 / CAP; }
       }
       if (a.E >= upkeep) { a.E -= upkeep; T[k] += upkeep / CAP; } else { T[k] += a.E / CAP; a.E = 0; starving = true; }
+      // --- nitrogen fixation: N2 + 1.5 organics + 1.5 H2O -> 2 NH3 + 1.5 CO2, paid for with about 16 ATP per N2 ---
+      // Nitrogenase is wrecked by oxygen; an oxygen shield protects it partly. Only worth running when ammonia is scarce.
+      if (F[FI.FIX] > 0.1 && !starving && a.D > 0 && a.B < BMAX) {
+        var nNeed = 0.2 * 1.2e-4 * Bt * DT - A[iNH3 + k] * 0.4, oxk = anaer + (1 - anaer) * 0.5 * Math.min(1, F[FI.OXPROT]);
+        if (nNeed > 0) {
+          x = Math.min(nNeed / 2, 4e-5 * Math.min(1.5, F[FI.FIX]) * Bt * DT * oxk, A[iN2 + k] * 0.4, a.D / 1.5, Math.max(0, a.E - 0.3 * EBUF * B) / E_FIX);
+          if (x > 0) {
+            A[iN2 + k] -= x; a.D -= 1.5 * x; S.water -= 1.5 * x; A[iNH3 + k] += 2 * x; A[iCO2 + k] += 1.5 * x;
+            a.E -= E_FIX * x; T[k] += (E_FIX * x - DH_FIX * x) / CAP;
+            if (!S.firsts.fix) { S.firsts.fix = 1; log(S, 'Nitrogen fixation: a cell pulls nitrogen out of the air and turns it into ammonia for the first time — life is no longer limited to the ammonia the vents give.', 'first'); }
+          }
+        }
+      }
       // --- growth: sugar + nitrogen + phosphorus + sulfur + energy -> biomass ---
       if (!starving && a.D > 0 && a.B < BMAX) {
         var fN = A[iNH3 + k] / VOL_L, fP = A[iPO4 + k] / VOL_L;
         var nut = Math.min(fN / (0.002 + fN) * (0.15 + 0.85 * Math.min(1, F[FI.T_NH3])), fP / (0.0002 + fP) * (0.15 + 0.85 * Math.min(1, F[FI.T_PO4])));
-        var g = 1.2e-4 * B * DT * nut;
+        var g = 1.2e-4 * Bt * DT * nut;
         g = Math.min(g, a.D, Math.max(0, (a.E - 0.3 * EBUF * B) / EC), A[iNH3 + k] * 0.4 / 0.2, A[iPO4 + k] * 0.4 / 0.02, A[iH2S + k] * 0.4 / 0.01, BMAX - a.B);
         if (g > 0) {
           a.D -= g; A[iNH3 + k] -= 0.2 * g; A[iPO4 + k] -= 0.02 * g; A[iH2S + k] -= 0.01 * g; S.water += 0.5 * g; a.B += g;
@@ -1361,7 +1493,7 @@ var EvoSim = (function () {
           if (cand.n > 0 && sweepOK(P, readGenomeCached(cand.seq), r)) { m = cand; if (swapped) m.n++; }
         }
         var half = a.B / 2, dX = (a.x + gauss(S) * 0.002 + L) % L, dY = Math.min(H - 0.002, Math.max(0.002, a.y + gauss(S) * 0.002)), d = mkAgent(S.nextAgent++, dX, dY, half, a.D / 2, a.E / 2, a.g, a.gen + 1, S.t, a.att, r() * 6.283, 0);
-        a.B = half; a.D /= 2; a.E /= 2; a.gen++; if (a.nm) d.nm = a.nm.slice(); if (a.sym >= 0 && r() > 0.01) { d.sym = a.sym; d.P = null; }
+        a.B = half; a.D /= 2; a.E /= 2; a.gen++; if (a.nm) d.nm = a.nm.slice(); if (a.sp) d.sp = a.sp.slice(); if (a.sym >= 0 && r() > 0.01) { d.sym = a.sym; d.P = null; }
         if (m.n > 0) { d.g = newGeno(S, m.seq, a.g, (parentG.hue + gauss(S) * 9 + 360) % 360); S.stats.mutants++; var pk = RG_TMP.get(m.seq); if (pk) phenoCache.set(d.g, pk); }
         S.geno[d.g].n++; births.push(d); S.stats.births++;
       }
@@ -1378,7 +1510,7 @@ var EvoSim = (function () {
   var TAKE_NAME = { E_METH: 'Methane makers', E_FERM: 'Fermenters', T_DOM: 'Organic eaters', DIGEST: 'Scavengers', PRED: 'Predators', PIG: 'Light-catching cells',
     E_PHOTO: 'Photosynthesizers', E_RESP: 'Oxygen breathers', OXPROT: 'Oxygen-proof cells', FLAG: 'Swimmers', ADH: 'Mat-forming cells', SENSE: 'Sensing swimmers',
     SW_LIGHT: 'Cells with light switches', SW_FOOD: 'Cells with food switches', SW_O2: 'Cells with oxygen switches', SW_HUNGER: 'Cells with hunger switches',
-    SW_SIGNAL: 'Signal-listening cells', SIG_MAKE: 'Signal makers', CONJ: 'Gene swappers', GLUE: 'Clustering cells', COMP: 'DNA scavengers', SW_EDGE: 'Cells with inner and outer jobs', NEUR: 'Cells with neurons', LUX: 'Glowing cells', HOST: 'Partner keepers', SW_FRONT: 'Bodies with heads', SW_BACK: 'Bodies with tails', ELONG: 'Long-bodied life', WALL: 'Walled cells', BODY: 'Big-bodied life' };
+    SW_SIGNAL: 'Signal-listening cells', SIG_MAKE: 'Signal makers', CONJ: 'Gene swappers', GLUE: 'Clustering cells', COMP: 'DNA scavengers', SW_EDGE: 'Cells with inner and outer jobs', NEUR: 'Cells with neurons', LUX: 'Glowing cells', HOST: 'Partner keepers', SW_FRONT: 'Bodies with heads', SW_BACK: 'Bodies with tails', ELONG: 'Long-bodied life', WALL: 'Walled cells', FIX: 'Nitrogen fixers', CRISPR: 'Cells with virus memory', BODY: 'Big-bodied life' };
   var FIRST_TEXT = {
     E_METH: 'Methane makers evolve — a new way to live off vent hydrogen, releasing methane into the water and air.',
     E_FERM: 'Fermenters evolve — cells that live by splitting sugar without any oxygen.',
@@ -1408,11 +1540,11 @@ var EvoSim = (function () {
     SW_FRONT: 'Heads: bodies now switch genes on in the cells at their front end.',
     SW_BACK: 'Tails: bodies now switch genes on in the cells at their back end.',
     ELONG: 'Long bodies: daughter cells are added in a line, so bodies grow long and thin.',
-    WALL: 'Cell walls evolve — stiff, hard to eat, and able to stand upright.',
+    WALL: 'Cell walls evolve — stiff, hard to eat, and able to stand upright.', FIX: 'Nitrogen fixation spreads — life taps the air for nitrogen.', CRISPR: 'Virus memory spreads — cells defend themselves with CRISPR.',
     BODY: 'Body growth: cells keep dividing inside the body before it reproduces — bodies get bigger.'
   };
   // ---- Life forms: colonies grouped by which abilities they have (strong = above 0.3) ----
-  var FORM_FUNCS = ['E_CHEMO', 'E_METH', 'E_FERM', 'E_RESP', 'E_PHOTO', 'PIG', 'T_DOM', 'DIGEST', 'PRED', 'FLAG', 'SENSE', 'ADH', 'OXPROT', 'GLUE', 'CONJ', 'COMP', 'SIG_MAKE', 'SW_EDGE', 'NEUR', 'LUX', 'SW_FRONT', 'SW_BACK', 'ELONG', 'WALL'];
+  var FORM_FUNCS = ['E_CHEMO', 'E_METH', 'E_FERM', 'E_RESP', 'E_PHOTO', 'PIG', 'T_DOM', 'DIGEST', 'PRED', 'FLAG', 'SENSE', 'ADH', 'OXPROT', 'GLUE', 'CONJ', 'COMP', 'SIG_MAKE', 'SW_EDGE', 'NEUR', 'LUX', 'SW_FRONT', 'SW_BACK', 'ELONG', 'WALL', 'FIX', 'CRISPR'];
   function signature(P) { var F = P.F, sig = [], rx = {}; FORM_FUNCS.forEach(function (id) { if (F[FI[id]] > 0.3) sig.push(id); });
     if (P.enz) P.enz.forEach(function (e) { if (e[1] > 0.3 && !rx[e[0]]) { rx[e[0]] = 1; } });
     Object.keys(rx).map(Number).sort(function (p, q) { return p - q; }).forEach(function (r) { sig.push('R' + r); });
@@ -1433,7 +1565,7 @@ var EvoSim = (function () {
     if (h.T_DOM && core.indexOf('organic eater') !== 0) adj.push('organic-eating');
     if (h.DIGEST && core.indexOf('scavenger') !== 0) adj.push('scavenging');
     if (h.FLAG) adj.push('swimming'); if (h.SENSE) adj.push('sensing'); if (h.ADH) adj.push('mat-forming'); if (h.OXPROT) adj.push('oxygen-proof');
-    if (h.GLUE) adj.push('clustering'); if (h.CONJ) adj.push('gene-swapping'); if (h.COMP) adj.push('DNA-scavenging'); if (h.SW_EDGE) adj.push('body-building'); if (h.NEUR) adj.push('nerve-wired'); if (h.LUX) adj.push('glowing'); if (h.SYMLIGHT) adj.push('algae-like'); else if (h.SYM) adj.push('partnered'); if (h.SW_FRONT || h.SW_BACK) adj.push('head-and-tail'); if (h.ELONG) adj.push('long-bodied'); if (h.WALL) adj.push('walled'); if (h.SIG_MAKE) adj.push('signalling');
+    if (h.GLUE) adj.push('clustering'); if (h.CONJ) adj.push('gene-swapping'); if (h.COMP) adj.push('DNA-scavenging'); if (h.SW_EDGE) adj.push('body-building'); if (h.NEUR) adj.push('nerve-wired'); if (h.LUX) adj.push('glowing'); if (h.FIX) adj.push('nitrogen-fixing'); if (h.CRISPR) adj.push('virus-proof'); if (h.SYMLIGHT) adj.push('algae-like'); else if (h.SYM) adj.push('partnered'); if (h.SW_FRONT || h.SW_BACK) adj.push('head-and-tail'); if (h.ELONG) adj.push('long-bodied'); if (h.WALL) adj.push('walled'); if (h.SIG_MAKE) adj.push('signalling');
     var n = (adj.length ? adj.join(', ') + ' ' : '') + core; return n.charAt(0).toUpperCase() + n.slice(1);
   }
   function formsCensus(S, ag) {
@@ -1483,7 +1615,7 @@ var EvoSim = (function () {
       if (nAlg >= 5) { S.firsts.algae = 1; log(S, 'The first algae-like cells: hosts carrying a captured light-catching partner, passed from mother to daughter — the road to plants.', 'first'); } }
     var nMulti = 0, nBig = 0, nFrond = 0, maxCells = 1;
     for (i = 0; i < n; i++) { var Pb = phx(S, ag[i]), bb = Pb.body || bodyOf(Pb); if (bb.multi) nMulti++; if (bb.cells >= 1e5) nBig++; if (bb.upright && ag[i].att) nFrond++; if (bb.cells > maxCells) maxCells = bb.cells; }
-    S.census.multi = nMulti; S.census.maxCells = maxCells;
+    S.census.multi = nMulti; S.census.maxCells = maxCells; S.census.vir = S.vir.length; S.census.virN = S.vir.reduce(function (t, v) { return t + (v.n || 0); }, 0);
     if (nMulti >= 5 && !S.firsts.multi) { S.firsts.multi = 1; log(S, 'Many-celled life: bodies of ' + maxCells + ' cells, built by their genes and passed on whole.', 'first'); }
     if (nBig >= 5 && !S.firsts.big) { S.firsts.big = 1; log(S, 'Big bodies: organisms of over 100,000 cells — big enough to see with the naked eye.', 'first'); }
     if (nFrond >= 5 && !S.firsts.frond) { S.firsts.frond = 1; log(S, 'Fronds: anchored, walled bodies stand upright on the floor and hold themselves up toward the light — the first plant-like life.', 'first'); }
@@ -1587,6 +1719,8 @@ var EvoSim = (function () {
     return {
       id: a.id, B: a.B, D: a.D, E: a.E, gen: a.gen, born: a.born, att: a.att, gid: a.g, hue: G.hue, symbiont: a.sym >= 0 && S.geno[a.sym] ? { gid: a.sym, hue: S.geno[a.sym].hue, abilities: FUNCS.filter(function (f, fi) { return pheno(S, a.sym).F[fi] > 0.3 && SYM_SET[fi]; }).map(function (f) { return f.name; }) } : null, lineageDepth: depth - 1, genomeLength: G.seq.length,
       seq: G.seq, relatives: G.n, F: Array.from(P.F),
+      topt: toptOf(phx(S, a)) - 273.15, rec: recOf(phx(S, a)), immune: a.sp ? a.sp.length : 0,
+      viruses: (function () { var Pr = recOf(phx(S, a)), k0 = patchOf(a.x, a.y), o = []; for (var v = 0; v < S.vir.length; v++) { var mm = recMatch(Pr, S.vir[v].rec); if (mm > 0.01 && S.vp[v][k0] >= 1) o.push({ id: S.vir[v].id, fit: mm, n: S.vp[v][k0], remembered: !!(a.sp && a.sp.indexOf(S.vir[v].id) >= 0) }); } return o; })(),
       body: (function () { var Pb = phx(S, a), b = Pb.body || bodyOf(Pb); return { D: b.D, cells: b.cells, multi: b.multi, len: b.len, sf: b.sf, upright: b.upright, life: b.life, elong: Pb.F[FI.ELONG], wall: Pb.F[FI.WALL] }; })(),
       genes: P.genes.map(function (gn) { var best = null, bv = 0; for (var f in gn.acts) if (gn.acts[f] > bv) { bv = gn.acts[f]; best = +f; }
         return { at: gn.at, len: gn.len, strength: gn.strength, func: best, act: bv, prot: gn.prot,
@@ -1595,12 +1729,17 @@ var EvoSim = (function () {
   }
 
   // ---- Ledgers ----
+  // Nitrogen gas: most of the air, early Earth included. Dissolved N2 starts at equilibrium with it.
+  function addNitrogenAir(S) {
+    S.atm[IDX.N2] = 0.78 * AIR_MMOL; var c = SPECIES[IDX.N2].henry * 0.78 * 1000;
+    for (var k = 0; k < N; k++) S.A[IDX.N2 * N + k] = c * VOL_L;
+  }
   function totals(S) {
     var el = {}, e; ELEMENTS.forEach(function (x) { el[x] = 0; });
     var chem = 0, heat = 0, k, s;
     for (k = 0; k < N; k++) heat += S.T[k] * CAP;
     for (s = 0; s < NS; s++) {
-      var sp = SPECIES[s], amt = S.atm[s] + (S.crust[s] + S.crustC[s]) + (S.ocean[s] + S.oceanC[s]);
+      var sp = SPECIES[s], amt = (S.atm[s] + S.atmC[s]) + (S.crust[s] + S.crustC[s]) + (S.ocean[s] + S.oceanC[s]);
       for (k = 0; k < N; k++) amt += S.A[s * N + k];
       for (k = 0; k < NX; k++) amt += S.sed[s * NX + k];
       chem += amt * sp.Hf;
@@ -1657,11 +1796,11 @@ var EvoSim = (function () {
     var head = {
       v: VERSION, seed: S.seed, step: S.step, t: S.t, water: S.water, ledger: S.ledger, surge: S.surge,
       surgeUntil: S.surgeUntil, nextSurgeCheck: S.nextSurgeCheck, events: S.events, firsts: S.firsts,
-      chemv: CHEMV, storming: S.storming || 0, ldrift: S.ldrift || null, clT: S.clT ? Array.from(S.clT.entries()).map(function (e) { return [e[0]].concat(e[1]); }) : [], glow: (function () { var o = []; for (var q = 0; q < N; q++) if (S.glow[q]) o.push(q, S.glow[q]); return o; })(), rs: S.rs.a, gs: S.gs === undefined ? null : S.gs, base: S.base, ocean: Array.from(S.ocean), crustC: Array.from(S.crustC), oceanC: Array.from(S.oceanC), flowA: S.flowA || 0, fp: fingerprint(S), saved: Date.now(),
+      chemv: CHEMV, storming: S.storming || 0, ldrift: S.ldrift || null, clT: S.clT ? Array.from(S.clT.entries()).map(function (e) { return [e[0]].concat(e[1]); }) : [], glow: (function () { var o = []; for (var q = 0; q < N; q++) if (S.glow[q]) o.push(q, S.glow[q]); return o; })(), rs: S.rs.a, gs: S.gs === undefined ? null : S.gs, base: S.base, ocean: Array.from(S.ocean), crustC: Array.from(S.crustC), atmC: Array.from(S.atmC), oceanC: Array.from(S.oceanC), flowA: S.flowA || 0, fp: fingerprint(S), saved: Date.now(),
       grid: [NX, NY, NS],
       life: {
-        seeded: S.lifeSeeded, hasPred: !!S.hasPred, hasConj: !!S.hasConj, hasComp: !!S.hasComp, hasBrain: !!S.hasBrain, edna: (S.edna || []).map(function (f) { return [f.k, f.t, packSeq(f.seq)]; }), nextGeno: S.nextGeno, nextAgent: S.nextAgent, nextCluster: S.nextCluster, forms: S.forms, hist: S.hist, stats: S.stats, lastDieOff: S.lastDieOff || null,
-        agents: S.agents.map(function (a) { var q = [a.x, a.y, a.B, a.D, a.E, a.g, a.gen, a.born, a.att, a.dir, a.id, a.cl || 0]; if (a.nm || a.sym >= 0) q.push(a.nm || 0); if (a.sym >= 0) q.push(a.sym); return q; }),
+        seeded: S.lifeSeeded, nextVir: S.nextVir || 0, vmutT: S.vmutT || null, vir: (S.vir || []).map(function (v) { return [v.id, v.rec, v.parent, v.t, v.n || 0]; }), vp: (S.vp || []).map(function (arr) { var o = []; for (var q = 0; q < N; q++) if (arr[q]) o.push(q, arr[q]); return o; }), hasPred: !!S.hasPred, hasConj: !!S.hasConj, hasComp: !!S.hasComp, hasBrain: !!S.hasBrain, edna: (S.edna || []).map(function (f) { return [f.k, f.t, packSeq(f.seq)]; }), nextGeno: S.nextGeno, nextAgent: S.nextAgent, nextCluster: S.nextCluster, forms: S.forms, hist: S.hist, stats: S.stats, lastDieOff: S.lastDieOff || null,
+        agents: S.agents.map(function (a) { var q = [a.x, a.y, a.B, a.D, a.E, a.g, a.gen, a.born, a.att, a.dir, a.id, a.cl || 0]; if (a.nm || a.sym >= 0 || a.sp) q.push(a.nm || 0); if (a.sym >= 0 || a.sp) q.push(a.sym); if (a.sp) q.push(a.sp); return q; }),
         geno: Object.keys(S.geno).map(function (id) { var g = S.geno[id]; return [+id, packSeq(g.seq), g.parent, g.t, g.n, g.hue]; })
       }
     };
@@ -1695,7 +1834,7 @@ var EvoSim = (function () {
     S.storming = h.storming || 0; S.ldrift = h.ldrift || null; S.clT = new Map(); (h.clT || []).forEach(function (e) { S.clT.set(e[0], e.slice(1)); }); S.glow.fill(0); if (h.glow) for (var gq = 0; gq + 1 < h.glow.length; gq += 2) S.glow[h.glow[gq]] = h.glow[gq + 1];
     S.step = h.step; S.t = h.t; S.water = h.water; S.ledger = h.ledger; S.surge = h.surge; S.surgeUntil = h.surgeUntil;
     if (h.ocean) S.ocean.set(h.ocean.slice(0, NS));
-    if (h.crustC) S.crustC.set(h.crustC.slice(0, NS)); if (h.oceanC) S.oceanC.set(h.oceanC.slice(0, NS));
+    if (h.crustC) S.crustC.set(h.crustC.slice(0, NS)); if (h.atmC) S.atmC.set(h.atmC.slice(0, NS)); if (h.oceanC) S.oceanC.set(h.oceanC.slice(0, NS));
     S.nextSurgeCheck = h.nextSurgeCheck; S.events = h.events; S.firsts = h.firsts; S.rs.a = h.rs; S.gs = h.gs === undefined ? null : h.gs; S.base = h.base; S.flowA = h.flowA;
     // The current field is rebuilt every 10 steps; saves are only made on those boundaries, so rebuild it now.
     if (S.step % 10 === 0) { buildFlow(S); }
@@ -1703,12 +1842,15 @@ var EvoSim = (function () {
       var lf = h.life; S.lifeSeeded = lf.seeded; S.nextGeno = lf.nextGeno; S.hist = lf.hist; S.stats = lf.stats; S.lastDieOff = lf.lastDieOff || undefined;
       S.geno = {}; lf.geno.forEach(function (g) { S.geno[g[0]] = { seq: unpackSeq(g[1]), parent: g[2], t: g[3], n: g[4], hue: g[5] }; });
       S.nextAgent = lf.nextAgent || 0; S.hasPred = !!lf.hasPred; S.hasConj = !!lf.hasConj; S.hasComp = !!lf.hasComp; S.hasBrain = !!lf.hasBrain; S.edna = (lf.edna || []).map(function (f) { return { k: f[0], t: f[1], seq: unpackSeq(f[2]) }; }); S.nextCluster = lf.nextCluster || 0; S.forms = lf.forms || {};
-      S.agents = lf.agents.map(function (q) { var a = mkAgent(q[10] !== undefined ? q[10] : S.nextAgent++, q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7], q[8], q[9], q[11] || 0); if (q[12]) a.nm = q[12]; if (q[13] !== undefined) a.sym = q[13]; return a; });
+      S.agents = lf.agents.map(function (q) { var a = mkAgent(q[10] !== undefined ? q[10] : S.nextAgent++, q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7], q[8], q[9], q[11] || 0); if (q[12]) a.nm = q[12]; if (q[13] !== undefined) a.sym = q[13]; if (q[14]) a.sp = q[14]; return a; });
+      S.nextVir = lf.nextVir || 0; S.vmutT = lf.vmutT || undefined; S.vir = (lf.vir || []).map(function (v) { return { id: v[0], rec: v[1], parent: v[2], t: v[3], n: v[4] }; });
+      S.vp = (lf.vp || []).map(function (sp) { var arr = new Float64Array(N); for (var q = 0; q + 1 < sp.length; q += 2) arr[sp[q]] = sp[q + 1]; return arr; });
       phenoCache.clear();
     }
     if (h.v === 1) { S.base = totals(S); S.base.energy -= S.ledger.sunIn + S.ledger.ventHeat - S.ledger.surfOut; log(S, 'Upgraded from a v0.2 save: life will be seeded into this pond.', 'info'); }
     else if (oldNS === NS && fingerprint(S) !== h.fp) throw new Error('Save file is damaged (fingerprint mismatch)');
-    if (h.v !== 1 && (h.chemv || 1) !== CHEMV) { S.base = totals(S); S.base.energy -= S.ledger.sunIn + S.ledger.ventHeat - S.ledger.surfOut; log(S, 'Upgraded to real thermodynamics: reactions now run on Gibbs free energy, which depends on temperature and concentrations.', 'info'); }
+    if (h.v !== 1 && (h.chemv || 1) < 3 && !S.atm[IDX.N2]) { addNitrogenAir(S); log(S, 'Upgraded to v2: nitrogen gas now fills the air and dissolves in the water, nitrate exists, and life can evolve ways to fix, burn and breathe nitrogen.', 'info'); }
+    if (h.v !== 1 && (h.chemv || 1) !== CHEMV) { S.base = totals(S); S.base.energy -= S.ledger.sunIn + S.ledger.ventHeat - S.ledger.surfOut; if ((h.chemv || 1) < 2) log(S, 'Upgraded to real thermodynamics: reactions now run on Gibbs free energy, which depends on temperature and concentrations.', 'info'); }
     if (oldNS < IDX.SIG + 1 && h.v !== 1) log(S, 'Upgraded to v0.6: gene switches, signals, gene swapping and cell glue can now evolve.', 'info');
     if (!S.firsts.up18) { S.firsts.up18 = 1; log(S, 'Upgraded to v1.8: weather — the currents now shift, drift, reverse and strengthen with the seasons, and storms churn the pond every year or two.', 'info'); }
     if (!S.firsts.up17) { S.firsts.up17 = 1; log(S, 'Upgraded to v1.7: body plans — bodies can grow long, have a head and a tail with different jobs, swim with all their fins, grow up to 64 cells, and walled bodies anchored to the floor can grow upright like plants.', 'info'); }
@@ -1726,7 +1868,7 @@ var EvoSim = (function () {
 
   return {
     serialize: serialize, deserialize: deserialize, readHeader: readHeader, familyTree: familyTree,
-    makeShared: makeShared, signatureOf: function (S, a) { return signature(phx(S, a)); }, _body: function (P) { return bodyOf(P); }, bodyInfo: function (S, a) { var P = phx(S, a); return P.body || bodyOf(P); }, phenoFull: function (S, a) { return phx(S, a).F; }, _enzTest: { makeGene: function (p, sA, r) { return makeGene(p, sA, r); }, newGeno: newGeno, RXP: RXP, POCKET: POCKET, readGenome: readGenome, enzymeReaction: enzymeReaction }, formName: formName, attachShared: attachShared, setParallel: function (ctrl, helpers) { PAR = helpers > 0 ? { ctrl: ctrl, helpers: helpers } : null; },
+    makeShared: makeShared, signatureOf: function (S, a) { return signature(phx(S, a)); }, _body: function (P) { return bodyOf(P); }, bodyInfo: function (S, a) { var P = phx(S, a); return P.body || bodyOf(P); }, phenoFull: function (S, a) { return phx(S, a).F; }, _enzTest: { newVirus: newVirus, recOf: recOf, toptOf: toptOf, makeGene: function (p, sA, r) { return makeGene(p, sA, r); }, newGeno: newGeno, RXP: RXP, POCKET: POCKET, readGenome: readGenome, enzymeReaction: enzymeReaction }, formName: formName, attachShared: attachShared, setParallel: function (ctrl, helpers) { PAR = helpers > 0 ? { ctrl: ctrl, helpers: helpers } : null; },
     _doShare: doShare, _setCur: function (A, T) { CUR_A = A; CUR_T = T; },
     formsGallery: function (S) {
       var out = []; for (var k in S.forms) { var f = S.forms[k], ex = f.ex !== undefined && S.geno[f.ex] ? f.ex : null;
