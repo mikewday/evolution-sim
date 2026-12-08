@@ -143,6 +143,7 @@
   </footer>
 </div>
 
+<div id="saverNote" style="display:none;position:fixed;left:50%;top:46%;transform:translateX(-50%);background:rgba(8,14,16,0.82);color:#cfe7e2;padding:10px 16px;border-radius:10px;font-size:13px;z-index:30;pointer-events:none">Saver mode — the picture updates every few seconds so the world runs faster. Move the mouse or tap to watch live.</div>
 <div id="startup"><div class="card">
   <h2>Primordial Pond</h2>
   <p>An early-Earth sea with a hydrothermal vent. Pick up where the world left off, or start a new one.</p>
@@ -412,9 +413,18 @@ function paintWater() {
 }
 
 var lastDraw = performance.now(), lastSimT = 0;
+// Saver: when nobody has touched the page for 5 minutes, the picture updates only every few seconds, leaving the CPU to the world.
+var lastInput = performance.now(), lastSaverFrame = 0, SAVER_MS = 5 * 60 * 1000, saverOn = false;
+['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (ev) { window.addEventListener(ev, function () { lastInput = performance.now(); if (saverOn) { saverOn = false; document.getElementById('saverNote').style.display = 'none'; } }, { passive: true }); });
 function draw() {
   requestAnimationFrame(draw);
   if (!worldOn) return;
+  var nowS = performance.now();
+  if (!replaying && nowS - lastInput > SAVER_MS) {
+    if (!saverOn) { saverOn = true; document.getElementById('saverNote').style.display = 'block'; }
+    if (nowS - lastSaverFrame < 4000) return;
+    lastSaverFrame = nowS;
+  }
   act().postMessage({ cmd: 'frame' });
   if (!F) return;
   var now = performance.now(), wallDt = Math.min(0.1, (now - lastDraw) / 1000); lastDraw = now;
