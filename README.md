@@ -64,3 +64,10 @@ folder on that PC (Choose saves folder); visitors who open the page start their 
 https://mikewday.github.io/evolution-sim/?watch opens the newest snapshot of Pond 2, which runs on the creator's PC. It is published every few hours and plays forward in your browser exactly as it does on the PC (the simulation is deterministic). Nothing you do there changes the real pond.
 
 Publishing: `node tools/publish-live.js <latest.evo>` checks the save and writes `live/pond2.evo` and `live/live.json`.
+
+## Credits and license
+Created by **Michael Day**, developed together with **Claude** (an AI model by Anthropic) as co-developer;
+commits carry `Co-Authored-By: Claude` lines.
+
+Copyright (c) 2026 Michael Day. All rights reserved — see [LICENSE](LICENSE). The code is public to view;
+reusing it needs written permission.

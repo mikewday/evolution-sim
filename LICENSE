@@ -1,0 +1,16 @@
+Copyright (c) 2026 Michael Day. All rights reserved.
+
+Primordial Pond (this repository, including its source code, simulation engine,
+saved worlds, recorded moments and documentation) is published so that people
+can watch the simulation and read how it works.
+
+No license is granted. You may not copy, modify, distribute, sublicense, sell,
+or use this work or any part of it in another project without prior written
+permission from Michael Day, except as allowed by GitHub's Terms of Service for
+public repositories (viewing the repository and forking it on GitHub) and by
+applicable law.
+
+To ask for permission, open an issue on this repository.
+
+Credits: created by Michael Day, developed together with Claude, an AI model by
+Anthropic, as co-developer (see the Co-Authored-By lines in the commit history).
