@@ -185,7 +185,7 @@ var workerSrc = document.getElementById('simcode').textContent + '\n(' + functio
     EvoSim.pack(buf).then(function (z) { meta.type = 'save'; meta.buf = z; postMessage(meta, [z]); saving = false; });
   }
   function snapshot() { ring.push({ step: S.step, t: S.t, buf: EvoSim.serialize(S) }); if (ring.length > RING_KEEP) ring.shift(); }
-  function isMoment(e) { return e.kind === 'first' || e.kind === 'ledger' || (e.kind === 'earth' && !/starting to fade|planet is cooling|Land is rising/.test(e.msg)) || (e.kind === 'event' && /die-off|extinct/.test(e.msg)); }
+  function isMoment(e) { return e.kind === 'first' || e.kind === 'ledger' || (e.kind === 'earth' && !/starting to fade|planet is cooling|Land is rising/.test(e.msg)) || (e.kind === 'event' && /die-off|extinct|Fading out|Comeback/.test(e.msg)); }
   function checkMoments() {
     var ev = S.events, i = lastEv ? ev.lastIndexOf(lastEv) : -1;
     for (var q = i + 1; q < ev.length; q++) if (isMoment(ev[q])) makeClip(ev[q]);

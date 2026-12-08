@@ -1793,6 +1793,20 @@ var EvoSim = (function () {
         log(S, (TAKE_NAME[tid] || 'Cells with ' + FUNCS[f].name.toLowerCase()) + ' take over — ' + Math.round(counts[f] / n * 100) + '% of all colonies now carry this ability.', 'first');
       }
     }
+    // losses: an ability most colonies once had (the ancestor's, or one that took over) fading to almost nobody — and comebacks
+    if (n >= 50) {
+      if (!S.firsts.commonInit) { S.firsts.commonInit = 1; var P0 = readGenome(seedGenome(S.seed)); for (f = 0; f < NF; f++) if (P0.F[f] >= 0.3) S.firsts['common_' + FUNCS[f].id] = 1; }
+      for (f = 0; f < NF; f++) {
+        var lid = FUNCS[f].id, share = counts[f] / n;
+        if (share > 0.5 && !S.firsts['common_' + lid]) {
+          S.firsts['common_' + lid] = 1;
+          if (S.firsts['lost_' + lid]) { S.firsts['lost_' + lid] = 0; log(S, 'Comeback: ' + FUNCS[f].name.toLowerCase() + ' is back in ' + Math.round(share * 100) + '% of colonies after nearly vanishing.', 'event'); }
+        } else if (share < 0.1 && S.firsts['common_' + lid]) {
+          S.firsts['common_' + lid] = 0; S.firsts['lost_' + lid] = 1;
+          log(S, 'Fading out: ' + FUNCS[f].name.toLowerCase() + ' — once in most colonies, now in only ' + Math.round(share * 100) + '%.' + (lid === 'T_NH3' || lid === 'T_PO4' || lid === 'T_DOM' ? ' Viruses use this pump as their way in, and nutrients are plentiful, so cells are better off without it.' : ''), 'event');
+        }
+      }
+    }
     var rxc = {};
     for (i = 0; i < n; i++) { var Pz = phx(S, ag[i]), seen = {}; if (Pz.enz) Pz.enz.forEach(function (e) { if (e[1] > 0.3 && !seen[e[0]]) { seen[e[0]] = 1; rxc[e[0]] = (rxc[e[0]] || 0) + 1; } }); }
     S.census.rx = rxc;
@@ -2077,7 +2091,7 @@ var workerSrc = document.getElementById('simcode').textContent + '\n(' + functio
     EvoSim.pack(buf).then(function (z) { meta.type = 'save'; meta.buf = z; postMessage(meta, [z]); saving = false; });
   }
   function snapshot() { ring.push({ step: S.step, t: S.t, buf: EvoSim.serialize(S) }); if (ring.length > RING_KEEP) ring.shift(); }
-  function isMoment(e) { return e.kind === 'first' || e.kind === 'ledger' || (e.kind === 'earth' && !/starting to fade|planet is cooling|Land is rising/.test(e.msg)) || (e.kind === 'event' && /die-off|extinct/.test(e.msg)); }
+  function isMoment(e) { return e.kind === 'first' || e.kind === 'ledger' || (e.kind === 'earth' && !/starting to fade|planet is cooling|Land is rising/.test(e.msg)) || (e.kind === 'event' && /die-off|extinct|Fading out|Comeback/.test(e.msg)); }
   function checkMoments() {
     var ev = S.events, i = lastEv ? ev.lastIndexOf(lastEv) : -1;
     for (var q = i + 1; q < ev.length; q++) if (isMoment(ev[q])) makeClip(ev[q]);
