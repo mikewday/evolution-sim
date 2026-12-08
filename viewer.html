@@ -97,7 +97,7 @@
 <body>
 <div id="wrap">
   <header>
-    <div><h1>Primordial Pond</h1><div class="sub">v1.7 · endosymbiosis and body plans</div></div>
+    <div><h1>Primordial Pond</h1><div class="sub">v1.8 · weather and storms</div></div>
     <div id="saveBox"><span id="saveDot"></span><span id="saveTxt">Not saved yet</span><button id="saveNow">Save now</button><button id="folderBtn" hidden>Folder…</button></div>
     <div id="clock"><b id="clockMain">—</b><small id="clockSub">—</small><small id="lifeLine"></small></div>
   </header>
@@ -168,7 +168,7 @@ var workerSrc = document.getElementById('simcode').textContent + '\n(' + functio
     var ag = S.agents, P = new Float32Array(ag.length * 14), FI = EvoSim.FI;
     for (var q = 0; q < ag.length; q++) { var a = ag[q], F = EvoSim.phenoOf(S, a), o = q * 14, G = S.geno[a.g];
       P[o] = a.x; P[o + 1] = a.y; P[o + 2] = a.B; P[o + 3] = G ? G.hue : 0; P[o + 4] = F[FI.PIG]; P[o + 5] = F[FI.FLAG]; P[o + 6] = F[FI.PRED]; P[o + 7] = a.att; P[o + 8] = F[FI.MEMB]; P[o + 9] = F[FI.E_PHOTO]; P[o + 10] = a.cl || 0; P[o + 11] = EvoSim.brainOf(S, a); P[o + 12] = a.gl || 0; P[o + 13] = a.sym >= 0 && S.geno[a.sym] ? S.geno[a.sym].hue : -1; }
-    var msg = { type: 'frame', cells: P, census: S.census, hist: (Date.now() - (frame.lh || 0) > 1000) ? (frame.lh = Date.now(), S.hist.slice(-400)) : null, lstats: S.stats, seeded: S.lifeSeeded, t: S.t, step: S.step, A: A, T: T, light: Lt, sed: sed, atm: Array.from(S.atm), surge: S.surge, seed: S.seed, vents: EvoSim.ventsNow(S.seed, S.t), ozone: EvoSim.ozoneOf(S), flowA: S.flowA || 0, achieved: achieved, stats: EvoSim.stats(S), fp: EvoSim.fingerprint(S) };
+    var msg = { type: 'frame', cells: P, census: S.census, hist: (Date.now() - (frame.lh || 0) > 1000) ? (frame.lh = Date.now(), S.hist.slice(-400)) : null, lstats: S.stats, seeded: S.lifeSeeded, t: S.t, step: S.step, A: A, T: T, light: Lt, sed: sed, atm: Array.from(S.atm), surge: S.surge, seed: S.seed, vents: EvoSim.ventsNow(S.seed, S.t, S.firsts.ventRand), modes: S.flowModes || null, storm: EvoSim.stormAt(S.seed, S.t) * (S.firsts.up18 ? 1 : 0), ozone: EvoSim.ozoneOf(S), flowA: S.flowA || 0, achieved: achieved, stats: EvoSim.stats(S), fp: EvoSim.fingerprint(S) };
     var now = Date.now(); if (now - lastCheck > 1000) { msg.check = EvoSim.check(S); lastCheck = now; }
     var lastE = S.events[S.events.length - 1];
     if (lastE !== sentEvents) { msg.events = S.events.slice(); sentEvents = lastE; }
@@ -460,8 +460,8 @@ function draw() {
   ctx.fillStyle = view.id === 'natural' ? 'rgba(220,240,230,0.35)' : 'rgba(255,255,255,0.25)';
   for (var mi = 0; mi < motes.length; mi++) {
     var p = motes[mi];
-    var u = A0 * Math.cos(Math.PI * p.y / Hm) * Math.sin(2 * Math.PI * p.x / Lm);
-    var v = -A0 * 2 * Hm / Lm * Math.sin(Math.PI * p.y / Hm) * Math.cos(2 * Math.PI * p.x / Lm);
+    var uv = F.modes ? E.flowVel(F.modes, p.x, p.y) : [A0 * Math.cos(Math.PI * p.y / Hm) * Math.sin(2 * Math.PI * p.x / Lm), -A0 * 2 * Hm / Lm * Math.sin(Math.PI * p.y / Hm) * Math.cos(2 * Math.PI * p.x / Lm)];
+    var u = uv[0], v = uv[1];
     var ci = Math.max(0, Math.min(NX - 1, Math.floor(p.x / E.DX))), cj = Math.max(0, Math.min(NY - 1, Math.floor(p.y / E.DX)));
     var anom = F.T[cj * NX + ci] - meanT; if (anom > 0.3) v -= Math.min(0.004, anom * 0.0008);
     p.x += u * vis + (Math.sin(mi * 12.9 + now * 0.0007) * 0.0004) * (simDt > 0 ? 1 : 0);
@@ -563,7 +563,7 @@ function updateText() {
   var cz = F.census;
   var nLive = (F.vents || []).filter(function (vn) { return vn.s > 0; }).length, sunPct = Math.round(E.climate(F.seed, F.t).sun * 100);
   document.getElementById('lifeLine').textContent = (!F.seeded ? 'No life yet — seeded at the vent on day 2' : cz ? 'Life: ' + cz.pop.toLocaleString() + ' colonies · ' + cz.genotypes.toLocaleString() + ' strains' : '') +
-    ' · ' + (nLive ? nLive + (nLive > 1 ? ' vents' : ' vent') : 'no vents') + ' · sun ' + sunPct + '% · ozone ' + Math.round((F.ozone || 0) * 100) + '%';
+    ' · ' + (nLive ? nLive + (nLive > 1 ? ' vents' : ' vent') : 'no vents') + ' · sun ' + sunPct + '% · ozone ' + Math.round((F.ozone || 0) * 100) + '%' + (F.storm > 0.3 ? ' · STORM' : '');
   var leg = document.getElementById('legend');
   if (view.id === 'natural') leg.style.display = 'none';
   else {
