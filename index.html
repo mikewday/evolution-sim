@@ -3157,7 +3157,7 @@ async function persistMoment(m) {
   var md = await momentsDir();
   if (md) { try { await writeFile(md, meta.file, bytes); where = 'moments folder'; } catch (e) {} }
   try { await idb.set('clip:' + meta.file, bytes); } catch (e) {}
-  moments.push(meta); await idb.set('moments', moments);
+  moments.push(meta); await idb.set(momKey(), moments);
   if (md) { try { await writeFile(md, 'moments.json', new TextEncoder().encode(JSON.stringify(mine(), null, 1)).buffer); } catch (e) {} }
   renderMoments(); toast('Moment captured: ' + meta.title);
 }
@@ -3175,23 +3175,31 @@ async function syncMomentsToFolder() {
   return moved;
 }
 async function loadMomentsList() {
-  var list = (await idb.get('moments')) || [], md = await momentsDir();
-  if (md) { try { var f = await (await md.getFileHandle('moments.json')).getFile(), arr = JSON.parse(await f.text()), have = {}; list.forEach(function (x) { have[x.file] = 1; }); arr.forEach(function (x) { if (!have[x.file]) list.push(x); }); } catch (e) {} }
+  await splitOldMoments();
+  var list = ((await idb.get(momKey())) || []).filter(function (x) { return x.seed === curSeed; }), md = await momentsDir();
+  if (md) { try { var f = await (await md.getFileHandle('moments.json')).getFile(), arr = JSON.parse(await f.text()), have = {}; list.forEach(function (x) { have[x.file] = 1; }); arr.forEach(function (x) { if (!have[x.file] && x.seed === curSeed) list.push(x); }); } catch (e) {} }
   list.sort(function (a, b) { return a.tEvent - b.tEvent; }); moments = list; renderMoments();
   syncMomentsToFolder();
 }
-var momAll = false;   // show moments from other worlds (other seeds) too
+// Each world keeps its own moments: in this browser under its own key, and on the PC in that pond's saves\moments folder.
+function momKey() { return 'moments:' + curSeed; }
+async function splitOldMoments() {   // older versions kept every world's moments in one shared list: file each under its own world, once
+  var old = await idb.get('moments'); if (!old || !old.length) return;
+  var by = {}; old.forEach(function (m) { (by[m.seed] = by[m.seed] || []).push(m); });
+  for (var sd in by) { var k = 'moments:' + sd, cur = (await idb.get(k)) || [], have = {}; cur.forEach(function (x) { have[x.file] = 1; });
+    by[sd].forEach(function (x) { if (!have[x.file]) cur.push(x); }); await idb.set(k, cur); }
+  await idb.set('moments', []);
+}
 function mine() { return moments.filter(function (m) { return m.seed === curSeed; }); }
 function renderMoments() {
-  var own = mine(), others = moments.length - own.length, list = momAll ? moments : own;
+  var own = mine(), list = own;
   document.getElementById('momBtn').textContent = 'Moments' + (own.length ? ' (' + own.length + ')' : '');
   var box = document.getElementById('momList');
-  box.innerHTML = list.length ? '' : '<div class="note" style="margin-top:12px">No moments in this world yet. They appear here as they happen.</div>';
-  if (others) { var tg = document.createElement('button'); tg.className = 'mini'; tg.style.margin = '10px 0'; tg.textContent = momAll ? 'Show only this world' : 'Also show ' + others + ' from other worlds'; tg.onclick = function () { momAll = !momAll; renderMoments(); }; box.appendChild(tg); }
+  box.innerHTML = list.length ? '' : '<div class="note" style="margin-top:12px">' + (VIEW_ONLY ? 'No moments caught on this device yet. Moments are recorded by the computer running the pond; while you watch here, new ones are caught as they happen.' : 'No moments in this world yet. They appear here as they happen.') + '</div>';
   list.slice().reverse().forEach(function (m) {
     var d = document.createElement('div'); d.className = 'mom';
     d.innerHTML = '<span class="kind ' + (m.kind === 'event' || m.kind === 'earth' ? m.kind : '') + '"></span><div></div><button>Play</button>';
-    d.children[1].textContent = m.title; var sm = document.createElement('small'); sm.textContent = clockParts(m.tEvent).main + (m.seed !== curSeed ? ' · seed ' + m.seed : ''); d.children[1].appendChild(sm);
+    d.children[1].textContent = m.title; var sm = document.createElement('small'); sm.textContent = clockParts(m.tEvent).main; d.children[1].appendChild(sm);
     d.children[2].onclick = function () { playMoment(m); };
     box.appendChild(d);
   });
