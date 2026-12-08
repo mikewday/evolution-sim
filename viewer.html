@@ -68,7 +68,10 @@
   #cell .genes div { font-size:12px; padding:2px 0; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; gap:8px; }
   #cell .genes span:last-child { color:var(--dim); white-space:nowrap; }
   #cell canvas { position:static; width:100%; height:46px; margin-top:6px; border-radius:6px; }
-  #cell .close { float:right; min-height:36px; min-width:64px; }
+  #cell .close { min-height:32px; min-width:64px; }
+  #cell .cellbar { display:flex; gap:6px; align-items:center; margin-bottom:6px; }
+  #cell .cellbar .grow { flex:1; font-size:12px; color:#8ab; }
+  #cell .cellbar button { min-height:32px; }
   @media (max-width:640px) { #cell { max-height:58%; font-size:12.5px; } }
   #lifeLine { color:var(--dim); font-size:11px; display:block; }
   #spark { position:static; width:100%; height:60px; }
@@ -883,7 +886,7 @@ function onInspect(m) {
   if (m.gone) {
     if (!follow) return;
     follow = null; var nt = document.createElement('div'); nt.className = 'note'; nt.style.color = 'var(--warn)';
-    nt.textContent = 'This colony is gone — it died or was eaten.'; box.insertBefore(nt, box.children[1] || null); return;
+    nt.textContent = 'This colony is gone — it died or was eaten. Press ▶ for the next one.'; var h3 = box.querySelector('h3'); box.insertBefore(nt, h3 ? h3.nextSibling : null); return;
   }
   if (!m.data) { if (closeCellIfMiss || !follow) { closeCellIfMiss = false; closeCell(); if (lastClick) showProbe(lastClick); } return; }
   closeCellIfMiss = false;
@@ -896,7 +899,7 @@ function onInspect(m) {
   if (d.F[E.FI.E_CHEMO] > 0.2) main.push('eats vent hydrogen'); if (d.F[E.FI.E_METH] > 0.2) main.push('makes methane');
   if (d.F[E.FI.T_DOM] > 0.2) main.push('eats dissolved organics'); if (d.F[E.FI.DIGEST] > 0.2) main.push('scavenges the dead'); if (d.F[E.FI.PRED] > 0.15) main.push('hunts other cells');
   var age = (m.t - d.born) / 3600;
-  var h = '<button class="close" id="cellClose">Close</button><span style="position:absolute;right:70px;top:12px;display:flex;gap:4px"><button id="cellPrev" title="Previous colony (←)">◀</button><button id="cellNext" title="Next colony (→)">▶</button></span><h3><span class="sw" style="background:' + col + '"></span>Strain #' + d.gid + '</h3>';
+  var h = '<div class="cellbar"><button id="cellPrev" title="Previous colony (←)">◀</button><button id="cellNext" title="Next colony (→)">▶</button><span class="grow">or ← → keys</span><button class="close" id="cellClose">Close</button></div><h3><span class="sw" style="background:' + col + '"></span>Strain #' + d.gid + '</h3>';
   h += '<div class="sub">' + esc(main.join(' · ') || 'barely getting by') + '<br>' + d.lineageDepth.toLocaleString() + ' mutations of descent from the first ancestor · generation ' + d.gen.toLocaleString() + ' · ' + d.relatives + ' colonies share this exact DNA</div>';
   if (d.symbiont) h += '<div class="sub" style="color:#8fe3a8">Carries a captured partner cell (strain #' + d.symbiont.gid + ') living inside it' + (d.symbiont.abilities.length ? ', which adds: ' + esc(d.symbiont.abilities.join(', ').toLowerCase()) : '') + '.</div>';
   h += '<div style="display:flex;gap:6px;margin:6px 0"><button id="camBtn">' + (camOn ? 'Hide' : 'Show') + ' follow cam</button><button id="kinBtn">' + (kinOn ? 'Hide' : 'Show') + ' relatives</button></div>';
