@@ -1,11 +1,14 @@
 // Copyright (c) 2026 Michael Day. All rights reserved. Primordial Pond, built with Claude (Anthropic). No license is granted; see LICENSE at https://github.com/mikewday/evolution-sim
-// Publish a save as a public "live pond": node tools/publish-live.js <save.evo> [name] [slug]
+// Publish a save as a public "live pond": node tools/publish-live.js <save.evo> [name] [slug] [--moments <dir>]
+// --moments <dir>: a folder holding that pond's moments.json and (some of) its .evoclip files. Writes live/<slug>-moments.json
+// (every moment of this world, as text) and keeps playable clips for only the newest KEEP_CLIPS in live/<slug>-clips/.
 // Pond 2 (default, v1 engine): checks the save, copies it to live/pond2.evo and writes live/live.json.
 // Pond 3 (slug "pond3", v2 engine): copies it to live/pond3.evo and writes live/pond3.json.
 // Accepted one-off ledger offsets in live/ledger-rebase.json (per seed, from a given step on) are
 // added to the save's baseline before the check, and written into the published copy's header.
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
-const src = process.argv[2], name = process.argv[3] || 'Pond 2', slug = process.argv[4] || 'pond2';
+const argv = process.argv.slice(2), mi = argv.indexOf('--moments'), momDir = mi >= 0 ? argv.splice(mi, 2)[1] : null, KEEP_CLIPS = 8;
+const src = argv[0], name = argv[1] || 'Pond 2', slug = argv[2] || 'pond2';
 const E = require(path.join(__dirname, '..', slug === 'pond2' ? 'v1' : '.', 'sim.js'));
 const infoFile = slug === 'pond2' ? 'live.json' : slug + '.json';
 if (!src) { console.error('usage: node tools/publish-live.js <save.evo> [name]'); process.exit(2); }
@@ -38,3 +41,24 @@ const info = { name: name, file: slug + '.evo', seed: S.seed, saved: h.saved, pu
   year: Math.floor(dayN / E.YEAR_DAYS) + 1, day: dayN % E.YEAR_DAYS + 1, pop: S.agents.length, strains: strains, fp: E.fingerprint(S) };
 fs.writeFileSync(path.join(outDir, infoFile), JSON.stringify(info, null, 1) + '\n');
 console.log(JSON.stringify(info));
+if (momDir) publishMoments(); // after the save itself is written: a problem with moments never stops the pond being published
+function publishMoments() {
+  let list;
+  try { list = JSON.parse(fs.readFileSync(path.join(momDir, 'moments.json'), 'utf8')); } catch (e) { console.error('moments: no readable moments.json in ' + momDir + ' — skipped'); return; }
+  list = list.filter(m => m && m.seed === S.seed && typeof m.file === 'string' && /^[\w.-]+\.evoclip$/.test(m.file) && m.tEvent <= S.t + 1)
+    .sort((a, b) => a.tEvent - b.tEvent);
+  const clipDir = path.join(outDir, slug + '-clips'); fs.mkdirSync(clipDir, { recursive: true });
+  const keep = new Set(list.slice(-KEEP_CLIPS).map(m => m.file)), out = [];
+  for (const m of list) {
+    const e = Object.assign({}, m); delete e.clip;
+    if (keep.has(m.file)) {
+      const dst = path.join(clipDir, m.file), from = path.join(momDir, m.file);
+      try { const b = fs.readFileSync(from); if (b[0] === 69 && b[3] === 67) fs.writeFileSync(dst, b); } catch (err) {}
+      if (fs.existsSync(dst)) e.clip = slug + '-clips/' + m.file;
+    }
+    out.push(e);
+  }
+  for (const f of fs.readdirSync(clipDir)) if (!keep.has(f)) fs.unlinkSync(path.join(clipDir, f));   // only the newest few stay playable
+  fs.writeFileSync(path.join(outDir, slug + '-moments.json'), JSON.stringify({ seed: S.seed, published: Date.now(), moments: out }) + '\n');
+  console.log('moments: ' + out.length + ' listed, ' + out.filter(m => m.clip).length + ' playable');
+}
