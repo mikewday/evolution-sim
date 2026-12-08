@@ -951,7 +951,7 @@ var EvoSim = (function () {
     var enzList = []; genes.forEach(function (g) { if (g.enz) enzList.push([g.enz.r, g.enz.act * g.strength]); });
     var neuList = []; genes.forEach(function (g) { if (g.neu) { g.neuIdx = neuList.length; neuList.push([g.neu, g.neu.act * g.strength]); } });
     var canMate = neuList.some(function (n) { return n[0].outs.some(function (o) { return o[0] === 7 && o[1] > 0; }); });
-    return { F: F, genes: genes, cost: cost, dynamic: dynamic, enz: enzList, neu: neuList, canMate: canMate };
+    return { F: F, genes: genes, cost: cost, dynamic: dynamic, enz: enzList, neu: neuList, canMate: canMate, glen: seq.length };
   }
 
   // Expression right now: switches turn genes up or down with conditions (light, food, oxygen, hunger, signals)
@@ -1007,12 +1007,13 @@ var EvoSim = (function () {
     return 'TATAAT' + spacer + 'GGAGG' + 'ATG' + codonsFor(prot, r) + 'TAA' + randomDNA(20 + Math.floor(r() * 40), r);
   }
   function seedGenome(seed) { // the ancestor is a warm-water microbe, like Earth's likely last common ancestor: pick a draw whose proteins suit 28–36 °C
-    var g = null; for (var t = 0; t < 300; t++) { g = seedGenome0(seed + t * 7919); var tc = toptOf(readGenome(g)) - 273.15; if (tc >= 28 && tc <= 36) return g; }
+    var g = null; for (var t = 0; t < 300; t++) { g = seedGenome0(seed + t * 7919); var Pg = readGenome(g), tc = toptOf(Pg) - 273.15;
+      if (tc >= 28 && tc <= 36 && Pg.F[FI.T_NH3] > 0.5 && Pg.F[FI.T_PO4] > 0.5 && Pg.F[FI.MEMB] > 0.3 && Pg.F[FI.ENZ] > 1) return g; }   // ... and whose core genes all read correctly
     return g;
   }
   function seedGenome0(seed) {
     var r = rng(seed ^ 0xC0FFEE), g = randomDNA(120, r);
-    function randomAA(n, r) { var s = '', HOT = 'IVYWREL', REST = 'ACDFGHKMNPQST'; for (var i = 0; i < n; i++) s += r() < 0.43 ? HOT[Math.floor(r() * 7)] : REST[Math.floor(r() * 13)]; return s; }   // the ancestor's proteins: a warm-water mix
+    function randomAA(n, r) { var s = '', HOT = 'IVYWREL', REST = 'ACDFGHKMNPQST'; for (var i = 0; i < n; i++) s += r() < 0.5 ? HOT[Math.floor(r() * 7)] : REST[Math.floor(r() * 13)]; return s; }   // the ancestor's proteins: a warm-water mix
     function gene(motif, keep, sA) { g += makeGene(randomAA(10, r) + partial(motif, keep, r) + randomAA(14, r), sA, r); }
     // main way of life: an enzyme whose pockets hold CO2 + H2 and release organics (CO2 + 2H2 -> organics + water)
     function enzyme(pk, keep, sA) { g += makeGene(randomAA(10, r) + partial('HGEDRK', keep, r) + pk.map(function (m) { return POCKET[m] || randomAA(3, r); }).join('') + randomAA(12, r), sA, r); }
@@ -1090,15 +1091,19 @@ var EvoSim = (function () {
     return { seq: seq, n: n };
   }
 
-  var P_SWEEP = 0.6;    // chance per colony division that some mutant takes the colony over
+  var P_SWEEP = 0.6, MUT_SHARE = 0.2;    // chance per colony division that some mutant takes the colony over
   function mutate2(S, seq) { // one sweep: one to a few changes (the same kinds as before: point, insertion, deletion, duplication, loss)
     var r = S.rand, k = 1 + (r() < 0.35 ? 1 : 0) + (r() < 0.1 ? 1 : 0), n = 0;
     for (var e = 0; e < k; e++) {
       var pos = Math.floor(r() * seq.length), roll = r();
-      if (roll < 0.7) seq = seq.slice(0, pos) + 'ACGT'[Math.floor(r() * 4)] + seq.slice(pos + 1);
-      else if (roll < 0.82) seq = seq.slice(0, pos) + randomDNA(1 + Math.floor(r() * 3), r) + seq.slice(pos);
-      else if (roll < 0.94) seq = seq.slice(0, pos) + seq.slice(pos + 1 + Math.floor(r() * 3));
-      else if (roll < 0.98 && seq.length < 6000) { var len = 60 + Math.floor(r() * 400), a = Math.min(pos, seq.length - len); if (a > 0) seq = seq.slice(0, a + len) + seq.slice(a, a + len) + seq.slice(a + len); }
+      if (roll < 0.66) seq = seq.slice(0, pos) + 'ACGT'[Math.floor(r() * 4)] + seq.slice(pos + 1);
+      else if (roll < 0.76) seq = seq.slice(0, pos) + randomDNA(1 + Math.floor(r() * 3), r) + seq.slice(pos);
+      else if (roll < 0.86) seq = seq.slice(0, pos) + seq.slice(pos + 1 + Math.floor(r() * 3));
+      else if (roll < 0.92 && seq.length < 6000) { // a whole gene, with its switch, is copied next to itself: a spare copy free to take up a new job
+        var GP = readGenomeCached(seq).genes; if (GP.length) { var gg = GP[Math.floor(r() * GP.length)], pr0 = seq.lastIndexOf('TATAAT', gg.at), end = Math.min(seq.length, gg.at + 3 * (gg.len + 1));
+          if (pr0 >= 0 && gg.at - pr0 <= 36) { seq = seq.slice(0, end) + seq.slice(pr0, end) + seq.slice(end); if (!S.firsts.geneDup) { S.firsts.geneDup = 1; log(S, 'Gene duplication: a cell carries a spare copy of one of its genes — raw material for new inventions.', 'first'); } } }
+      }
+      else if (roll < 0.95 && seq.length < 6000) { var len = 60 + Math.floor(r() * 400), a = Math.min(pos, seq.length - len); if (a > 0) seq = seq.slice(0, a + len) + seq.slice(a, a + len) + seq.slice(a + len); }
       else if (seq.length > 300) { var dl = 30 + Math.floor(r() * 200); seq = seq.slice(0, pos) + seq.slice(pos + dl); }
       n++;
     }
@@ -1533,7 +1538,7 @@ var EvoSim = (function () {
         }
       }
       // --- upkeep (protein turnover etc.): bigger, busier genomes cost more ---
-      var upkeep = M0 * (1 + EP.cost / 400 + F[FI.FLAG] * 0.5) * B * DT * (Tk > topt ? 1 + 4 * (1 - tf) : Math.max(0.25, tf)), starving = false;   // cold slows upkeep; heat costs repairs
+      var upkeep = M0 * (1 + EP.cost / 400 + F[FI.FLAG] * 0.5 + 0.03 * (P.glen || 5000) / 5000) * B * DT * (Tk > topt ? 1 + 4 * (1 - tf) : Math.max(0.25, tf)), starving = false;   // cold slows upkeep; heat costs repairs
       // --- signalling: stored sugar turned into signal molecules and released ---
       if (F[FI.SIG_MAKE] > 0 && a.D > 0) {
         x = Math.min(2e-5 * F[FI.SIG_MAKE] * (BA ? Math.max(0, 1 + 2 * BA[5]) : 1) * B * DT, a.D * 0.2);
@@ -1670,8 +1675,10 @@ var EvoSim = (function () {
           var cand = mutate2(S, seq0);
           if (cand.n > 0 && sweepOK(P, readGenomeCached(cand.seq), r)) { m = cand; if (swapped) m.n++; }
         }
-        var half = a.B / 2, dX = (a.x + gauss(S) * 0.002 + L) % L, dY = Math.min(H - 0.002, Math.max(0.002, a.y + gauss(S) * 0.002)), d = mkAgent(S.nextAgent++, dX, dY, half, a.D / 2, a.E / 2, a.g, a.gen + 1, S.t, a.att, r() * 6.283, 0);
-        a.B = half; a.D /= 2; a.E /= 2; a.gen++; if (a.nm) d.nm = a.nm.slice(); if (a.sp) d.sp = a.sp.slice(); if (a.sym >= 0 && r() > 0.01) { d.sym = a.sym; d.P = null; }
+        // A mutant starts as a small minority, not as half the colony: here it is followed as its own lineage holding 15% of the
+        // cells, and it must out-grow its relatives to spread. Selection, not luck, decides which mutants win.
+        var shr = m.n > 0 ? MUT_SHARE : 0.5, half = a.B * shr, dX = (a.x + gauss(S) * 0.002 + L) % L, dY = Math.min(H - 0.002, Math.max(0.002, a.y + gauss(S) * 0.002)), d = mkAgent(S.nextAgent++, dX, dY, half, a.D * shr, a.E * shr, a.g, a.gen + 1, S.t, a.att, r() * 6.283, 0);
+        a.B -= half; a.D -= a.D * shr; a.E -= a.E * shr; a.gen++; if (a.nm) d.nm = a.nm.slice(); if (a.sp) d.sp = a.sp.slice(); if (a.sym >= 0 && r() > 0.01) { d.sym = a.sym; d.P = null; }
         if (m.n > 0) { d.g = newGeno(S, m.seq, a.g, (parentG.hue + gauss(S) * 9 + 360) % 360); S.stats.mutants++; var pk = RG_TMP.get(m.seq); if (pk) phenoCache.set(d.g, pk); }
         S.geno[d.g].n++; births.push(d); S.stats.births++;
       }
@@ -2060,7 +2067,7 @@ var EvoSim = (function () {
 
   return {
     serialize: serialize, deserialize: deserialize, readHeader: readHeader, familyTree: familyTree,
-    makeShared: makeShared, signatureOf: function (S, a) { return signature(phx(S, a)); }, _body: function (P) { return bodyOf(P); }, bodyInfo: function (S, a) { var P = phx(S, a); return P.body || bodyOf(P); }, phenoFull: function (S, a) { return phx(S, a).F; }, _setSweep: function (v) { P_SWEEP = v; }, _enzTest: { newVirus: newVirus, recOf: recOf, toptOf: toptOf, makeGene: function (p, sA, r) { return makeGene(p, sA, r); }, newGeno: newGeno, RXP: RXP, POCKET: POCKET, readGenome: readGenome, enzymeReaction: enzymeReaction }, formName: formName, attachShared: attachShared, setParallel: function (ctrl, helpers) { PAR = helpers > 0 ? { ctrl: ctrl, helpers: helpers } : null; },
+    makeShared: makeShared, signatureOf: function (S, a) { return signature(phx(S, a)); }, _body: function (P) { return bodyOf(P); }, bodyInfo: function (S, a) { var P = phx(S, a); return P.body || bodyOf(P); }, phenoFull: function (S, a) { return phx(S, a).F; }, _setSweep: function (v) { P_SWEEP = v; }, _setMutShare: function (v) { MUT_SHARE = v; }, _enzTest: { newVirus: newVirus, recOf: recOf, toptOf: toptOf, makeGene: function (p, sA, r) { return makeGene(p, sA, r); }, newGeno: newGeno, RXP: RXP, POCKET: POCKET, readGenome: readGenome, enzymeReaction: enzymeReaction }, formName: formName, attachShared: attachShared, setParallel: function (ctrl, helpers) { PAR = helpers > 0 ? { ctrl: ctrl, helpers: helpers } : null; },
     _doShare: doShare, _setCur: function (A, T) { CUR_A = A; CUR_T = T; },
     formsGallery: function (S) {
       var out = []; for (var k in S.forms) { var f = S.forms[k], ex = f.ex !== undefined && S.geno[f.ex] ? f.ex : null;
