@@ -3626,7 +3626,7 @@ async function buildStartup() {
       load(pick);
     });
   }
-  fetch('live/pond4.json?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+  fetch('live/pond5.json?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
     if (!j || WATCH) return; var b = document.createElement('button'); b.className = 'opt' + (!dirHandle && !localH ? ' primary' : ''); b.innerHTML = '<b></b><small></small>';
     b.firstChild.textContent = 'Watch the live pond'; b.lastChild.textContent = (j.name || 'The pond') + ' running on the creator\u2019s PC · Year ' + j.year + ' · ' + j.pop.toLocaleString() + ' colonies · updated ' + ago(j.saved);
     b.onclick = function () { location.href = location.pathname + '?watch'; }; opts.insertBefore(b, opts.firstChild);
@@ -3645,7 +3645,7 @@ async function buildStartup() {
     var fbtn = document.createElement('button'); fbtn.textContent = dirHandle ? 'Change saves folder' : 'Choose saves folder';
     fbtn.onclick = async function () { if (await chooseFolder()) buildStartup(); };
     var t = document.createElement('div'); t.style.marginBottom = '8px';
-    t.textContent = dirHandle ? 'Saves folder: ' + folderLabel() + (folderOK === null ? ' — checked after you allow access' : '') + '. Saves every 5 minutes, plus a history save every 30 minutes.' : 'Choose Documents\\evolution-sim\\saves-pond4 (the official world) so the world is saved to your PC every 5 minutes.';
+    t.textContent = dirHandle ? 'Saves folder: ' + folderLabel() + (folderOK === null ? ' — checked after you allow access' : '') + '. Saves every 5 minutes, plus a history save every 30 minutes.' : 'Choose Documents\\evolution-sim\\saves-pond5 (the official world) so the world is saved to your PC every 5 minutes.';
     if (folderOK === false) t.style.color = 'var(--warn)';
     foot.appendChild(t); foot.appendChild(fbtn);
   } else foot.textContent = 'Saving to a folder needs Chrome or Edge opened from the file on your PC. Here, the world is saved in this browser only.';
@@ -3653,10 +3653,10 @@ async function buildStartup() {
 document.getElementById('fileIn').onchange = async function () { var f = this.files[0]; if (f) load(await f.arrayBuffer()); this.value = ''; };
 if (WATCH) { // ?watch: the live pond — the newest snapshot published from the PC, played forward in this browser
   document.getElementById('startMsg').textContent = 'Fetching the live pond…';
-  fetch('live/pond4.json?' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
+  fetch('live/pond5.json?' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
     LIVE = j; fetchLiveMoments(j);
     return fetch('live/' + j.file + '?' + j.saved, { cache: 'no-store' });
-  }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(load).catch(function (e) { document.getElementById('startMsg').innerHTML = 'The live pond (Pond 4) is not available right now (' + e.message + '). The earlier world, Pond 2, can still be watched <a href="v1/?watch" style="color:#7fe0c8">here</a>.'; buildStartup(); });
+  }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(load).catch(function (e) { document.getElementById('startMsg').innerHTML = 'The live pond (Pond 5) is not available right now (' + e.message + '). The earlier world, Pond 2, can still be watched <a href="v1/?watch" style="color:#7fe0c8">here</a>.'; buildStartup(); });
 } else if (VIEW_ONLY) { // ?load=<url of an .evo file>: open that world to watch (nothing is saved)
   var lu = decodeURIComponent(location.search.match(/[?&]load=([^&]+)/)[1]);
   document.getElementById('startMsg').textContent = 'Loading ' + lu + '…';
