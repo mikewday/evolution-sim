@@ -2228,11 +2228,11 @@ var workerSrc = document.getElementById('simcode').textContent + '\n(' + functio
   var S = null, speed = 600, paused = false, carry = 0, lastWall = 0, lastCheck = 0, sentEvents = null, achieved = 0;
   function frame() {
     var A = new Float32Array(S.A), T = new Float32Array(S.T), Lt = new Float32Array(S.light), sed = new Float32Array(S.sed);
-    var ag = S.agents, P = new Float32Array(ag.length * 19), FI = EvoSim.FI;
-    for (var q = 0; q < ag.length; q++) { var a = ag[q], F = EvoSim.phenoOf(S, a), o = q * 19, G = S.geno[a.g], BD = EvoSim.bodyInfo(S, a), FF = EvoSim.phenoFull(S, a);
+    var ag = S.agents, P = new Float32Array(ag.length * 19), IDS = new Int32Array(ag.length), FI = EvoSim.FI;
+    for (var q = 0; q < ag.length; q++) { var a = ag[q], F = EvoSim.phenoOf(S, a), o = q * 19, G = S.geno[a.g]; IDS[q] = a.id; var BD = EvoSim.bodyInfo(S, a), FF = EvoSim.phenoFull(S, a);
       P[o] = a.x; P[o + 1] = a.y; P[o + 2] = a.B; P[o + 3] = G ? G.hue : 0; P[o + 4] = F[FI.PIG]; P[o + 5] = F[FI.FLAG]; P[o + 6] = F[FI.PRED]; P[o + 7] = a.att; P[o + 8] = F[FI.MEMB]; P[o + 9] = F[FI.E_PHOTO]; P[o + 10] = a.cl || 0; P[o + 11] = EvoSim.brainOf(S, a); P[o + 12] = a.gl || 0; P[o + 13] = a.sym >= 0 && S.geno[a.sym] ? S.geno[a.sym].hue : -1; P[o + 10] = BD.D; P[o + 14] = Math.min(1, FF[FI.ELONG]); P[o + 15] = BD.upright ? 1 : 0; P[o + 16] = BD.len; P[o + 17] = FF[FI.SENSE]; P[o + 18] = a.dir; }
     var VT = new Float32Array(EvoSim.N); for (var vq = 0; vq < S.vp.length; vq++) { var va = S.vp[vq]; for (var kq = 0; kq < VT.length; kq++) VT[kq] += va[kq]; }
-    var msg = { type: 'frame', vtot: VT, cells: P, census: S.census, hist: (Date.now() - (frame.lh || 0) > 1000) ? (frame.lh = Date.now(), S.hist.slice(-400)) : null, lstats: S.stats, seeded: S.lifeSeeded, t: S.t, step: S.step, A: A, T: T, light: Lt, sed: sed, atm: Array.from(S.atm), surge: S.surge, seed: S.seed, vents: EvoSim.ventsNow(S.seed, S.t, S.firsts.ventRand), modes: S.flowModes || null, storm: EvoSim.stormAt(S.seed, S.t) * (S.firsts.up18 ? 1 : 0), ozone: EvoSim.ozoneOf(S), flowA: S.flowA || 0, achieved: achieved, stats: EvoSim.stats(S), fp: EvoSim.fingerprint(S) };
+    var msg = { type: 'frame', vtot: VT, ids: IDS, cells: P, census: S.census, hist: (Date.now() - (frame.lh || 0) > 1000) ? (frame.lh = Date.now(), S.hist.slice(-400)) : null, lstats: S.stats, seeded: S.lifeSeeded, t: S.t, step: S.step, A: A, T: T, light: Lt, sed: sed, atm: Array.from(S.atm), surge: S.surge, seed: S.seed, vents: EvoSim.ventsNow(S.seed, S.t, S.firsts.ventRand), modes: S.flowModes || null, storm: EvoSim.stormAt(S.seed, S.t) * (S.firsts.up18 ? 1 : 0), ozone: EvoSim.ozoneOf(S), flowA: S.flowA || 0, achieved: achieved, stats: EvoSim.stats(S), fp: EvoSim.fingerprint(S) };
     var now = Date.now(); if (now - lastCheck > 1000) { msg.check = EvoSim.check(S); lastCheck = now; }
     var lastE = S.events[S.events.length - 1];
     if (lastE !== sentEvents) { msg.events = S.events.slice(); sentEvents = lastE; }
@@ -2341,6 +2341,7 @@ function handle(m, fromReplay) {
   if (m.events) { events = m.events.slice(); if (!fromReplay) { liveEvents = events; onNewEvents(); } }
   if (!m.check && F && F.check) m.check = F.check;
   if (!m.hist && F && F.hist) m.hist = F.hist;
+  if (looking) { pendingF = m; if (!fromReplay) liveF = m; return; }   // the picture holds still while you look; the pond keeps running
   F = m; if (!fromReplay) liveF = m;
 }
 
@@ -2495,6 +2496,7 @@ function draw() {
   }
   act().postMessage({ cmd: 'frame' });
   if (!F) return;
+  if (looking && performance.now() > lookUntil) { looking = false; hl = null; if (pendingF) { F = pendingF; pendingF = null; } }   // back to the present
   var now = performance.now(), wallDt = Math.min(0.1, (now - lastDraw) / 1000); lastDraw = now;
   var simDt = F.t - lastSimT; if (simDt < 0) simDt = 0; lastSimT = F.t;
   computeRange(); paintWater();
@@ -2575,6 +2577,7 @@ function draw() {
     ctx.fillStyle = vg; ctx.fillRect(vc - vh * 2, fy - vh * 2.4, vh * 4, vh * 2.4);
   });
 
+  if (looking && lookMouse) lookLens(sx, wy, sy, now);
   if (replaying && replayMeta) replayMarks(sx, wy, sy, now);
   updateText();
   document.getElementById('pausedBanner').style.display = paused && !replaying ? 'block' : 'none';
@@ -2743,19 +2746,116 @@ function showProbe(ev) {
   var px = Math.min(W - 190, x + 14), py = Math.min(r.height - probe.offsetHeight - 6, y + 10);
   probe.style.left = px + 'px'; probe.style.top = py + 'px';
 }
-cv.addEventListener('mousemove', showProbe);
-cv.addEventListener('mouseleave', function () { probe.style.display = 'none'; });
+// ---------- Look mode: moving the mouse over the pond holds the picture still, with a magnifier ----------
+// The pond itself never stops: when the mouse rests or leaves, the picture jumps back to the present.
+var looking = false, lookUntil = 0, lookMouse = null, pendingF = null, hl = null, LOOK_MS = 1400, LENS_R = 80, LENS_Z = 3;
+function nearestCell(mx, my, maxPx) {
+  if (!F || !F.cells || !F.ids) return null;
+  var P = F.cells, n = P.length / 19, sx = W / E.L, sy = layout.wh / E.H, best = null, bd = maxPx * maxPx;
+  for (var q = 0; q < n; q++) { var x = P[q * 19] * sx, y = layout.wy + P[q * 19 + 1] * sy, dx = x - mx, dy = y - my, d2 = dx * dx + dy * dy; if (d2 < bd) { bd = d2; best = { id: F.ids[q], x: x, y: y, wx: P[q * 19], wy: P[q * 19 + 1], hue: P[q * 19 + 3], B: P[q * 19 + 2] }; } }
+  return best;
+}
+function lookLens(sx, wy, sy, now) {
+  var mx = lookMouse.x, my = lookMouse.y;
+  hl = nearestCell(mx, my, 34);
+  if (hl) { ctx.save(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(hl.x, hl.y, 7, 0, 6.283); ctx.stroke(); ctx.restore(); }
+  // the magnifier: a circle showing the area under the mouse three times larger
+  var R = LENS_R, s = R / LENS_Z;
+  ctx.save(); ctx.beginPath(); ctx.arc(mx, my, R, 0, 6.283); ctx.clip();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(cv, (mx - s) * dpr, (my - s) * dpr, 2 * s * dpr, 2 * s * dpr, (mx - R) * dpr, (my - R) * dpr, 2 * R * dpr, 2 * R * dpr);
+  ctx.restore(); ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.strokeStyle = 'rgba(127,224,200,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(mx, my, R, 0, 6.283); ctx.stroke();
+  ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center';
+  var tip = hl ? 'Click to look inside this colony' : 'Picture held still — the pond keeps running';
+  var tw = ctx.measureText(tip).width + 16; ctx.fillStyle = 'rgba(8,14,20,.85)'; ctx.fillRect(mx - tw / 2, my + R + 6, tw, 20);
+  ctx.fillStyle = hl ? '#7fe0c8' : '#cfe'; ctx.fillText(tip, mx, my + R + 20); ctx.restore();
+}
+cv.addEventListener('mousemove', function (ev) {
+  var r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+  if (y >= layout.wy && y <= layout.wy + layout.wh) { looking = true; lookUntil = performance.now() + LOOK_MS; lookMouse = { x: x, y: y }; }
+  if (hl) probe.style.display = 'none'; else showProbe(ev);
+});
+cv.addEventListener('mouseleave', function () { probe.style.display = 'none'; lookUntil = 0; lookMouse = null; });
 var inspReq = 0;
 cv.addEventListener('click', function (ev) {
   if (!F) return;
   var r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
   if (y < layout.wy || y > layout.wy + layout.wh) return;
-  var wx = x / W * E.L, wyy = (y - layout.wy) / layout.wh * E.H;
-  lastClick = ev; act().postMessage({ cmd: 'inspect', x: wx, y: wyy, r: 18 / W * E.L, req: ++inspReq });
+  var wx = x / W * E.L, wyy = (y - layout.wy) / layout.wh * E.H, pick = nearestCell(x, y, 34);
+  lastClick = ev;
+  if (pick) act().postMessage({ cmd: 'inspect', id: pick.id, req: ++inspReq });   // the colony you saw, wherever it has moved since
+  else act().postMessage({ cmd: 'inspect', x: wx, y: wyy, r: 18 / W * E.L, req: ++inspReq });
   if (document.getElementById('cell').style.display === 'block') closeCellIfMiss = true;
 });
 var lastClick = null, closeCellIfMiss = false;
 function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+// ---------- "How it works": a small animation of what this colony takes in, what it gives off, and its working parts ----------
+var howCv = null, howD = null, howT0 = 0, howParts = null;
+function howPlan(d) {
+  var F = d.F, FN = E.FUNCS, I = function (id) { var i = FN.findIndex(function (f) { return f.id === id; }); return i >= 0 ? F[i] : 0; };
+  var ins = {}, outs = {}, add = function (o, k, w) { o[k] = Math.max(o[k] || 0, w); };
+  (d.genes || []).forEach(function (g) { if (!g.enz || !g.enz.text || g.strength * (g.act || 1) < 0.15) return;   // the enzymes it really uses
+    var sides = g.enz.text.split('→'); if (sides.length !== 2) return;
+    sides[0].split('+').forEach(function (t) { t = t.trim().replace(/^[0-9.½]+\s*/, ''); if (t && t !== 'H₂O' && t !== 'H⁺') add(ins, t, 1); });
+    sides[1].split('+').forEach(function (t) { t = t.trim().replace(/^[0-9.½]+\s*/, ''); if (t && t !== 'H₂O' && t !== 'H⁺') add(outs, t, 1); }); });
+  if (I('PIG') > 0.3 || I('E_PHOTO') > 0.3) add(ins, 'sunlight', 1);
+  if (I('E_PHOTO') > 0.3) { add(ins, 'CO₂', 1); add(outs, 'O₂', 1); }
+  if (I('T_DOM') > 0.3) add(ins, 'organics', 1);
+  if (I('T_NH3') > 0.3) add(ins, 'NH₃', 1);
+  if (I('T_PO4') > 0.3) add(ins, 'phosphate', 1);
+  if (I('FIX') > 0.3) add(ins, 'N₂', 1);
+  if (I('E_RESP') > 0.3) { add(ins, 'O₂', 1); add(outs, 'CO₂', 1); }
+  if (I('E_FERM') > 0.3) add(outs, 'CO₂', 1);
+  if (I('PRED') > 0.3) add(ins, 'other cells', 1);
+  if (I('LUX') > 0.3) add(outs, 'light', 1);
+  if (!Object.keys(outs).length && (ins['organics'] || ins['other cells'])) add(outs, 'CO₂', 1);   // food burned for energy ends up as CO2
+  if (!Object.keys(outs).length) add(outs, 'dead matter', 1);
+  return { ins: Object.keys(ins).slice(0, 6), outs: Object.keys(outs).slice(0, 5), tail: I('FLAG') > 0.3, eye: I('SENSE') > 0.3, brain: (d.genes || []).some(function (g) { return g.neu && g.strength * (g.act || 1) >= 0.3; }),
+    wall: I('WALL') > 0.3, mem: I('MEMB') > 0.3, glow: I('LUX') > 0.3, sticky: I('ADH') > 0.3, crispr: I('CRISPR') > 0.3, sleeping: d.sleeping, multi: d.body && d.body.multi, cells: d.body ? d.body.cells : 1, hue: d.hue };
+}
+function howShow(box, d) {
+  if (!howCv) { howCv = document.createElement('div'); howCv.innerHTML = '<div style="font-size:12px;color:#9fd;margin:6px 0 2px">How it works</div><canvas style="width:100%;height:150px;display:block;border-radius:8px;background:rgba(10,30,40,.6)"></canvas>'; requestAnimationFrame(howTick); }
+  if (!howD || howD.id !== d.id) howT0 = performance.now();
+  howD = d; howParts = howPlan(d);
+  var after = box.querySelector('h3'); after = after && after.nextElementSibling ? after.nextElementSibling.nextElementSibling : null; box.insertBefore(howCv, after);   // just under the name and its one-line summary
+}
+function howTick(now) {
+  requestAnimationFrame(howTick);
+  if (!howCv || !howCv.isConnected || !howParts || document.getElementById('cell').style.display !== 'block') return;
+  var c = howCv.lastChild, w = c.clientWidth, h = c.clientHeight; if (!w) return;
+  if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+  var g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  var P = howParts, t = (now - howT0) / 1000, cx = w / 2, cy = h / 2 + 4, R = 26, col = 'hsl(' + P.hue + ',70%,62%)';
+  g.font = '11px system-ui, sans-serif';
+  // what flows in (left) and out (right): little dots travel along each arrow
+  function flow(list, side) {
+    list.forEach(function (name, i) {
+      var y = list.length === 1 ? cy : 20 + i * (h - 40) / (list.length - 1);
+      var x0 = side < 0 ? 64 : cx + R + 6, x1 = side < 0 ? cx - R - 6 : w - 64;
+      g.strokeStyle = 'rgba(160,220,255,.25)'; g.beginPath(); g.moveTo(x0, y); g.quadraticCurveTo((x0 + x1) / 2, (y + cy) / 2, x1, side < 0 ? cy : cy); g.stroke();
+      for (var k = 0; k < 3; k++) { var u = ((t * 0.45 + k / 3 + i * 0.13) % 1), ax = side < 0 ? x0 : x0, bx = side < 0 ? x1 : x1;
+        var px = (1 - u) * (1 - u) * ax + 2 * (1 - u) * u * (ax + bx) / 2 + u * u * bx, py = (1 - u) * (1 - u) * y + 2 * (1 - u) * u * (y + cy) / 2 + u * u * cy;
+        g.fillStyle = name === 'sunlight' || name === 'light' ? '#ffe27a' : side < 0 ? '#9fd0ff' : '#ffb36b'; g.beginPath(); g.arc(px, py, 2.2, 0, 6.283); g.fill(); }
+      g.fillStyle = side < 0 ? '#bfe3ff' : '#ffd2a8'; g.textAlign = side < 0 ? 'right' : 'left'; g.fillText(name, side < 0 ? 60 : w - 60, y + 4);
+    });
+  }
+  flow(P.ins, -1); flow(P.outs, 1);
+  g.textAlign = 'center'; g.fillStyle = '#8ab'; g.fillText('in', 30, 12); g.fillText('out', w - 30, 12);
+  // the cell (or a cluster of cells for a many-celled body)
+  if (P.tail) { g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); for (var s = 0; s <= 12; s++) { var tx = cx - R - s * 3.2, ty = cy + Math.sin(t * 9 - s * 0.7) * s * 0.7; s ? g.lineTo(tx, ty) : g.moveTo(tx, ty); } g.stroke(); }
+  if (P.glow) { var gl = 0.25 + 0.2 * Math.sin(t * 3); g.fillStyle = 'rgba(150,255,220,' + gl.toFixed(2) + ')'; g.beginPath(); g.arc(cx, cy, R + 10, 0, 6.283); g.fill(); }
+  if (P.multi) { for (var m = 0; m < 7; m++) { var a = m * 0.898, rr = m ? R * 0.55 : 0; g.fillStyle = col; g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1; g.beginPath(); g.arc(cx + Math.cos(a + t * 0.3) * rr, cy + Math.sin(a + t * 0.3) * rr, R * 0.42, 0, 6.283); g.fill(); g.stroke(); } }
+  else { g.fillStyle = col; g.beginPath(); g.ellipse(cx, cy, R * (1 + 0.03 * Math.sin(t * 2)), R * 0.82, 0, 0, 6.283); g.fill(); }
+  if (P.wall) { g.strokeStyle = '#d8d0a0'; g.lineWidth = 3; g.beginPath(); g.ellipse(cx, cy, R + 3, R * 0.82 + 3, 0, 0, 6.283); g.stroke(); }
+  else if (P.mem) { g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2; g.beginPath(); g.ellipse(cx, cy, R + 2, R * 0.82 + 2, 0, 0, 6.283); g.stroke(); }
+  if (P.sticky) { g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1; for (var hh = 0; hh < 10; hh++) { var an = hh * 0.628; g.beginPath(); g.moveTo(cx + Math.cos(an) * R, cy + Math.sin(an) * R * 0.82); g.lineTo(cx + Math.cos(an) * (R + 6), cy + Math.sin(an) * (R * 0.82 + 6)); g.stroke(); } }
+  if (P.eye) { g.fillStyle = '#fff'; g.beginPath(); g.arc(cx + R * 0.55, cy - 6, 5, 0, 6.283); g.fill(); g.fillStyle = '#123'; g.beginPath(); g.arc(cx + R * 0.6, cy - 6, 2.4, 0, 6.283); g.fill(); }
+  if (P.brain) { var pz = 0.5 + 0.5 * Math.sin(t * 6); g.fillStyle = 'rgba(255,210,122,' + (0.5 + 0.5 * pz).toFixed(2) + ')'; g.beginPath(); g.arc(cx - 6, cy + 2, 4 + pz * 1.5, 0, 6.283); g.fill(); }
+  if (P.sleeping) { g.fillStyle = '#c9a0ff'; g.font = '10px system-ui'; g.fillText('🦠 zz', cx, cy + R + 14); }
+  var notes = []; if (P.brain) notes.push('gold: brain'); if (P.eye) notes.push('eye: senses'); if (P.tail) notes.push('tail: swims'); if (P.wall) notes.push('wall'); if (P.crispr) notes.push('virus memory'); if (P.multi) notes.push('about ' + P.cells.toLocaleString() + ' cells');
+  g.fillStyle = '#8ab'; g.font = '10px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(notes.join(' · '), cx, h - 5);
+}
 function closeCell() { follow = null; inspReq++; document.getElementById('cell').style.display = 'none'; }
 function onInspect(m) {
   var box = document.getElementById('cell');
@@ -2797,6 +2897,7 @@ function onInspect(m) {
     h += '<div><span>' + nm + '</span><span>' + g.len + ' amino acids · ' + Math.round(g.strength * 100) + '% on</span></div>'; });
   h += '</div><canvas id="dna"></canvas><div class="note">DNA map: each column is a stretch of letters (A green, C blue, G amber, T red); bright bands are genes.</div>';
   box.innerHTML = h; box.style.display = 'block';
+  howShow(box, d);
   document.getElementById('cellClose').onclick = closeCell;
   box.scrollTop = keepScroll;
   var c = document.getElementById('dna'), w = c.clientWidth, hh = c.clientHeight; c.width = w * dpr; c.height = hh * dpr; var g2 = c.getContext('2d'); g2.scale(dpr, dpr);
