@@ -1503,7 +1503,7 @@ var EvoSim = (function () {
   }
   function lifeStep(S) {
     if (S.step % 60 === 0 && S.agents.length > 0.92 * MAXPOP) mergeColonies(S);
-    var bmax = S.agents.length >= 0.95 * MAXPOP ? BIG : BMAX;
+    var bmax = S.agents.length >= 0.95 * MAXPOP ? BIG : BMAX;   // (mutants in a big colony start as a small share of it: always about 0.4 of a normal colony's cells)
     if (!S.lifeSeeded) { if (S.t >= DAY) seedLife(S); else return; }
     var A = S.A, T = S.T, r = S.rand, ag = S.agents, n = ag.length, i, a, k;
     if (!n) return;
@@ -1753,13 +1753,15 @@ var EvoSim = (function () {
         // A colony stands for about a billion cells. Mutants appear in it all the time, but only now and then does one take
         // over the whole colony — and one that has broken something the colony depends on almost never does.
         var m = { seq: seq0, n: swapped ? 1 : 0 };
-        if (r() < P_SWEEP * (1 - 0.6 * Math.min(1, F[FI.REPAIR]))) {
+        // More cells means more mutants: the chance a new mutant lineage worth following arises grows with the colony's size
+        // (≈60% for an ordinary colony at division, near-certain for the huge merged ones). Repair enzymes lower it.
+        if (r() < (1 - DM.exp(-0.458 * P_SWEEP / 0.6 * a.B / B0)) * (1 - 0.6 * Math.min(1, F[FI.REPAIR]))) {
           var cand = mutate2(S, seq0);
           if (cand.n > 0 && sweepOK(P, readGenomeCached(cand.seq), r)) { m = cand; if (swapped) m.n++; }
         }
         // A mutant starts as a small minority, not as half the colony: here it is followed as its own lineage holding 15% of the
         // cells, and it must out-grow its relatives to spread. Selection, not luck, decides which mutants win.
-        var shr = m.n > 0 ? MUT_SHARE : 0.5, half = a.B * shr, dX = (a.x + gauss(S) * 0.002 + L) % L, dY = Math.min(H - 0.002, Math.max(0.002, a.y + gauss(S) * 0.002)), d = mkAgent(S.nextAgent++, dX, dY, half, a.D * shr, a.E * shr, a.g, a.gen + 1, S.t, a.att, r() * 6.283, 0);
+        var shr = m.n > 0 ? Math.min(MUT_SHARE, MUT_SHARE * 2 * B0 / a.B) : 0.5, half = a.B * shr, dX = (a.x + gauss(S) * 0.002 + L) % L, dY = Math.min(H - 0.002, Math.max(0.002, a.y + gauss(S) * 0.002)), d = mkAgent(S.nextAgent++, dX, dY, half, a.D * shr, a.E * shr, a.g, a.gen + 1, S.t, a.att, r() * 6.283, 0);
         a.B -= half; a.D -= a.D * shr; a.E -= a.E * shr; a.gen++; if (a.nm) d.nm = a.nm.slice(); if (a.sp) d.sp = a.sp.slice(); if (a.pro) d.pro = a.pro; if (a.sym >= 0 && r() > 0.01) { d.sym = a.sym; d.P = null; }
         if (m.n > 0) { d.g = newGeno(S, m.seq, a.g, (parentG.hue + gauss(S) * 9 + 360) % 360); S.stats.mutants++; var pk = RG_TMP.get(m.seq); if (pk) phenoCache.set(d.g, pk); }
         S.geno[d.g].n++; births.push(d); S.stats.births++;
@@ -1912,10 +1914,10 @@ var EvoSim = (function () {
         var lid = FUNCS[f].id, share = counts[f] / n;
         if (share > 0.5 && !S.firsts['common_' + lid]) {
           S.firsts['common_' + lid] = 1;
-          if (S.firsts['lost_' + lid]) { S.firsts['lost_' + lid] = 0; log(S, 'Comeback: ' + FUNCS[f].name.toLowerCase() + ' is back in ' + Math.round(share * 100) + '% of colonies after nearly vanishing.', 'event'); }
+          if (S.firsts['lost_' + lid]) { S.firsts['lost_' + lid] = 0; if (S.t - (S.firsts['fx_' + lid] || -1e12) > 2 * YEAR) { S.firsts['fx_' + lid] = S.t; log(S, 'Comeback: ' + FUNCS[f].name.toLowerCase() + ' is back in ' + Math.round(share * 100) + '% of colonies after nearly vanishing.', 'event'); } }
         } else if (share < 0.1 && S.firsts['common_' + lid]) {
           S.firsts['common_' + lid] = 0; S.firsts['lost_' + lid] = 1;
-          log(S, 'Fading out: ' + FUNCS[f].name.toLowerCase() + ' — once in most colonies, now in only ' + Math.round(share * 100) + '%.' + (lid === 'T_NH3' || lid === 'T_PO4' || lid === 'T_DOM' ? ' Viruses use this pump as their way in, and nutrients are plentiful, so cells are better off without it.' : ''), 'event');
+          if (S.t - (S.firsts['fx_' + lid] || -1e12) > 2 * YEAR && (S.firsts['fx_' + lid] = S.t)) log(S, 'Fading out: ' + FUNCS[f].name.toLowerCase() + ' — once in most colonies, now in only ' + Math.round(share * 100) + '%.' + (lid === 'T_NH3' || lid === 'T_PO4' || lid === 'T_DOM' ? ' Viruses use this pump as their way in, and nutrients are plentiful, so cells are better off without it.' : ''), 'event');
         }
       }
     }
