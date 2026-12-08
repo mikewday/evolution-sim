@@ -170,7 +170,7 @@
     <div id="replayBar"></div>
     <div id="pausedBanner">Paused — press <b>▶</b> to continue</div>
     <aside id="moments"><button class="closeX" id="closeMoments" style="float:right">Close</button><h2 style="font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:4px 0 6px">Moments</h2>
-      <div class="note">Key events are caught automatically. Each clip starts about half a day before the event and replays it exactly — the same world, the same cells, the same mutations.</div><div id="momList"></div></aside>
+      <div class="note">Key events are caught automatically. Each clip starts about half a day before the event and replays it exactly — the same world, the same cells, the same mutations. The diamonds on the pond mark where the last few days’ moments happened (gold: a first, red: a die-off, blue: other news). Click or tap one, or rest the magnifier on it, to replay it.</div><div id="momList"></div></aside>
     <aside id="formsBox"><button id="closeForms" style="float:right">Close</button><button id="refreshForms" style="float:right;margin-right:6px">Refresh</button>
       <h2 style="font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:4px 0 6px">Life forms</h2>
       <div class="note">Colonies grouped by what they can do. A new form is recorded once 5 colonies share a combination of abilities; extinct forms stay on the record.</div>
@@ -868,8 +868,18 @@ function lookLens(sx, wy, sy, now) {
   if (hl && touchLook) {   // on touch: a ring that fills over one second — lift after it's full to pick this colony
     var fr = Math.min(1, (now - hlSince) / DWELL_MS); ctx.save(); ctx.strokeStyle = fr >= 1 ? '#7fe0c8' : 'rgba(255,224,130,.95)'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(mx, my, LENS_R + 5, -Math.PI / 2, -Math.PI / 2 + fr * 6.283); ctx.stroke(); ctx.restore(); }
-  var pin = pinHits.find(function (ph) { return Math.abs(ph.x - mx) < 8 && Math.abs(ph.y - my) < 9; });
-  if (pin) { lens(mx, my, sx, wy, sy, now, null, 'Pin: ' + pin.e.msg.slice(0, 70) + (pin.e.msg.length > 70 ? '…' : '') + ' — click to replay', '#ffd27a'); return; }
+  var pin = pinAt(mx, my, touchLook ? 20 : 14), pinKey = pin ? pin.e.t + pin.e.msg : null;
+  if (pinKey !== (hlPin && hlPin.key)) { hlPin = pin ? { key: pinKey, e: pin.e, since: now } : null; }
+  if (pin) {   // event pins win over colonies under the ring: they are what you aimed at
+    var hasClip = !!momentFor(pin.e), act2 = hasClip ? 'replay this moment' : 'read what happened here';
+    if (touchLook) { var fp = Math.min(1, (now - hlPin.since) / DWELL_MS); ctx.save(); ctx.strokeStyle = fp >= 1 ? '#ffd27a' : 'rgba(255,224,130,.55)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(mx, my, LENS_R + 5, -Math.PI / 2, -Math.PI / 2 + fp * 6.283); ctx.stroke(); ctx.restore(); }
+    var lead = !touchLook ? 'Click to ' + act2 : now - hlPin.since >= DWELL_MS ? 'Lift your finger to ' + act2 : 'Hold still on the pin…';
+    var room = VIEWW < 500 ? 0 : 60;
+    lens(mx, my, sx, wy, sy, now, null, room ? lead + ': ' + pin.e.msg.slice(0, room) + (pin.e.msg.length > room ? '…' : '') : lead, '#ffd27a');
+    var ox = mx + (pin.x - mx) * LENS_Z, oy = my + (pin.y - my) * LENS_Z, pc = /die-off/.test(pin.e.msg) ? '#ff6b6b' : pin.e.kind === 'first' ? '#ffd27a' : '#9fd0ff';   // the pin itself, magnified
+    ctx.save(); ctx.fillStyle = pc; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(ox, oy - 20); ctx.lineTo(ox + 12, oy - 2); ctx.lineTo(ox, oy + 14); ctx.lineTo(ox - 12, oy - 2); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+    return; }
   var tipT = !hl ? 'Picture held still — the pond keeps running' : !touchLook ? 'Click to look inside this colony' : now - hlSince >= DWELL_MS ? 'Lift your finger to open this colony' : 'Hold still on it for a second…';
   lens(mx, my, sx, wy, sy, now, hl, tipT, hl ? '#7fe0c8' : '#cfe');
 }
@@ -886,7 +896,7 @@ function spotLens(sx, wy, sy, now) {
   lens(p.x, p.y, sx, wy, sy, now, null, 'Colony ' + (rank + 1) + ' of ' + n + '  ·  ◀ ▶ to step', '#7fe0c8');
 }
 var camOn = false, kinOn = false, kinSet = null, kinAt = 0, DRAWZ = 1;
-window.__pondDebug = function () { var c = F && F.cells ? [F.cells[0] * W / E.L, layout.wy + F.cells[1] * layout.wh / E.H] : null; return { kin: kinSet ? kinSet.size : null, kinOn: kinOn, follow: follow && follow.id, cell0: c }; };
+window.__pondDebug = function () { var c = F && F.cells ? [F.cells[0] * W / E.L, layout.wy + F.cells[1] * layout.wh / E.H] : null; return { pins: pinHits.map(function (p) { return [p.x, p.y, p.e.msg.slice(0, 30)]; }), panX: panX, kin: kinSet ? kinSet.size : null, kinOn: kinOn, follow: follow && follow.id, cell0: c }; };
 // Follow cam: a picture-in-picture in the top-right corner, six times closer, tracking the chosen colony
 function followCam(sx, wy, sy, now) {
   var p = cellPos(follow.id); if (!p) return;
@@ -905,13 +915,17 @@ function kinRings(sx, wy, sy) {
   ctx.restore();
 }
 // Event pins: where recent firsts and die-offs happened (last 3 sim-days); click a pin to replay it
-var pinHits = [];
+var pinHits = [], hlPin = null;
+if (/[?&]pintest\b/.test(location.search)) window.__addPin = function (msg, x, y) { events.push({ t: F.t, x: x, y: y, kind: 'first', msg: msg }); };   // test pages only
+function pinAt(x, y, rad) { var best = null, bd = rad * rad; for (var i = 0; i < pinHits.length; i++) { var d = (pinHits[i].x - x) * (pinHits[i].x - x) + (pinHits[i].y - y) * (pinHits[i].y - y); if (d < bd) { bd = d; best = pinHits[i]; } } return best; }
+function momentFor(e) { return moments.find(function (mo) { return Math.abs(mo.tEvent - e.t) < 1 && mo.seed === curSeed && (!mo.live || mo.clip); }); }
+function openPin(e) { var mm = momentFor(e); if (mm) playMoment(mm); else toast(e.msg); }
 function pinsDraw(sx, wy, sy, now) {
   pinHits = []; if (!events || !F) return;
   ctx.save(); ctx.font = '10px system-ui, sans-serif';
   for (var i = events.length - 1; i >= 0; i--) { var e = events[i]; if (F.t - e.t > 3 * E.DAY) break; if (e.x === undefined) continue;
     var px = e.x * sx, py = wy + e.y * sy, c = /die-off/.test(e.msg) ? '#ff6b6b' : e.kind === 'first' ? '#ffd27a' : '#9fd0ff';
-    ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(px, py - 9); ctx.lineTo(px + 5, py - 3); ctx.lineTo(px, py + 3); ctx.lineTo(px - 5, py - 3); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(px, py - 11); ctx.lineTo(px + 6.5, py - 3); ctx.lineTo(px, py + 5); ctx.lineTo(px - 6.5, py - 3); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.stroke(); pinHits.push({ x: px, y: py - 3, e: e }); }
   ctx.restore();
 }
@@ -938,10 +952,9 @@ cv.addEventListener('click', function (ev) {
   if (!F) return;
   var r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
   if (y < layout.wy || y > layout.wy + layout.wh) return;
-  for (var pi = 0; pi < pinHits.length; pi++) { var ph = pinHits[pi]; if (Math.abs(ph.x - x) < 8 && Math.abs(ph.y - y) < 9) {
-    var mm = moments.find(function (mo) { return Math.abs(mo.tEvent - ph.e.t) < 1 && mo.seed === curSeed; });
-    if (mm) playMoment(mm); else toast(ph.e.msg); return; } }
-  if (looking && lookMouse && Math.hypot(x - lookMouse.x, y - lookMouse.y) < LENS_R) { x = lookMouse.x + (x - lookMouse.x) / LENS_Z; y = lookMouse.y + (y - lookMouse.y) / LENS_Z; }   // a tap inside the magnifier means what it shows
+  var inLens = looking && lookMouse && Math.hypot(x - lookMouse.x, y - lookMouse.y) < LENS_R;
+  if (inLens) { x = lookMouse.x + (x - lookMouse.x) / LENS_Z; y = lookMouse.y + (y - lookMouse.y) / LENS_Z; }   // a tap inside the magnifier means what it shows
+  var pk = pinAt(x, y, inLens ? 8 : 14); if (pk) { openPin(pk.e); return; }
   var wx = x / W * E.L, wyy = (y - layout.wy) / layout.wh * E.H, pick = nearestCell(x, y, 34);
   lastClick = ev;
   if (pick) act().postMessage({ cmd: 'inspect', id: pick.id, req: ++inspReq });   // the colony you saw, wherever it has moved since
@@ -1376,7 +1389,8 @@ cv.addEventListener('touchstart', function (ev) { if (ev.touches.length === 1) {
 cv.addEventListener('touchend', function (ev) {
   clearTimeout(holdT); touchStart = null;
   if (touchLook) { touchLook = false; ev.preventDefault();
-    if (hl && performance.now() - hlSince >= DWELL_MS) { act().postMessage({ cmd: 'inspect', id: hl.id, req: ++inspReq }); lookUntil = performance.now() + 600; }   // rested on it for a second: that's your pick
+    if (hlPin && performance.now() - hlPin.since >= DWELL_MS) { openPin(hlPin.e); hlPin = null; lookUntil = performance.now() + 600; }
+    else if (hl && performance.now() - hlSince >= DWELL_MS) { act().postMessage({ cmd: 'inspect', id: hl.id, req: ++inspReq }); lookUntil = performance.now() + 600; }   // rested on it for a second: that's your pick
     else lookUntil = performance.now() + 3500; }   // otherwise the magnifier stays a few seconds so you can tap something in it
 }, { passive: false });
 document.getElementById('rewBtn').onclick = function () { if (replaying) { toast('Already replaying — press Back to live first.'); return; } worker.postMessage({ cmd: 'rewind' }); };
