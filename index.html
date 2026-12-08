@@ -1808,7 +1808,7 @@ var EvoSim = (function () {
     if (S.lifeSeeded && n === 0 && !S.firsts.extinct) { S.firsts.extinct = 1; log(S, 'Life has gone extinct.', 'event'); }
     // a die-off: population down 40% from its level a day ago
     var dayAgo = null; for (i = S.hist.length - 1; i >= 0; i--) if (S.t - S.hist[i][0] >= DAY) { dayAgo = S.hist[i]; break; }
-    if (dayAgo && dayAgo[1] > 200 && n < dayAgo[1] * 0.6 && S.t - (S.lastDieOff || -1e12) > 3 * DAY) { S.lastDieOff = S.t; log(S, 'Mass die-off: the population fell ' + Math.round((1 - n / dayAgo[1]) * 100) + '% in a day.', 'event'); }
+    if (dayAgo && dayAgo[1] > 200 && n < dayAgo[1] * 0.4 && S.t - (S.lastDieOff || -1e12) > 3 * DAY) { S.lastDieOff = S.t; log(S, 'Mass die-off: the population fell ' + Math.round((1 - n / dayAgo[1]) * 100) + '% in a day.', 'event'); }
     if (S.atm[IDX.O2] / AIR_MMOL > 1e-5 && !S.firsts.o2air) { S.firsts.o2air = 1; log(S, 'Oxygen is building up in the air for the first time.', 'first'); }
     // forget lineage records that no living cell descends from (keeps saves small)
     if (S.step % 1440 === 0) pruneGeno(S);
