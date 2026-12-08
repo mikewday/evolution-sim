@@ -1215,19 +1215,19 @@ var EvoSim = (function () {
       if (hr) newVirus(S, hr, -1, patchOf(h.x, h.y), 1e6);
     }
     if (!V.length) return;
-    var hasCr = FI.CRISPR;
-    for (i = 0; i < n0; i++) {
+    var hasCr = FI.CRISPR, VEV = 5;   // infections are worked out every 5th step, over 5 steps' time (each step's chance is small)
+    for (i = 0; S.step % VEV === 0 && i < n0; i++) {
       var a = ag[i]; if (a.dead) continue;
       var P = phx(S, a), rc = recOf(P); if (!rc) continue;
       k = patchOf(a.x, a.y);
       var shield = -1;
       for (v = 0; v < V.length; v++) {
         var vp = S.vp[v], Vk = vp[k]; if (Vk < 1) continue;
-        var m = recMatch(rc, V[v].rec); if (m < 0.01) continue;
+        var vc = P.vmc || (P.vmc = {}), m = vc[V[v].id]; if (m === undefined) m = vc[V[v].id] = recMatch(rc, V[v].rec); if (m < 0.01) continue;   // cached per strain and virus
         if (shield < 0) { var BP = P.body || bodyOf(P); shield = (1 - 0.5 * Math.min(1, P.F[FI.MEMB])) * (1 - 0.6 * Math.min(1, P.F[FI.WALL])) * BP.sf; }
-        var p = 1 - DM.exp(-ADS * Vk / PATCH_ML * (DT / 60) * m * shield), cells = a.B / CELL_MMOL, hit = cells * p;
+        var p = 1 - DM.exp(-ADS * Vk / PATCH_ML * (VEV * DT / 60) * m * shield), cells = a.B / CELL_MMOL, hit = cells * p;
         if (a.sp && a.sp.indexOf(V[v].id) >= 0) { vp[k] = Math.max(0, Vk - hit); continue; }      // remembered: the injected DNA is cut up
-        if (P.F[hasCr] > 0.3 && r() < 0.02 * Math.min(1, P.F[hasCr])) {                             // a few survivors file a snippet of it away
+        if (P.F[hasCr] > 0.3 && r() < 0.1 * Math.min(1, P.F[hasCr])) {                             // a few survivors file a snippet of it away
           (a.sp || (a.sp = [])).push(V[v].id); if (a.sp.length > 8) a.sp.shift();
           if (!S.firsts.crispr) { S.firsts.crispr = 1; log(S, 'Immune memory: cells keep a snippet of a virus\'s DNA and use it to cut up that virus when it comes back (CRISPR).', 'first'); }
         }
@@ -1242,10 +1242,11 @@ var EvoSim = (function () {
       }
     }
     // particles break down (faster in sunlight without an ozone layer), and drift to neighbouring water
+    if (S.step % VEV !== 0) return;   // decay and drift are also worked out every 5th step
     var uv = 1 - ozoneOf(S), spread = S.step % 10 === 0, tmp = spread ? new Float64Array(N) : null;
     for (v = V.length - 1; v >= 0; v--) {
       var vp2 = S.vp[v], tot = 0;
-      for (k = 0; k < N; k++) { if (!vp2[k]) continue; var keep = 1 - DT * (1e-5 + 3e-5 * uv * Math.min(1, S.light[k] / 300)); vp2[k] *= keep; if (vp2[k] < 0.01) vp2[k] = 0; tot += vp2[k]; }
+      for (k = 0; k < N; k++) { if (!vp2[k]) continue; var keep = 1 - VEV * DT * (1e-5 + 3e-5 * uv * Math.min(1, S.light[k] / 300)); vp2[k] *= keep; if (vp2[k] < 0.01) vp2[k] = 0; tot += vp2[k]; }
       if (spread && tot > 0) {
         tmp.fill(0);
         for (k = 0; k < N; k++) { var c0 = vp2[k]; if (!c0) continue; var ii = k % NX, jj = (k - ii) / NX, mv = 0.05 * c0;
