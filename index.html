@@ -3279,7 +3279,10 @@ function clipParse(buf) { var u = new Uint8Array(buf), dv = new DataView(buf); i
   var n = dv.getUint32(4, true); return { meta: JSON.parse(new TextDecoder().decode(u.subarray(8, 8 + n))), buf: buf.slice(8 + n) }; }
 function slug(s) { return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40); }
 async function momentsDir() { if (!dirHandle || !(await ensurePerm(dirHandle, false))) return null; try { return await dirHandle.getDirectoryHandle('moments', { create: true }); } catch (e) { return null; } }
+function sameMoment(a, b) { return a.seed === b.seed && Math.abs(a.tEvent - b.tEvent) < 1 && a.title === b.title; }
 async function persistMoment(m) {
+  // The same world always replays the same history, so watching it again (or the PC's list arriving) can meet a moment already kept
+  if (moments.some(function (x) { return sameMoment(x, m.meta) && (!x.live || x.clip); })) return;
   var meta = m.meta, d = new Date(), p2 = function (x) { return (x < 10 ? '0' : '') + x; };
   meta.file = 'moment-' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '-' + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds()) + '-' + slug(meta.title) + '.evoclip';
   var bytes = clipBytes(meta, m.buf), where = 'this browser';
@@ -3331,7 +3334,8 @@ function mergeLive() {
   liveMoments.forEach(function (m) { if (m.seed !== curSeed) return; if (have[m.file]) { if (m.clip) have[m.file].clip = m.clip; } else moments.push(m); });
   moments.sort(function (a, b) { return a.tEvent - b.tEvent; }); renderMoments();
 }
-function mine() { return moments.filter(function (m) { return m.seed === curSeed; }); }
+function mine() { var out = []; moments.forEach(function (m) { if (m.seed !== curSeed) return; var i = out.findIndex(function (x) { return sameMoment(x, m); });
+  if (i < 0) out.push(m); else if (out[i].live && !out[i].clip && (!m.live || m.clip)) out[i] = m; }); return out; }   // one entry per event, the playable copy if there is one
 function renderMoments() {
   var own = mine(), list = own;
   document.getElementById('momBtn').textContent = 'Moments' + (own.length ? ' (' + own.length + ')' : '');
