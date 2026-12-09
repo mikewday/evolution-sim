@@ -6,13 +6,24 @@ and DNA-based life evolving in it. Live page: https://mikewday.github.io/evoluti
 Runs entirely in the browser (Chrome or Edge). The official world runs on one PC and saves to a
 folder on that PC (Choose saves folder); visitors who open the page start their own world.
 
-## v2 (Dec 2026) — the main site
+## Documentation
+**[Primordial Pond — Documentation (PDF)](docs/Primordial-Pond-Documentation.pdf)**: how to use the site, how the live pond is
+published, the world, chemistry, DNA and evolution, everything that can evolve, viruses, how close it is to real life, versions,
+files and the license. Its source is in `docs/source/` and it is kept up to date with each change.
+
+## Now (Dec 2026, engine v2.4)
+- Official world: **Pond 5** (seed 20261211, started 8 Dec 2026), running on the creator's PC at `?pond=5` and saving to
+  `saves-pond5`. Watch it at https://mikewday.github.io/evolution-sim/?watch (snapshot and moments published every 6 hours).
+- v2.4: shaped pond floor (sunlit shelf, slope, deep basin, beach), mud and mat drawing, phone panning, per-world moments
+  published to watchers, selectable event diamonds.
+- Earlier engines stay online: /v2.3/, /v2.2/, /v2.1/ and /v1/ (Pond 2).
+
+## v2 (Dec 2026)
 - Bodies built by genes: body size, length, walls and upright fronds; grazing; ageing; bigger bodies run slower per gram.
 - Temperature: each strain's best temperature comes from its proteins' amino-acid make-up (I, V, Y, W, R, E, L share).
 - Nitrogen cycle: N2 in the air, nitrate; nitrogenase, nitrification, denitrification and nitrate-to-ammonia can evolve.
 - Viruses: they enter through the host's nutrient pump; hosts escape by changing it, viruses follow; CRISPR memory can evolve.
 - Mutations sweep a colony at 60% of divisions (tuned on 50-day fresh-world runs).
-- Official world: Pond 3 (saves-pond3), watched at ?watch. Pond 2 and the v1.8 engine live on at /v1/ (watch: /v1/?watch).
 
 ## Status (v0.7, Dec 2026)
 - Phase 1 done: water world (real substances and reaction energies, heat, light, currents,
@@ -61,9 +72,10 @@ folder on that PC (Choose saves folder); visitors who open the page start their 
 
 ## Watch the live pond
 
-https://mikewday.github.io/evolution-sim/?watch opens the newest snapshot of Pond 2, which runs on the creator's PC. It is published every few hours and plays forward in your browser exactly as it does on the PC (the simulation is deterministic). Nothing you do there changes the real pond.
+https://mikewday.github.io/evolution-sim/?watch opens the newest snapshot of Pond 5, which runs on the creator's PC. It is published every few hours and plays forward in your browser exactly as it does on the PC (the simulation is deterministic). Nothing you do there changes the real pond.
 
-Publishing: `node tools/publish-live.js <latest.evo>` checks the save and writes `live/pond2.evo` and `live/live.json`.
+Publishing: `node tools/publish-live.js <latest.evo> "Pond 5" pond5 --moments <moments folder>` checks the save and writes
+`live/pond5.evo`, `live/pond5.json`, `live/pond5-moments.json` and the newest clips in `live/pond5-clips/`.
 
 ## Credits and license
 Created by **Michael Day**, developed together with **Claude** (an AI model by Anthropic) as co-developer;
