@@ -65,7 +65,9 @@ var EvoSim = (function () {
   var NX = 160, NY = 48, DX = 0.05, Z = 0.05;          // 8 m x 2.4 m slice, 5 cm thick
   var N = NX * NY, H = NY * DX, L = NX * DX;
   // ---- Living mud (v3): four layers under every floor column, 0-1, 1-3, 3-10 and 10-30 cm, holding pore water and solids ----
-  var NL = 4, LTH = [0.01, 0.02, 0.07, 0.20], POR = [0.85, 0.8, 0.7, 0.6];
+  // Layer 0 (the top ~6 cm, the living, burrowed zone of real sediment) holds exactly one water cell's volume of pore water,
+  // so colonies living in it run the same life code against the mud's own chemistry.
+  var NL = 4, POR = [0.85, 0.8, 0.7, 0.6], LTH = [0.125 / (DX * Z * 0.85 * 1000), 0.06, 0.08, 0.10];
   var PORE = LTH.map(function (t, l) { return t * DX * Z * POR[l] * 1000; });   // litres of pore water per layer cell
   var D_MUD = 1.5e-9, W_BUR = 4.8e-9;   // molecular diffusion in pore water (m2/s, before tortuosity); burial speed (m/s): ~20 years to pass 30 cm
   // ---- Terrain (v2.4 worlds): a real pond floor — a sunlit shelf about 30 cm deep, a slope, the deep basin with its vents,
@@ -178,6 +180,7 @@ var EvoSim = (function () {
       glow: new Float64Array(N),        // light given off by glowing cells last minute, W/m^2 (seen this minute)
       mud: MUD0,                       // living mud: layer, species, column (mmol); layer 0 is the old single sediment layer
       sed: MUD0.subarray(0, NS * NX),   // the top mud layer, per species and column, mmol
+      bub: new Float64Array(NX),          // bubbles leaving each column recently (for drawing), mmol
       atm: new Float64Array(NS),        // atmosphere, mmol
       crust: new Float64Array(NS),      // net amount given to (+) / taken from (-) the crust
       ocean: new Float64Array(NS),      // net amount given to (+) / taken from (-) the open sea
@@ -516,8 +519,10 @@ var EvoSim = (function () {
   }
 
   // ---- Living mud: exchange with the water, burial, carbonate, and the same chemistry as the water, at pore-water volume ----
+  var BUBG;   // [species, saturation mM at 1 atm] for the gases that form bubbles
   var NR = REACTIONS.length, THM = new Float64Array(NL * NX * NR), DLAY = POR.map(function (p) { return D_MUD * p * p; });
   function mudStep(S, A, T) {
+    if (!BUBG) BUBG = [[IDX.CH4, 1.4], [IDX.H2, 0.8], [IDX.N2, 0.65], [IDX.CO2, 33]];
     var M = S.mud, area = DX * Z, i, l, s, o, NSX = NS * NX, bur = new Float64Array(NS);
     // 1. Dissolved substances diffuse between the bottom water and the top layer, and between layers
     for (s = 0; s < NS; s++) { if (SPECIES[s].settle) continue;
@@ -547,7 +552,17 @@ var EvoSim = (function () {
       var xi = (-B2 + Math.sqrt(B2 * B2 - 4 * C2)) / 2; if (xi > cc) xi = cc; if (-xi > hh) xi = -hh; if (-xi > bb) xi = -bb;
       var xa = xi * V; M[oH] += xa; M[oB] += xa; M[oC] -= xa; S.water -= xa; T[kT] -= xa * dHb / CAP;
     }
-    // 4. Chemistry: the same reactions as in the water, at the pore water's volume (heat goes to the water above)
+    // 4. Bubbles: when the dissolved gases in the mud would boil out at the local pressure, the excess rises straight to the air
+    for (i = 0; i < NX; i++) { S.bub[i] *= 0.995;
+      var depthW = (FB[i] + 1) * DX, zl = 0;
+      for (l = 0; l < NL; l++) { zl += LTH[l] / 2; var Vb = PORE[l], ratio = 0, gi;
+        for (gi = 0; gi < BUBG.length; gi++) ratio += M[l * NSX + BUBG[gi][0] * NX + i] / Vb / BUBG[gi][1];
+        var Pb = 1 + (depthW + zl) / 10.3; zl += LTH[l] / 2;
+        if (ratio > Pb) { var fx = 0.5 * (1 - Pb / ratio);
+          for (gi = 0; gi < BUBG.length; gi++) { var ob2 = l * NSX + BUBG[gi][0] * NX + i, mb = M[ob2] * fx; if (!(mb > 0)) continue;
+            M[ob2] -= mb; acct(S.atm, S.atmC, BUBG[gi][0], mb); S.bub[i] += mb;
+            if (BUBG[gi][0] === IDX.CH4 && !S.firsts.bubbles && mb > 1e-4) { S.firsts.bubbles = 1; log(S, 'Methane bubbles: gas from rotting mud starts rising to the air.', 'first', (i + 0.5) * DX, depthW - 0.01); } } } } }
+    // 5. Chemistry: the same reactions as in the water, at the pore water's volume (heat goes to the water above)
     var water = 0, refresh = S.step % 10 === 0;
     for (l = 0; l < NL; l++) { var V2 = PORE[l], base = l * NSX;
       for (i = 0; i < NX; i++) { var kT2 = FB[i] * NX + i, Tk = T[kT2];
@@ -1476,6 +1491,12 @@ var EvoSim = (function () {
     }
     S.stats.merged = (S.stats.merged || 0) + merged;
   }
+  // Colonies living in the mud (att === 2) run against the top mud layer: while one is being worked out, the top layer and the
+  // bottom water cell of its column trade places (both hold 0.125 L), and the light there is dark. Pure exchanges: nothing is lost.
+  var MUDL = new Float64Array(NX);
+  function mudSwap(S, i) { var kb = FB[i] * NX + i, A = S.A, M = S.mud, t;
+    for (var s = 0; s < NS; s++) { t = A[s * N + kb]; A[s * N + kb] = M[s * NX + i]; M[s * NX + i] = t; }
+    t = S.light[kb]; S.light[kb] = MUDL[i]; MUDL[i] = t; }
   function lifeStep(S) {
     if (S.step % 60 === 0 && S.agents.length > 0.92 * MAXPOP) mergeColonies(S);
     var bmax = S.agents.length >= 0.95 * MAXPOP ? BIG : BMAX;   // (mutants in a big colony start as a small share of it: always about 0.4 of a normal colony's cells)
@@ -1493,9 +1514,12 @@ var EvoSim = (function () {
     }
     virusStep(S);
     var births = [];
+    var swapCol = -1;
     for (i = 0; i < n; i++) {
+      if (swapCol >= 0) { mudSwap(S, swapCol); swapCol = -1; }
       a = ag[i]; S._cur = a; if (a.dead) continue;
       var P = phx(S, a); k = patchOf(a.x, a.y);
+      if (a.att === 2) { swapCol = k % NX; mudSwap(S, swapCol); }
       // Each colony is a population of identical units: single cells, or many-celled bodies built by the same genes.
       var BP = P.body || bodyOf(P), B = a.B * BP.kS, c, x, rel, need;   // bigger bodies run slower per gram (Kleiber's law)
       var o2 = A[iO2 + k] / VOL_L, anaer = 1 / (1 + o2 / 0.003);
@@ -1561,7 +1585,7 @@ var EvoSim = (function () {
         }
       }
       var Pabs = 0, lightUsed = 0;
-      var kL = a.att && BP.upright ? patchOf(a.x, a.y - BP.len) : k;   // an upright frond holds its leaves up in brighter water
+      var kL = a.att === 1 && BP.upright ? patchOf(a.x, a.y - BP.len) : k;   // an upright frond holds its leaves up in brighter water
       if (F[FI.PIG] > 0 && S.light[kL] > 0) { // light: water-splitting photosynthesis, or just a light pump
         Pabs = S.light[kL] * ASPEC * Math.min(1, F[FI.PIG]) * acc * B * DT;
         var ph = Math.min(F[FI.E_PHOTO], F[FI.PIG]);
@@ -1693,7 +1717,11 @@ var EvoSim = (function () {
         if (a.x < 0) a.x += L; if (a.x >= L) a.x -= L;
         if (a.y < 0.002) a.y = 0.004 - a.y;
         var fy = H; if (TERR) { fy = floorY(a.x); if (a.y > fy - 0.002 && floorY(ox) > fy) { a.x = ox; fy = floorY(ox); } }   // a wall of rock: bump off it
-        if (a.y > fy - 0.002) { a.y = fy - 0.002; if (F[FI.ADH] > 0.25 && r() < F[FI.ADH] * (BA && BA[6] > 0.3 ? 2 : 1)) a.att = 1; }
+        if (a.y > fy - 0.002) { a.y = fy - 0.002; if (F[FI.ADH] > 0.25 && r() < F[FI.ADH] * (BA && BA[6] > 0.3 ? 2 : 1)) a.att = 1;
+          else if (F[FI.FLAG] < 0.3 && r() < 0.004) { a.att = 2; a.y = fy + 0.004 + r() * (LTH[0] - 0.008);   // settled cells get buried in the soft top mud
+            if (!S.firsts.mudLife) { S.firsts.mudLife = 1; log(S, 'Life in the mud: settled colonies are buried and start living on the mud\'s own chemistry, in the dark.', 'first', a.x, fy); } } }
+      } else if (a.att === 2) {   // in the mud: storms stir colonies back out; swimmers can work their way up
+        if ((S.storming && r() < 1.2e-5 * DT) || (F[FI.FLAG] > 0.3 && r() < 1e-3 * Math.min(1.5, F[FI.FLAG]))) { a.att = 0; a.y = floorY(a.x) - 0.004; }
       } else if (r() < 2e-4 * DT * (1 - Math.min(1, F[FI.ADH]))) a.att = 0;
       // --- division ---
       if (a.B >= 2 * B0 && n + births.length < MAXPOP) {
@@ -1740,9 +1768,11 @@ var EvoSim = (function () {
         var shr = m.n > 0 ? Math.min(MUT_SHARE, MUT_SHARE * 2 * B0 / a.B) : 0.5, half = a.B * shr, dX = (a.x + gauss(S) * 0.002 + L) % L, dY = Math.min(H - 0.002, Math.max(0.002, a.y + gauss(S) * 0.002)), d = (TERR && dY > floorY(dX) - 0.002 && (floorY(dX) < floorY(a.x) && (dX = a.x), dY = floorY(dX) - 0.002)), d = mkAgent(S.nextAgent++, dX, dY, half, a.D * shr, a.E * shr, a.g, a.gen + 1, S.t, a.att, r() * 6.283, 0);
         a.B -= half; a.D -= a.D * shr; a.E -= a.E * shr; a.gen++; if (a.nm) d.nm = a.nm.slice(); if (a.sp) d.sp = a.sp.slice(); if (a.pro) d.pro = a.pro; if (a.sym >= 0 && r() > 0.01) { d.sym = a.sym; d.P = null; }
         if (m.n > 0) { d.g = newGeno(S, m.seq, a.g, (parentG.hue + gauss(S) * 9 + 360) % 360); S.stats.mutants++; var pk = RG_TMP.get(m.seq); if (pk) phenoCache.set(d.g, pk); }
+        if (a.att === 2) { d.att = 2; d.x = a.x; d.y = a.y; }   // born in the mud, stays in the mud
         S.geno[d.g].n++; births.push(d); S.stats.births++;
       }
     }
+    if (swapCol >= 0) mudSwap(S, swapCol);
     // remove the dead (in order), add the newborn
     var out = [];
     S._cur = null;
@@ -2150,7 +2180,7 @@ var EvoSim = (function () {
     unpack: function (buf) { var u = new Uint8Array(buf, 0, 2); if (u[0] !== 0x1f || u[1] !== 0x8b) return Promise.resolve(buf); return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); },
     FUNCS: FUNCS, describeAgent: describeAgent, phenoOf: function (S, a) { return phx(S, a).F; }, brainOf: function (S, a) { return phx(S, a).neu.length; }, SENSES: SENSES, ACTIONS: ACTIONS, FI: FI, readGenome: readGenome, CODON: CODON,
     SPECIES: SPECIES, IDX: IDX, NX: NX, NY: NY, N: N, DX: DX, DT: DT, DAY: DAY, YEAR_DAYS: YEAR_DAYS, VOL_L: VOL_L,
-    VENT_X0: VENT_X0, VENT_X1: VENT_X1, PSI: PSI, H: H, L: L,
+    VENT_X0: VENT_X0, VENT_X1: VENT_X1, PSI: PSI, H: H, L: L, MUD_LTH: LTH, NL: NL,
     floorRows: function () { return TERR ? Array.from(FB) : null; }, floorY: floorY, setNewTerrain: function (v) { TERR_NEW = !!v; },
     create: create, step: step, check: check, fingerprint: fingerprint, stats: stats, sunAt: sunAt, airTemp: airTemp, ventsNow: ventsNow, earthPlan: earthPlan, climate: climate, ozoneOf: ozoneOf, YEAR: YEAR,
     flowModes: flowModes, flowVel: flowVel, stormAt: stormAt,

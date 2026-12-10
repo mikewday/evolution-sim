@@ -228,12 +228,15 @@ var SEED = (function () { var m = location.search.match(/seed=(\d+)/); return m 
 var workerSrc = document.getElementById('simcode').textContent + '\n(' + function () {
   var S = null, speed = 600, paused = false, carry = 0, lastWall = 0, lastCheck = 0, sentEvents = null, achieved = 0;
   function frame() {
-    var A = new Float32Array(S.A), T = new Float32Array(S.T), Lt = new Float32Array(S.light), sed = new Float32Array(S.sed);
+    var A = new Float32Array(S.A), T = new Float32Array(S.T), Lt = new Float32Array(S.light), sed = new Float32Array(S.sed), mud = S.mud ? (function () {   // per layer and column: iron sulfide, rust, dead matter, iron phosphate
+      var NSv = S.A.length / (S.T.length), NXv = S.sed.length / NSv, I = EvoSim.IDX, out = new Float32Array(4 * NXv * 4), ids = [I.FeS, I.Fe2O3, I.POM, I.VIV];
+      for (var l = 0; l < 4; l++) for (var i = 0; i < NXv; i++) for (var q = 0; q < 4; q++) out[(l * NXv + i) * 4 + q] = S.mud[(l * NSv + ids[q]) * NXv + i];
+      return out; })() : null, bub = S.bub ? new Float32Array(S.bub) : null;
     var ag = S.agents, P = new Float32Array(ag.length * 19), IDS = new Int32Array(ag.length), FI = EvoSim.FI;
     for (var q = 0; q < ag.length; q++) { var a = ag[q], F = EvoSim.phenoOf(S, a), o = q * 19, G = S.geno[a.g]; IDS[q] = a.id; var BD = EvoSim.bodyInfo(S, a), FF = EvoSim.phenoFull(S, a);
       P[o] = a.x; P[o + 1] = a.y; P[o + 2] = a.B; P[o + 3] = G ? G.hue : 0; P[o + 4] = F[FI.PIG]; P[o + 5] = F[FI.FLAG]; P[o + 6] = F[FI.PRED]; P[o + 7] = a.att; P[o + 8] = F[FI.MEMB]; P[o + 9] = F[FI.E_PHOTO]; P[o + 10] = a.cl || 0; P[o + 11] = EvoSim.brainOf(S, a); P[o + 12] = a.gl || 0; P[o + 13] = a.sym >= 0 && S.geno[a.sym] ? S.geno[a.sym].hue : -1; P[o + 10] = BD.D; P[o + 14] = Math.min(1, FF[FI.ELONG]); P[o + 15] = BD.upright ? 1 : 0; P[o + 16] = BD.len; P[o + 17] = FF[FI.SENSE]; P[o + 18] = a.dir; }
     var VT = new Float32Array(EvoSim.N); for (var vq = 0; vq < S.vp.length; vq++) { var va = S.vp[vq]; for (var kq = 0; kq < VT.length; kq++) VT[kq] += va[kq]; }
-    var msg = { type: 'frame', vtot: VT, ids: IDS, cells: P, census: S.census, hist: (Date.now() - (frame.lh || 0) > 1000) ? (frame.lh = Date.now(), S.hist.slice(-400)) : null, lstats: S.stats, seeded: S.lifeSeeded, t: S.t, step: S.step, A: A, T: T, light: Lt, sed: sed, atm: Array.from(S.atm), surge: S.surge, seed: S.seed, vents: EvoSim.ventsNow(S.seed, S.t, S.firsts.ventRand), modes: S.flowModes || null, storm: EvoSim.stormAt(S.seed, S.t) * (S.firsts.up18 ? 1 : 0), ozone: EvoSim.ozoneOf(S), flowA: S.flowA || 0, floor: EvoSim.floorRows(), achieved: achieved, stats: EvoSim.stats(S), fp: EvoSim.fingerprint(S) };
+    var msg = { type: 'frame', vtot: VT, ids: IDS, cells: P, census: S.census, hist: (Date.now() - (frame.lh || 0) > 1000) ? (frame.lh = Date.now(), S.hist.slice(-400)) : null, lstats: S.stats, seeded: S.lifeSeeded, t: S.t, step: S.step, A: A, T: T, light: Lt, sed: sed, mud: mud, bub: bub, mudL: EvoSim.MUD_LTH || null, atm: Array.from(S.atm), surge: S.surge, seed: S.seed, vents: EvoSim.ventsNow(S.seed, S.t, S.firsts.ventRand), modes: S.flowModes || null, storm: EvoSim.stormAt(S.seed, S.t) * (S.firsts.up18 ? 1 : 0), ozone: EvoSim.ozoneOf(S), flowA: S.flowA || 0, floor: EvoSim.floorRows(), achieved: achieved, stats: EvoSim.stats(S), fp: EvoSim.fingerprint(S) };
     var now = Date.now(); if (now - lastCheck > 1000) { msg.check = EvoSim.check(S); lastCheck = now; }
     var lastE = S.events[S.events.length - 1];
     if (lastE !== sentEvents) { msg.events = S.events.slice(); sentEvents = lastE; }
@@ -613,10 +616,10 @@ function draw() {
   ctx.restore();
 
   drawTerrain(wy, wh, layout.floorH); drawMats(sx, wy, sy);
-  drawCells(sx, wy, sy, now);
+  drawCells(sx, wy, sy, now); drawBubbles(wy, wh, now);
   // Floor: rock + sediment, and the vent chimney
   var fy = wy + wh, fh = layout.floorH;
-  ctx.fillStyle = '#1b1612'; ctx.fillRect(0, fy, W, fh);
+  if (!(F.floor && F.mud)) { ctx.fillStyle = '#1b1612'; ctx.fillRect(0, fy, W, fh); }   // v3: the rock and mud bands are already drawn
   var colW = W / NX, sedTot = 0;
   for (var c = 0; c < NX && !F.floor; c++) {
     var fesA = F.sed[IDX.FeS * NX + c], rustA = F.sed[IDX.Fe2O3 * NX + c], tot = fesA + rustA; sedTot += tot;
@@ -653,6 +656,16 @@ function drawTerrain(wy, wh, fh) {
   ctx.lineTo(W, wy + wh + fh); ctx.closePath();
   var g = ctx.createLinearGradient(0, wy, 0, wy + wh + fh); g.addColorStop(0, '#4a3c2e'); g.addColorStop(0.5, '#2a221b'); g.addColorStop(1, '#17130f');
   ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = 'rgba(200,170,120,.28)'; ctx.lineWidth = 1.2; ctx.stroke();
+  if (F.mud && F.mudL) {   // v3 living mud: four bands, true to scale, coloured by what they hold (rusty where oxidised, black with sulfide, olive with dead matter)
+    var syM = wh / E.H, z0 = 0;
+    for (var lm = 0; lm < 4; lm++) { var th = F.mudL[lm] * syM;
+      for (i = 0; i < NX; i++) { var o2 = (lm * NX + i) * 4, fe = F.mud[o2], ru = F.mud[o2 + 1], pm = F.mud[o2 + 2], vv = F.mud[o2 + 3], tot = fe + ru + pm + vv + 1e-9;
+        var base2 = [112 - lm * 14, 96 - lm * 12, 72 - lm * 9], c2 = mix(base2, [26, 26, 28], Math.min(0.85, fe / tot * 1.1));
+        c2 = mix(c2, [150, 72, 38], Math.min(1, ru / tot * 1.6)); c2 = mix(c2, [92, 84, 44], Math.min(0.7, pm / tot)); c2 = mix(c2, [70, 96, 120], Math.min(0.6, vv / tot * 0.8));
+        var yl = (floorTop(i - 1, wy, wh) + floorTop(i, wy, wh)) / 2 + z0, yr = (floorTop(i, wy, wh) + floorTop(i + 1, wy, wh)) / 2 + z0;   // follow the smooth floor line
+        ctx.fillStyle = rgb(c2); ctx.beginPath(); ctx.moveTo(i * colW - 0.3, yl); ctx.lineTo((i + 1) * colW + 0.3, yr); ctx.lineTo((i + 1) * colW + 0.3, yr + th + 0.4); ctx.lineTo(i * colW - 0.3, yl + th + 0.4); ctx.closePath(); ctx.fill(); }
+      z0 += th; }
+  }
   var iF = IDX.FeS * NX, iR = IDX.Fe2O3 * NX, iP = IDX.POM * NX, iV = IDX.VIV !== undefined ? IDX.VIV * NX : -1;
   for (i = 0; i < NX; i++) {
     var y = floorTop(i, wy, wh), steep = Math.abs(floorTop(i + 1, wy, wh) - floorTop(i - 1, wy, wh)) > 2.5 * wh / NY; if (steep) continue;   // mud slides off steep slopes
@@ -664,10 +677,21 @@ function drawTerrain(wy, wh, fh) {
   }
   ctx.restore();
 }
+// Methane and other gas bubbles rising from the mud (drawing only: the gas itself has already gone to the air in the engine)
+var bubbles = [], lastBubT = 0;
+function drawBubbles(wy, wh, now) {
+  if (!F.bub) return; var dt = Math.min(0.1, (now - lastBubT) / 1000); lastBubT = now; var colW = W / NX;
+  if (!paused) for (var i = 0; i < NX; i++) { var b = F.bub[i]; if (b > 2e-4 && Math.random() < Math.min(0.5, b * 40) * dt * 10 && bubbles.length < 300)
+    bubbles.push({ x: (i + Math.random()) * colW, y: floorTop(i, wy, wh) - 2, r: 1.2 + Math.random() * 1.8, v: 30 + Math.random() * 40 }); }
+  ctx.save(); ctx.strokeStyle = 'rgba(220,240,255,.75)'; ctx.fillStyle = 'rgba(220,240,255,.18)'; ctx.lineWidth = 0.8;
+  for (var q = bubbles.length - 1; q >= 0; q--) { var p = bubbles[q]; if (!paused) { p.y -= p.v * dt; p.x += Math.sin(now / 300 + q) * 0.3; }
+    if (p.y < wy) { bubbles.splice(q, 1); continue; } ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill(); ctx.stroke(); }
+  ctx.restore();
+}
 function drawMats(sx, wy, sy) {
   var P = F.cells; if (!P || !P.length) return;
   var mb = new Float32Array(NX), top = new Float32Array(NX), colr = new Array(NX), colW = W / NX;
-  for (var o = 0; o < P.length; o += 19) { if (!P[o + 7]) continue;
+  for (var o = 0; o < P.length; o += 19) { if (P[o + 7] !== 1) continue;
     var c = Math.max(0, Math.min(NX - 1, Math.floor(P[o] / E.L * NX))), B = P[o + 2], hue = P[o + 3], pig = P[o + 4], photo = P[o + 9];
     mb[c] += B; if (B > top[c]) { top[c] = B; colr[c] = photo > 0.3 && pig > 0.3 ? 'hsla(' + (105 + hue % 25) + ',62%,40%,.92)' : pig > 0.3 ? 'hsla(' + (285 + hue % 25) + ',48%,48%,.92)' : 'hsla(' + hue + ',22%,80%,.85)'; } }
   var wh = layout.wh, rowH = wh / NY;
@@ -678,7 +702,7 @@ function drawMats(sx, wy, sy) {
 function drawCells(sx, wy, sy, now) {
   var P = F.cells; if (!P || !P.length) return;
   var ST = 19, n = P.length / ST, base = Math.max(1.6, Math.min(W, Hh) / 260);
-  ctx.save(); ctx.beginPath(); ctx.rect(0, wy, W, layout.wh + 2); ctx.clip();
+  ctx.save(); ctx.beginPath(); ctx.rect(0, wy, W, layout.wh + layout.floorH); ctx.clip();
   for (var q = 0; q < n; q++) {
     var o = q * ST, x = P[o] * sx, y = wy + P[o + 1] * sy, B = P[o + 2], hue = P[o + 3], pig = P[o + 4], flag = P[o + 5], pred = P[o + 6], att = P[o + 7], memb = P[o + 8], photo = P[o + 9];
     var r = base * (0.8 + Math.sqrt(Math.min(B, 0.015) / 0.005) * 0.55 + 0.3 * Math.log2(Math.max(1, B / 0.015)));   // big merged colonies grow slowly on screen
