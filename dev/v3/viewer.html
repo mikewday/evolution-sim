@@ -1,0 +1,1593 @@
+<!DOCTYPE html>
+<!-- Copyright (c) 2026 Michael Day. All rights reserved. Primordial Pond, built with Claude (Anthropic). No license is granted; see LICENSE at https://github.com/mikewday/evolution-sim -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Primordial Pond</title>
+<script src="coi-serviceworker.js"></script>
+<style>
+  :root { --bg:#05090c; --panel:rgba(10,18,22,.88); --line:rgba(140,200,200,.16); --ink:#d8e8e6; --dim:#7f9b98; --acc:#7fe0c8; --warn:#ffb36b; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--ink); font:14px/1.35 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; overflow:hidden; }
+  #wrap { position:fixed; inset:0; display:flex; flex-direction:column; }
+  header { display:flex; align-items:center; gap:12px; padding:10px 14px; padding-top:max(10px,env(safe-area-inset-top)); border-bottom:1px solid var(--line); }
+  header h1 { font-size:15px; margin:0; font-weight:600; letter-spacing:.02em; }
+  header .sub { color:var(--dim); font-size:12px; }
+  #clock { margin-left:auto; font-variant-numeric:tabular-nums; text-align:right; }
+  #clock b { font-weight:600; }
+  #clock small { display:block; color:var(--dim); font-size:11px; }
+  #stage { position:relative; flex:1; min-height:0; }
+  canvas { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:manipulation; }
+  #legend { position:absolute; left:12px; top:10px; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:6px 9px; font-size:12px; display:none; }
+  #legend .bar { width:160px; height:8px; border-radius:4px; margin:4px 0 2px; }
+  #legend .ends { display:flex; justify-content:space-between; color:var(--dim); font-size:11px; }
+  #probe { position:absolute; pointer-events:none; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:7px 9px; font-size:12px; display:none; min-width:170px; }
+  #probe table { border-collapse:collapse; } #probe td { padding:0 4px; } #probe td:last-child { text-align:right; font-variant-numeric:tabular-nums; }
+  #toast { position:absolute; left:50%; top:12px; transform:translateX(-50%); background:var(--panel); border:1px solid var(--acc); border-radius:20px; padding:6px 14px; font-size:13px; opacity:0; transition:opacity .4s; pointer-events:none; max-width:90%; text-align:center; }
+  footer { border-top:1px solid var(--line); padding:8px 10px; padding-bottom:max(8px,env(safe-area-inset-bottom)); display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .group { display:flex; gap:4px; flex-wrap:wrap; align-items:center; }
+  .group label { color:var(--dim); font-size:11px; margin-right:2px; text-transform:uppercase; letter-spacing:.06em; }
+  button { background:transparent; color:var(--ink); border:1px solid var(--line); border-radius:7px; padding:5px 9px; font:inherit; font-size:12.5px; cursor:pointer; }
+  button:hover { border-color:rgba(127,224,200,.5); }
+  button.on { background:rgba(127,224,200,.16); border-color:var(--acc); color:#fff; }
+  #play { min-width:38px; font-size:14px; }
+  #info { margin-left:auto; }
+  #side { position:absolute; right:0; top:0; bottom:0; width:min(360px,100%); background:var(--panel); border-left:1px solid var(--line); transform:translateX(105%); transition:transform .25s; overflow-y:auto; padding:12px 14px 24px; backdrop-filter:blur(6px); }
+  #side.open { transform:none; }
+  #side h2 { font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--dim); margin:16px 0 6px; font-weight:600; }
+  #side h2:first-of-type { margin-top:4px; }
+  .row { display:flex; justify-content:space-between; gap:10px; padding:2px 0; font-variant-numeric:tabular-nums; }
+  .row span:first-child { color:var(--dim); }
+  .ok { color:var(--acc); } .bad { color:var(--warn); }
+  #events div { padding:4px 0; border-bottom:1px solid var(--line); font-size:12.5px; }
+  #events div small { color:var(--dim); display:block; font-size:11px; }
+  #events .first, #events .form { color:var(--acc); } #events .chem { color:#9fc3d9; } #events .event { color:#ffd38a; } #events .earth { color:#ff9f6e; } #events .ledger { color:#ff6b6b; }
+  .note { color:var(--dim); font-size:12px; margin-top:6px; }
+  #closeSide { float:right; }
+  #saveBox { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--dim); }
+  #saveDot { width:8px; height:8px; border-radius:50%; background:#555; flex:none; }
+  #saveDot.ok { background:var(--acc); } #saveDot.warn { background:var(--warn); }
+  #startup { position:fixed; inset:0; background:rgba(3,7,9,.82); display:flex; align-items:center; justify-content:center; z-index:10; padding:16px; backdrop-filter:blur(4px); }
+  #startup .card { width:min(460px,100%); background:#0b1418; border:1px solid var(--line); border-radius:14px; padding:20px 20px 16px; }
+  #startup h2 { margin:0 0 4px; font-size:20px; font-weight:600; }
+  #startup p { color:var(--dim); margin:6px 0 14px; font-size:13.5px; }
+  #startup .opt { display:block; width:100%; text-align:left; padding:11px 13px; margin:8px 0; border-radius:10px; font-size:14px; }
+  #startup .opt small { display:block; color:var(--dim); font-size:12px; margin-top:2px; }
+  #startup .opt.primary { border-color:var(--acc); background:rgba(127,224,200,.12); }
+  #startup .seedrow { display:flex; gap:8px; align-items:center; margin:4px 0 0; }
+  #startup input[type=number] { width:130px; background:#05090c; color:var(--ink); border:1px solid var(--line); border-radius:7px; padding:6px 8px; font:inherit; font-size:16px; }
+  #startup .msg { color:var(--warn); font-size:12.5px; min-height:1em; margin-top:6px; }
+  #startup .foot { color:var(--dim); font-size:12px; margin-top:12px; border-top:1px solid var(--line); padding-top:10px; }
+  #cell { position:absolute; left:12px; bottom:12px; width:min(380px,calc(100% - 24px)); max-height:calc(100% - 24px); overflow-y:auto; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px; display:none; font-size:13px; backdrop-filter:blur(6px); }
+  #cell h3 { margin:0 0 2px; font-size:15px; display:flex; align-items:center; gap:8px; }
+  #cell .sw { width:14px; height:14px; border-radius:50%; flex:none; }
+  #cell .sub { color:var(--dim); font-size:12px; margin-bottom:8px; }
+  #cell .bar { display:flex; align-items:center; gap:8px; margin:3px 0; font-size:12.5px; }
+  #cell .bar i { display:block; height:6px; border-radius:3px; background:var(--acc); }
+  #cell .bar .lab { width:150px; flex:none; } #cell .bar .trk { flex:1; background:rgba(255,255,255,.07); border-radius:3px; }
+  #cell .genes div { font-size:12px; padding:2px 0; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; gap:8px; }
+  #cell .genes span:last-child { color:var(--dim); white-space:nowrap; }
+  #cell canvas { position:static; width:100%; height:46px; margin-top:6px; border-radius:6px; }
+  #cell .close { min-height:32px; min-width:64px; }
+  #ticker { display:flex; gap:8px; align-items:center; padding:5px 14px; font-size:13px; color:#cfe; border-bottom:1px solid var(--line); cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #ticker #tickDot { color:#7fe0c8; font-size:10px; } #ticker.fresh #tickDot { color:#ffd27a; animation:tick 1s ease-in-out 3; }
+  #tickTxt { overflow:hidden; text-overflow:ellipsis; }
+  @keyframes tick { 50% { opacity:.2; } }
+  #vitals { position:absolute; right:12px; bottom:12px; display:flex; gap:6px; z-index:3; pointer-events:none; }
+  #vitals .vs { background:rgba(8,14,20,.72); border:1px solid var(--line); border-radius:8px; padding:4px 7px; min-width:86px; }
+  #vitals .vs b { display:block; font-size:13px; color:#e8fff8; } #vitals .vs span { font-size:10px; color:#8ab; text-transform:uppercase; letter-spacing:.05em; }
+  #vitals canvas { width:72px; height:18px; display:block; position:static; }
+  #away { position:absolute; left:50%; top:46%; transform:translate(-50%,-50%); width:min(460px,calc(100% - 24px)); max-height:80%; overflow:auto; background:var(--panel); border:1px solid #7fe0c8; border-radius:12px; padding:14px 16px; z-index:8; display:none; box-shadow:0 10px 40px rgba(0,0,0,.5); }
+  #away h3 { margin:0 0 4px; font-size:16px; } #away .big { display:flex; gap:10px; flex-wrap:wrap; margin:8px 0; }
+  #away .big div { background:rgba(127,224,200,.08); border-radius:8px; padding:6px 10px; font-size:12px; color:#8ab; } #away .big b { display:block; font-size:16px; color:#e8fff8; }
+  #away .ev { display:flex; gap:8px; align-items:center; justify-content:space-between; padding:6px 0; border-top:1px solid var(--line); font-size:13px; }
+  #mini { position:absolute; left:0; right:0; top:0; height:30px; display:none; z-index:5; background:rgba(4,10,14,.55); border-bottom:1px solid var(--line); }
+  #mini canvas { position:absolute; left:0; top:0; width:100%; height:100%; touch-action:none; }
+  #mini .go { position:absolute; top:3px; height:24px; min-height:24px; padding:0 8px; font-size:11.5px; background:rgba(8,16,20,.85); }
+  #stage.pan #mini { display:block; } #stage.pan #turnTip { display:none !important; } #stage.pan #replayBar { top:36px; }
+  #turnTip { display:none; position:absolute; left:50%; top:10px; transform:translateX(-50%); background:rgba(8,14,20,.85); border:1px solid var(--line); border-radius:8px; padding:5px 8px; font-size:12px; z-index:4; white-space:nowrap; }
+  #moreBtn { display:none; }
+  /* ---- phones and narrow windows: the same controls, rearranged (nothing removed) ---- */
+  @media (max-width:700px), (max-height:520px) {
+    header { padding:6px 10px; } header .sub, header #clockSub, header #lifeLine, header #saveBox { display:none !important; }
+    header.expanded #saveBox { display:flex !important; } header.expanded #clockSub, header.expanded #lifeLine { display:block !important; }
+    #clock { cursor:pointer; } #clockMain::after { content:' ▾'; color:#8ab; font-size:11px; }
+    #ticker { padding:4px 10px; font-size:12px; }
+    footer { flex-wrap:nowrap; overflow-x:auto; }
+    footer #speeds, footer #views, footer #formsBtn, footer #treeBtn, footer #info, footer #rewBtn { display:none; }
+    #moreBtn { display:inline-block; margin-left:auto; }
+    footer.open { position:fixed; left:0; right:0; bottom:0; flex-wrap:wrap; max-height:72vh; overflow-y:auto; background:#0b1519; z-index:20; box-shadow:0 -10px 30px rgba(0,0,0,.5); border-radius:14px 14px 0 0; }
+    footer.open #speeds, footer.open #views, footer.open #formsBtn, footer.open #treeBtn, footer.open #info, footer.open #rewBtn { display:flex; }
+    footer.open #moreBtn { order:-1; width:100%; }
+    #cell { left:0; right:0; bottom:0; width:auto; max-height:62%; border-radius:14px 14px 0 0; background:rgba(8,16,20,.66); backdrop-filter:none; -webkit-backdrop-filter:none; z-index:6; }
+    #cell .note, #cell .sub, #cell h3 { text-shadow:0 1px 2px #000; }
+    #vitals { left:6px; right:6px; bottom:6px; justify-content:space-between; } #vitals .vs { min-width:0; flex:1; padding:3px 5px; } #vitals canvas { width:100%; height:14px; }
+    #vitals .vs b { font-size:12px; }
+    button { min-height:36px; }
+  }
+  @media (max-width:700px) and (orientation:portrait) { #turnTip.show { display:block; } }
+  /* phones held sideways: little height, so keep the pond big — slim bars, small vital signs, no trend lines */
+  @media (max-height:520px) {
+    #ticker { padding:2px 10px; font-size:11px; } footer { padding:4px 8px; } button { min-height:30px; }
+    #vitals { left:auto; right:6px; bottom:auto; top:6px; gap:4px; } #vitals .vs { flex:none; padding:2px 6px; min-width:0; } #vitals canvas { display:none; }
+    #vitals .vs span { font-size:9px; } #vitals .vs b { font-size:11px; }
+    #cell { max-height:88%; left:auto; width:min(380px,60%); right:0; border-radius:14px 0 0 0; background:rgba(8,16,20,.66); backdrop-filter:none; -webkit-backdrop-filter:none; z-index:6; }
+    #cell .note, #cell .sub { text-shadow:0 1px 2px #000; }
+  }
+  #cell .cellbar { display:flex; gap:6px; align-items:center; margin-bottom:6px; }
+  #cell .cellbar .grow { flex:1; font-size:12px; color:#8ab; }
+  #cell .cellbar button { min-height:32px; }
+  @media (max-width:640px) { #cell { max-height:58%; font-size:12.5px; } }
+  #lifeLine { color:var(--dim); font-size:11px; display:block; }
+  #spark { position:static; width:100%; height:60px; }
+  #pausedBanner { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); background:rgba(10,18,22,.9); border:1px solid var(--warn); color:#ffe2bf; border-radius:12px; padding:12px 18px; font-size:16px; display:none; pointer-events:none; z-index:2; }
+  #replayBar { position:absolute; left:50%; top:10px; transform:translateX(-50%); background:rgba(40,24,6,.92); border:1px solid #ffb36b; color:#ffe2bf; border-radius:10px; padding:6px 10px; display:none; align-items:center; gap:10px; font-size:13px; max-width:94%; z-index:3; }
+  #replayBar b { color:#fff; font-weight:600; }
+  #replayBar button.live, .exitRep { background:#ffb36b; color:#2a1606; border-color:#ffb36b; font-weight:600; }
+  @media (max-width:700px), (max-height:520px) {
+    #replayBar { left:8px; right:8px; transform:none; max-width:none; flex-wrap:wrap; gap:6px 8px; padding:8px 10px; z-index:7; }
+    #replayBar span { flex:1 1 100%; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; line-height:1.3; }
+    #replayBar button { flex:1; min-height:38px; }
+  }
+  @media (max-height:520px) { #replayBar { flex-wrap:nowrap; padding:5px 10px; } #replayBar span { flex:1 1 auto; -webkit-line-clamp:1; } #replayBar button { flex:none; min-height:32px; } }
+  #moments, #treeBox { position:absolute; right:0; top:0; bottom:0; width:min(420px,100%); background:var(--panel); border-left:1px solid var(--line); transform:translateX(105%); transition:transform .25s; overflow-y:auto; padding:12px 14px 24px; backdrop-filter:blur(6px); z-index:4; }
+  #moments.open, #treeBox.open, #formsBox.open { transform:none; }
+  #formsBox { position:absolute; right:0; top:0; bottom:0; width:min(760px,100%); background:var(--panel); border-left:1px solid var(--line); transform:translateX(105%); transition:transform .25s; overflow-y:auto; padding:12px 14px 24px; backdrop-filter:blur(6px); z-index:4; }
+  #formsList { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr)); gap:10px; margin-top:10px; }
+  .form { border:1px solid var(--line); border-radius:10px; padding:10px; display:flex; gap:10px; }
+  .form.extinct { opacity:.55; }
+  .form canvas { position:static; width:64px; height:64px; flex:none; border-radius:8px; background:rgba(20,60,64,.6); }
+  .form h4 { margin:0 0 3px; font-size:14px; } .form .meta { color:var(--dim); font-size:12px; margin-bottom:5px; }
+  .form ul { margin:4px 0 6px; padding-left:16px; font-size:12.5px; } .form li { margin:1px 0; }
+  .form .share { height:5px; background:rgba(255,255,255,.07); border-radius:3px; margin:4px 0; } .form .share i { display:block; height:5px; background:var(--acc); border-radius:3px; }
+  #treeBox { width:min(980px,100%); }
+  .mom { border-bottom:1px solid var(--line); padding:9px 0; display:flex; gap:10px; align-items:flex-start; }
+  .mom div { flex:1; } .mom small { color:var(--dim); display:block; font-size:11.5px; margin-top:2px; }
+  .mom .kind { width:8px; height:8px; border-radius:50%; background:var(--acc); margin-top:6px; flex:none; } .mom .kind.event { background:#ffd38a; } .mom .kind.earth { background:#ff9f6e; }
+  #treeCv { position:static; width:100%; display:block; }
+  #treeInfo { font-size:12.5px; margin-top:8px; min-height:2em; }
+  @media (max-width:640px) { header { flex-wrap:wrap; row-gap:4px; } #saveBox { order:3; width:100%; } header .sub { display:none; } footer { gap:6px; } button { padding:5px 7px; } }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header>
+    <div><h1>Primordial Pond</h1><div class="sub">v2 preview · organisms built by their genes</div></div>
+    <div id="saveBox"><span id="saveDot"></span><span id="saveTxt">Not saved yet</span><button id="saveNow">Save now</button><button id="folderBtn" hidden>Folder…</button></div>
+    <div id="clock"><b id="clockMain">—</b><small id="clockSub">—</small><small id="lifeLine"></small></div>
+  </header>
+  <div id="ticker" title="Latest news from the pond — tap for Moments"><span id="tickDot">●</span><span id="tickTxt">Waiting for news…</span></div>
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="mini"><canvas id="miniCv"></canvas><button class="go" id="goShal" style="left:4px">Shallows</button><button class="go" id="goVent" style="right:4px">Vent</button></div>
+    <div id="vitals"></div>
+    <div id="away"></div>
+    <div id="turnTip">Turn your phone sideways to see the whole pond <button id="turnX">OK</button></div>
+    <div id="legend"><div id="legName"></div><div class="bar" id="legBar"></div><div class="ends"><span id="legLo"></span><span id="legHi"></span></div></div>
+    <div id="probe"></div>
+    <div id="cell"></div>
+    <div id="replayBar"></div>
+    <div id="pausedBanner">Paused — press <b>▶</b> to continue</div>
+    <aside id="moments"><button class="closeX" id="closeMoments" style="float:right">Close</button><h2 style="font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:4px 0 6px">Moments</h2>
+      <div class="note">Key events are caught automatically. Each clip starts about half a day before the event and replays it exactly — the same world, the same cells, the same mutations. The diamonds on the pond mark where the last few days’ moments happened (gold: a first, red: a die-off, blue: other news). Click or tap one, or rest the magnifier on it, to replay it.</div><div id="momList"></div></aside>
+    <aside id="formsBox"><button id="closeForms" style="float:right">Close</button><button id="refreshForms" style="float:right;margin-right:6px">Refresh</button>
+      <h2 style="font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:4px 0 6px">Life forms</h2>
+      <div class="note">Colonies grouped by what they can do. A new form is recorded once 5 colonies share a combination of abilities; extinct forms stay on the record.</div>
+      <div id="formsList"></div></aside>
+    <aside id="treeBox"><button id="closeTree" style="float:right">Close</button><button id="refreshTree" style="float:right;margin-right:6px">Refresh</button>
+      <h2 style="font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:4px 0 6px">Living family tree</h2>
+      <div class="note">Every strain with living descendants, from the first ancestor (left) to now (right). Branch thickness = how many living colonies descend from it. Labels mark where an ability was gained. Tap a branch for details.</div>
+      <canvas id="treeCv"></canvas><div id="treeInfo"></div></aside>
+    <div id="toast"></div>
+    <aside id="side">
+      <button id="closeSide">Close</button>
+      <h2>Life</h2><div id="lifeBox"><div class="note">Life is seeded at the vent after the first day.</div></div>
+      <canvas id="spark"></canvas>
+      <div class="note">Each dot is a colony of roughly a billion identical microbes, drawn about 2,000× larger than life. A colony's DNA is copied with occasional mistakes when it divides, so every new colour drift is a new strain.</div>
+      <h2>Conservation checks</h2>
+      <div id="checks"></div>
+      <div class="note">Every atom and every joule is accounted for across water, sediment, air and rock. Sunlight in, vent heat in and heat lost at the surface are tracked separately.</div>
+      <h2>Atmosphere</h2><div id="atmos"></div>
+      <h2>Pond averages</h2><div id="pond"></div>
+      <h2>Sediment on the floor</h2><div id="sedi"></div>
+      <h2>World</h2><div id="world"></div>
+      <h2>Events</h2><div id="events"></div>
+    </aside>
+  </div>
+  <footer>
+    <div class="group"><button id="play" title="Pause / play">❚❚</button><button id="exitRep" class="exitRep" style="display:none">✕ Exit replay</button></div>
+    <div class="group" id="speeds"><label>Speed</label></div>
+    <div class="group" id="views"><label>View</label></div>
+    <button id="formsBtn">Life forms</button><button id="momBtn">Moments</button><button id="rewBtn" title="Replay the last few sim-hours exactly as they happened">⟲ Rewind</button><button id="treeBtn">Family tree</button>
+    <button id="info">Ledger &amp; events</button>
+    <button id="moreBtn">More ▴</button>
+  </footer>
+</div>
+
+<div id="saverNote" style="display:none;position:fixed;left:50%;top:46%;transform:translateX(-50%);background:rgba(8,14,16,0.82);color:#cfe7e2;padding:10px 16px;border-radius:10px;font-size:13px;z-index:30;pointer-events:none">Saver mode — the picture updates every few seconds so the world runs faster. Move the mouse or tap to watch live.</div>
+<div id="startup"><div class="card">
+  <h2>Primordial Pond</h2>
+  <p>An early-Earth sea with a hydrothermal vent. Pick up where the world left off, or start a new one.</p>
+  <div id="startOpts"></div>
+  <div class="msg" id="startMsg"></div>
+  <div style="margin-top:10px;font-size:11px;color:#7a8f99">© 2026 Michael Day · built with Claude (Anthropic) · all rights reserved · <a href="docs/Primordial-Pond-Documentation.pdf" target="_blank" style="color:#7fe0c8">Documentation (PDF)</a></div>
+  <div class="foot" id="startFoot"></div>
+</div></div>
+<input type="file" id="fileIn" accept=".evo" hidden>
+<script id="simcode">
+/*SIM*/
+</script>
+<script>
+(function () {
+'use strict';
+var E = EvoSim, NX = E.NX, NY = E.NY, N = E.N, NS = E.SPECIES.length, IDX = E.IDX, VOL = E.VOL_L;
+var SEED = (function () { var m = location.search.match(/seed=(\d+)/); return m ? +m[1] : 20261206; })();
+
+// ---------- Worker: the simulation runs flat out off the main thread ----------
+var workerSrc = document.getElementById('simcode').textContent + '\n(' + function () {
+  var S = null, speed = 600, paused = false, carry = 0, lastWall = 0, lastCheck = 0, sentEvents = null, achieved = 0;
+  function frame() {
+    var A = new Float32Array(S.A), T = new Float32Array(S.T), Lt = new Float32Array(S.light), sed = new Float32Array(S.sed);
+    var ag = S.agents, P = new Float32Array(ag.length * 19), IDS = new Int32Array(ag.length), FI = EvoSim.FI;
+    for (var q = 0; q < ag.length; q++) { var a = ag[q], F = EvoSim.phenoOf(S, a), o = q * 19, G = S.geno[a.g]; IDS[q] = a.id; var BD = EvoSim.bodyInfo(S, a), FF = EvoSim.phenoFull(S, a);
+      P[o] = a.x; P[o + 1] = a.y; P[o + 2] = a.B; P[o + 3] = G ? G.hue : 0; P[o + 4] = F[FI.PIG]; P[o + 5] = F[FI.FLAG]; P[o + 6] = F[FI.PRED]; P[o + 7] = a.att; P[o + 8] = F[FI.MEMB]; P[o + 9] = F[FI.E_PHOTO]; P[o + 10] = a.cl || 0; P[o + 11] = EvoSim.brainOf(S, a); P[o + 12] = a.gl || 0; P[o + 13] = a.sym >= 0 && S.geno[a.sym] ? S.geno[a.sym].hue : -1; P[o + 10] = BD.D; P[o + 14] = Math.min(1, FF[FI.ELONG]); P[o + 15] = BD.upright ? 1 : 0; P[o + 16] = BD.len; P[o + 17] = FF[FI.SENSE]; P[o + 18] = a.dir; }
+    var VT = new Float32Array(EvoSim.N); for (var vq = 0; vq < S.vp.length; vq++) { var va = S.vp[vq]; for (var kq = 0; kq < VT.length; kq++) VT[kq] += va[kq]; }
+    var msg = { type: 'frame', vtot: VT, ids: IDS, cells: P, census: S.census, hist: (Date.now() - (frame.lh || 0) > 1000) ? (frame.lh = Date.now(), S.hist.slice(-400)) : null, lstats: S.stats, seeded: S.lifeSeeded, t: S.t, step: S.step, A: A, T: T, light: Lt, sed: sed, atm: Array.from(S.atm), surge: S.surge, seed: S.seed, vents: EvoSim.ventsNow(S.seed, S.t, S.firsts.ventRand), modes: S.flowModes || null, storm: EvoSim.stormAt(S.seed, S.t) * (S.firsts.up18 ? 1 : 0), ozone: EvoSim.ozoneOf(S), flowA: S.flowA || 0, floor: EvoSim.floorRows(), achieved: achieved, stats: EvoSim.stats(S), fp: EvoSim.fingerprint(S) };
+    var now = Date.now(); if (now - lastCheck > 1000) { msg.check = EvoSim.check(S); lastCheck = now; }
+    var lastE = S.events[S.events.length - 1];
+    if (lastE !== sentEvents) { msg.events = S.events.slice(); sentEvents = lastE; }
+    postMessage(msg, [A.buffer, T.buffer, Lt.buffer, sed.buffer, P.buffer]);
+  }
+  var wantFrame = true, wantSave = false, running = false, saving = false, isReplay = false, replayEnd = 0;
+  var ring = [], lastEv = null, RING_EVERY = 360, RING_KEEP = 7;
+  function trySave() {
+    while (S.step % 10 !== 0) EvoSim.step(S);
+    var buf = EvoSim.serialize(S), meta = { step: S.step, t: S.t, seed: S.seed, fp: EvoSim.fingerprint(S) };
+    wantSave = false; saving = true;
+    EvoSim.pack(buf).then(function (z) { meta.type = 'save'; meta.buf = z; postMessage(meta, [z]); saving = false; });
+  }
+  function snapshot() { ring.push({ step: S.step, t: S.t, buf: EvoSim.serialize(S) }); if (ring.length > RING_KEEP) ring.shift(); }
+  function isMoment(e) { return e.kind === 'first' || e.kind === 'ledger' || (e.kind === 'earth' && !/starting to fade|planet is cooling|Land is rising/.test(e.msg)) || (e.kind === 'event' && /die-off|extinct|Fading out|Comeback/.test(e.msg)); }
+  function checkMoments() {
+    var ev = S.events, i = lastEv ? ev.lastIndexOf(lastEv) : -1;
+    for (var q = i + 1; q < ev.length; q++) if (isMoment(ev[q])) makeClip(ev[q]);
+    lastEv = ev[ev.length - 1] || null;
+  }
+  function makeClip(e) {
+    var snap = null;
+    for (var q = ring.length - 1; q >= 0; q--) if (ring[q].t <= e.t - 12 * 3600) { snap = ring[q]; break; }
+    if (!snap) snap = ring[0]; if (!snap) return;
+    var meta = { title: e.msg, kind: e.kind, tEvent: e.t, x: e.x, y: e.y, tStart: snap.t, startStep: snap.step, endStep: Math.round((e.t + 6 * 3600) / EvoSim.DT), seed: S.seed, created: Date.now(), version: '0.4' };
+    EvoSim.pack(snap.buf.slice(0)).then(function (z) { postMessage({ type: 'moment', meta: meta, buf: z }, [z]); });
+  }
+  function loop() {
+    if (wantSave && !saving) trySave();
+    var now = performance.now(), dtw = Math.min(0.25, (now - lastWall) / 1000); lastWall = now;
+    if (!paused) {
+      var simStart = S.t, t0 = performance.now();
+      carry += dtw * speed;
+      if (carry > speed * 0.5) carry = speed * 0.5;
+      while (carry >= EvoSim.DT && performance.now() - t0 < 40) {
+        if (isReplay && S.step >= replayEnd) { paused = true; postMessage({ type: 'replayEnd' }); break; }
+        EvoSim.step(S); carry -= EvoSim.DT;
+        if (!isReplay && S.step % RING_EVERY === 0) snapshot();
+      }
+      if (!isReplay) checkMoments();
+      if (performance.now() - t0 >= 40) carry = Math.min(carry, EvoSim.DT);
+      var ran = S.t - simStart; achieved = achieved * 0.9 + (dtw > 0 ? ran / dtw : 0) * 0.1;
+    }
+    if (wantFrame) { wantFrame = false; frame(); }
+    setTimeout(loop, paused ? 50 : 1);
+  }
+  var helpersReady = null, coresUsed = 1;
+  function startHelpers() { // spread water & chemistry over extra CPU cores, when the page allows shared memory
+    if (helpersReady) return helpersReady;
+    var cores = (self.navigator && navigator.hardwareConcurrency) || 1, n = Math.min(3, cores - 1);
+    if (!self.crossOriginIsolated || typeof SharedArrayBuffer === 'undefined' || n < 1) { helpersReady = Promise.resolve(0); return helpersReady; }
+    var sh = EvoSim.makeShared(), waits = [];
+    for (var t = 1; t <= n; t++) waits.push(new Promise(function (res) { var w = new Worker(self.location.href); w.onmessage = function () { res(); }; w.postMessage({ role: 'helper', sh: sh, t: t, nt: n + 1 }); }));
+    helpersReady = Promise.all(waits).then(function () { EvoSim.setParallel(sh.ctrl, n); coresUsed = n + 1; return n; });
+    return helpersReady;
+  }
+  onmessage = function (e) {
+    var m = e.data;
+    if (m.role === 'helper') { EvoSim.attachShared(m.sh, m.t, m.nt, function () { postMessage('ready'); }); return; }
+    if (m.cmd === 'new' || m.cmd === 'load' || m.cmd === 'replay') {
+      var got = (m.cmd === 'replay' ? Promise.resolve(0) : startHelpers()).then(function () { return m.cmd === 'new' ? null : EvoSim.unpack(m.buf); });
+      got.then(function (raw) {
+        try { S = m.cmd === 'new' ? EvoSim.create(m.seed) : EvoSim.deserialize(raw); }
+        catch (err) { postMessage({ type: 'loaded', ok: false, err: String(err.message || err) }); return; }
+        isReplay = m.cmd === 'replay'; replayEnd = m.endStep || 0; ring = []; lastEv = S.events[S.events.length - 1] || null;
+        if (!isReplay) snapshot();
+        sentEvents = null; postMessage({ type: 'loaded', ok: true, step: S.step, seed: S.seed, fp: EvoSim.fingerprint(S), replay: isReplay, cores: isReplay ? 1 : coresUsed });
+        lastWall = performance.now(); if (!running) { running = true; loop(); }
+      }).catch(function (err) { postMessage({ type: 'loaded', ok: false, err: String(err.message || err) }); });
+    }
+    else if (m.cmd === 'tree' && S) postMessage({ type: 'tree', nodes: EvoSim.familyTree(S, 150), t: S.t });
+    else if (m.cmd === 'kin' && S) {   // colonies sharing an ancestor strain within a few mutations of the chosen one
+      var me = null; for (var k0 = 0; k0 < S.agents.length; k0++) if (S.agents[k0].id === m.id) { me = S.agents[k0]; break; }
+      if (!me) { postMessage({ type: 'kin', id: m.id, ids: [] }); return; }
+      var anc = {}, g0 = me.g, dd = 0; while (g0 !== undefined && g0 >= 0 && dd <= 12) { anc[g0] = dd; var G0 = S.geno[g0]; g0 = G0 ? G0.parent : -1; dd++; }
+      var out = [];
+      for (var k1 = 0; k1 < S.agents.length; k1++) { var g1 = S.agents[k1].g, d1 = 0; while (g1 !== undefined && g1 >= 0 && d1 <= 12) { if (anc[g1] !== undefined && anc[g1] + d1 <= 12) { out.push(S.agents[k1].id); break; } var G1 = S.geno[g1]; g1 = G1 ? G1.parent : -1; d1++; } }
+      postMessage({ type: 'kin', id: m.id, ids: out });
+    }
+    else if (m.cmd === 'rewind' && S && !isReplay) {   // the oldest snapshot kept in memory, to replay up to now
+      var sn = ring[0]; if (!sn) return;
+      var meta = { title: 'Back to the present', rewind: true, tEvent: S.t, tStart: sn.t, startStep: sn.step, endStep: S.step, seed: S.seed };
+      EvoSim.pack(sn.buf.slice(0)).then(function (z) { postMessage({ type: 'rewind', meta: meta, buf: z }, [z]); });
+    }
+    else if (m.cmd === 'forms' && S) postMessage({ type: 'forms', data: EvoSim.formsGallery(S) });
+    else if (m.cmd === 'inspectForm' && S) {
+      for (var q1 = 0; q1 < S.agents.length; q1++) if (EvoSim.signatureOf(S, S.agents[q1]) === m.sig) {
+        var a1 = S.agents[q1]; postMessage({ type: 'inspect', req: m.req, data: EvoSim.describeAgent(S, a1), x: a1.x, y: a1.y, t: S.t }); return; }
+    }
+    else if (m.cmd === 'save') { if (S) wantSave = true; }
+    else if (m.cmd === 'inspect' && S) {
+      var best = -1, bd = m.r * m.r;
+      if (m.id !== undefined) { for (var q0 = 0; q0 < S.agents.length; q0++) if (S.agents[q0].id === m.id) { best = q0; break; }
+        if (best < 0) { postMessage({ type: 'inspect', req: m.req, gone: true, id: m.id }); return; } }
+      else for (var q = 0; q < S.agents.length; q++) { var a = S.agents[q], dx = a.x - m.x, dy = a.y - m.y; if (dx * dx + dy * dy < bd) { bd = dx * dx + dy * dy; best = q; } }
+      postMessage({ type: 'inspect', req: m.req, data: best >= 0 ? EvoSim.describeAgent(S, S.agents[best]) : null, x: best >= 0 ? S.agents[best].x : 0, y: best >= 0 ? S.agents[best].y : 0, t: S.t });
+    }
+    else if (m.cmd === 'speed') speed = m.v;
+    else if (m.cmd === 'pause') paused = m.v;
+    else if (m.cmd === 'frame') wantFrame = true;
+  };
+} + ')();';
+var workerURL = URL.createObjectURL(new Blob([workerSrc], { type: 'text/javascript' }));
+var worker = new Worker(workerURL), replayW = null, replaying = false, liveF = null, liveEvents = [];
+function act() { return replaying && replayW ? replayW : worker; }
+var F = null, events = [];
+worker.onmessage = function (e) { handle(e.data, false); };
+function handle(m, fromReplay) {
+  if (m.type === 'moment') { if (!fromReplay) persistMoment(m); return; }
+  if (m.type === 'tree') { if (fromReplay === replaying) drawTree(m); return; }
+  if (m.type === 'forms') { if (fromReplay === replaying) renderForms(m.data); return; }
+  if (m.type === 'replayEnd') { if (fromReplay) replayFinished(); return; }
+  if (m.type === 'loaded' && fromReplay) { if (!m.ok) { toast('Could not replay: ' + m.err); backToLive(); } return; }
+  if (m.type === 'frame' && fromReplay !== replaying) { if (!fromReplay) { if (m.events) liveEvents = m.events.slice(); liveF = m; } return; }
+  if (m.type === 'inspect' && fromReplay !== replaying) return;
+  if (m.type === 'save') { persist(m); return; }
+  if (m.type === 'loaded') { onLoaded(m); return; }
+  if (m.type === 'inspect') { onInspect(m); return; }
+  if (m.type === 'kin') { if (follow && m.id === follow.id && kinOn) kinSet = new Set(m.ids); return; }
+  if (m.type === 'rewind') { startReplay(m.meta, m.buf); return; }
+  if (m.events) { events = m.events.slice(); if (!fromReplay) { liveEvents = events; onNewEvents(); } }
+  if (!m.check && F && F.check) m.check = F.check;
+  if (!m.hist && F && F.hist) m.hist = F.hist;
+  if (looking) { pendingF = m; if (!fromReplay) liveF = m; return; }   // the picture holds still while you look; the pond keeps running
+  F = m; if (!fromReplay) liveF = m;
+}
+
+
+// ---------- Controls ----------
+var SPEEDS = [['1 min/s', 60], ['10 min/s', 600], ['1 hr/s', 3600], ['6 hr/s', 21600], ['1 day/s', 86400], ['Max', 1e9]];
+var SPEED_NAMES = { 'Max': 'max speed' };
+var speedIdx = 1, paused = false;
+var spBox = document.getElementById('speeds');
+SPEEDS.forEach(function (s, i) {
+  var b = document.createElement('button'); b.textContent = s[0];
+  b.onclick = function () { speedIdx = i; act().postMessage({ cmd: 'speed', v: s[1] }); syncButtons(); };
+  spBox.appendChild(b);
+});
+worker.postMessage({ cmd: 'speed', v: SPEEDS[speedIdx][1] });
+document.getElementById('play').onclick = function () { paused = !paused; act().postMessage({ cmd: 'pause', v: paused }); this.textContent = paused ? '▶' : '❚❚'; };
+
+var VIEWS = [
+  { id: 'natural', name: 'Natural' },
+  { id: 'temp', name: 'Temperature', fn: function (k) { return F.T[k] - 273.15; }, unit: '°C', map: 'heat' },
+  { id: 'light', name: 'Light', fn: function (k) { return F.light[k]; }, unit: 'W/m²', map: 'light', log: true },
+  { id: 'O2', name: 'Oxygen', sp: 'O2', map: 'blue' },
+  { id: 'CO2', name: 'CO₂', sp: 'CO2', map: 'teal' },
+  { id: 'H2S', name: 'Sulfide', sp: 'H2S', map: 'sulfur' },
+  { id: 'Fe', name: 'Iron', sp: 'Fe', map: 'green' },
+  { id: 'FeS', name: 'Iron sulfide', sp: 'FeS', map: 'smoke' },
+  { id: 'H2', name: 'Hydrogen', sp: 'H2', map: 'violet' },
+  { id: 'pH', name: 'pH', fn: function (k) { return -Math.log10(Math.max(1e-14, F.A[IDX.Hp * N + k] / VOL * 1e-3)); }, unit: '', map: 'ph' },
+  { id: 'DOM', name: 'Organics', sp: 'DOM', map: 'amber' },
+  { id: 'NO3', name: 'Nitrate', sp: 'NO3', map: 'teal' },
+  { id: 'NH3', name: 'Ammonia', sp: 'NH3', map: 'green' },
+  { id: 'PO4v', name: 'Phosphate', sp: 'PO4', map: 'amber' },
+  { id: 'VIV', name: 'Iron phosphate', sp: 'VIV', map: 'teal' },
+  { id: 'vir', name: 'Viruses', fn: function (k) { return F.vtot ? F.vtot[k] / 125 : 0; }, unit: 'per mL', map: 'violet', log: true }
+];
+var view = VIEWS[0], vBox = document.getElementById('views');
+VIEWS.forEach(function (v) {
+  var b = document.createElement('button'); b.textContent = v.name; b.dataset.v = v.id;
+  b.onclick = function () { view = v; syncButtons(); };
+  vBox.appendChild(b);
+});
+function syncButtons() {
+  [].forEach.call(spBox.querySelectorAll('button'), function (b, i) { b.classList.toggle('on', i === speedIdx); });
+  [].forEach.call(vBox.querySelectorAll('button'), function (b) { b.classList.toggle('on', b.dataset.v === view.id); });
+}
+syncButtons();
+var side = document.getElementById('side');
+document.getElementById('info').onclick = function () { side.classList.toggle('open'); };
+document.getElementById('closeSide').onclick = function () { side.classList.remove('open'); };
+
+// ---------- Colour maps ----------
+var MAPS = {
+  heat: [[8, 20, 60], [30, 90, 160], [60, 170, 170], [240, 200, 80], [255, 90, 40]],
+  light: [[2, 4, 12], [20, 40, 70], [90, 140, 150], [230, 240, 200]],
+  blue: [[4, 10, 20], [20, 60, 140], [120, 190, 255]],
+  teal: [[4, 12, 16], [20, 90, 100], [140, 240, 220]],
+  sulfur: [[6, 8, 10], [90, 90, 40], [240, 230, 120]],
+  green: [[4, 10, 8], [40, 110, 60], [170, 240, 140]],
+  smoke: [[30, 60, 70], [40, 40, 44], [8, 8, 8]],
+  violet: [[6, 6, 16], [70, 40, 130], [210, 160, 255]],
+  amber: [[8, 6, 4], [120, 80, 20], [255, 200, 110]],
+  ph: [[255, 90, 60], [240, 200, 80], [80, 200, 120], [60, 120, 230], [110, 60, 200]]
+};
+function cmap(name, x) {
+  var m = MAPS[name]; x = x < 0 ? 0 : x > 1 ? 1 : x; var f = x * (m.length - 1), i = Math.min(m.length - 2, Math.floor(f)), u = f - i;
+  return [m[i][0] + (m[i + 1][0] - m[i][0]) * u, m[i][1] + (m[i + 1][1] - m[i][1]) * u, m[i][2] + (m[i + 1][2] - m[i][2]) * u];
+}
+function grad(name) { return 'linear-gradient(90deg,' + MAPS[name].map(function (c) { return 'rgb(' + c.join(',') + ')'; }).join(',') + ')'; }
+
+// ---------- Drawing ----------
+var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+var off = document.createElement('canvas'); off.width = NX; off.height = NY;
+var octx = off.getContext('2d'), img = octx.createImageData(NX, NY);
+var W = 0, Hh = 0, dpr = 1, layout = {};
+// Phones held upright: the pond is three times wider than tall, so the picture is drawn wider than the screen and you pan
+// along it — with the strip at the top, the Shallows / Vent buttons, or automatically to whatever you open or replay.
+var stageEl = document.getElementById('stage'), panMode = false, panX = 0, panTarget = null, VIEWX = 0, VIEWW = 0;
+function resize() {
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  var sr = stageEl.getBoundingClientRect();
+  panMode = sr.width <= 700 && sr.height > sr.width * 1.05;
+  stageEl.classList.toggle('pan', panMode);
+  var wide = panMode ? Math.round(sr.width * 2.2) : sr.width;
+  cv.style.width = panMode ? wide + 'px' : ''; cv.style.right = panMode ? 'auto' : '';
+  W = wide; Hh = sr.height; VIEWW = sr.width; setPan(panMode ? panX : 0);
+  cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr);
+  var skyH = Math.max(40, Hh * 0.13), floorH = Math.max(22, Hh * 0.07);
+  layout = { skyH: skyH, floorH: floorH, wy: skyH, wh: Hh - skyH - floorH };
+}
+function liveVent() { var best = null; (F && F.vents || []).forEach(function (q) { if (q.s > 0 && (!best || q.s > best.s)) best = q; }); return best; }
+function deepX() { if (!F || !F.floor) return NX / 2; var a = 0, n = 0; for (var i = 0; i < NX; i++) if (F.floor[i] === NY - 1) { a += i; n++; } return n ? a / n : NX / 2; }
+function setPan(x) { panX = Math.max(0, Math.min(W - VIEWW, x || 0)); VIEWX = panX; cv.style.left = panMode ? -panX + 'px' : ''; }
+function panTo(xPx, force) { if (!panMode) return; if (force || xPx < panX + 40 || xPx > panX + VIEWW - 40) panTarget = Math.max(0, Math.min(W - VIEWW, xPx - VIEWW / 2)); }
+function panToWorld(x, force) { if (x !== undefined && x !== null) panTo(x / E.L * W, force); }
+window.addEventListener('resize', resize); resize();
+var miniCv = document.getElementById('miniCv'), mctx = miniCv.getContext('2d'), lastMini = 0;
+function drawMini(now) {
+  if (!panMode || now - lastMini < 250) return; lastMini = now;
+  var mw = miniCv.clientWidth, mh = miniCv.clientHeight; if (!mw) return;
+  if (miniCv.width !== Math.round(mw * dpr)) { miniCv.width = Math.round(mw * dpr); miniCv.height = Math.round(mh * dpr); }
+  mctx.setTransform(dpr, 0, 0, dpr, 0, 0); mctx.clearRect(0, 0, mw, mh);
+  mctx.globalAlpha = 0.85; mctx.drawImage(cv, 0, layout.wy * dpr, cv.width, (layout.wh + layout.floorH) * dpr, 0, 0, mw, mh); mctx.globalAlpha = 1;
+  var vx = panX / W * mw, vw = VIEWW / W * mw;
+  mctx.fillStyle = 'rgba(0,0,0,.35)'; mctx.fillRect(0, 0, vx, mh); mctx.fillRect(vx + vw, 0, mw - vx - vw, mh);
+  mctx.strokeStyle = '#7fe0c8'; mctx.lineWidth = 1.5; mctx.strokeRect(vx + 0.75, 0.75, vw - 1.5, mh - 1.5);
+}
+(function () { var dragging = false;
+  function at(ev) { var r = miniCv.getBoundingClientRect(); panTarget = null; setPan((ev.clientX - r.left) / r.width * W - VIEWW / 2); lastMini = 0; }
+  miniCv.addEventListener('pointerdown', function (ev) { dragging = true; miniCv.setPointerCapture(ev.pointerId); at(ev); });
+  miniCv.addEventListener('pointermove', function (ev) { if (dragging) at(ev); });
+  miniCv.addEventListener('pointerup', function () { dragging = false; });
+  document.getElementById('goShal').onclick = function () { if (F && F.floor) { var best = 0, bi = 0; for (var i = 0; i < NX; i++) if (NY - F.floor[i] > best) { best = NY - F.floor[i]; bi = i; } panTo((bi < NX / 2 ? 18 : bi) / NX * W, true); } else panTo(0, true); };
+  // "Vent" while one is alive (the hottest, if several); once the planet's vents have all gone cold it becomes "Deep" and goes to the basin
+  document.getElementById('goVent').onclick = function () { var v = liveVent(); panTo(v ? (v.x0 + v.x1) / 2 / NX * W : deepX() / NX * W, true); };
+})();
+
+var motes = []; (function () { var r = 12345; function rnd() { r = (r * 16807) % 2147483647; return r / 2147483647; }
+  for (var i = 0; i < 420; i++) motes.push({ x: rnd() * E.L, y: rnd() * E.H, a: 0.3 + rnd() * 0.7 }); })();
+var stars = []; for (var i = 0; i < 90; i++) stars.push([Math.random(), Math.random() * 0.9, Math.random()]);
+
+var range = { lo: 0, hi: 1 };
+function computeRange() {
+  if (view.id === 'natural') return;
+  var lo = 1e30, hi = -1e30, vals = new Float64Array(N);
+  for (var k = 0; k < N; k++) { var v = val(k); vals[k] = v; if (v < lo) lo = v; if (v > hi) hi = v; }
+  if (view.id === 'pH') { lo = Math.min(lo, 6); hi = Math.max(hi, 8); }
+  if (view.id === 'temp') { var c = (lo + hi) / 2; lo = Math.min(lo, c - 1); hi = Math.max(hi, c + 1); }
+  if (hi - lo < 1e-12) hi = lo + 1e-12;
+  range.lo += (lo - range.lo) * 0.2; range.hi += (hi - range.hi) * 0.2;
+  if (!range.init || range.view !== view.id) { range.lo = lo; range.hi = hi; range.init = true; range.view = view.id; }
+}
+function val(k) {
+  if (view.fn) return view.fn(k);
+  return F.A[IDX[view.sp] * N + k] / VOL; // mM
+}
+function fmt(v, unit) {
+  if (unit === '°C') return v.toFixed(1) + ' °C';
+  if (unit === 'W/m²') return v.toFixed(0) + ' W/m²';
+  if (unit === '') return v.toFixed(2);
+  if (v === 0) return '0';
+  if (Math.abs(v) >= 0.1) return v.toFixed(3) + ' mM';
+  return (v * 1000).toPrecision(3) + ' µM';
+}
+
+function paintWater() {
+  var d = img.data, meanT = F.stats.meanT + 273.15;
+  if (view.id === 'natural') {
+    for (var k = 0; k < N; k++) {
+      var lt = Math.log(1 + F.light[k]) / Math.log(1001), b = 0.10 + 0.9 * lt;
+      var r = 14 + 46 * b, g = 44 + 120 * b, bl = 52 + 110 * b;
+      var fe = Math.min(1, F.A[IDX.Fe * N + k] / VOL / 0.25);           // ferrous iron: greener
+      g += 18 * fe; bl -= 14 * fe;
+      var fes = Math.min(0.9, Math.max(0, F.A[IDX.FeS * N + k] / VOL - 0.002) / 0.01);      // black iron-sulfide haze
+      r *= 1 - fes; g *= 1 - fes; bl *= 1 - fes; r += 10 * fes; g += 10 * fes; bl += 12 * fes;
+      var rust = Math.min(0.8, F.A[IDX.Fe2O3 * N + k] / VOL / 0.01);
+      r += (170 - r) * rust; g += (70 - g) * rust; bl += (40 - bl) * rust;
+      var hs = Math.min(0.5, F.A[IDX.H2S * N + k] / VOL / 0.08);         // milky sulfide plume
+      r += (200 - r) * hs * 0.5; g += (210 - g) * hs * 0.5; bl += (170 - bl) * hs * 0.5;
+      var warm = Math.max(0, Math.min(1, (F.T[k] - meanT - 0.15) / 2));   // hot vent water glows
+      r += (255 - r) * warm * 0.55; g += (150 - g) * warm * 0.35; bl *= 1 - warm * 0.4;
+      var o = k * 4; d[o] = r; d[o + 1] = g; d[o + 2] = bl; d[o + 3] = 255;
+    }
+  } else {
+    var lo = range.lo, hi = range.hi, lg = view.log;
+    for (k = 0; k < N; k++) {
+      var v = val(k), x = lg ? Math.log(1 + Math.max(0, v)) / Math.log(1 + Math.max(1e-9, hi)) : (v - lo) / (hi - lo);
+      var c = cmap(view.map, x), o2 = k * 4; d[o2] = c[0]; d[o2 + 1] = c[1]; d[o2 + 2] = c[2]; d[o2 + 3] = 255;
+    }
+  }
+  if (F.floor) { var dd = img.data; for (var ci = 0; ci < NX; ci++) { var src = (F.floor[ci] * NX + ci) * 4; for (var cj = F.floor[ci] + 1; cj < NY; cj++) { var dst = (cj * NX + ci) * 4; dd[dst] = dd[src]; dd[dst + 1] = dd[src + 1]; dd[dst + 2] = dd[src + 2]; } } }   // rock holds no water: carry the floor water's colour down so nothing glows at the edges
+  octx.putImageData(img, 0, 0);
+}
+
+var lastDraw = performance.now(), lastSimT = 0, panInit = false, sedH = new Float32Array(NX);
+// Saver: when nobody has touched the page for 5 minutes, the picture updates only every few seconds, leaving the CPU to the world.
+var lastInput = performance.now(), lastSaverFrame = 0, SAVER_MS = 5 * 60 * 1000, saverOn = false;
+['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (ev) { window.addEventListener(ev, function () { lastInput = performance.now(); if (saverOn) { saverOn = false; document.getElementById('saverNote').style.display = 'none'; } }, { passive: true }); });
+function draw() {
+  requestAnimationFrame(draw);
+  if (!worldOn) return;
+  var nowS = performance.now();
+  if (!replaying && nowS - lastInput > SAVER_MS) {
+    if (!saverOn) { saverOn = true; document.getElementById('saverNote').style.display = 'block'; }
+    if (nowS - lastSaverFrame < 4000) return;
+    lastSaverFrame = nowS;
+  }
+  act().postMessage({ cmd: 'frame' });
+  if (!F) return;
+  if (looking && performance.now() > lookUntil) { looking = false; hl = null; if (pendingF) { F = pendingF; pendingF = null; } }   // back to the present
+  if (panMode && !panInit && F.vents) { panInit = true; document.getElementById('goVent').onclick(); }
+  if (panTarget !== null) { setPan(panX + (panTarget - panX) * 0.22); if (Math.abs(panTarget - panX) < 1) { setPan(panTarget); panTarget = null; } }
+  document.getElementById('goShal').style.display = F.floor ? '' : 'none';
+  var gv = document.getElementById('goVent'), gl = liveVent() ? 'Vent' : 'Deep'; if (gv.textContent !== gl) gv.textContent = gl;
+  var now = performance.now(), wallDt = Math.min(0.1, (now - lastDraw) / 1000); lastDraw = now;
+  var simDt = F.t - lastSimT; if (simDt < 0) simDt = 0; lastSimT = F.t;
+  computeRange(); paintWater();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  var sx = W / E.L, wy = layout.wy, wh = layout.wh, sy = wh / E.H;
+
+  // Sky
+  var sun = E.sunAt(F.t, F.seed), dayPhase = (F.t / E.DAY) % 1, elev = Math.sin(2 * Math.PI * (dayPhase - 0.25));
+  var dayness = Math.max(0, Math.min(1, elev * 3 + 0.3)), o2 = F.atm[IDX.O2] / (3200 * 41.6 * 1000), haze = Math.min(1, F.stats.atm.CH4 / 0.004);
+  var top = mix([5, 8, 22], mix([180, 140, 90], [90, 150, 220], Math.min(1, o2 / 0.02 + (1 - haze) * 0.5)), dayness);
+  var hor = mix([14, 20, 36], mix([230, 170, 110], [170, 210, 240], Math.min(1, o2 / 0.02 + (1 - haze) * 0.5)), dayness);
+  var g = ctx.createLinearGradient(0, 0, 0, wy); g.addColorStop(0, rgb(top)); g.addColorStop(1, rgb(hor));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, wy);
+  if (dayness < 0.6) { ctx.fillStyle = 'rgba(255,255,255,' + (0.7 * (1 - dayness / 0.6)) + ')';
+    stars.forEach(function (s) { ctx.fillRect(s[0] * W, s[1] * wy, s[2] > 0.8 ? 1.6 : 1, s[2] > 0.8 ? 1.6 : 1); }); }
+  if (elev > -0.15) {
+    var ang = (dayPhase - 0.25) * 2 * Math.PI, sxp = W * (0.5 - 0.42 * Math.cos(ang)), syp = wy * (1.05 - 0.85 * Math.max(-0.2, elev));
+    var sg = ctx.createRadialGradient(sxp, syp, 0, sxp, syp, wy * 0.6);
+    sg.addColorStop(0, 'rgba(255,240,200,' + (0.55 * Math.max(0, elev + 0.15)) + ')'); sg.addColorStop(1, 'rgba(255,200,140,0)');
+    ctx.fillStyle = sg; ctx.fillRect(0, 0, W, wy);
+    ctx.fillStyle = 'rgba(255,244,214,' + Math.min(1, (elev + 0.15) * 4) + ')';
+    ctx.beginPath(); ctx.arc(sxp, syp, Math.max(6, wy * 0.11), 0, 7); ctx.fill();
+  }
+
+  // Water
+  ctx.save(); ctx.beginPath(); ctx.rect(0, wy, W, wh); ctx.clip();
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(off, 0, wy, W, wh);
+  if (view.id === 'natural' && sun > 0) { // soft light shafts
+    ctx.globalCompositeOperation = 'screen';
+    for (var r = 0; r < 7; r++) {
+      var x0 = ((r * 0.149 + F.t / 86400 * 0.05) % 1) * W, wdt = W * (0.03 + 0.03 * ((r * 7) % 3));
+      var lg = ctx.createLinearGradient(0, wy, 0, wy + wh * 0.8);
+      lg.addColorStop(0, 'rgba(220,240,220,' + (0.06 * sun / 1000) + ')'); lg.addColorStop(1, 'rgba(220,240,220,0)');
+      ctx.fillStyle = lg; ctx.beginPath(); ctx.moveTo(x0, wy); ctx.lineTo(x0 + wdt, wy); ctx.lineTo(x0 + wdt * 2.2 - W * 0.06, wy + wh * 0.8); ctx.lineTo(x0 - W * 0.06, wy + wh * 0.8); ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  // Drifting motes follow the currents (and rise in the warm vent plume)
+  var vis = Math.min(simDt, 600) * 2, A0 = F.flowA, Hm = E.H, Lm = E.L, meanT = F.stats.meanT + 273.15;
+  ctx.fillStyle = view.id === 'natural' ? 'rgba(220,240,230,0.35)' : 'rgba(255,255,255,0.25)';
+  for (var mi = 0; mi < motes.length; mi++) {
+    var p = motes[mi];
+    var uv = F.modes ? E.flowVel(F.modes, p.x, p.y) : [A0 * Math.cos(Math.PI * p.y / Hm) * Math.sin(2 * Math.PI * p.x / Lm), -A0 * 2 * Hm / Lm * Math.sin(Math.PI * p.y / Hm) * Math.cos(2 * Math.PI * p.x / Lm)];
+    var u = uv[0], v = uv[1];
+    var ci = Math.max(0, Math.min(NX - 1, Math.floor(p.x / E.DX))), cj = Math.max(0, Math.min(NY - 1, Math.floor(p.y / E.DX)));
+    var anom = F.T[cj * NX + ci] - meanT; if (anom > 0.3) v -= Math.min(0.004, anom * 0.0008);
+    p.x += u * vis + (Math.sin(mi * 12.9 + now * 0.0007) * 0.0004) * (simDt > 0 ? 1 : 0);
+    p.y += v * vis + (Math.cos(mi * 7.3 + now * 0.0006) * 0.0003) * (simDt > 0 ? 1 : 0);
+    if (p.x < 0) p.x += Lm; if (p.x >= Lm) p.x -= Lm;
+    var fm = F.floor ? (F.floor[Math.max(0, Math.min(NX - 1, Math.floor(p.x / E.DX)))] + 1) * E.DX : Hm;
+    if (p.y < 0.01 || p.y > fm - 0.01 || (simDt > 0 && Math.random() < 0.004)) { p.x = Math.random() * Lm; p.y = 0.02 + Math.random() * (Hm - 0.04); }
+    ctx.globalAlpha = p.a; ctx.fillRect(p.x * sx, wy + p.y * sy, 1.4, 1.4);
+  }
+  ctx.globalAlpha = 1;
+  // Surface shimmer
+  ctx.strokeStyle = 'rgba(255,255,255,' + (0.08 + 0.12 * dayness) + ')'; ctx.lineWidth = 1; ctx.beginPath();
+  for (var xx = 0; xx <= W; xx += 6) { var yy = wy + 1.5 + Math.sin(xx * 0.05 + now * 0.002) * 1.2; xx === 0 ? ctx.moveTo(xx, yy) : ctx.lineTo(xx, yy); }
+  ctx.stroke();
+  ctx.restore();
+
+  drawTerrain(wy, wh, layout.floorH); drawMats(sx, wy, sy);
+  drawCells(sx, wy, sy, now);
+  // Floor: rock + sediment, and the vent chimney
+  var fy = wy + wh, fh = layout.floorH;
+  ctx.fillStyle = '#1b1612'; ctx.fillRect(0, fy, W, fh);
+  var colW = W / NX, sedTot = 0;
+  for (var c = 0; c < NX && !F.floor; c++) {
+    var fesA = F.sed[IDX.FeS * NX + c], rustA = F.sed[IDX.Fe2O3 * NX + c], tot = fesA + rustA; sedTot += tot;
+    var hgt = Math.min(fh * 0.85, Math.log(1 + tot * 4) * fh * 0.22);
+    if (hgt > 0.3) { var rf = rustA / (tot || 1); ctx.fillStyle = rgb(mix([24, 24, 26], [150, 60, 35], rf)); ctx.fillRect(c * colW, fy, colW + 0.6, hgt); }
+  }
+  (F.vents || [{ x0: E.VENT_X0, x1: E.VENT_X1, s: 1 }]).forEach(function (vn) { // every vent that has ever opened: live ones glow, dead ones are cold chimneys
+    var vx0 = vn.x0 * colW, vx1 = vn.x1 * colW, vc = (vx0 + vx1) / 2, vh = Math.max(14, fh * 1.1) * (0.6 + 0.4 * Math.min(1, Math.max(vn.s, 0.4)));
+    ctx.fillStyle = vn.s > 0 ? '#2a211b' : '#1c1a19'; ctx.beginPath(); ctx.moveTo(vx0 - colW * 4, fy + fh); ctx.lineTo(vx0, fy - vh * 0.7); ctx.lineTo(vx1, fy - vh * 0.7); ctx.lineTo(vx1 + colW * 4, fy + fh); ctx.fill();
+    if (vn.s <= 0) return;
+    var glow = Math.min(1, vn.s) * (0.35 + 0.65 * Math.min(1, (F.surge - 1) / 4) + 0.08 * Math.sin(now * 0.004));
+    var vg = ctx.createRadialGradient(vc, fy - vh * 0.7, 0, vc, fy - vh * 0.7, vh * 1.6);
+    vg.addColorStop(0, 'rgba(255,160,70,' + (0.75 * glow) + ')'); vg.addColorStop(1, 'rgba(255,90,30,0)');
+    ctx.fillStyle = vg; ctx.fillRect(vc - vh * 2, fy - vh * 2.4, vh * 4, vh * 2.4);
+  });
+
+  if (kinOn && kinSet && follow) kinRings(sx, wy, sy);
+  pinsDraw(sx, wy, sy, now);
+  if (camOn && follow && follow.id !== undefined && document.getElementById('cell').style.display === 'block') followCam(sx, wy, sy, now);
+  if (looking && lookMouse) lookLens(sx, wy, sy, now);
+  else if (follow && follow.id !== undefined && document.getElementById('cell').style.display === 'block') spotLens(sx, wy, sy, now);
+  if (replaying && replayMeta) replayMarks(sx, wy, sy, now);
+  drawMini(now); updateText(); tickerUpdate(); if (!replaying) { vitalsUpdate(); awayCheck(); awaySave(); }
+  document.getElementById('pausedBanner').style.display = paused && !replaying ? 'block' : 'none';
+  if (follow && follow.id !== undefined && now - (follow.at || 0) > 1000 && document.getElementById('cell').style.display === 'block') { follow.at = now; act().postMessage({ cmd: 'inspect', id: follow.id, req: ++inspReq, refresh: true }); }
+}
+var follow = null; // the colony shown in the inspector
+// The shaped floor (v2.4 worlds): rock, the mud that settles on it, and the mats that living cells build there
+function floorTop(i, wy, wh) { var fl = F.floor; return fl ? wy + (fl[(i + NX) % NX] + 1) * wh / NY : wy + wh; }
+function drawTerrain(wy, wh, fh) {
+  var fl = F.floor, colW = W / NX, i; sedH.fill(0); if (!fl) return;
+  ctx.save(); ctx.beginPath(); ctx.moveTo(0, wy + wh + fh); ctx.lineTo(0, (floorTop(0, wy, wh) + floorTop(NX - 1, wy, wh)) / 2);
+  for (i = 0; i < NX; i++) ctx.quadraticCurveTo((i + 0.5) * colW, floorTop(i, wy, wh), (i + 1) * colW, (floorTop(i, wy, wh) + floorTop(i + 1, wy, wh)) / 2);
+  ctx.lineTo(W, wy + wh + fh); ctx.closePath();
+  var g = ctx.createLinearGradient(0, wy, 0, wy + wh + fh); g.addColorStop(0, '#4a3c2e'); g.addColorStop(0.5, '#2a221b'); g.addColorStop(1, '#17130f');
+  ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = 'rgba(200,170,120,.28)'; ctx.lineWidth = 1.2; ctx.stroke();
+  var iF = IDX.FeS * NX, iR = IDX.Fe2O3 * NX, iP = IDX.POM * NX, iV = IDX.VIV !== undefined ? IDX.VIV * NX : -1;
+  for (i = 0; i < NX; i++) {
+    var y = floorTop(i, wy, wh), steep = Math.abs(floorTop(i + 1, wy, wh) - floorTop(i - 1, wy, wh)) > 2.5 * wh / NY; if (steep) continue;   // mud slides off steep slopes
+    var min = F.sed[iF + i] + F.sed[iR + i] + (iV >= 0 ? F.sed[iV + i] : 0), pom = F.sed[iP + i];
+    var hm = Math.min(7, Math.log(1 + min) * 1.1), hp = Math.min(9, Math.log(1 + pom * 4) * 2.2);
+    if (hm > 0.3) { var rf = F.sed[iR + i] / (min || 1); ctx.fillStyle = rgb(mix([22, 22, 24], [150, 60, 35], rf)); ctx.fillRect(i * colW, y - hm, colW + 0.6, hm); }
+    if (hp > 0.3) { ctx.fillStyle = 'rgba(96,84,46,.9)'; ctx.fillRect(i * colW, y - hm - hp, colW + 0.6, hp); }   // soft organic ooze
+    sedH[i] = hm + hp;
+  }
+  ctx.restore();
+}
+function drawMats(sx, wy, sy) {
+  var P = F.cells; if (!P || !P.length) return;
+  var mb = new Float32Array(NX), top = new Float32Array(NX), colr = new Array(NX), colW = W / NX;
+  for (var o = 0; o < P.length; o += 19) { if (!P[o + 7]) continue;
+    var c = Math.max(0, Math.min(NX - 1, Math.floor(P[o] / E.L * NX))), B = P[o + 2], hue = P[o + 3], pig = P[o + 4], photo = P[o + 9];
+    mb[c] += B; if (B > top[c]) { top[c] = B; colr[c] = photo > 0.3 && pig > 0.3 ? 'hsla(' + (105 + hue % 25) + ',62%,40%,.92)' : pig > 0.3 ? 'hsla(' + (285 + hue % 25) + ',48%,48%,.92)' : 'hsla(' + hue + ',22%,80%,.85)'; } }
+  var wh = layout.wh, rowH = wh / NY;
+  for (c = 0; c < NX; c++) { if (!mb[c]) continue;
+    var th = Math.min(rowH * 1.6, 1.4 + 1.7 * Math.log2(1 + mb[c] / 0.01)), y = floorTop(c, wy, wh) - sedH[c];
+    ctx.fillStyle = colr[c]; ctx.beginPath(); ctx.ellipse((c + 0.5) * colW, y, colW * 0.85, th, 0, Math.PI, 2 * Math.PI); ctx.fill(); }
+}
+function drawCells(sx, wy, sy, now) {
+  var P = F.cells; if (!P || !P.length) return;
+  var ST = 19, n = P.length / ST, base = Math.max(1.6, Math.min(W, Hh) / 260);
+  ctx.save(); ctx.beginPath(); ctx.rect(0, wy, W, layout.wh + 2); ctx.clip();
+  for (var q = 0; q < n; q++) {
+    var o = q * ST, x = P[o] * sx, y = wy + P[o + 1] * sy, B = P[o + 2], hue = P[o + 3], pig = P[o + 4], flag = P[o + 5], pred = P[o + 6], att = P[o + 7], memb = P[o + 8], photo = P[o + 9];
+    var r = base * (0.8 + Math.sqrt(Math.min(B, 0.015) / 0.005) * 0.55 + 0.3 * Math.log2(Math.max(1, B / 0.015)));   // big merged colonies grow slowly on screen
+    var col = photo > 0.3 && pig > 0.3 ? 'hsl(' + (110 + (hue % 30)) + ',70%,48%)' : pig > 0.3 ? 'hsl(' + (290 + (hue % 30)) + ',55%,55%)' : 'hsl(' + hue + ',70%,62%)';
+    if (flag > 0.2 && P[o + 10] < 3) { // a wavy tail
+      ctx.strokeStyle = col; ctx.globalAlpha = 0.7; ctx.lineWidth = Math.max(0.6, r * 0.18); ctx.beginPath();
+      var ang = (hue * 0.07 + q) % 6.283, wob = now * 0.012 + q;
+      for (var s = 0; s <= 6; s++) { var d = r + s * r * 0.35, px = x - Math.cos(ang) * d + Math.sin(wob + s) * r * 0.18 * -Math.sin(ang), py = y - Math.sin(ang) * d + Math.sin(wob + s) * r * 0.18 * Math.cos(ang); s ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+      ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    var D = P[o + 10];
+    if (D >= 1 && D < 6) { // a small colony: a few cells held together in a ball or a little sheet
+      var nc = Math.min(7, 1 + Math.round(D * 1.3)), cr = base * 0.75, rot = (hue * 0.13 + q) % 6.283;
+      if (flag > 0.2) rot += Math.sin(now * 0.002 + q) * 0.4;
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, cr, 0, 6.283); ctx.fill();
+      for (var cc = 1; cc < nc; cc++) { var aa = rot + cc * 6.283 / (nc - 1); ctx.beginPath(); ctx.arc(x + Math.cos(aa) * cr * 1.7, y + Math.sin(aa) * cr * 1.7, cr * 0.9, 0, 6.283); ctx.fill(); }
+      if (P[o + 12] > 0) { ctx.fillStyle = 'rgba(150,255,220,0.35)'; ctx.beginPath(); ctx.arc(x, y, cr * 3.2, 0, 6.283); ctx.fill(); }
+      continue;
+    }
+    if (D >= 6) { // a many-celled organism: drawn at a size that grows with its number of cells
+      var Lp = base * (0.5 + D * 0.6), el = P[o + 14], up = P[o + 15], dir = P[o + 18], wdt = Lp / (1.6 + 2.5 * el);
+      if (up && att) { // an upright frond: a stalk from the floor with a crown of leaves
+        var hpx = Math.max(Lp * 1.6, P[o + 16] * sy * 2), sway = Math.sin(now * 0.0012 + q) * hpx * 0.08;
+        ctx.strokeStyle = 'hsl(' + (100 + hue % 40) + ',45%,38%)'; ctx.lineWidth = Math.max(1, wdt * 0.25); ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + sway * 0.5, y - hpx * 0.5, x + sway, y - hpx); ctx.stroke();
+        ctx.fillStyle = col; for (var lf = 0; lf < 3; lf++) { ctx.beginPath(); ctx.ellipse(x + sway + (lf - 1) * wdt * 0.6, y - hpx + (lf % 2) * wdt * 0.4, wdt * 0.7, wdt * 0.32, (lf - 1) * 0.6, 0, 6.283); ctx.fill(); }
+        continue;
+      }
+      ctx.save(); ctx.translate(x, y); ctx.rotate(dir);
+      if (flag > 0.2) { ctx.strokeStyle = col; ctx.lineWidth = Math.max(0.8, wdt * 0.25); ctx.beginPath(); for (var s2 = 0; s2 <= 6; s2++) { var tx = -Lp * 0.5 - s2 * Lp * 0.09, ty = Math.sin(now * 0.015 + q + s2) * wdt * 0.25 * s2 / 6; s2 ? ctx.lineTo(tx, ty) : ctx.moveTo(tx, ty); } ctx.stroke(); }
+      ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, 0, Lp * 0.5, wdt * 0.5, 0, 0, 6.283); ctx.fill();
+      if (el > 0.3) { ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 0.6; for (var sg = -2; sg <= 2; sg++) { ctx.beginPath(); ctx.moveTo(sg * Lp * 0.15, -wdt * 0.45); ctx.lineTo(sg * Lp * 0.15, wdt * 0.45); ctx.stroke(); } }
+      if (P[o + 17] > 0.3) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(Lp * 0.33, -wdt * 0.18, Math.max(0.8, wdt * 0.16), 0, 6.283); ctx.fill(); ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(Lp * 0.36, -wdt * 0.18, Math.max(0.5, wdt * 0.08), 0, 6.283); ctx.fill(); }
+      if (pred > 0.15) { ctx.strokeStyle = '#ff5a4a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(Lp * 0.5, 0, wdt * 0.22, -1, 1); ctx.stroke(); }
+      if (P[o + 12] > 0) { ctx.fillStyle = 'rgba(150,255,220,0.35)'; ctx.beginPath(); ctx.ellipse(0, 0, Lp * 0.75, wdt * 0.9, 0, 0, 6.283); ctx.fill(); }
+      ctx.restore(); continue;
+    }
+    ctx.fillStyle = col; ctx.beginPath();
+    if (att) ctx.ellipse(x, y, r * 1.3, r * 0.7, 0, 0, 6.283); else ctx.arc(x, y, r, 0, 6.283);
+    ctx.fill();
+    if (P[o + 12] > 0) { // bioluminescence: a soft blue-green halo, brighter for a stronger glow
+      var gr = r * (2 + Math.min(4, Math.log10(1 + P[o + 12] / 1e-3))), gg = ctx.createRadialGradient(x, y, 0, x, y, gr);
+      gg.addColorStop(0, 'rgba(150,255,220,0.55)'); gg.addColorStop(1, 'rgba(80,200,255,0)'); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(x, y, gr, 0, 6.283); ctx.fill(); }
+    if (P[o + 13] >= 0) { ctx.fillStyle = 'hsl(' + P[o + 13] + ',75%,45%)'; ctx.beginPath(); ctx.arc(x + r * 0.3, y - r * 0.2, Math.max(0.9, r * 0.42), 0, 6.283); ctx.fill(); } // a captured partner inside
+    if (P[o + 11] > 0) { ctx.fillStyle = '#ffd27a'; ctx.beginPath(); ctx.arc(x, y, Math.max(0.8, r * (0.25 + 0.08 * Math.min(4, P[o + 11]))), 0, 6.283); ctx.fill(); }
+    if (memb > 0.3 || pred > 0.15) { ctx.lineWidth = pred > 0.15 ? 1.6 : 0.5 + memb; ctx.strokeStyle = pred > 0.15 ? '#ff5a4a' : 'rgba(255,255,255,0.45)'; ctx.stroke(); }
+  }
+  if (follow) { var fp = cellPos(follow.id) || { x: follow.x * sx, y: wy + follow.y * sy }; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5 / DRAWZ; ctx.beginPath(); ctx.arc(fp.x, fp.y, base * 5 / Math.sqrt(DRAWZ), 0, 6.283); ctx.stroke(); }
+  ctx.restore();
+}
+function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+function rgb(c) { return 'rgb(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ')'; }
+
+// ---------- Text panels ----------
+function clockParts(t) {
+  var dayN = Math.floor(t / E.DAY), year = Math.floor(dayN / E.YEAR_DAYS) + 1, d = dayN % E.YEAR_DAYS + 1;
+  var sec = t % E.DAY, hh = Math.floor(sec / 3600), mm = Math.floor(sec % 3600 / 60);
+  var seasons = ['Spring', 'Summer', 'Autumn', 'Winter'], season = seasons[Math.floor((d - 1) / (E.YEAR_DAYS / 4)) % 4];
+  return { main: 'Year ' + year + ' · Day ' + d + ' · ' + (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm, season: season };
+}
+var lastPanel = 0, slowSince = 0, fastSince = 0, atMax = false, shownAch = 0, lastSpeedShown = 0;
+function updateText() {
+  var cp = clockParts(F.t);
+  document.getElementById('clockMain').textContent = cp.main;
+  var ach = F.achieved, want = SPEEDS[speedIdx][1], tnow = performance.now();
+  // Only call it "max" after it has fallen short for 3 s in a row, and stop after 3 s of keeping up (no flicker)
+  if (ach < want * 0.7) { if (!slowSince) slowSince = tnow; fastSince = 0; } else { if (!fastSince) fastSince = tnow; slowSince = 0; }
+  if (slowSince && tnow - slowSince > 3000) atMax = true; if (fastSince && tnow - fastSince > 3000) atMax = false;
+  if (tnow - lastSpeedShown > 1000) { shownAch = ach; lastSpeedShown = tnow; }
+  var speedTxt = (paused ? 'paused' : atMax ? 'max speed here: ' + speedLabel(shownAch) : SPEEDS[speedIdx][0]) + (coresInUse > 1 && !replaying ? ' · ' + coresInUse + ' cores' : '');
+  document.getElementById('clockSub').textContent = cp.season + ' · ' + F.stats.meanT.toFixed(1) + ' °C · ' + speedTxt;
+  var cz = F.census;
+  var nLive = (F.vents || []).filter(function (vn) { return vn.s > 0; }).length, sunPct = Math.round(E.climate(F.seed, F.t).sun * 100);
+  document.getElementById('lifeLine').textContent = (!F.seeded ? 'No life yet — seeded at the vent on day 2' : cz ? 'Life: ' + cz.pop.toLocaleString() + ' colonies · ' + cz.genotypes.toLocaleString() + ' strains' + (cz.vir ? ' · ' + cz.vir + ' virus strain' + (cz.vir > 1 ? 's' : '') : '') : '') +
+    ' · ' + (nLive ? nLive + (nLive > 1 ? ' vents' : ' vent') : 'no vents') + ' · sun ' + sunPct + '% · ozone ' + Math.round((F.ozone || 0) * 100) + '%' + (F.storm > 0.3 ? ' · STORM' : '');
+  var leg = document.getElementById('legend');
+  if (view.id === 'natural') leg.style.display = 'none';
+  else {
+    leg.style.display = 'block'; document.getElementById('legName').textContent = view.name + (view.sp ? (E.SPECIES[IDX[view.sp]].settle ? ' (suspended)' : ' (dissolved)') : '');
+    document.getElementById('legBar').style.background = grad(view.map);
+    document.getElementById('legLo').textContent = view.log ? '0' : fmt(range.lo, view.unit);
+    document.getElementById('legHi').textContent = fmt(range.hi, view.unit);
+  }
+  var now = performance.now(); if (now - lastPanel < 500 || !side.classList.contains('open')) return; lastPanel = now;
+  var ck = F.check, h = '';
+  if (ck) {
+    Object.keys(ck.elements).forEach(function (e) { var r = ck.elements[e]; h += row(e === 'Fe' ? 'Iron' : e, (r < 1e-6 ? '<span class="ok">✓ balanced</span>' : '<span class="bad">off by ' + r.toExponential(1) + '</span>') + ' <small style="color:var(--dim)">' + r.toExponential(0) + '</small>'); });
+    h += row('Energy', (Math.abs(ck.energyDrift) < 1e-6 ? '<span class="ok">✓ balanced</span>' : '<span class="bad">drift ' + ck.energyDrift.toExponential(1) + '</span>') + ' <small style="color:var(--dim)">' + Math.abs(ck.energyDrift).toExponential(0) + '</small>');
+  }
+  document.getElementById('checks').innerHTML = h;
+  if (F.census) {
+    var c2 = F.census, ls = F.lstats, lh = row('Colonies', c2.pop.toLocaleString()) + row('Strains (different DNA)', c2.genotypes.toLocaleString()) + row('Living biomass', (c2.biomass * 12).toFixed(1) + ' mg carbon')
+      + row('Births / deaths', ls.births.toLocaleString() + ' / ' + ls.deaths.toLocaleString()) + row('Eaten by predators', ls.eaten.toLocaleString()) + row('Mutant strains born', ls.mutants.toLocaleString()) + row('Gene swaps', (ls.swaps || 0).toLocaleString()) + row('Biggest cell cluster', (c2.biggestCluster || 0) ? c2.biggestCluster + ' cells' : 'none yet');
+    lh += '<div class="note" style="margin-top:8px">Abilities in the population (colonies with it):</div>';
+    E.FUNCS.forEach(function (f, i) { if (c2.funcs[i] > 0) lh += row(f.name, c2.funcs[i].toLocaleString()); });
+    document.getElementById('lifeBox').innerHTML = lh;
+    drawSpark();
+  }
+  var a = F.stats.atm, ah = '';
+  ah += row('Nitrogen (inert)', ((1 - a.CO2 - a.CH4 - a.H2 - a.O2 - a.H2S) * 100).toFixed(2) + ' %');
+  ['CO2', 'CH4', 'H2', 'O2', 'H2S'].forEach(function (id) { ah += row(E.SPECIES[IDX[id]].name, pct(a[id])); });
+  document.getElementById('atmos').innerHTML = ah;
+  var m = F.stats.mean, ph = '';
+  ph += row('Temperature', F.stats.meanT.toFixed(2) + ' °C (max ' + F.stats.maxT.toFixed(1) + ')');
+  ph += row('pH', F.stats.pH.toFixed(2));
+  ['O2', 'CO2', 'HCO3', 'H2', 'CH4', 'H2S', 'Fe', 'NH3', 'PO4', 'SO4', 'DOM', 'FeS', 'Fe2O3'].forEach(function (id) { ph += row(E.SPECIES[IDX[id]].name, fmt(m[id], 'mM')); });
+  document.getElementById('pond').innerHTML = ph;
+  var s = F.stats.sed; document.getElementById('sedi').innerHTML = row('Iron sulfide', (s.FeS / 1000).toFixed(3) + ' mol') + row('Iron oxide (rust)', (s.Fe2O3 / 1000).toFixed(3) + ' mol');
+  document.getElementById('world').innerHTML = row('Seed', curSeed) + row('Steps', F.step.toLocaleString()) + row('State fingerprint', '<code>' + F.fp + '</code>') + row('Size', '8 m × 2.4 m slice · 7,680 water patches') + row('Processor cores in use', coresInUse + (coresInUse === 1 ? (self.crossOriginIsolated ? '' : ' (multi-core needs the website version)') : '')) + '<div class="note">Same seed + same steps = same fingerprint. That is what will let any moment be replayed exactly.</div>';
+  renderEvents();
+}
+function drawSpark() {
+  var c = document.getElementById('spark'), h = F.hist; if (!h || h.length < 2) return;
+  var w = c.clientWidth, hh = c.clientHeight; c.width = w * dpr; c.height = hh * dpr; var g = c.getContext('2d'); g.scale(dpr, dpr);
+  var mx = 1; h.forEach(function (p) { mx = Math.max(mx, p[1]); });
+  g.strokeStyle = '#7fe0c8'; g.lineWidth = 1.5; g.beginPath();
+  h.forEach(function (p, i) { var x = i / (h.length - 1) * w, y = hh - 4 - p[1] / mx * (hh - 14); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
+  g.fillStyle = '#7f9b98'; g.font = '11px system-ui'; g.fillText('Colonies, last ' + Math.round((h[h.length - 1][0] - h[0][0]) / 3600) + ' h · peak ' + mx.toLocaleString(), 4, 11);
+}
+function row(a, b) { return '<div class="row"><span>' + a + '</span><span>' + b + '</span></div>'; }
+function pct(x) { x *= 100; return (x === 0 ? '0' : x >= 0.01 ? x.toFixed(3) : x.toExponential(1)) + ' %'; }
+function speedLabel(s) { if (s >= 86400) return (s / 86400).toFixed(1) + ' days/s'; if (s >= 3600) return (s / 3600).toFixed(1) + ' hr/s'; return (s / 60).toFixed(0) + ' min/s'; }
+var shownEvents = 0;
+function renderEvents() {
+  document.getElementById('events').innerHTML = events.slice().reverse().map(function (e) {
+    return '<div class="' + e.kind + '"><small>' + clockParts(e.t).main + '</small>' + e.msg + '</div>';
+  }).join('');
+}
+var toastT = 0;
+function onNewEvents() {
+  if (replaying) return;
+  var e = events[events.length - 1];
+  if (e && e !== shownEvents) {
+    if (e.kind !== 'info' || shownEvents === 0) {
+      var t = document.getElementById('toast'); t.textContent = e.msg; t.style.opacity = 1;
+      clearTimeout(toastT); toastT = setTimeout(function () { t.style.opacity = 0; }, 4500);
+    }
+    shownEvents = e;
+  }
+}
+
+// ---------- Tap / hover a patch to read its chemistry ----------
+var probe = document.getElementById('probe');
+function showProbe(ev) {
+  if (!F) return;
+  var r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+  if (y < layout.wy || y > layout.wy + layout.wh) { probe.style.display = 'none'; return; }
+  var i = Math.floor(x / W * NX), j = Math.floor((y - layout.wy) / layout.wh * NY), k = j * NX + i;
+  var depth = ((j + 0.5) * E.DX * 100).toFixed(0);
+  var h = '<b>Depth ' + depth + ' cm</b><table>';
+  h += '<tr><td>Temp</td><td>' + (F.T[k] - 273.15).toFixed(2) + ' °C</td></tr>';
+  h += '<tr><td>Light</td><td>' + F.light[k].toFixed(0) + ' W/m²</td></tr>';
+  h += '<tr><td>pH</td><td>' + (-Math.log10(Math.max(1e-14, F.A[IDX.Hp * N + k] / VOL * 1e-3))).toFixed(2) + '</td></tr>';
+  ['CO2', 'O2', 'H2', 'H2S', 'Fe', 'FeS', 'NH3', 'PO4', 'DOM'].forEach(function (id) { h += '<tr><td>' + id.replace('2', '₂').replace('4', '₄').replace('3', '₃') + '</td><td>' + fmt(F.A[IDX[id] * N + k] / VOL, 'mM') + '</td></tr>'; });
+  probe.innerHTML = h + '</table>';
+  probe.style.display = 'block';
+  var px = Math.min(W - 190, x + 14), py = Math.min(r.height - probe.offsetHeight - 6, y + 10);
+  probe.style.left = px + 'px'; probe.style.top = py + 'px';
+}
+// ---------- Look mode: moving the mouse over the pond holds the picture still, with a magnifier ----------
+// The pond itself never stops: when the mouse rests or leaves, the picture jumps back to the present.
+var hlSince = 0, DWELL_MS = 1000, looking = false, lookUntil = 0, lookMouse = null, pendingF = null, hl = null, LOOK_MS = 1400, LENS_R = 80, LENS_Z = 3;
+function nearestCell(mx, my, maxPx) {
+  if (!F || !F.cells || !F.ids) return null;
+  var P = F.cells, n = P.length / 19, sx = W / E.L, sy = layout.wh / E.H, best = null, bd = maxPx * maxPx;
+  for (var q = 0; q < n; q++) { var x = P[q * 19] * sx, y = layout.wy + P[q * 19 + 1] * sy, dx = x - mx, dy = y - my, d2 = dx * dx + dy * dy; if (d2 < bd) { bd = d2; best = { id: F.ids[q], x: x, y: y, wx: P[q * 19], wy: P[q * 19 + 1], hue: P[q * 19 + 3], B: P[q * 19 + 2] }; } }
+  return best;
+}
+// A magnifier at (mx, my): the water and the colonies are drawn again three times larger, so they stay sharp
+function lens(mx, my, sx, wy, sy, now, ring, tip, tipCol) {
+  var R = LENS_R, Z = LENS_Z;
+  ctx.save(); ctx.beginPath(); ctx.arc(mx, my, R, 0, 6.283); ctx.clip();
+  ctx.fillStyle = '#04121a'; ctx.fillRect(mx - R, my - R, 2 * R, 2 * R);
+  ctx.translate(mx, my); ctx.scale(Z, Z); ctx.translate(-mx, -my);
+  ctx.drawImage(off, 0, wy, W, layout.wh);
+  DRAWZ = Z; drawCells(sx, wy, sy, now); DRAWZ = 1;
+  if (ring) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5 / Z; ctx.beginPath(); ctx.arc(ring.x, ring.y, 7 / Z * 1.6, 0, 6.283); ctx.stroke(); }
+  ctx.restore(); ctx.save();
+  ctx.strokeStyle = 'rgba(127,224,200,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(mx, my, R, 0, 6.283); ctx.stroke();
+  ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center';
+  var tw = ctx.measureText(tip).width + 16; ctx.fillStyle = 'rgba(8,14,20,.85)'; ctx.fillRect(mx - tw / 2, my + R + 6, tw, 20);
+  ctx.fillStyle = tipCol; ctx.fillText(tip, mx, my + R + 20); ctx.restore();
+}
+function lookLens(sx, wy, sy, now) {
+  var mx = lookMouse.x, my = lookMouse.y;
+  var prevId = hl ? hl.id : null; hl = nearestCell(mx, my, 34);
+  if (hl && hl.id !== prevId) hlSince = now;   // when the ring settled on this colony
+  if (hl && touchLook) {   // on touch: a ring that fills over one second — lift after it's full to pick this colony
+    var fr = Math.min(1, (now - hlSince) / DWELL_MS); ctx.save(); ctx.strokeStyle = fr >= 1 ? '#7fe0c8' : 'rgba(255,224,130,.95)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(mx, my, LENS_R + 5, -Math.PI / 2, -Math.PI / 2 + fr * 6.283); ctx.stroke(); ctx.restore(); }
+  var pin = pinAt(mx, my, touchLook ? 20 : 14), pinKey = pin ? pin.e.t + pin.e.msg : null;
+  if (pinKey !== (hlPin && hlPin.key)) { hlPin = pin ? { key: pinKey, e: pin.e, since: now } : null; }
+  if (pin) {   // event pins win over colonies under the ring: they are what you aimed at
+    var hasClip = !!momentFor(pin.e), act2 = hasClip ? 'replay this moment' : 'read what happened here';
+    if (touchLook) { var fp = Math.min(1, (now - hlPin.since) / DWELL_MS); ctx.save(); ctx.strokeStyle = fp >= 1 ? '#ffd27a' : 'rgba(255,224,130,.55)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(mx, my, LENS_R + 5, -Math.PI / 2, -Math.PI / 2 + fp * 6.283); ctx.stroke(); ctx.restore(); }
+    var lead = !touchLook ? 'Click to ' + act2 : now - hlPin.since >= DWELL_MS ? 'Lift your finger to ' + act2 : 'Hold still on the pin…';
+    var room = VIEWW < 500 ? 0 : 60;
+    lens(mx, my, sx, wy, sy, now, null, room ? lead + ': ' + pin.e.msg.slice(0, room) + (pin.e.msg.length > room ? '…' : '') : lead, '#ffd27a');
+    var ox = mx + (pin.x - mx) * LENS_Z, oy = my + (pin.y - my) * LENS_Z, pc = /die-off/.test(pin.e.msg) ? '#ff6b6b' : pin.e.kind === 'first' ? '#ffd27a' : '#9fd0ff';   // the pin itself, magnified
+    ctx.save(); ctx.fillStyle = pc; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(ox, oy - 20); ctx.lineTo(ox + 12, oy - 2); ctx.lineTo(ox, oy + 14); ctx.lineTo(ox - 12, oy - 2); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+    return; }
+  var tipT = !hl ? 'Picture held still — the pond keeps running' : !touchLook ? 'Click to look inside this colony' : now - hlSince >= DWELL_MS ? 'Lift your finger to open this colony' : 'Hold still on it for a second…';
+  lens(mx, my, sx, wy, sy, now, hl, tipT, hl ? '#7fe0c8' : '#cfe');
+}
+// While a colony's panel is open, the magnifier sits on it and follows it; ◀ ▶ step through every living colony, left to right
+function cellPos(id) {
+  if (!F || !F.ids) return null; var P = F.cells, sx = W / E.L, sy = layout.wh / E.H;
+  for (var q = 0; q < F.ids.length; q++) if (F.ids[q] === id) return { x: P[q * 19] * sx, y: layout.wy + P[q * 19 + 1] * sy, q: q };
+  return null;
+}
+function spotLens(sx, wy, sy, now) {
+  var p = cellPos(follow.id); if (!p) return;
+  var n = F.ids.length, rank = 0, x0 = F.cells[p.q * 19];
+  for (var q = 0; q < n; q++) if (F.cells[q * 19] < x0) rank++;
+  lens(p.x, p.y, sx, wy, sy, now, null, 'Colony ' + (rank + 1) + ' of ' + n + '  ·  ◀ ▶ to step', '#7fe0c8');
+}
+var camOn = false, kinOn = false, kinSet = null, kinAt = 0, DRAWZ = 1;
+window.__pondDebug = function () { var c = F && F.cells ? [F.cells[0] * W / E.L, layout.wy + F.cells[1] * layout.wh / E.H] : null; return { pins: pinHits.map(function (p) { return [p.x, p.y, p.e.msg.slice(0, 30)]; }), panX: panX, kin: kinSet ? kinSet.size : null, kinOn: kinOn, follow: follow && follow.id, cell0: c }; };
+// Follow cam: a picture-in-picture in the top-right corner, six times closer, tracking the chosen colony
+function followCam(sx, wy, sy, now) {
+  var p = cellPos(follow.id); if (!p) return;
+  var bw = Math.min(320, VIEWW * 0.32), bh = bw * 0.62, bx = VIEWX + VIEWW - bw - 12, by = wy + 10 + (panMode ? 30 : 0), Z = 6;
+  ctx.save(); ctx.beginPath(); ctx.rect(bx, by, bw, bh); ctx.clip(); ctx.fillStyle = '#04121a'; ctx.fillRect(bx, by, bw, bh);
+  ctx.translate(bx + bw / 2, by + bh / 2); ctx.scale(Z, Z); ctx.translate(-p.x, -p.y);
+  ctx.drawImage(off, 0, wy, W, layout.wh); DRAWZ = Z; drawCells(sx, wy, sy, now); DRAWZ = 1;
+  ctx.restore(); ctx.save(); ctx.strokeStyle = 'rgba(127,224,200,.9)'; ctx.lineWidth = 2; ctx.strokeRect(bx, by, bw, bh);
+  ctx.font = '11px system-ui, sans-serif'; ctx.fillStyle = 'rgba(8,14,20,.8)'; ctx.fillRect(bx, by + bh - 18, bw, 18); ctx.fillStyle = '#cfe'; ctx.textAlign = 'left';
+  ctx.fillText('Follow cam · 6× · width shown ≈ ' + (bw / Z / W * E.L * 100).toFixed(1) + ' cm', bx + 6, by + bh - 5); ctx.restore();
+}
+// Relatives: every colony within a dozen mutations of the chosen one gets a thin ring
+function kinRings(sx, wy, sy) {
+  if (!F.ids) return; ctx.save(); ctx.strokeStyle = 'rgba(255,224,130,.85)'; ctx.lineWidth = 1.2;
+  for (var q = 0; q < F.ids.length; q++) if (kinSet.has(F.ids[q])) { ctx.beginPath(); ctx.arc(F.cells[q * 19] * sx, wy + F.cells[q * 19 + 1] * sy, 6, 0, 6.283); ctx.stroke(); }
+  ctx.restore();
+}
+// Event pins: where recent firsts and die-offs happened (last 3 sim-days); click a pin to replay it
+var pinHits = [], hlPin = null;
+if (/[?&]pintest\b/.test(location.search)) window.__addPin = function (msg, x, y) { events.push({ t: F.t, x: x, y: y, kind: 'first', msg: msg }); };   // test pages only
+function pinAt(x, y, rad) { var best = null, bd = rad * rad; for (var i = 0; i < pinHits.length; i++) { var d = (pinHits[i].x - x) * (pinHits[i].x - x) + (pinHits[i].y - y) * (pinHits[i].y - y); if (d < bd) { bd = d; best = pinHits[i]; } } return best; }
+function momentFor(e) { return moments.find(function (mo) { return Math.abs(mo.tEvent - e.t) < 1 && mo.seed === curSeed && (!mo.live || mo.clip); }); }
+function openPin(e) { var mm = momentFor(e); if (mm) playMoment(mm); else toast(e.msg); }
+function pinsDraw(sx, wy, sy, now) {
+  pinHits = []; if (!events || !F) return;
+  ctx.save(); ctx.font = '10px system-ui, sans-serif';
+  for (var i = events.length - 1; i >= 0; i--) { var e = events[i]; if (F.t - e.t > 3 * E.DAY) break; if (e.x === undefined) continue;
+    var px = e.x * sx, py = wy + e.y * sy, c = /die-off/.test(e.msg) ? '#ff6b6b' : e.kind === 'first' ? '#ffd27a' : '#9fd0ff';
+    ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(px, py - 11); ctx.lineTo(px + 6.5, py - 3); ctx.lineTo(px, py + 5); ctx.lineTo(px - 6.5, py - 3); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.stroke(); pinHits.push({ x: px, y: py - 3, e: e }); }
+  ctx.restore();
+}
+function stepCell(dir) {
+  if (!F || !F.ids || !follow) return;
+  var n = F.ids.length, order = []; for (var q = 0; q < n; q++) order.push(q);
+  order.sort(function (a, b) { return F.cells[a * 19] - F.cells[b * 19] || F.ids[a] - F.ids[b]; });
+  var cur = order.findIndex(function (q) { return F.ids[q] === follow.id; });
+  var nx = order[((cur < 0 ? 0 : cur + dir) + n) % n];
+  act().postMessage({ cmd: 'inspect', id: F.ids[nx], req: ++inspReq });
+}
+document.addEventListener('keydown', function (ev) {
+  if (document.getElementById('cell').style.display !== 'block' || /INPUT|TEXTAREA/.test((ev.target || {}).tagName || '')) return;
+  if (ev.key === 'ArrowRight') { stepCell(1); ev.preventDefault(); } else if (ev.key === 'ArrowLeft') { stepCell(-1); ev.preventDefault(); }
+});
+cv.addEventListener('mousemove', function (ev) {
+  var r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+  if (y >= layout.wy && y <= layout.wy + layout.wh) { looking = true; lookUntil = performance.now() + LOOK_MS; lookMouse = { x: x, y: y }; }
+  if (hl) probe.style.display = 'none'; else showProbe(ev);
+});
+cv.addEventListener('mouseleave', function () { probe.style.display = 'none'; lookUntil = 0; lookMouse = null; });
+var inspReq = 0;
+cv.addEventListener('click', function (ev) {
+  if (!F) return;
+  var r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+  if (y < layout.wy || y > layout.wy + layout.wh) return;
+  var inLens = looking && lookMouse && Math.hypot(x - lookMouse.x, y - lookMouse.y) < LENS_R;
+  if (inLens) { x = lookMouse.x + (x - lookMouse.x) / LENS_Z; y = lookMouse.y + (y - lookMouse.y) / LENS_Z; }   // a tap inside the magnifier means what it shows
+  var pk = pinAt(x, y, inLens ? 8 : 14); if (pk) { openPin(pk.e); return; }
+  var wx = x / W * E.L, wyy = (y - layout.wy) / layout.wh * E.H, pick = nearestCell(x, y, 34);
+  lastClick = ev;
+  if (pick) act().postMessage({ cmd: 'inspect', id: pick.id, req: ++inspReq });   // the colony you saw, wherever it has moved since
+  else act().postMessage({ cmd: 'inspect', x: wx, y: wyy, r: 18 / W * E.L, req: ++inspReq });
+  if (document.getElementById('cell').style.display === 'block') closeCellIfMiss = true;
+});
+var lastClick = null, closeCellIfMiss = false;
+function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+// ---------- "How it works": a small animation of what this colony takes in, what it gives off, and its working parts ----------
+var howCv = null, howD = null, howT0 = 0, howParts = null;
+function howPlan(d) {
+  var F = d.F, FN = E.FUNCS, I = function (id) { var i = FN.findIndex(function (f) { return f.id === id; }); return i >= 0 ? F[i] : 0; };
+  var ins = {}, outs = {}, add = function (o, k, w) { o[k] = Math.max(o[k] || 0, w); };
+  (d.genes || []).forEach(function (g) { if (!g.enz || !g.enz.text || g.strength * (g.act || 1) < 0.15) return;   // the enzymes it really uses
+    var sides = g.enz.text.split('→'); if (sides.length !== 2) return;
+    sides[0].split('+').forEach(function (t) { t = t.trim().replace(/^[0-9.½]+\s*/, ''); if (t && t !== 'H₂O' && t !== 'H⁺') add(ins, t, 1); });
+    sides[1].split('+').forEach(function (t) { t = t.trim().replace(/^[0-9.½]+\s*/, ''); if (t && t !== 'H₂O' && t !== 'H⁺') add(outs, t, 1); }); });
+  if (I('PIG') > 0.3 || I('E_PHOTO') > 0.3) add(ins, 'sunlight', 1);
+  if (I('E_PHOTO') > 0.3) { add(ins, 'CO₂', 1); add(outs, 'O₂', 1); }
+  if (I('T_DOM') > 0.3) add(ins, 'organics', 1);
+  if (I('T_NH3') > 0.3) add(ins, 'NH₃', 1);
+  if (I('T_PO4') > 0.3) add(ins, 'phosphate', 1);
+  if (I('FIX') > 0.3) add(ins, 'N₂', 1);
+  if (I('E_RESP') > 0.3) { add(ins, 'O₂', 1); add(outs, 'CO₂', 1); }
+  if (I('E_FERM') > 0.3) add(outs, 'CO₂', 1);
+  if (I('PRED') > 0.3) add(ins, 'other cells', 1);
+  if (I('LUX') > 0.3) add(outs, 'light', 1);
+  if (!Object.keys(outs).length && (ins['organics'] || ins['other cells'])) add(outs, 'CO₂', 1);   // food burned for energy ends up as CO2
+  if (!Object.keys(outs).length) add(outs, 'dead matter', 1);
+  return { ins: Object.keys(ins).slice(0, 6), outs: Object.keys(outs).slice(0, 5), tail: I('FLAG') > 0.3, eye: I('SENSE') > 0.3, brain: (d.genes || []).some(function (g) { return g.neu && g.strength * (g.act || 1) >= 0.3; }),
+    wall: I('WALL') > 0.3, mem: I('MEMB') > 0.3, glow: I('LUX') > 0.3, sticky: I('ADH') > 0.3, crispr: I('CRISPR') > 0.3, sleeping: d.sleeping, multi: d.body && d.body.multi, cells: d.body ? d.body.cells : 1, hue: d.hue };
+}
+function howShow(box, d) {
+  if (!howCv) { howCv = document.createElement('div'); howCv.innerHTML = '<div style="font-size:12px;color:#9fd;margin:6px 0 2px">How it works</div><canvas style="position:static;width:100%;height:150px;display:block;border-radius:8px;background:rgba(10,30,40,.6)"></canvas>'; requestAnimationFrame(howTick); }
+  if (!howD || howD.id !== d.id) howT0 = performance.now();
+  howD = d; howParts = howPlan(d);
+  var after = box.querySelector('h3'); after = after && after.nextElementSibling ? after.nextElementSibling.nextElementSibling : null; box.insertBefore(howCv, after);   // just under the name and its one-line summary
+}
+function howTick(now) {
+  requestAnimationFrame(howTick);
+  if (!howCv || !howCv.isConnected || !howParts || document.getElementById('cell').style.display !== 'block') return;
+  var c = howCv.lastChild, w = c.clientWidth, h = c.clientHeight; if (!w) return;
+  if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+  var g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  var P = howParts, t = (now - howT0) / 1000, cx = w / 2, cy = h / 2 + 4, R = 26, col = 'hsl(' + P.hue + ',70%,62%)';
+  g.font = '11px system-ui, sans-serif';
+  // what flows in (left) and out (right): little dots travel along each arrow
+  function flow(list, side) {
+    list.forEach(function (name, i) {
+      var y = list.length === 1 ? cy : 20 + i * (h - 40) / (list.length - 1);
+      var x0 = side < 0 ? 64 : cx + R + 6, x1 = side < 0 ? cx - R - 6 : w - 64;
+      g.strokeStyle = 'rgba(160,220,255,.25)'; g.beginPath(); g.moveTo(x0, y); g.quadraticCurveTo((x0 + x1) / 2, (y + cy) / 2, x1, side < 0 ? cy : cy); g.stroke();
+      for (var k = 0; k < 3; k++) { var u = ((t * 0.45 + k / 3 + i * 0.13) % 1), ax = side < 0 ? x0 : x0, bx = side < 0 ? x1 : x1;
+        var px = (1 - u) * (1 - u) * ax + 2 * (1 - u) * u * (ax + bx) / 2 + u * u * bx, py = (1 - u) * (1 - u) * y + 2 * (1 - u) * u * (y + cy) / 2 + u * u * cy;
+        g.fillStyle = name === 'sunlight' || name === 'light' ? '#ffe27a' : side < 0 ? '#9fd0ff' : '#ffb36b'; g.beginPath(); g.arc(px, py, 2.2, 0, 6.283); g.fill(); }
+      g.fillStyle = side < 0 ? '#bfe3ff' : '#ffd2a8'; g.textAlign = side < 0 ? 'right' : 'left'; g.fillText(name, side < 0 ? 60 : w - 60, y + 4);
+    });
+  }
+  flow(P.ins, -1); flow(P.outs, 1);
+  g.textAlign = 'center'; g.fillStyle = '#8ab'; g.fillText('in', 30, 12); g.fillText('out', w - 30, 12);
+  // the cell (or a cluster of cells for a many-celled body)
+  if (P.tail) { g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); for (var s = 0; s <= 12; s++) { var tx = cx - R - s * 3.2, ty = cy + Math.sin(t * 9 - s * 0.7) * s * 0.7; s ? g.lineTo(tx, ty) : g.moveTo(tx, ty); } g.stroke(); }
+  if (P.glow) { var gl = 0.25 + 0.2 * Math.sin(t * 3); g.fillStyle = 'rgba(150,255,220,' + gl.toFixed(2) + ')'; g.beginPath(); g.arc(cx, cy, R + 10, 0, 6.283); g.fill(); }
+  if (P.multi) { for (var m = 0; m < 7; m++) { var a = m * 0.898, rr = m ? R * 0.55 : 0; g.fillStyle = col; g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1; g.beginPath(); g.arc(cx + Math.cos(a + t * 0.3) * rr, cy + Math.sin(a + t * 0.3) * rr, R * 0.42, 0, 6.283); g.fill(); g.stroke(); } }
+  else { g.fillStyle = col; g.beginPath(); g.ellipse(cx, cy, R * (1 + 0.03 * Math.sin(t * 2)), R * 0.82, 0, 0, 6.283); g.fill(); }
+  if (P.wall) { g.strokeStyle = '#d8d0a0'; g.lineWidth = 3; g.beginPath(); g.ellipse(cx, cy, R + 3, R * 0.82 + 3, 0, 0, 6.283); g.stroke(); }
+  else if (P.mem) { g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2; g.beginPath(); g.ellipse(cx, cy, R + 2, R * 0.82 + 2, 0, 0, 6.283); g.stroke(); }
+  if (P.sticky) { g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1; for (var hh = 0; hh < 10; hh++) { var an = hh * 0.628; g.beginPath(); g.moveTo(cx + Math.cos(an) * R, cy + Math.sin(an) * R * 0.82); g.lineTo(cx + Math.cos(an) * (R + 6), cy + Math.sin(an) * (R * 0.82 + 6)); g.stroke(); } }
+  if (P.eye) { g.fillStyle = '#fff'; g.beginPath(); g.arc(cx + R * 0.55, cy - 6, 5, 0, 6.283); g.fill(); g.fillStyle = '#123'; g.beginPath(); g.arc(cx + R * 0.6, cy - 6, 2.4, 0, 6.283); g.fill(); }
+  if (P.brain) { var pz = 0.5 + 0.5 * Math.sin(t * 6); g.fillStyle = 'rgba(255,210,122,' + (0.5 + 0.5 * pz).toFixed(2) + ')'; g.beginPath(); g.arc(cx - 6, cy + 2, 4 + pz * 1.5, 0, 6.283); g.fill(); }
+  if (P.sleeping) { g.fillStyle = '#c9a0ff'; g.font = '10px system-ui'; g.fillText('🦠 zz', cx, cy + R + 14); }
+  var notes = []; if (P.brain) notes.push('gold: brain'); if (P.eye) notes.push('eye: senses'); if (P.tail) notes.push('tail: swims'); if (P.wall) notes.push('wall'); if (P.crispr) notes.push('virus memory'); if (P.multi) notes.push('about ' + P.cells.toLocaleString() + ' cells');
+  g.fillStyle = '#8ab'; g.font = '10px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(notes.join(' · '), cx, h - 5);
+}
+function closeCell() { follow = null; inspReq++; document.getElementById('cell').style.display = 'none'; }
+function onInspect(m) {
+  var box = document.getElementById('cell');
+  if (m.req !== inspReq) return;                       // an older answer, or the panel was closed
+  if (!m.gone && m.data) panToWorld(m.x);
+  if (m.gone) {
+    if (!follow) return;
+    follow = null; var nt = document.createElement('div'); nt.className = 'note'; nt.style.color = 'var(--warn)';
+    nt.textContent = 'This colony is gone — it died or was eaten. Press ▶ for the next one.'; var h3 = box.querySelector('h3'); box.insertBefore(nt, h3 ? h3.nextSibling : null); return;
+  }
+  if (!m.data) { if (closeCellIfMiss || !follow) { closeCellIfMiss = false; closeCell(); if (lastClick) showProbe(lastClick); } return; }
+  closeCellIfMiss = false;
+  if (m.isRefresh && !follow) return;
+  probe.style.display = 'none';
+  var d = m.data, keepScroll = box.scrollTop; follow = { id: d.id, x: m.x, y: m.y, at: follow && follow.id === d.id ? follow.at : performance.now() };
+  var FN = E.FUNCS, col = 'hsl(' + d.hue + ',70%,62%)';
+  var main = [];
+  if (d.F[E.FI.E_PHOTO] > 0.2 && d.F[E.FI.PIG] > 0.2) main.push('photosynthesis'); else if (d.F[E.FI.PIG] > 0.2) main.push('light pump');
+  if (d.F[E.FI.E_CHEMO] > 0.2) main.push('eats vent hydrogen'); if (d.F[E.FI.E_METH] > 0.2) main.push('makes methane');
+  if (d.F[E.FI.T_DOM] > 0.2) main.push('eats dissolved organics'); if (d.F[E.FI.DIGEST] > 0.2) main.push('scavenges the dead'); if (d.F[E.FI.PRED] > 0.15) main.push('hunts other cells');
+  var age = (m.t - d.born) / 3600;
+  var h = '<div class="cellbar"><button id="cellPrev" title="Previous colony (←)">◀</button><button id="cellNext" title="Next colony (→)">▶</button><span class="grow">or ← → keys</span><button class="close" id="cellClose">Close</button></div><h3><span class="sw" style="background:' + col + '"></span>Strain #' + d.gid + '</h3>';
+  h += '<div class="sub">' + esc(main.join(' · ') || 'barely getting by') + '<br>' + d.lineageDepth.toLocaleString() + ' mutations of descent from the first ancestor · generation ' + d.gen.toLocaleString() + ' · ' + d.relatives + ' colonies share this exact DNA</div>';
+  if (d.symbiont) h += '<div class="sub" style="color:#8fe3a8">Carries a captured partner cell (strain #' + d.symbiont.gid + ') living inside it' + (d.symbiont.abilities.length ? ', which adds: ' + esc(d.symbiont.abilities.join(', ').toLowerCase()) : '') + '.</div>';
+  h += '<div style="display:flex;gap:6px;margin:6px 0"><button id="camBtn">' + (camOn ? 'Hide' : 'Show') + ' follow cam</button><button id="kinBtn">' + (kinOn ? 'Hide' : 'Show') + ' relatives</button></div>';
+  h += row('Size', (d.B / 0.005).toFixed(2) + '× a newborn colony') + row('Stored sugar', (d.D * 1000).toFixed(2) + ' µmol') + row('Energy reserve', d.E.toFixed(1) + ' J') + row('Age', age < 48 ? age.toFixed(1) + ' h' : (age / 24).toFixed(1) + ' days') + row('Where', d.att ? 'stuck to the floor' : 'drifting / swimming') + (d.topt !== undefined ? row('Best temperature', d.topt.toFixed(0) + ' °C (set by its proteins\u2019 make-up)') : '') + (d.rec !== undefined ? row('Virus door', d.rec ? 'its pump shape “' + d.rec + '”' + (d.immune ? ' · remembers ' + d.immune + ' virus' + (d.immune > 1 ? 'es' : '') : '') + (d.viruses && d.viruses.length ? ' · ' + d.viruses.length + ' virus strain' + (d.viruses.length > 1 ? 's' : '') + ' here can infect it' : '') + (d.sleeping ? ' · carries a sleeping virus (it entered through the ' + d.sleeping + ')' : '') : 'no pump a virus can grab') : '') + (function (b) { if (!b) return ''; var L = b.len * 1000, Ls = L >= 10 ? (L / 10).toFixed(1) + ' cm' : L >= 1 ? L.toFixed(1) + ' mm' : (L * 1000).toFixed(0) + ' µm';
+    var kind = !b.D ? 'a single cell' : !b.multi ? 'a small clump of ' + b.cells + ' cells' : b.upright ? 'an upright frond of about ' + b.cells.toLocaleString() + ' cells' : 'a body of about ' + b.cells.toLocaleString() + ' cells' + (b.elong > 0.3 ? ', long and thin' : '');
+    return row('Body', kind + ' · about ' + Ls + ' long') + (b.multi ? row('Body plan', Math.round(b.sf * 100) + '% of cells on the surface (they catch light and food) · lives about ' + (b.life / 86400).toFixed(1) + ' days') : ''); })(d.body);
+  h += '<div class="note" style="margin:8px 0 4px">What its proteins can do</div>';
+  d.F.forEach(function (v, i) { if (v > 0.03) h += '<div class="bar" title="' + esc(FN[i].desc) + '"><span class="lab">' + esc(FN[i].name) + '</span><span class="trk"><i style="width:' + Math.min(100, v / 1.5 * 100) + '%"></i></span></div>'; });
+  h += '<div class="note" style="margin:10px 0 4px">Genes (' + d.genes.length + ') — DNA ' + d.genomeLength.toLocaleString() + ' letters</div><div class="genes">';
+  var SWN = { light: 'light', food: 'food', o2: 'oxygen', hunger: 'hunger', signal: 'signals' };
+  d.genes.forEach(function (g) {
+    var nm = g.func !== null ? esc(FN[g.func].name) + (g.act < 0.3 ? ' (weak)' : '') : 'no known function';
+    if (g.neu) nm += ' <small style="color:#ffd27a">· ' + esc(g.neu) + '</small>';
+    else if (g.func !== null && FN[g.func].id === 'NEUR') nm += ' <small style="color:var(--dim)">· not wired to anything</small>';
+    if (g.enz) nm += ' <small style="color:#9fd0ff">· ' + esc((g.enz.name ? g.enz.name + ': ' : '') + g.enz.text) + '</small>';
+    else if (g.func !== null && FN[g.func].id === 'ENZ') nm += ' <small style="color:var(--dim)">· pockets fit no known reaction</small>';
+    if (g.reg) nm += ' <small style="color:var(--acc)">· ' + (g.reg.repress ? 'switches off' : 'switches on') + ' with ' + SWN[g.reg.sw] + '</small>';
+    if (g.ctl && g.ctl.length) nm += ' <small style="color:#ffd38a">· controlled by ' + g.ctl.map(function (c) { return SWN[c.sw]; }).join(', ') + '</small>';
+    h += '<div><span>' + nm + '</span><span>' + g.len + ' amino acids · ' + Math.round(g.strength * 100) + '% on</span></div>'; });
+  h += '</div><canvas id="dna"></canvas><div class="note">DNA map: each column is a stretch of letters (A green, C blue, G amber, T red); bright bands are genes.</div>';
+  box.innerHTML = h; box.style.display = 'block';
+  howShow(box, d);
+  document.getElementById('cellClose').onclick = closeCell;
+  document.getElementById('camBtn').onclick = function () { camOn = !camOn; this.textContent = (camOn ? 'Hide' : 'Show') + ' follow cam'; };
+  document.getElementById('kinBtn').onclick = function () { kinOn = !kinOn; kinSet = null; this.textContent = (kinOn ? 'Hide' : 'Show') + ' relatives'; if (kinOn) act().postMessage({ cmd: 'kin', id: d.id }); };
+  if (kinOn && (!kinSet || performance.now() - kinAt > 3000)) { kinAt = performance.now(); act().postMessage({ cmd: 'kin', id: d.id }); }
+  document.getElementById('cellPrev').onclick = function () { stepCell(-1); }; document.getElementById('cellNext').onclick = function () { stepCell(1); };
+  box.scrollTop = keepScroll;
+  var c = document.getElementById('dna'), w = c.clientWidth, hh = c.clientHeight; c.width = w * dpr; c.height = hh * dpr; var g2 = c.getContext('2d'); g2.scale(dpr, dpr);
+  var seq = d.seq, per = Math.max(1, Math.ceil(seq.length / w)), cols = { A: [90, 200, 110], C: [80, 140, 230], G: [230, 180, 70], T: [230, 90, 80] };
+  for (var px = 0; px < w; px++) { var b = seq[Math.min(seq.length - 1, px * per)] || 'A', cc = cols[b]; g2.fillStyle = 'rgba(' + cc.join(',') + ',0.55)'; g2.fillRect(px, 8, 1, hh - 16); }
+  d.genes.forEach(function (gn) { var x0 = gn.at / per, x1 = (gn.at + gn.len * 3) / per; g2.fillStyle = gn.func !== null ? 'rgba(127,224,200,0.9)' : 'rgba(255,255,255,0.5)'; g2.fillRect(x0, 2, Math.max(1, x1 - x0), 5); g2.fillRect(x0, hh - 7, Math.max(1, x1 - x0), 5); });
+}
+
+// ---------- Saving & resuming ----------
+var coresInUse = 1;
+var worldOn = false, curSeed = SEED, dirHandle = null, lastSaveAt = 0, lastSaveWhere = '', saving = false, prevBuf = null;
+var FS_OK = typeof window.showDirectoryPicker === 'function' && window.top === window.self;
+var AUTOSAVE_MS = 5 * 60 * 1000, HISTORY_MS = 30 * 60 * 1000, KEEP_RECENT = 48;
+var idb = (function () {
+  var p = null;
+  function db() {
+    if (!p) p = new Promise(function (res, rej) {
+      try { var r = indexedDB.open('evolution-sim', 1); r.onupgradeneeded = function () { r.result.createObjectStore('kv'); };
+        r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); }; } catch (e) { rej(e); }
+    });
+    return p;
+  }
+  function tx(mode, fn) { return db().then(function (d) { return new Promise(function (res, rej) {
+    var t = d.transaction('kv', mode), st = t.objectStore('kv'), out = fn(st);
+    t.oncomplete = function () { res(out && out.result); }; t.onerror = function () { rej(t.error); }; }); }); }
+  // ?pond=4 keeps that pond's folder, browser save and clips apart from the pond running in another tab
+  var NSP = (function () { var m = /[?&]pond=(\w+)/.exec(location.search); return m ? 'p' + m[1] + ':' : ''; })();
+  return {
+    get: function (k) { return tx('readonly', function (s) { return s.get(NSP + k); }).catch(function () { return undefined; }); },
+    set: function (k, v) { return tx('readwrite', function (s) { s.put(v, NSP + k); }).catch(function () {}); }
+  };
+})();
+async function headerOf(buf) { try { return E.readHeader(await E.unpack(buf)).head; } catch (e) { return null; } }
+function describe(h) { var c = clockParts(h.t); return c.main + ' · seed ' + h.seed; }
+function ago(ms) { var s = Math.round((Date.now() - ms) / 1000); if (s < 60) return 'just now'; if (s < 3600) return Math.round(s / 60) + ' min ago'; if (s < 86400) return Math.round(s / 3600) + ' h ago'; return Math.round(s / 86400) + ' days ago'; }
+
+async function ensurePerm(h, ask) {
+  try {
+    var o = { mode: 'readwrite' };
+    if ((await h.queryPermission(o)) === 'granted') return true;
+    return ask ? (await h.requestPermission(o)) === 'granted' : false;
+  } catch (e) { return false; }
+}
+async function readFolderLatest(h) {
+  try { var f = await (await h.getFileHandle('latest.evo')).getFile(); return await f.arrayBuffer(); } catch (e) { return null; }
+}
+async function writeFile(h, name, buf) { var fh = await h.getFileHandle(name, { create: true }); var w = await fh.createWritable(); await w.write(buf); await w.close(); }
+async function pruneHistory(h) {
+  var names = [];
+  for await (var entry of h.values()) if (entry.kind === 'file' && /^history-\d{8}-\d{4}\.evo$/.test(entry.name)) names.push(entry.name);
+  names.sort();
+  var keep = new Set(names.slice(-KEEP_RECENT)), firstOfDay = {};
+  names.forEach(function (n) { var d = n.slice(8, 16); if (!firstOfDay[d]) { firstOfDay[d] = n; keep.add(n); } });
+  for (var i = 0; i < names.length; i++) if (!keep.has(names[i])) { try { await h.removeEntry(names[i]); } catch (e) {} }
+}
+var lastHistoryAt = 0;
+async function persist(m) {
+  var where = [], buf = m.buf;
+  try {
+    if (dirHandle && await ensurePerm(dirHandle, false)) {
+      if (prevBuf) await writeFile(dirHandle, 'previous.evo', prevBuf);
+      await writeFile(dirHandle, 'latest.evo', buf);
+      if (Date.now() - lastHistoryAt > HISTORY_MS) {
+        var d = new Date(), p2 = function (x) { return (x < 10 ? '0' : '') + x; };
+        await writeFile(dirHandle, 'history-' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '-' + p2(d.getHours()) + p2(d.getMinutes()) + '.evo', buf);
+        lastHistoryAt = Date.now(); pruneHistory(dirHandle);
+      }
+      where.push('saves folder');
+    }
+  } catch (e) { setSaveStatus('warn', 'Folder save failed — ' + (e.message || e)); }
+  await idb.set('latest', buf); where.push('this browser');
+  prevBuf = buf; lastSaveAt = Date.now(); lastSaveWhere = where[0]; saving = false;
+  setSaveStatus(where[0] === 'saves folder' ? 'ok' : 'warn', '');
+}
+var folderOK = null; // true when the chosen folder is the evolution-sim saves folder (it holds our README)
+async function verifyFolder(h) {
+  try { var f = await (await h.getFileHandle('README.txt')).getFile(); folderOK = /Evolution Sim saves/.test(await f.text()); }
+  catch (e) { folderOK = false; }
+  return folderOK;
+}
+function folderLabel() { return dirHandle ? '“' + dirHandle.name + '”' + (folderOK ? ' ✓' : folderOK === false ? ' (not the evolution-sim saves folder)' : '') : ''; }
+function setSaveStatus(kind, msg) {
+  document.getElementById('saveDot').className = folderOK === false && kind === 'ok' ? 'warn' : kind;
+  if (typeof VIEW_ONLY !== 'undefined' && VIEW_ONLY) { document.getElementById('saveDot').className = 'warn'; document.getElementById('saveTxt').textContent = LIVE ? 'Live pond · snapshot from the PC taken ' + ago(LIVE.saved) + ' · playing forward from there' : 'Watching only — nothing is saved'; return; }
+  document.getElementById('saveTxt').textContent = msg || ('Saved ' + ago(lastSaveAt) + (lastSaveWhere === 'saves folder' ? ' to ' + folderLabel() : ' in this browser only'));
+}
+var WATCH = /[?&]watch\b/.test(location.search), LIVE = null, VIEW_ONLY = WATCH || /[?&]load=/.test(location.search); // watching a published save: never write over this browser's own saves
+function saveNow() { if (!worldOn || saving || VIEW_ONLY) return; saving = true; document.getElementById('saveTxt').textContent = 'Saving…'; worker.postMessage({ cmd: 'save' }); }
+document.getElementById('saveNow').onclick = saveNow;
+if (VIEW_ONLY) { document.getElementById('saveNow').style.display = 'none'; } // watching: nothing to save, and no folder to choose
+if (FS_OK && !VIEW_ONLY) { var fb2 = document.getElementById('folderBtn'); fb2.hidden = false; fb2.onclick = async function () { if (await chooseFolder()) { lastHistoryAt = 0; saveNow(); syncMomentsToFolder(); } }; }
+setInterval(function () {
+  if (!worldOn) return;
+  if (Date.now() - lastSaveAt > AUTOSAVE_MS) saveNow(); else if (lastSaveAt) setSaveStatus(document.getElementById('saveDot').className, '');
+}, 20000);
+window.addEventListener('pagehide', function () { if (worldOn && !VIEW_ONLY) worker.postMessage({ cmd: 'save' }); });
+
+function toast(msg) { var t = document.getElementById('toast'); t.textContent = msg; t.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(function () { t.style.opacity = 0; }, 5000); }
+
+// ---------- Moments: clips saved to saves\moments and in this browser ----------
+var moments = [];
+function clipBytes(meta, z) { var js = new TextEncoder().encode(JSON.stringify(meta)), out = new Uint8Array(8 + js.length + z.byteLength), dv = new DataView(out.buffer);
+  out.set([69, 86, 79, 67]); dv.setUint32(4, js.length, true); out.set(js, 8); out.set(new Uint8Array(z), 8 + js.length); return out.buffer; }
+function clipParse(buf) { var u = new Uint8Array(buf), dv = new DataView(buf); if (u[0] !== 69 || u[3] !== 67) throw new Error('not a clip');
+  var n = dv.getUint32(4, true); return { meta: JSON.parse(new TextDecoder().decode(u.subarray(8, 8 + n))), buf: buf.slice(8 + n) }; }
+function slug(s) { return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40); }
+async function momentsDir() { if (!dirHandle || !(await ensurePerm(dirHandle, false))) return null; try { return await dirHandle.getDirectoryHandle('moments', { create: true }); } catch (e) { return null; } }
+function sameMoment(a, b) { return a.seed === b.seed && Math.abs(a.tEvent - b.tEvent) < 1 && a.title === b.title; }
+async function persistMoment(m) {
+  // The same world always replays the same history, so watching it again (or the PC's list arriving) can meet a moment already kept
+  if (moments.some(function (x) { return sameMoment(x, m.meta) && (!x.live || x.clip); })) return;
+  var meta = m.meta, d = new Date(), p2 = function (x) { return (x < 10 ? '0' : '') + x; };
+  meta.file = 'moment-' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '-' + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds()) + '-' + slug(meta.title) + '.evoclip';
+  var bytes = clipBytes(meta, m.buf), where = 'this browser';
+  var md = await momentsDir();
+  if (md) { try { await writeFile(md, meta.file, bytes); where = 'moments folder'; } catch (e) {} }
+  try { await idb.set('clip:' + meta.file, bytes); } catch (e) {}
+  moments.push(meta); await idb.set(momKey(), moments.filter(function (x) { return !x.live; }));
+  if (md) { try { await writeFile(md, 'moments.json', new TextEncoder().encode(JSON.stringify(mine(), null, 1)).buffer); } catch (e) {} }
+  renderMoments(); toast('Moment captured: ' + meta.title);
+}
+async function syncMomentsToFolder() {
+  var md = await momentsDir(); if (!md) return 0;
+  var moved = 0;
+  var own = mine();   // each saves folder keeps only its own world's moments
+  for (var i = 0; i < own.length; i++) {
+    var m = own[i], exists = true;
+    try { await md.getFileHandle(m.file); } catch (e) { exists = false; }
+    if (!exists) { var b = await idb.get('clip:' + m.file); if (b) { try { await writeFile(md, m.file, b); moved++; } catch (e) {} } }
+  }
+  try { await writeFile(md, 'moments.json', new TextEncoder().encode(JSON.stringify(own, null, 1)).buffer); } catch (e) {}
+  if (moved) toast(moved + ' saved moment' + (moved > 1 ? 's' : '') + ' copied into the moments folder.');
+  return moved;
+}
+async function loadMomentsList() {
+  await splitOldMoments();
+  var list = ((await idb.get(momKey())) || []).filter(function (x) { return x.seed === curSeed; }), md = await momentsDir();
+  if (md) { try { var f = await (await md.getFileHandle('moments.json')).getFile(), arr = JSON.parse(await f.text()), have = {}; list.forEach(function (x) { have[x.file] = 1; }); arr.forEach(function (x) { if (!have[x.file] && x.seed === curSeed) list.push(x); }); } catch (e) {} }
+  list.sort(function (a, b) { return a.tEvent - b.tEvent; }); moments = list; renderMoments(); mergeLive();
+  syncMomentsToFolder();
+}
+// Each world keeps its own moments: in this browser under its own key, and on the PC in that pond's saves\moments folder.
+function momKey() { return 'moments:' + curSeed; }
+async function splitOldMoments() {   // older versions kept every world's moments in one shared list: file each under its own world, once
+  var old = await idb.get('moments'); if (!old || !old.length) return;
+  var by = {}; old.forEach(function (m) { (by[m.seed] = by[m.seed] || []).push(m); });
+  for (var sd in by) { var k = 'moments:' + sd, cur = (await idb.get(k)) || [], have = {}; cur.forEach(function (x) { have[x.file] = 1; });
+    by[sd].forEach(function (x) { if (!have[x.file]) cur.push(x); }); await idb.set(k, cur); }
+  await idb.set('moments', []);
+}
+// Watching the live pond: the moments the PC recorded, published with the snapshot (the newest few playable, the rest as text)
+var liveMoments = [];
+function fetchLiveMoments(j) {
+  fetch('live/' + j.file.replace(/\.evo$/, '') + '-moments.json?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (d) { if (!d || !d.moments) return; liveMoments = d.moments.map(function (m) { m.live = true; return m; }); mergeLive(); }).catch(function () {});
+}
+function mergeLive() {
+  if (!liveMoments.length || curSeed === undefined || curSeed === null) return;
+  var have = {}; moments.forEach(function (m) { have[m.file] = m; });
+  liveMoments.forEach(function (m) { if (m.seed !== curSeed) return; if (have[m.file]) { if (m.clip) have[m.file].clip = m.clip; } else moments.push(m); });
+  moments.sort(function (a, b) { return a.tEvent - b.tEvent; }); renderMoments();
+}
+function mine() { var out = []; moments.forEach(function (m) { if (m.seed !== curSeed) return; var i = out.findIndex(function (x) { return sameMoment(x, m); });
+  if (i < 0) out.push(m); else if (out[i].live && !out[i].clip && (!m.live || m.clip)) out[i] = m; }); return out; }   // one entry per event, the playable copy if there is one
+function renderMoments() {
+  var own = mine(), list = own;
+  document.getElementById('momBtn').textContent = 'Moments' + (own.length ? ' (' + own.length + ')' : '');
+  var box = document.getElementById('momList');
+  box.innerHTML = list.length ? '' : '<div class="note" style="margin-top:12px">' + (VIEW_ONLY ? 'No moments caught on this device yet. Moments are recorded by the computer running the pond; while you watch here, new ones are caught as they happen.' : 'No moments in this world yet. They appear here as they happen.') + '</div>';
+  list.slice().reverse().forEach(function (m) {
+    var d = document.createElement('div'); d.className = 'mom';
+    d.innerHTML = '<span class="kind ' + (m.kind === 'event' || m.kind === 'earth' ? m.kind : '') + '"></span><div></div><button>Play</button>';
+    var playable = !m.live || m.clip; if (!playable) { d.children[2].textContent = 'On PC'; d.children[2].disabled = true; d.children[2].title = 'Only the newest few moments can be replayed here'; d.children[2].style.opacity = .5; }
+    d.children[1].textContent = m.title; var sm = document.createElement('small'); sm.textContent = clockParts(m.tEvent).main; d.children[1].appendChild(sm);
+    d.children[2].onclick = function () { playMoment(m); };
+    box.appendChild(d);
+  });
+}
+var replayMeta = null, liveSpeedIdx = 1, livePaused = false;
+async function playMoment(meta) {
+  var bytes = await idb.get('clip:' + meta.file);
+  if (!bytes) { var md = await momentsDir(); if (md) { try { bytes = await (await (await md.getFileHandle(meta.file)).getFile()).arrayBuffer(); } catch (e) {} } }
+  if (!bytes && meta.clip) { toast('Loading the clip…'); try { var rr = await fetch('live/' + meta.clip, { cache: 'force-cache' }); if (rr.ok) bytes = await rr.arrayBuffer(); } catch (e) {} }
+  if (!bytes) { toast(meta.live ? 'Only the newest few moments can be replayed here; the full clips stay on the PC.' : 'That clip’s file isn’t available here.'); return; }
+  var c; try { c = clipParse(bytes); } catch (e) { toast('That clip file is damaged.'); return; }
+  startReplay(c.meta, c.buf);
+}
+function startReplay(meta, buf) {
+  var c = { meta: meta, buf: buf };
+  if (replayW) replayW.terminate();
+  replayW = new Worker(workerURL); replayW.onmessage = function (e) { handle(e.data, true); };
+  if (!replaying) { liveSpeedIdx = speedIdx; livePaused = paused; }
+  if (meta && meta.x !== undefined) panToWorld(meta.x, true);
+  replaying = true; replayMeta = c.meta; F = null; follow = null; document.getElementById('cell').style.display = 'none';
+  speedIdx = 2; paused = false; syncButtons(); document.getElementById('play').textContent = '❚❚';
+  replayW.postMessage({ cmd: 'replay', buf: c.buf, endStep: c.meta.endStep }, [c.buf]);
+  replayW.postMessage({ cmd: 'speed', v: SPEEDS[speedIdx][1] });
+  document.getElementById('moments').classList.remove('open');
+  showReplayBar(false);
+}
+// During a replay: a caption counting down to the moment, then explaining it, and a ring pulsing where it happens
+function replayMarks(sx, wy, sy, now) {
+  var m = replayMeta, dt = m.tEvent - F.t, cap = document.getElementById('replayCap');
+  if (!cap) { cap = document.createElement('div'); cap.id = 'replayCap'; cap.style.cssText = 'position:absolute;left:50%;bottom:64px;transform:translateX(-50%);max-width:min(720px,92vw);background:rgba(8,14,20,.88);border:1px solid #7fe0c8;color:#e8fff8;border-radius:10px;padding:8px 12px;font-size:14px;line-height:1.35;pointer-events:none;z-index:5'; document.body.appendChild(cap); }
+  cap.style.display = 'block';
+  var hrs = dt / 3600;
+  if (m.rewind) { cap.textContent = 'Rewound — ' + (dt > 0 ? (dt / 3600).toFixed(1) + ' sim-hours until the moment you pressed Rewind. Everything replays exactly as it happened.' : 'This is where you pressed Rewind.'); return; }
+  cap.textContent = dt > 0 ? 'Coming up in ' + (hrs >= 1 ? hrs.toFixed(1) + ' sim-hours' : Math.max(1, Math.round(dt / 60)) + ' sim-minutes') + ': ' + m.title + (m.x !== undefined ? ' Watch the ring.' : '')
+                           : 'This is the moment: ' + m.title;
+  if (m.x === undefined || dt > 3 * 3600) return;
+  var px = m.x * sx, py = wy + m.y * sy, ph = (now / 600) % 1, rr = 14 + 26 * ph;
+  ctx.save(); ctx.strokeStyle = 'rgba(127,224,200,' + (0.9 - 0.8 * ph).toFixed(2) + ')'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(px, py, rr, 0, 6.283); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(px, py, 10, 0, 6.283); ctx.stroke(); ctx.restore();
+}
+function hideReplayCap() { var c = document.getElementById('replayCap'); if (c) c.style.display = 'none'; }
+function showReplayBar(done) {
+  var bar = document.getElementById('replayBar'); bar.style.display = 'flex'; bar.innerHTML = '';
+  if (replayMeta.rewind) { var tr = document.createElement('span'); tr.innerHTML = done ? '<b>Caught up</b> with where the pond was when you pressed Rewind' : '<b>Rewind:</b> the last few sim-hours, exactly as they happened'; bar.appendChild(tr);
+    var bk = document.createElement('button'); bk.className = 'live'; bk.textContent = '✕ Back to live'; bk.onclick = backToLive; bar.appendChild(bk); document.getElementById('exitRep').style.display = ''; return; }
+  var t = document.createElement('span'); t.innerHTML = (done ? 'Replay finished: ' : 'Replay: ') + '<b></b>'; t.lastChild.textContent = replayMeta.title; bar.appendChild(t);
+  if (done) { var again = document.createElement('button'); again.textContent = 'Watch again'; again.onclick = function () { playMoment(replayMeta); }; bar.appendChild(again); }
+  var back = document.createElement('button'); back.className = 'live'; back.textContent = '✕ Back to live'; back.onclick = backToLive; bar.appendChild(back);
+  document.getElementById('exitRep').style.display = '';
+}
+document.getElementById('exitRep').onclick = function () { backToLive(); };
+function replayFinished() { paused = true; document.getElementById('play').textContent = '▶'; showReplayBar(true); }
+function backToLive() {
+  if (replayW) { replayW.terminate(); replayW = null; }
+  replaying = false; replayMeta = null; F = liveF; events = liveEvents; follow = null; document.getElementById('cell').style.display = 'none';
+  speedIdx = liveSpeedIdx; paused = livePaused; syncButtons(); document.getElementById('play').textContent = paused ? '▶' : '❚❚';
+  document.getElementById('replayBar').style.display = 'none'; hideReplayCap(); document.getElementById('exitRep').style.display = 'none';
+}
+// ---------- Phones: tap the clock for details; "More" opens every other control in a sheet ----------
+document.getElementById('clock').onclick = function () { if (innerWidth <= 700 || innerHeight <= 520) document.querySelector('header').classList.toggle('expanded'); };
+document.getElementById('moreBtn').onclick = function () { var f = document.querySelector('footer'); f.classList.toggle('open'); this.textContent = f.classList.contains('open') ? 'Close ▾' : 'More ▴'; };
+document.querySelector('footer').addEventListener('click', function (ev) { if (ev.target.id !== 'moreBtn' && ev.target.tagName === 'BUTTON' && this.classList.contains('open') && /formsBtn|treeBtn|info|rewBtn|momBtn/.test(ev.target.id)) { this.classList.remove('open'); document.getElementById('moreBtn').textContent = 'More ▴'; } });
+(function () { var t = document.getElementById('turnTip'); try { if (!localStorage.getItem('pp-turn')) t.classList.add('show'); } catch (e) {} document.getElementById('turnX').onclick = function () { t.classList.remove('show'); try { localStorage.setItem('pp-turn', '1'); } catch (e) {} }; })();
+// ---------- Headline ticker: the newest notable event, in plain words ----------
+var tickLast = null;
+function tickerUpdate() {
+  if (!events || !events.length) return;
+  for (var i = events.length - 1; i >= 0; i--) { var e = events[i]; if (e.kind === 'first' || e.kind === 'event' || e.kind === 'earth') {
+    if (tickLast !== e) { tickLast = e; var el = document.getElementById('ticker'); document.getElementById('tickTxt').textContent = clockParts(e.t).main + ' — ' + e.msg; el.classList.remove('fresh'); void el.offsetWidth; el.classList.add('fresh'); }
+    return; } }
+}
+document.getElementById('ticker').onclick = function () { document.getElementById('moments').classList.add('open'); };
+// ---------- Vital signs: four numbers with a week-long trend line each ----------
+var vit = { t: [], pop: [], ng: [], o2: [], vir: [] }, vitLastT = -1, vitDrawn = 0;
+function vitalsUpdate() {
+  if (!F || !F.census) return;
+  var hourT = Math.floor(F.t / 3600);
+  if (vitLastT < 0 && F.hist) F.hist.slice(-168).forEach(function (h) { vit.t.push(h[0]); vit.pop.push(h[1]); vit.ng.push(h[2]); vit.o2.push(NaN); vit.vir.push(NaN); });
+  if (hourT !== vitLastT) { vitLastT = hourT; vit.t.push(F.t); vit.pop.push(F.census.pop); vit.ng.push(F.census.genotypes); vit.o2.push(F.atm[IDX.O2] / (3200 * 41.6 * 1000) * 100); vit.vir.push(F.census.virN || 0);
+    for (var k in vit) if (vit[k].length > 168) vit[k].splice(0, vit[k].length - 168); }
+  var now = performance.now(); if (now - vitDrawn < 1000) return; vitDrawn = now;
+  var box = document.getElementById('vitals');
+  if (!box.children.length) [['pop', 'Colonies'], ['ng', 'Strains'], ['o2', 'Oxygen in air'], ['vir', 'Viruses']].forEach(function (d) { var e = document.createElement('div'); e.className = 'vs'; e.innerHTML = '<span>' + d[1] + '</span><b id="v_' + d[0] + '">—</b><canvas id="vc_' + d[0] + '"></canvas>'; box.appendChild(e); });
+  var o2now = F.atm[IDX.O2] / (3200 * 41.6 * 1000) * 100, vn = F.census.virN || 0;
+  document.getElementById('v_pop').textContent = F.census.pop.toLocaleString();
+  document.getElementById('v_ng').textContent = F.census.genotypes.toLocaleString();
+  document.getElementById('v_o2').textContent = o2now < 0.001 ? 'none yet' : (o2now < 1 ? o2now.toPrecision(2) : o2now.toFixed(1)) + '%';
+  document.getElementById('v_vir').textContent = vn < 1 ? 'none' : vn < 1e6 ? Math.round(vn).toLocaleString() : (vn / 1e9 >= 1 ? (vn / 1e9).toFixed(1) + ' billion' : (vn / 1e6).toFixed(1) + ' million');
+  ['pop', 'ng', 'o2', 'vir'].forEach(function (k) {
+    var c = document.getElementById('vc_' + k), w = c.clientWidth, h = c.clientHeight; if (!w) return;
+    c.width = w * dpr; c.height = h * dpr; var g = c.getContext('2d'); g.scale(dpr, dpr);
+    var a = vit[k].filter(function (x) { return x === x; }); if (a.length < 2) return;
+    var lo = Math.min.apply(null, a), hi = Math.max.apply(null, a), span = Math.max(hi - lo, 0.15 * Math.abs(hi), 1e-12), mid = (hi + lo) / 2; lo = mid - span / 2; hi = mid + span / 2;   // small wobbles stay small
+    g.strokeStyle = '#7fe0c8'; g.lineWidth = 1.2; g.beginPath();
+    a.forEach(function (x, i) { var px = i / (a.length - 1) * (w - 2) + 1, py = h - 2 - (x - lo) / (hi - lo) * (h - 4); i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.stroke();
+  });
+}
+// ---------- "While you were away": what happened since this browser last looked at this pond ----------
+var awayDone = false, awaySavedAt = 0, AWAY_KEY = 'pp-last-' + (/[?&]pond=(\w+)/.exec(location.search) || [0, WATCH ? 'watch' : 'main'])[1];
+function awayCheck() {
+  if (awayDone || !F || !F.census || replaying) return; awayDone = true;
+  var last = null; try { last = JSON.parse(localStorage.getItem(AWAY_KEY) || 'null'); } catch (e) {}
+  if (!last || last.seed !== F.seed || F.t - last.t < 6 * 3600) return;
+  var evs = (events || []).filter(function (e) { return e.t > last.t && (e.kind === 'first' || e.kind === 'event' || e.kind === 'earth'); });
+  var dt = F.t - last.t, yrs = dt / (E.DAY * 36), wall = Date.now() - last.wall;
+  var plural = function (n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); };
+  var box = document.getElementById('away'), h = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3>While you were away</h3><button id="awayOk">Back to the pond</button></div><div class="note">' + (wall > 36e5 ? plural(Math.round(wall / 36e5), 'hour') : plural(Math.max(1, Math.round(wall / 6e4)), 'minute')) + ' of real time · ' + (yrs >= 1 ? yrs.toFixed(1) + ' sim-years' : Math.round(dt / E.DAY) + ' sim-days') + ' passed</div>';
+  h += '<div class="big"><div>Colonies<b>' + last.pop.toLocaleString() + ' → ' + F.census.pop.toLocaleString() + '</b></div><div>Strains<b>' + last.ng.toLocaleString() + ' → ' + F.census.genotypes.toLocaleString() + '</b></div><div>New abilities<b>' + evs.filter(function (e) { return e.kind === 'first'; }).length + '</b></div></div>';
+  var pri = function (e) { return e.kind === 'first' ? 3 : /die-off|Fading out|Comeback|extinct/.test(e.msg) || e.kind === 'earth' ? 2 : /have died out/.test(e.msg) ? 0 : 1; };
+  var shown = evs.map(function (e, i) { return [e, i]; }).sort(function (a, b) { return pri(b[0]) - pri(a[0]) || b[1] - a[1]; }).slice(0, 8).map(function (x) { return x[0]; }).sort(function (a, b) { return b.t - a.t; });
+  if (!shown.length) h += '<div class="note">A quiet stretch: no big events.</div>';
+  box.innerHTML = h; document.getElementById('awayOk').onclick = function () { box.style.display = 'none'; };
+  shown.forEach(function (e) {
+    var row = document.createElement('div'); row.className = 'ev'; var s = document.createElement('span'); s.textContent = clockParts(e.t).main + ' — ' + e.msg; row.appendChild(s);
+    var mm = moments.find(function (mo) { return Math.abs(mo.tEvent - e.t) < 1 && mo.seed === curSeed; });
+    if (mm) { var b = document.createElement('button'); b.textContent = 'Play'; b.onclick = function () { box.style.display = 'none'; playMoment(mm); }; row.appendChild(b); }
+    box.appendChild(row); });
+  if (evs.length > 8) { var more = document.createElement('div'); more.className = 'note'; more.textContent = '…and ' + (evs.length - 8) + ' more in Moments and the event list.'; box.appendChild(more); }
+  var ok = document.createElement('button'); ok.textContent = 'Back to the pond'; ok.style.marginTop = '10px'; ok.onclick = function () { box.style.display = 'none'; }; box.appendChild(ok);
+  box.style.display = 'block';
+}
+function awaySave() {
+  if (!F || !F.census || replaying || !awayDone) return; var now = Date.now(); if (now - awaySavedAt < 30000) return; awaySavedAt = now;
+  try { localStorage.setItem(AWAY_KEY, JSON.stringify({ seed: F.seed, t: F.t, pop: F.census.pop, ng: F.census.genotypes, wall: now })); } catch (e) {}
+}
+// ---------- Touch: press and hold to freeze the picture and get the magnifier; lift to pick the colony under your finger ----------
+var holdT = null, holdPt = null, touchLook = false;
+cv.addEventListener('touchstart', function (ev) {
+  if (ev.touches.length !== 1) return; var r = cv.getBoundingClientRect(), t = ev.touches[0]; holdPt = { x: t.clientX - r.left, y: t.clientY - r.top };
+  clearTimeout(holdT); holdT = setTimeout(function () { touchLook = true; looking = true; lookUntil = performance.now() + 60000; lookMouse = { x: holdPt.x, y: holdPt.y - 70 }; }, 350);
+}, { passive: true });
+var touchStart = null;
+cv.addEventListener('touchmove', function (ev) {
+  var r = cv.getBoundingClientRect(), t = ev.touches[0]; holdPt = { x: t.clientX - r.left, y: t.clientY - r.top };
+  if (!touchLook && touchStart && Math.hypot(holdPt.x - touchStart.x, holdPt.y - touchStart.y) > 10) { touchLook = true; clearTimeout(holdT); }   // sliding a finger brings up the magnifier
+  if (touchLook) { looking = true; lookMouse = { x: holdPt.x, y: holdPt.y - 70 }; lookUntil = performance.now() + 60000; ev.preventDefault(); }
+}, { passive: false });
+cv.addEventListener('touchstart', function (ev) { if (ev.touches.length === 1) { var r = cv.getBoundingClientRect(); touchStart = { x: ev.touches[0].clientX - r.left, y: ev.touches[0].clientY - r.top }; } }, { passive: true });
+cv.addEventListener('touchend', function (ev) {
+  clearTimeout(holdT); touchStart = null;
+  if (touchLook) { touchLook = false; ev.preventDefault();
+    if (hlPin && performance.now() - hlPin.since >= DWELL_MS) { openPin(hlPin.e); hlPin = null; lookUntil = performance.now() + 600; }
+    else if (hl && performance.now() - hlSince >= DWELL_MS) { act().postMessage({ cmd: 'inspect', id: hl.id, req: ++inspReq }); lookUntil = performance.now() + 600; }   // rested on it for a second: that's your pick
+    else lookUntil = performance.now() + 3500; }   // otherwise the magnifier stays a few seconds so you can tap something in it
+}, { passive: false });
+document.getElementById('rewBtn').onclick = function () { if (replaying) { toast('Already replaying — press Back to live first.'); return; } worker.postMessage({ cmd: 'rewind' }); };
+document.getElementById('momBtn').onclick = function () { document.getElementById('moments').classList.toggle('open'); };
+document.getElementById('closeMoments').onclick = function () { document.getElementById('moments').classList.remove('open'); };
+
+// ---------- Family tree ----------
+var treeData = null, treeHit = [];
+document.getElementById('treeBtn').onclick = function () { document.getElementById('treeBox').classList.add('open'); act().postMessage({ cmd: 'tree' }); };
+document.getElementById('refreshTree').onclick = function () { act().postMessage({ cmd: 'tree' }); };
+document.getElementById('closeTree').onclick = function () { document.getElementById('treeBox').classList.remove('open'); };
+var SHORT = { T_DOM: 'organic eater', T_NH3: 'ammonia pump', T_PO4: 'phosphate pump', E_CHEMO: 'H₂ fixer', E_METH: 'methane', E_FERM: 'fermenter', E_RESP: 'O₂ breather', E_PHOTO: 'photosynthesis', PIG: 'pigment', FLAG: 'swimming', ADH: 'sticky', SENSE: 'sensing', PRED: 'predator', DIGEST: 'scavenger', MEMB: 'membrane', OXPROT: 'O₂ shield', REPAIR: 'DNA repair', ENZ: 'enzyme', COMP: 'DNA uptake', SW_EDGE: 'position switch', NEUR: 'neuron', LUX: 'light maker', HOST: 'partner keeper', SW_FRONT: 'head switch', SW_BACK: 'tail switch', ELONG: 'axis growth', WALL: 'cell wall', FIX: 'N₂ fixer', CRISPR: 'CRISPR' };
+function drawTree(m) {
+  treeData = m; var nodes = m.nodes, byId = {}, kids = {}, roots = [];
+  nodes.forEach(function (n) { byId[n.id] = n; kids[n.id] = []; });
+  nodes.forEach(function (n) { if (n.parent >= 0 && byId[n.parent]) kids[n.parent].push(n); else roots.push(n); });
+  Object.keys(kids).forEach(function (k) { kids[k].sort(function (a, b) { return b.desc - a.desc; }); });
+  var leaves = 0; function place(n) { if (!kids[n.id].length) { n.y = leaves++; return; } kids[n.id].forEach(place); n.y = (kids[n.id][0].y + kids[n.id][kids[n.id].length - 1].y) / 2; }
+  roots.forEach(place);
+  var c = document.getElementById('treeCv'), w = c.clientWidth, rowH = 20, hh = Math.max(240, leaves * rowH + 50);
+  c.style.height = hh + 'px'; c.width = w * dpr; c.height = hh * dpr; var g = c.getContext('2d'); g.scale(dpr, dpr);
+  var t0 = Math.min.apply(null, nodes.map(function (n) { return n.t; })), t1 = m.t, padL = 10, padR = 90, span = Math.max(1, t1 - t0);
+  // time runs left to right, but stretched so that each branching gets its own room (bursts of change are spread out, long quiet spells squeezed)
+  var ts = nodes.map(function (n) { return n.t; }).concat([t1]).sort(function (a, b) { return a - b; }).filter(function (v2, i2, arr) { return !i2 || v2 > arr[i2 - 1]; });
+  var X = function (t) { var lo = 0, hi = ts.length - 1; if (ts.length < 2) return padL; while (hi - lo > 1) { var mid = (lo + hi) >> 1; if (ts[mid] <= t) lo = mid; else hi = mid; }
+    var f = lo + Math.min(1, Math.max(0, (t - ts[lo]) / Math.max(1, ts[hi] - ts[lo]))); return padL + (0.8 * f / (ts.length - 1) + 0.2 * (t - t0) / span) * (w - padL - padR); },
+    Y = function (n) { return 34 + n.y * rowH; };
+  var maxD = Math.max.apply(null, nodes.map(function (n) { return n.desc; }));
+  g.fillStyle = '#7f9b98'; g.font = '11px system-ui'; g.strokeStyle = 'rgba(255,255,255,0.06)'; g.lineWidth = 1;
+  var lastLab = -1e9;
+  for (var q = 0; q <= 6; q++) { var tt = ts[Math.round((ts.length - 1) * q / 6)], xx = X(tt); g.beginPath(); g.moveTo(xx, 18); g.lineTo(xx, hh); g.stroke();
+    var lab = clockParts(tt).main.replace(/ · \d\d:\d\d$/, ''), lw0 = g.measureText(lab).width, lx = Math.max(padL, Math.min(xx - lw0 / 2, w - lw0 - 4));
+    if (lx > lastLab + 12) { g.fillText(lab, lx, 12); lastLab = lx + lw0; } }
+  treeHit = []; var boxes = [];
+  function free(x0, y0, x1, y1) { for (var i = 0; i < boxes.length; i++) { var b = boxes[i]; if (x0 < b[2] && x1 > b[0] && y0 < b[3] && y1 > b[1]) return false; } return true; }
+  nodes.forEach(function (n) { // branches first
+    var col = 'hsl(' + n.hue + ',65%,60%)', lw = 1.5 + 6 * Math.sqrt(n.desc / maxD);
+    var ends = kids[n.id].length ? Math.max.apply(null, kids[n.id].map(function (k) { return k.t; })) : t1;
+    g.strokeStyle = col; g.lineWidth = lw; g.lineCap = 'round'; g.beginPath(); g.moveTo(X(n.t), Y(n)); g.lineTo(X(kids[n.id].length ? ends : t1), Y(n)); g.stroke();
+    if (n.parent >= 0 && byId[n.parent]) { g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(n.t), Y(byId[n.parent])); g.lineTo(X(n.t), Y(n)); g.stroke(); }
+    treeHit.push({ x0: X(n.t), x1: X(kids[n.id].length ? ends : t1), y: Y(n), n: n });
+    boxes.push([X(n.t) - 2, Y(n) - lw / 2 - 1, X(kids[n.id].length ? ends : t1), Y(n) + lw / 2 + 1]);
+  });
+  g.font = '10.5px system-ui';
+  nodes.forEach(function (n) { // then the labels, skipping any that would overlap (tap a branch to read it)
+    var col = 'hsl(' + n.hue + ',65%,60%)';
+    if (!kids[n.id].length) { var lt = n.desc.toLocaleString() + ' living'; g.fillStyle = '#7f9b98'; g.fillText(lt, X(t1) + 6, Y(n) + 4); }
+    if (!n.gains.length) return;
+    g.fillStyle = '#ffd27a'; g.beginPath(); g.arc(X(n.t), Y(n), 3.2, 0, 6.283); g.fill();
+    var txt = '+ ' + n.gains.map(function (f) { return SHORT[E.FUNCS[f].id]; }).join(', '), tw = g.measureText(txt).width, x0 = X(n.t) + 5;
+    if (x0 + tw > w - padR) x0 = w - padR - tw;
+    var spots = [Y(n) - 6, Y(n) + 13];
+    for (var s = 0; s < spots.length; s++) { var yb = spots[s]; if (free(x0, yb - 10, x0 + tw, yb + 2)) { g.fillStyle = 'rgba(8,14,16,0.75)'; g.fillRect(x0 - 2, yb - 10, tw + 4, 13); g.fillStyle = '#e8f4f1'; g.fillText(txt, x0, yb); boxes.push([x0 - 2, yb - 10, x0 + tw + 2, yb + 3]); break; } }
+  });
+  document.getElementById('treeInfo').textContent = nodes.length + ' strains shown — the main branches, with long single lines folded together. Gold dots mark where an ability was gained; tap any branch for details. Snapshot at ' + clockParts(m.t).main + '.';
+}
+document.getElementById('treeCv').addEventListener('click', function (ev) {
+  var r = this.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top, best = null, bd = 9;
+  treeHit.forEach(function (h) { var dy = Math.abs(h.y - y); if (x >= h.x0 - 6 && x <= h.x1 + 6 && dy < bd) { bd = dy; best = h.n; } });
+  if (!best) return;
+  var info = document.getElementById('treeInfo'), ab = [];
+  best.F.forEach(function (v, i) { if (v > 0.2) ab.push(E.FUNCS[i].name + ' ' + Math.round(v / 1.5 * 100) + '%'); });
+  info.innerHTML = '<b></b><br><span style="color:var(--dim)"></span>';
+  info.firstChild.textContent = 'Strain #' + best.id + ' — appeared ' + clockParts(best.t).main;
+  info.lastChild.textContent = best.desc.toLocaleString() + ' living colonies descend from it (' + best.own + ' with this exact DNA). Abilities: ' + (ab.join(', ') || 'none strong');
+});
+
+// ---------- Life forms ----------
+document.getElementById('formsBtn').onclick = function () { document.getElementById('formsBox').classList.add('open'); act().postMessage({ cmd: 'forms' }); };
+document.getElementById('refreshForms').onclick = function () { act().postMessage({ cmd: 'forms' }); };
+document.getElementById('closeForms').onclick = function () { document.getElementById('formsBox').classList.remove('open'); };
+function drawColony(c, F, hue) {
+  var w = 64, h = 64; c.width = w * dpr; c.height = h * dpr; var g = c.getContext('2d'); g.scale(dpr, dpr);
+  var FI = E.FI, photo = F[FI.E_PHOTO] > 0.3 && F[FI.PIG] > 0.3, pig = F[FI.PIG] > 0.3;
+  var col = photo ? 'hsl(' + (110 + hue % 30) + ',70%,48%)' : pig ? 'hsl(' + (290 + hue % 30) + ',55%,55%)' : 'hsl(' + hue + ',70%,62%)';
+  var r = 15;
+  if (F[FI.FLAG] > 0.2) { g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); for (var s = 0; s <= 8; s++) { var x = 32 - r - s * 3.2, y = 32 + Math.sin(s * 1.3) * 3; s ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
+  if (F[FI.ADH] > 0.3) { g.fillStyle = 'rgba(255,255,255,.15)'; g.fillRect(8, 50, 48, 4); }
+  if (F[FI.GLUE] > 0.3) { g.fillStyle = col; [[16, 18], [48, 20], [44, 48]].forEach(function (p) { g.beginPath(); g.arc(p[0], p[1], 8, 0, 6.283); g.fill(); }); g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 2; g.beginPath(); g.moveTo(16, 18); g.lineTo(32, 32); g.lineTo(48, 20); g.moveTo(32, 32); g.lineTo(44, 48); g.stroke(); r = 11; }
+  g.fillStyle = col; g.beginPath(); if (F[FI.ADH] > 0.3) g.ellipse(32, 40, r * 1.3, r * 0.7, 0, 0, 6.283); else g.arc(32, 32, r, 0, 6.283); g.fill();
+  if (F[FI.MEMB] > 0.3) { g.lineWidth = 1 + 2 * Math.min(1, F[FI.MEMB]); g.strokeStyle = 'rgba(255,255,255,.55)'; g.stroke(); }
+  if (F[FI.PRED] > 0.15) { g.lineWidth = 2.5; g.strokeStyle = '#ff5a4a'; g.stroke(); }
+  if (F[FI.SENSE] > 0.2) { g.fillStyle = '#ffe28a'; g.beginPath(); g.arc(32 + r * 0.55, 32 - r * 0.35, 3, 0, 6.283); g.fill(); }
+}
+var HOW = { E_CHEMO: 'makes its own food from CO₂ and vent hydrogen', E_METH: 'gets energy by turning hydrogen and CO₂ into methane', E_FERM: 'can ferment stored sugar when energy runs low',
+  E_RESP: 'burns food with oxygen', E_PHOTO: 'makes food from sunlight, releasing oxygen', PIG: 'catches sunlight with a pigment (a small light-powered energy pump)', T_DOM: 'eats dissolved organic matter',
+  DIGEST: 'feeds on the remains of the dead', PRED: 'hunts and swallows other cells', FLAG: 'swims with a tail', SENSE: 'steers toward what it needs', ADH: 'sticks to the floor in mats', OXPROT: 'survives oxygen',
+  MEMB: 'has a tough membrane', T_NH3: 'pumps in ammonia', T_PO4: 'pumps in phosphate', REPAIR: 'repairs its DNA',
+  SW_LIGHT: 'switches some genes on or off with daylight', SW_FOOD: 'switches some genes on or off when food is near', SW_O2: 'switches some genes on or off with oxygen',
+  SW_HUNGER: 'switches some genes on or off when hungry', SW_SIGNAL: 'listens for neighbours’ chemical signals', SIG_MAKE: 'releases chemical signals',
+  CONJ: 'swaps pieces of DNA with neighbours', GLUE: 'lives in clusters of cells stuck together', ENZ: '', COMP: 'picks up DNA from dead cells and splices it in', SW_EDGE: 'inner and outer cells of its body do different jobs', NEUR: 'has neurons linking senses to actions', LUX: 'glows by burning food with oxygen', HOST: 'can keep a swallowed cell alive inside', SW_FRONT: 'cells at the front of its body do a different job', SW_BACK: 'cells at the back of its body do a different job', ELONG: 'grows a long body', WALL: 'has stiff cell walls', FIX: 'pulls nitrogen from the air (nitrogenase)', CRISPR: 'remembers viruses and cuts them up (CRISPR)' };
+function renderForms(d) {
+  var list = document.getElementById('formsList'), fs = d.forms.slice();
+  fs.sort(function (a, b) { return (a.extinct - b.extinct) || (b.n - a.n) || (b.last - a.last); });
+  list.innerHTML = '';
+  if (!fs.length) { list.innerHTML = '<div class="note">No forms recorded yet — they are tallied once an hour of sim time.</div>'; return; }
+  fs.forEach(function (f) {
+    var card = document.createElement('div'); card.className = 'form' + (f.extinct ? ' extinct' : '');
+    var cv = document.createElement('canvas'); card.appendChild(cv); var body = document.createElement('div'); body.style.flex = '1'; card.appendChild(body);
+    var h = document.createElement('h4'); h.textContent = f.name; body.appendChild(h);
+    var meta = document.createElement('div'); meta.className = 'meta';
+    meta.textContent = f.extinct ? 'Extinct — last seen ' + clockParts(f.last).main + ' · peak ' + f.peak.toLocaleString() + ' colonies'
+      : f.n.toLocaleString() + ' colonies · ' + Math.round(f.n / Math.max(1, d.pop) * 100) + '% of all life · ' + f.strains.toLocaleString() + ' strains';
+    body.appendChild(meta);
+    if (!f.extinct) { var bar = document.createElement('div'); bar.className = 'share'; bar.innerHTML = '<i style="width:' + Math.min(100, f.n / Math.max(1, d.pop) * 100).toFixed(1) + '%"></i>'; body.appendChild(bar); }
+    var origin = document.createElement('div'); origin.className = 'meta';
+    origin.textContent = 'First recorded ' + clockParts(f.first).main + ' · ' + (f.from ? 'evolved from: ' + (f.fromName || 'an earlier form') : 'descends directly from the first ancestor');
+    body.appendChild(origin);
+    if (f.F) {
+      var ul = document.createElement('ul'), any = false;
+      E.FUNCS.forEach(function (fn, i) { var v = f.F[i]; if (v > 0.3 && HOW[fn.id]) { var li = document.createElement('li'); li.textContent = HOW[fn.id].charAt(0).toUpperCase() + HOW[fn.id].slice(1); ul.appendChild(li); any = true; } });
+      (f.rx || []).forEach(function (t) { var li = document.createElement('li'); li.textContent = t; ul.appendChild(li); any = true; });
+      if (any) body.appendChild(ul);
+      drawColony(cv, f.F, f.hue);
+    } else drawColony(cv, new Array(E.FUNCS.length).fill(0), f.hue);
+    if (!f.extinct) { var b = document.createElement('button'); b.textContent = 'Inspect a member'; b.onclick = function () { document.getElementById('formsBox').classList.remove('open'); act().postMessage({ cmd: 'inspectForm', sig: f.sig, req: ++inspReq }); }; body.appendChild(b); }
+    list.appendChild(card);
+  });
+}
+
+var pendingLoad = null;
+function onLoaded(m) {
+  var msgEl = document.getElementById('startMsg');
+  if (!m.ok) { msgEl.textContent = 'Could not open that save: ' + m.err; return; }
+  coresInUse = m.cores || 1;
+  curSeed = m.seed; worldOn = true; F = null; events = []; shownEvents = 0; loadMomentsList();
+  document.getElementById('startup').style.display = 'none';
+  worker.postMessage({ cmd: 'speed', v: SPEEDS[speedIdx][1] }); worker.postMessage({ cmd: 'pause', v: paused });
+  if (pendingLoad === 'new') saveNow(); else { lastSaveAt = Date.now(); lastSaveWhere = dirHandle ? 'saves folder' : 'browser'; setSaveStatus(dirHandle ? 'ok' : 'warn', VIEW_ONLY ? 'Watching only — nothing is saved' : 'Resumed — fingerprint ' + m.fp); }
+  try { if (FS_OK && navigator.wakeLock) navigator.wakeLock.request('screen').catch(function () {}); } catch (e) {}
+}
+function load(buf) { pendingLoad = 'load'; prevBuf = buf.slice(0); worker.postMessage({ cmd: 'load', buf: buf }, [buf]); }
+function startNew(seed) { pendingLoad = 'new'; worker.postMessage({ cmd: 'new', seed: seed }); }
+
+async function chooseFolder() {
+  try { dirHandle = await window.showDirectoryPicker({ id: 'evo-saves', mode: 'readwrite', startIn: 'documents' }); await idb.set('dir', dirHandle); await verifyFolder(dirHandle); return true; }
+  catch (e) { return false; }
+}
+async function buildStartup() {
+  var opts = document.getElementById('startOpts'), foot = document.getElementById('startFoot'), msgEl = document.getElementById('startMsg');
+  opts.innerHTML = ''; msgEl.textContent = '';
+  var stored = FS_OK ? await idb.get('dir') : null, local = await idb.get('latest'), localH = local ? await headerOf(local) : null;
+  if (stored) { dirHandle = stored; if (await ensurePerm(dirHandle, false)) await verifyFolder(dirHandle); else folderOK = null; }
+  function opt(title, sub, primary, fn) { var b = document.createElement('button'); b.className = 'opt' + (primary ? ' primary' : ''); b.innerHTML = '<b></b><small></small>'; b.firstChild.textContent = title; b.lastChild.textContent = sub; b.onclick = fn; opts.appendChild(b); return b; }
+  if (dirHandle) {
+    opt('Resume from saves folder', 'Folder: ' + dirHandle.name + ' — loads latest.evo', true, async function () {
+      if (!(await ensurePerm(dirHandle, true))) { msgEl.textContent = 'The browser needs permission to use the saves folder. Click again and choose Allow.'; return; }
+      await verifyFolder(dirHandle);
+      var fb = await readFolderLatest(dirHandle), fh = fb && await headerOf(fb);
+      var pick = fb; if (localH && (!fh || (localH.seed === fh.seed && localH.step > fh.step))) pick = local;
+      if (!pick) { msgEl.textContent = 'No save in that folder yet — start a new world below.'; return; }
+      load(pick);
+    });
+  }
+  fetch('live/pond5.json?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    if (!j || WATCH) return; var b = document.createElement('button'); b.className = 'opt' + (!dirHandle && !localH ? ' primary' : ''); b.innerHTML = '<b></b><small></small>';
+    b.firstChild.textContent = 'Watch the live pond'; b.lastChild.textContent = (j.name || 'The pond') + ' running on the creator\u2019s PC · Year ' + j.year + ' · ' + j.pop.toLocaleString() + ' colonies · updated ' + ago(j.saved);
+    b.onclick = function () { location.href = location.pathname + '?watch'; }; opts.insertBefore(b, opts.firstChild);
+  }).catch(function () {});
+  if (localH) opt('Resume save in this browser', describe(localH) + ' · saved ' + ago(localH.saved), !dirHandle, function () { load(local); });
+  opt('Open a save file…', 'Any .evo file, e.g. from the history saves', false, function () { document.getElementById('fileIn').click(); });
+  var nb = opt('Start a new world', '', !dirHandle && !localH, async function () {
+    var seed = +document.getElementById('seedIn').value >>> 0;
+    if ((dirHandle || localH) && !nb.dataset.confirmed) { nb.dataset.confirmed = '1'; msgEl.textContent = 'A new world replaces latest.evo (older history saves are kept). Click again to confirm.'; return; }
+    startNew(seed);
+  });
+  var row2 = document.createElement('div'); row2.className = 'seedrow'; row2.innerHTML = '<span style="color:var(--dim);font-size:12px">Seed</span><input type="number" id="seedIn" min="0" step="1">';
+  opts.appendChild(row2); document.getElementById('seedIn').value = SEED;
+  if (FS_OK) {
+    foot.innerHTML = '';
+    var fbtn = document.createElement('button'); fbtn.textContent = dirHandle ? 'Change saves folder' : 'Choose saves folder';
+    fbtn.onclick = async function () { if (await chooseFolder()) buildStartup(); };
+    var t = document.createElement('div'); t.style.marginBottom = '8px';
+    t.textContent = dirHandle ? 'Saves folder: ' + folderLabel() + (folderOK === null ? ' — checked after you allow access' : '') + '. Saves every 5 minutes, plus a history save every 30 minutes.' : 'Choose Documents\\evolution-sim\\saves-pond5 (the official world) so the world is saved to your PC every 5 minutes.';
+    if (folderOK === false) t.style.color = 'var(--warn)';
+    foot.appendChild(t); foot.appendChild(fbtn);
+  } else foot.textContent = 'Saving to a folder needs Chrome or Edge opened from the file on your PC. Here, the world is saved in this browser only.';
+}
+document.getElementById('fileIn').onchange = async function () { var f = this.files[0]; if (f) load(await f.arrayBuffer()); this.value = ''; };
+if (WATCH) { // ?watch: the live pond — the newest snapshot published from the PC, played forward in this browser
+  document.getElementById('startMsg').textContent = 'Fetching the live pond…';
+  fetch('live/pond5.json?' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
+    LIVE = j; fetchLiveMoments(j);
+    return fetch('live/' + j.file + '?' + j.saved, { cache: 'no-store' });
+  }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(load).catch(function (e) { document.getElementById('startMsg').innerHTML = 'The live pond (Pond 5) is not available right now (' + e.message + '). The earlier world, Pond 2, can still be watched <a href="v1/?watch" style="color:#7fe0c8">here</a>.'; buildStartup(); });
+} else if (VIEW_ONLY) { // ?load=<url of an .evo file>: open that world to watch (nothing is saved)
+  var lu = decodeURIComponent(location.search.match(/[?&]load=([^&]+)/)[1]);
+  document.getElementById('startMsg').textContent = 'Loading ' + lu + '…';
+  fetch(lu).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(load).catch(function (e) { document.getElementById('startMsg').textContent = 'Could not load that world (' + e.message + ').'; });
+} else buildStartup();
+
+requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>
