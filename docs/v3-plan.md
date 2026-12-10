@@ -64,3 +64,15 @@ Every session ends with a commit and backups of the previous state, so work can 
 ## Not in v3.0
 
 Individual cells as physical particles, emergent molecules, origin of life (Tier 2–3: needs a graphics card).
+
+## Status: session 3 (P1–P3) done in dev/v3
+
+- Amino acids carry physical properties (Kyte-Doolittle water-repelling, charge, size, rings, hydrogen bonding).
+- 15 substances plus light have an ideal 4-amino-acid binding site modelled on real ones; any 4-residue window binds as well as its properties match. Binding radii are set so a random 60-amino-acid protein holds a given substance about 1 time in 30 (1 in 60 for the hard gases and light).
+- A 15-residue water-repelling stretch spans the membrane. Membrane protein + binding site = pump (ammonia, phosphate, organics). Membrane protein + light site = pigment.
+- Enzymes: a protein holding every starting substance of a library reaction and at least one product, with a catalytic residue (H/C/D/E/K) beside a substrate site, speeds that reaction — in both directions, whichever way is downhill (uphill only with light).
+- Nitrogenase: holds N2 next to an iron-sulfur site with a catalytic residue.
+- Named metabolism blocks are off; all energy metabolism runs through the enzyme library. Named abilities remain only as labels for the news and forms.
+- The ancestor is grown in a "nursery": binding loops selected from random ones and joined by random linkers (domain shuffling) into a carbon-fixing enzyme and two pumps. No hand-written motifs for metabolism or transport.
+- Tests: ledger exact, save/resume identical, life survives and evolves new enzymes; speed about the same as v2.4.
+- Still motif-based until session 4: movement, senses, neurons, switches, adhesion, walls, bodies, predation, CRISPR and the rest.

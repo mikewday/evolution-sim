@@ -829,6 +829,48 @@ var EvoSim = (function () {
   // Each metabolite has a 3-amino-acid "shape" an enzyme pocket must resemble to hold it.
   var POCKET = { CO2: 'RDS', O2: 'WFY', H2: 'GAG', CH4: 'LVI', H2S: 'CMC', NH3: 'NQK', Fe: 'HEH', SO4: 'RKR', FeS: 'CHE', Fe2O3: 'EDE', DOM: 'STN', N2: 'MPM', NO3: 'KYK' };
   var POCKET_IDS = Object.keys(POCKET);
+
+  // ---- v3 physical proteins (Tier 1). A protein's abilities come from physics-style properties of its amino acids, not a menu:
+  // a stretch of water-repelling amino acids spans the membrane; any 4-amino-acid site binds whichever substance its properties
+  // fit (water-repelling with water-repelling, opposite charges, a cavity that matches the molecule's size, ring stacking,
+  // hydrogen bonding). A membrane protein that binds a substance moves it into the cell; a soluble protein that binds every
+  // substance of an energy-releasing reaction speeds that reaction; a site that holds light (ring-rich, water-repelling) is a pigment.
+  var PHYS = true;
+  // per amino acid: [water-repelling 0..1 (Kyte-Doolittle), charge, side-chain size 0..1, ring (aromatic), hydrogen-bonding]
+  var AAP = { A: [0.70, 0, 0.20, 0, 0], R: [0, 1, 0.80, 0, 1], N: [0.11, 0, 0.40, 0, 1], D: [0.11, -1, 0.35, 0, 1], C: [0.78, 0, 0.30, 0, 0.6],
+    Q: [0.11, 0, 0.55, 0, 1], E: [0.11, -1, 0.50, 0, 1], G: [0.46, 0, 0, 0, 0], H: [0.14, 0.3, 0.60, 0.5, 1], I: [1, 0, 0.70, 0, 0],
+    L: [0.92, 0, 0.70, 0, 0], K: [0.07, 1, 0.70, 0, 1], M: [0.71, 0, 0.65, 0, 0], F: [0.81, 0, 0.80, 1, 0], P: [0.32, 0, 0.35, 0, 0],
+    S: [0.41, 0, 0.20, 0, 1], T: [0.42, 0, 0.40, 0, 1], W: [0.40, 0, 1, 1, 0.4], Y: [0.36, 0, 0.85, 1, 1], V: [0.97, 0, 0.50, 0, 0] };
+  var KD = { A: 1.8, R: -4.5, N: -3.5, D: -3.5, C: 2.5, Q: -3.5, E: -3.5, G: -0.4, H: -3.2, I: 4.5, L: 3.8, K: -3.9, M: 1.9, F: 2.8, P: -1.6, S: -0.8, T: -0.7, W: -0.9, Y: -1.3, V: 4.2 };
+  // per substance: a 4-amino-acid site that holds it well, modelled on real binding sites (hydrogenase and iron-sulfur cysteines,
+  // the greasy pocket of methane enzymes, the P-loop that holds phosphate, the tryptophan/aspartate of ammonium channels, the
+  // aspartate/glutamate/histidine of iron sites, the ring-stacked pocket of a pigment). A site binds a substance as well as its
+  // physical properties [water-repelling, charge, size, rings, hydrogen bonds] resemble this ideal site's.
+  var SMOTIF = { H2: 'CGVC', O2: 'HFMH', N2: 'MHCV', CH4: 'LVIL', CO2: 'KRTS', H2S: 'CSSC', NH3: 'DWYN', DOM: 'NSWT', PO4: 'GKST',
+    SO4: 'RSTN', NO3: 'RNHY', Fe: 'HEDH', FeS: 'CPCK', Fe2O3: 'HWHN', LIGHT: 'FWYF' };
+  var SPROF = {};
+  // how close a site must come to hold each substance: set so that in a random 60-amino-acid protein each substance has a small
+  // chance of finding a site (about 1 in 30; 1 in 60 for the hard-to-hold gases and light), so new abilities are rare but reachable
+  var BRAD = { H2: 0.068, O2: 0.22, N2: 0.063, CH4: 0.02, CO2: 0.031, H2S: 0.097, NH3: 0.173, DOM: 0.09, PO4: 0.031, SO4: 0.013, NO3: 0.119, Fe: 0.251, FeS: 0.051, Fe2O3: 0.239, LIGHT: 0.333 };
+  var BIND_IDS = Object.keys(SMOTIF), SITE = 4, BIND_W = [1, 1.2, 1, 1.4, 0.8];
+  function siteProfile(p, i) { var h = 0, q = 0, v = 0, ar = 0, po = 0;
+    for (var j = 0; j < SITE; j++) { var x = AAP[p[i + j]] || AAP.G; h += x[0]; q += x[1]; v += x[2]; ar += x[3]; po += x[4]; }
+    q = Math.max(-1, Math.min(1, q / 2)); return [h / SITE, q, v / SITE, ar / SITE, po / SITE]; }
+  for (var smk in SMOTIF) SPROF[smk] = siteProfile(SMOTIF[smk], 0);
+  function siteDist(sp, t) { var d = 0; for (var c = 0; c < 5; c++) d += BIND_W[c] * (sp[c] - t[c]) * (sp[c] - t[c]); return Math.sqrt(d); }
+  function bindAct(d, id) { var r = BRAD[id]; return d >= r ? 0 : 1 - d / r; }
+  // a membrane-spanning helix: about 15 amino acids whose average water-repelling score (Kyte-Doolittle) is high enough to sit in oil
+  function tmScore(p) { var best = -9, W = 15, m = 0, i; if (p.length < W) return 0;
+    for (i = 0; i < W; i++) m += KD[p[i]] || 0; best = m;
+    for (i = W; i < p.length; i++) { m += (KD[p[i]] || 0) - (KD[p[i - W]] || 0); if (m > best) best = m; }
+    return Math.max(0, Math.min(1, (best / W - 1.6) / 1.0)); }
+  // the best binding of this protein to each substance (and to light), and where on the protein that site is
+  function physBind(p) { var n = Math.max(0, p.length - SITE + 1), D = new Array(BIND_IDS.length), best = {}, b, i;
+    for (b = 0; b < BIND_IDS.length; b++) { D[b] = new Float64Array(n); best[BIND_IDS[b]] = 0; }
+    for (i = 0; i < n; i++) { var sp = siteProfile(p, i);
+      for (b = 0; b < BIND_IDS.length; b++) { var a = bindAct(siteDist(sp, SPROF[BIND_IDS[b]]), BIND_IDS[b]); D[b][i] = a; if (a > best[BIND_IDS[b]]) best[BIND_IDS[b]] = a; } }
+    return { act: D, best: best, n: n }; }
+  var PHYS_FUNCS = ['E_CHEMO', 'E_METH', 'E_FERM', 'E_RESP', 'E_PHOTO', 'FIX', 'T_DOM', 'T_NH3', 'T_PO4', 'PIG', 'ENZ'];
   var RXP = [], RXKEY = {};
   function rxText(R) {
     function side(list, w, h, prod) { var t = list.map(function (x) { return (x[1] > 1 ? x[1] + ' ' : '') + x[0].replace('NO3', 'NO₃⁻').replace('N2', 'N₂').replace('DOM', 'organics').replace('Fe2O3', 'rust').replace('Fe', 'Fe²⁺').replace('SO4', 'SO₄').replace('CO2', 'CO₂').replace('O2', 'O₂').replace('H2S', 'H₂S').replace('H2', 'H₂').replace('CH4', 'CH₄').replace('NH3', 'NH₃'); });
@@ -845,6 +887,8 @@ var EvoSim = (function () {
     RXP.push(R);
     RXKEY[R.s.map(function (x) { return x[0]; }).sort().join('+') + '>' + R.p.map(function (x) { return x[0]; }).sort().join('+')] = idx;
   });
+  // An enzyme speeds its reaction both ways: the same site holds the same substances. Which way it runs is set by thermodynamics.
+  RXP.forEach(function (R) { var kk = R.p.map(function (x) { return x[0]; }).sort().join('+') + '>' + R.s.map(function (x) { return x[0]; }).sort().join('+'); R.rev = RXKEY[kk] !== undefined ? RXKEY[kk] : -1; });
   // ---- Neurons: the 8 amino acids after the motif are 4 inputs (sense, weight), the next 4 are 2 outputs (action, weight) ----
   var AAS = 'ACDEFGHIKLMNPQRSTVWY';
   var SENSES = ['always on', 'light', 'food', 'oxygen', 'hunger', 'signal', 'prey nearby', 'threat nearby', 'kin nearby', 'depth', 'outer cell',
@@ -887,10 +931,48 @@ var EvoSim = (function () {
   // What a protein does depends only on its amino acids, and most proteins in a new genome are unchanged copies of its
   // parent's, so each protein is worked out once and remembered.
   var PROT = new Map();
+  var PHYS_SET = null, RX_LABEL = { 'hydrogen carbon-fixing': 'E_CHEMO', 'methane making': 'E_METH', 'organics splitting': 'E_FERM', 'oxygen breathing': 'E_RESP', 'oxygenic photosynthesis': 'E_PHOTO' };
+  function isCat(c) { return c === 'H' || c === 'C' || c === 'D' || c === 'E' || c === 'K'; }
+  // What the physics of one protein lets it do: pump, pigment, enzyme, nitrogenase.
+  function physInfo(p) {
+    var B = physBind(p), tm = tmScore(p), out = { tm: tm, pump: {}, pig: 0, enz: null, fix: 0 }, bi = {}, b;
+    if (!B.n) return out;
+    for (b = 0; b < BIND_IDS.length; b++) bi[BIND_IDS[b]] = b;
+    // can a residue next to the best site for this substance do chemistry on it?
+    function catAt(id) { var D = B.act[bi[id]], best = 0, at = -1; for (var i = 0; i < D.length; i++) if (D[i] > best) { best = D[i]; at = i; }
+      return at >= 0 && ((at > 0 && isCat(p[at - 1])) || (at + SITE < p.length && isCat(p[at + SITE]))) ? best : 0; }
+    // pumps: a membrane-spanning protein that holds the substance carries it across
+    if (tm > 0) { out.pump.NH3 = Math.min(1, 2 * tm * B.best.NH3); out.pump.PO4 = Math.min(1, 2 * tm * B.best.PO4); out.pump.DOM = Math.min(1, 2 * tm * B.best.DOM); }
+    out.pig = Math.min(1, 2 * tm * B.best.LIGHT);   // light-harvesting proteins sit in the membrane, like rhodopsins and photosystems
+    // nitrogenase: holds N2 next to an iron-sulfur cluster, with a residue to pass it electrons
+    out.fix = Math.min(1.5, 2 * Math.min(catAt('N2'), B.best.FeS));
+    // enzymes: holds every substance a reaction starts from and at least one it ends with, with a catalytic residue on a substrate site
+    var bestA = 0, bestR = -1;
+    for (var ri = 0; ri < RXP.length; ri++) { var R = RXP[ri], a = 9, cat = 0, j, pa = 0;
+      for (j = 0; j < R.s.length && a > 0; j++) { var sb = B.best[R.s[j][0]] || 0; if (sb < a) a = sb; }
+      if (!(a > 0)) continue;
+      for (j = 0; j < R.p.length; j++) pa = Math.max(pa, B.best[R.p[j][0]] || 0);
+      a = Math.min(a, pa);
+      var nb = 0; for (j = 0; j < R.s.length; j++) nb++; for (j = 0; j < R.p.length; j++) if ((B.best[R.p[j][0]] || 0) > 0) nb++;
+      a *= 1 + 0.25 * nb;   // a site that holds every substance of a reaction fits that reaction better than a part of it
+      if (!(a > bestA)) continue;
+      for (j = 0; j < R.s.length; j++) cat = Math.max(cat, catAt(R.s[j][0]));
+      if (cat > 0) { bestA = a; bestR = ri; } }
+    if (bestR >= 0) { var nb2 = RXP[bestR].s.length; RXP[bestR].p.forEach(function (x) { if ((B.best[x[0]] || 0) > 0) nb2++; }); out.enz = { r: bestR, act: Math.min(1.5, 2 * bestA / (1 + 0.25 * nb2)) }; }
+    return out;
+  }
   function protInfo(p) {
     var hit = PROT.get(p); if (hit) return hit;
     var acts = {}, regs = [], enz = null, neu = null, f;
+    if (PHYS && !PHYS_SET) { PHYS_SET = {}; PHYS_FUNCS.forEach(function (id) { PHYS_SET[FI[id]] = 1; }); }
+    if (PHYS) {
+      var ph = physInfo(p);
+      if (ph.pump.NH3 > 0) acts[FI.T_NH3] = ph.pump.NH3; if (ph.pump.PO4 > 0) acts[FI.T_PO4] = ph.pump.PO4; if (ph.pump.DOM > 0) acts[FI.T_DOM] = ph.pump.DOM;
+      if (ph.pig > 0) acts[FI.PIG] = ph.pig; if (ph.fix > 0) acts[FI.FIX] = ph.fix;
+      if (ph.enz) { enz = ph.enz; acts[FI.ENZ] = ph.enz.act; var R0 = RXP[ph.enz.r], lab = RX_LABEL[R0.name] || (R0.rev >= 0 ? RX_LABEL[RXP[R0.rev].name] : null); if (lab) acts[FI[lab]] = ph.enz.act; }
+    }
     for (f = 0; f < NF; f++) {
+      if (PHYS && PHYS_SET[f]) continue;
       var mb = (FUNCS[f].sw || FUNCS[f].enz || FUNCS[f].neu) ? motifBest(p, FUNCS[f].motif) : null, a = mb ? mb[0] : motifActivity(p, FUNCS[f].motif);
       if (a >= 0.3 && FUNCS[f].neu) { var wr = neuronWiring(p, mb[1]); if (wr) { wr.act = a; neu = wr; } }
       if (a > 0 && FUNCS[f].enz) { var rxi = enzymeReaction(p, mb[1]); if (rxi >= 0) enz = { r: rxi, act: a }; }
@@ -988,12 +1070,41 @@ var EvoSim = (function () {
     var spacer = ''; for (var i = 0; i < 6; i++) spacer += i < strengthA ? 'A' : 'CGT'[Math.floor(r() * 3)];
     return 'TATAAT' + spacer + 'GGAGG' + 'ATG' + codonsFor(prot, r) + 'TAA' + randomDNA(20 + Math.floor(r() * 40), r);
   }
+  // ---- v3 nursery: the ancestor's working proteins are not written by hand. Each is grown from a random protein by mutation and
+  // selection for one job (like directed evolution in a lab), so its abilities come only from its physics.
+  function minDist(p, id) { var m = 9; for (var i = 0; i + SITE <= p.length; i++) { var d = siteDist(siteProfile(p, i), SPROF[id]); if (d < m) m = d; } return m; }
+  // A working protein is put together the way real ones often arose: short binding loops, each picked from many random ones for
+  // how well it holds one substance, joined by random linkers (domain shuffling); a membrane helix is added for a pump.
+  function nurseryOK(p, goal) { var ph = physInfo(p);
+    return goal.pump ? ph.pump[goal.pump] >= 0.8 && !ph.enz : (ph.enz && (ph.enz.r === goal.rx || ph.enz.r === RXP[goal.rx].rev) && ph.enz.act >= 1); }
+  function nurseryProtein(goal, len, aa, r) {
+    var AA20 = 'ACDEFGHIKLMNPQRSTVWY', ids = goal.pump ? [goal.pump] : RXP[goal.rx].s.map(function (x) { return x[0]; }).concat([RXP[goal.rx].p[0][0]]);
+    function rnd(n) { var s = ''; for (var i = 0; i < n; i++) s += AA20[Math.floor(r() * 20)]; return s; }
+    function loop(id) { // a random loop, improved one amino acid at a time until it holds the substance well
+      var q = rnd(SITE), bd = siteDist(siteProfile(q, 0), SPROF[id]);
+      for (var rs = 0; rs < 30 && bd > 0.35 * BRAD[id]; rs++) { if (rs) { q = rnd(SITE); bd = siteDist(siteProfile(q, 0), SPROF[id]); }
+      for (var sweep = 0; sweep < 6 && bd > 0.35 * BRAD[id]; sweep++) for (var i = 0; i < SITE; i++) { var o = Math.floor(r() * SITE);
+        for (var c = 0; c < 20; c++) { var q2 = q.substr(0, o) + AA20[c] + q.substr(o + 1), d = siteDist(siteProfile(q2, 0), SPROF[id]); if (d < bd) { bd = d; q = q2; } } } }
+      return q; }
+    var p = '';
+    for (var tries = 0; tries < 40; tries++) {
+      p = '';
+      if (goal.pump) for (var t = 0; t < 18; t++) p += 'ILVFAMLG'[Math.floor(r() * 8)];
+      p += aa(4, r);
+      for (var k = 0; k < ids.length; k++) p += 'H' + loop(ids[k]) + aa(5 + Math.floor(r() * 4), r);
+      p += aa(Math.max(4, len - p.length), r);
+      if (nurseryOK(p, goal)) return p;
+    }
+    return p;
+  }
+  var NURSERY = new Map();
   function seedGenome(seed) { // the ancestor is a warm-water microbe, like Earth's likely last common ancestor: pick a draw whose proteins suit 28–36 °C
     var g = null; for (var t = 0; t < 300; t++) { g = seedGenome0(seed + t * 7919); var Pg = readGenome(g), tc = toptOf(Pg) - 273.15;
       if (tc >= 28 && tc <= 36 && Pg.F[FI.T_NH3] > 0.5 && Pg.F[FI.T_PO4] > 0.5 && Pg.F[FI.MEMB] > 0.3 && Pg.F[FI.ENZ] > 1) return g; }   // ... and whose core genes all read correctly
     return g;
   }
   function seedGenome0(seed) {
+    if (PHYS) return seedGenomeP(seed);
     var r = rng(seed ^ 0xC0FFEE), g = randomDNA(120, r);
     function randomAA(n, r) { var s = '', HOT = 'IVYWREL', REST = 'ACDFGHKMNPQST'; for (var i = 0; i < n; i++) s += r() < 0.5 ? HOT[Math.floor(r() * 7)] : REST[Math.floor(r() * 13)]; return s; }   // the ancestor's proteins: a warm-water mix
     function gene(motif, keep, sA) { g += makeGene(randomAA(10, r) + partial(motif, keep, r) + randomAA(14, r), sA, r); }
@@ -1024,6 +1135,33 @@ var EvoSim = (function () {
     g += randomDNA(400, r);
     return g;
   }
+  function seedGenomeP(seed) {
+    var r = rng(seed ^ 0xC0FFEE), g = randomDNA(120, r);
+    function warmAA(n, r) { var s = '', HOT = 'IVYWREL', REST = 'ACDFGHKMNPQST'; for (var i = 0; i < n; i++) s += r() < 0.42 ? HOT[Math.floor(r() * 7)] : REST[Math.floor(r() * 13)]; return s; }
+    // the core proteins depend only on the world's seed, so the 300 tries for a warm-water ancestor reuse them
+    var key = seed % 7919, core = NURSERY.get(key);
+    if (!core) { var rc = rng((seed % 7919) ^ 0xB00B5);
+      core = { fixC: nurseryProtein({ rx: RXKEY['CO2+H2>DOM'] }, 44, warmAA, rc), nh3: nurseryProtein({ pump: 'NH3' }, 36, warmAA, rc), po4: nurseryProtein({ pump: 'PO4' }, 36, warmAA, rc) };
+      NURSERY.set(key, core); }
+    function gene(motif, keep, sA) { g += makeGene(warmAA(10, r) + partial(motif, keep, r) + warmAA(14, r), sA, r); }
+    g += makeGene(core.fixC, 6, r);   // main way of life: CO2 + 2 H2 -> organics, grown in the nursery
+    g += makeGene(core.fixC, 1, r);   // a weak spare copy — free to drift into new reactions
+    g += makeGene(core.nh3, 5, r);    // ammonia pump
+    g += makeGene(core.po4, 5, r);    // phosphate pump
+    gene('IVLAFG', 5, 3);   // membrane
+    gene('GMRNDT', 4, 3);   // weak DNA repair
+    for (var k = 0; k < 6; k++) g += makeGene(warmAA(30 + Math.floor(r() * 30), r), 2, r);   // spare random proteins: raw material
+    gene('AKVEML', 3, 2);
+    gene('TSNGYW', 3, 2);
+    gene('EGLVKH', 2, 2);
+    gene('RWQPYG', 3, 2);
+    gene('DWHKCR', 4, 2);   // a protein a few mutations away from a neuron
+    gene('GTHKPW', 3, 2);   // ... and from a position switch
+    gene('KRGDWS', 3, 1);   // ... and of a CRISPR protein
+    gene('WKRYEH', 3, 1); gene('YFKGWD', 3, 1); gene('QHWRPF', 3, 1); gene('EKWNMY', 3, 1); gene('RCYDHW', 3, 1); gene('PWMHKE', 3, 1); gene('GWYCTN', 3, 1);
+    return g + randomDNA(400, r);
+  }
+
 
   // ---- Life constants ----
   var B0 = 0.005, BMAX = 3 * B0, MAXPOP = 4000, BIG = 64 * B0;   // when the pond is full, colonies keep growing (to ~10^10 cells) instead of stopping          // birth biomass (mmol C), size cap, population cap
@@ -1378,9 +1516,10 @@ var EvoSim = (function () {
     for (var z = 0; z < EZ.length; z++) {
       var R = RXP[EZ[z][0]], lev = Math.min(1.5, EZ[z][1]); if (lev <= 0.02) continue;
       var dG = enzDG(R, A, k, Tk), light = false, x, j, e, c, mon = 1, cap = Infinity, usesO2 = false, usesH2 = false, usesDOM = false;
-      if (dG >= -DGMIN) { // uphill: only possible when pigment feeds it light
-        if (!(Pabs > 0)) continue;
-        light = true;
+      if (dG >= -DGMIN) { // uphill: only possible when pigment feeds it light ... or, for a v3 enzyme, run backwards if that way is downhill
+        if (Pabs > 0) light = true;
+        else if (PHYS && R.rev >= 0 && dG > DGMIN) { R = RXP[R.rev]; dG = -dG; }
+        else continue;
       }
       for (j = 0; j < R.si.length; j++) {
         e = R.si[j];
@@ -1566,7 +1705,7 @@ var EvoSim = (function () {
       }
       // --- energy & carbon gathering ---
       var Tk = T[k], lnCO2 = DM.log(act(A[iCO2 + k])), lnH2 = DM.log(act(A[iH2 + k])), dG, gm, topt = toptOf(P), tf = tempRate(Tk, topt), Bt = B * tf;
-      if (F[FI.E_CHEMO] > 0) { // CO2 + 2H2 -> organics (acetogen-like): runs only while it releases free energy
+      if (!PHYS && F[FI.E_CHEMO] > 0) { // CO2 + 2H2 -> organics (acetogen-like): runs only while it releases free energy
         dG = dGT(DH_CHEMO, DG_CHEMO, Tk) + RGAS * Tk * (LN_DOMIN - lnCO2 - 2 * lnH2);
         if (dG < -DGMIN) {
           c = A[iH2 + k] / VOL_L;
@@ -1575,7 +1714,7 @@ var EvoSim = (function () {
           if (x > 0) { A[iH2 + k] -= 2 * x; A[iCO2 + k] -= x; a.D += x; S.water += x; gm = ETA_G * -dG * x; a.E += gm; T[k] += (-DH_CHEMO * x - gm) / CAP; }
         }
       }
-      if (F[FI.E_METH] > 0) { // CO2 + 4H2 -> CH4 + 2H2O
+      if (!PHYS && F[FI.E_METH] > 0) { // CO2 + 4H2 -> CH4 + 2H2O
         dG = dGT(DH_METH, DG_METH, Tk) + RGAS * Tk * (DM.log(act(A[iCH4 + k])) - lnCO2 - 4 * lnH2);
         if (dG < -DGMIN) {
           c = A[iH2 + k] / VOL_L;
@@ -1588,7 +1727,7 @@ var EvoSim = (function () {
       var kL = a.att === 1 && BP.upright ? patchOf(a.x, a.y - BP.len) : k;   // an upright frond holds its leaves up in brighter water
       if (F[FI.PIG] > 0 && S.light[kL] > 0) { // light: water-splitting photosynthesis, or just a light pump
         Pabs = S.light[kL] * ASPEC * Math.min(1, F[FI.PIG]) * acc * B * DT;
-        var ph = Math.min(F[FI.E_PHOTO], F[FI.PIG]);
+        var ph = PHYS ? 0 : Math.min(F[FI.E_PHOTO], F[FI.PIG]);
         var dGp = dGT(DH_PHOTO, DG_PHOTO, Tk) + RGAS * Tk * (LN_DOMIN + DM.log(act(A[iO2 + k])) - lnCO2);
         x = ph > 0 ? Math.min(0.3 * Pabs / Math.max(100, dGp) * Math.min(1, ph) * tf, A[iCO2 + k] * 0.4) : 0;
         var gain = (ph > 0 ? 0.2 : 0.05) * Pabs;
@@ -1603,14 +1742,14 @@ var EvoSim = (function () {
       // --- burn stored sugar for energy when the reserve is low ---
       if (a.E < EBUF * B && a.D > 0) {
         need = EBUF * B - a.E;
-        if (F[FI.E_RESP] > 0 && o2 > 0) {
+        if (!PHYS && F[FI.E_RESP] > 0 && o2 > 0) {
           dG = dGT(DH_RESP, DG_RESP, Tk) + RGAS * Tk * (lnCO2 - LN_DOMIN - DM.log(act(A[iO2 + k])));
           if (dG < -DGMIN) {
             x = Math.min(need / (ETA_G * -dG), a.D, A[iO2 + k] * 0.4, 3e-4 * F[FI.E_RESP] * Bt * DT);
             if (x > 0) { a.D -= x; A[iO2 + k] -= x; A[iCO2 + k] += x; S.water += x; gm = ETA_G * -dG * x; a.E += gm; T[k] += (-DH_RESP * x - gm) / CAP; need -= gm; }
           }
         }
-        if (need > 0 && F[FI.E_FERM] > 0) { // 2 organics -> CO2 + CH4 (acetate-splitting)
+        if (!PHYS && need > 0 && F[FI.E_FERM] > 0) { // 2 organics -> CO2 + CH4 (acetate-splitting)
           dG = dGT(DH_FERM, DG_FERM, Tk) + RGAS * Tk * (lnCO2 + DM.log(act(A[iCH4 + k])) - 2 * LN_DOMIN);
           if (dG < -DGMIN) {
             x = Math.min(need / (ETA_G * -dG), a.D / 2, 2e-4 * F[FI.E_FERM] * Bt * DT);
@@ -2180,7 +2319,7 @@ var EvoSim = (function () {
     unpack: function (buf) { var u = new Uint8Array(buf, 0, 2); if (u[0] !== 0x1f || u[1] !== 0x8b) return Promise.resolve(buf); return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); },
     FUNCS: FUNCS, describeAgent: describeAgent, phenoOf: function (S, a) { return phx(S, a).F; }, brainOf: function (S, a) { return phx(S, a).neu.length; }, SENSES: SENSES, ACTIONS: ACTIONS, FI: FI, readGenome: readGenome, CODON: CODON,
     SPECIES: SPECIES, IDX: IDX, NX: NX, NY: NY, N: N, DX: DX, DT: DT, DAY: DAY, YEAR_DAYS: YEAR_DAYS, VOL_L: VOL_L,
-    VENT_X0: VENT_X0, VENT_X1: VENT_X1, PSI: PSI, H: H, L: L, MUD_LTH: LTH, NL: NL,
+    VENT_X0: VENT_X0, VENT_X1: VENT_X1, PSI: PSI, H: H, L: L, MUD_LTH: LTH, NL: NL, physInfo: function (p) { return physInfo(p); }, physBind: function (p) { return physBind(p).best; }, RXP: RXP, _nursery: function (goal, len, seed) { var rc = rng(seed); return nurseryProtein(goal, len, function (n, r) { var s = ""; for (var i = 0; i < n; i++) s += r() < 0.42 ? "IVYWREL"[Math.floor(r() * 7)] : "ACDFGHKMNPQST"[Math.floor(r() * 13)]; return s; }, rc); }, RXKEY: RXKEY,
     floorRows: function () { return TERR ? Array.from(FB) : null; }, floorY: floorY, setNewTerrain: function (v) { TERR_NEW = !!v; },
     create: create, step: step, check: check, fingerprint: fingerprint, stats: stats, sunAt: sunAt, airTemp: airTemp, ventsNow: ventsNow, earthPlan: earthPlan, climate: climate, ozoneOf: ozoneOf, YEAR: YEAR,
     flowModes: flowModes, flowVel: flowVel, stormAt: stormAt,
