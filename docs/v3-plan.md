@@ -76,3 +76,16 @@ Individual cells as physical particles, emergent molecules, origin of life (Tier
 - The ancestor is grown in a "nursery": binding loops selected from random ones and joined by random linkers (domain shuffling) into a carbon-fixing enzyme and two pumps. No hand-written motifs for metabolism or transport.
 - Tests: ledger exact, save/resume identical, life survives and evolves new enzymes; speed about the same as v2.4.
 - Still motif-based until session 4: movement, senses, neurons, switches, adhesion, walls, bodies, predation, CRISPR and the rest.
+
+## Status: session 4 (P4–P6) in dev/v3
+
+- Gene switches: a soluble protein with a DNA-binding helix (7 amino acids, at least four lysines/arginines, strong positive charge) that also holds a molecule. What it holds decides what it senses: light, food (organics), oxygen, hunger (the phosphates of ATP), the neighbours' signal molecule, cell-surface sugar (touching neighbours: inner/outer position), or one of two body-gradient molecules (head, tail). The amino acids after the helix pick the DNA word it binds, as before.
+- Steering sensor: a membrane receptor that holds food, oxygen or light.
+- Swimming: a coiled-coil rod (amphipathic heptad repeats) driven by a membrane stator.
+- Engulfing: a soluble filament motor with an ATP (phosphate) site; rarer than swimming.
+- Sticking: a membrane adhesin that grips cell-surface sugar. Cell glue: a secreted protein that grips it.
+- Cell wall: collagen-like glycine-every-third repeats. Tough membrane: proteins with two or more membrane helices.
+- Digesting dead matter: a soluble protein that grips organic chains at two places with a catalytic residue. Oxygen shield: an iron site beside a catalytic residue that holds oxygen.
+- Viruses: the receptor a virus must fit is the loop a protein shows outside the cell (just after its membrane helix), so resistance and escape come from the protein's real sequence.
+- The ancestor no longer carries half-made motifs for swimming, sticking, switches or walls; those must be found by mutation.
+- Still motif-based (next session): neurons and the fixed behaviour lists, DNA repair, gene swapping, DNA uptake, partner keeping, light making, signal making, body length and size, CRISPR.

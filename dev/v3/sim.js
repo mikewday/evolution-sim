@@ -847,11 +847,14 @@ var EvoSim = (function () {
   // aspartate/glutamate/histidine of iron sites, the ring-stacked pocket of a pigment). A site binds a substance as well as its
   // physical properties [water-repelling, charge, size, rings, hydrogen bonds] resemble this ideal site's.
   var SMOTIF = { H2: 'CGVC', O2: 'HFMH', N2: 'MHCV', CH4: 'LVIL', CO2: 'KRTS', H2S: 'CSSC', NH3: 'DWYN', DOM: 'NSWT', PO4: 'GKST',
-    SO4: 'RSTN', NO3: 'RNHY', Fe: 'HEDH', FeS: 'CPCK', Fe2O3: 'HWHN', LIGHT: 'FWYF' };
+    SO4: 'RSTN', NO3: 'RNHY', Fe: 'HEDH', FeS: 'CPCK', Fe2O3: 'HWHN', LIGHT: 'FWYF',
+    // molecules a cell senses rather than eats: the sugar coat on cell surfaces (what adhesins and contact sensors grip), the
+    // signal molecule neighbours release, two internal gradient molecules that mark head and tail of a body (like bicoid and nanos)
+    GLYCAN: 'YQHW', SIGM: 'PMWE', MA: 'KFPQ', MB: 'EGMY' };
   var SPROF = {};
   // how close a site must come to hold each substance: set so that in a random 60-amino-acid protein each substance has a small
   // chance of finding a site (about 1 in 30; 1 in 60 for the hard-to-hold gases and light), so new abilities are rare but reachable
-  var BRAD = { H2: 0.068, O2: 0.22, N2: 0.063, CH4: 0.02, CO2: 0.031, H2S: 0.097, NH3: 0.173, DOM: 0.09, PO4: 0.031, SO4: 0.013, NO3: 0.119, Fe: 0.251, FeS: 0.051, Fe2O3: 0.239, LIGHT: 0.333 };
+  var BRAD = { H2: 0.068, O2: 0.22, N2: 0.063, CH4: 0.02, CO2: 0.031, H2S: 0.097, NH3: 0.173, DOM: 0.09, PO4: 0.031, SO4: 0.013, NO3: 0.119, Fe: 0.251, FeS: 0.051, Fe2O3: 0.239, LIGHT: 0.333, GLYCAN: 0.237, SIGM: 0.14, MA: 0.053, MB: 0.038 };
   var BIND_IDS = Object.keys(SMOTIF), SITE = 4, BIND_W = [1, 1.2, 1, 1.4, 0.8];
   function siteProfile(p, i) { var h = 0, q = 0, v = 0, ar = 0, po = 0;
     for (var j = 0; j < SITE; j++) { var x = AAP[p[i + j]] || AAP.G; h += x[0]; q += x[1]; v += x[2]; ar += x[3]; po += x[4]; }
@@ -870,7 +873,29 @@ var EvoSim = (function () {
     for (i = 0; i < n; i++) { var sp = siteProfile(p, i);
       for (b = 0; b < BIND_IDS.length; b++) { var a = bindAct(siteDist(sp, SPROF[BIND_IDS[b]]), BIND_IDS[b]); D[b][i] = a; if (a > best[BIND_IDS[b]]) best[BIND_IDS[b]] = a; } }
     return { act: D, best: best, n: n }; }
-  var PHYS_FUNCS = ['E_CHEMO', 'E_METH', 'E_FERM', 'E_RESP', 'E_PHOTO', 'FIX', 'T_DOM', 'T_NH3', 'T_PO4', 'PIG', 'ENZ'];
+  var PHYS_FUNCS = ['E_CHEMO', 'E_METH', 'E_FERM', 'E_RESP', 'E_PHOTO', 'FIX', 'T_DOM', 'T_NH3', 'T_PO4', 'PIG', 'ENZ',
+    'SW_LIGHT', 'SW_FOOD', 'SW_O2', 'SW_HUNGER', 'SW_SIGNAL', 'SW_EDGE', 'SW_FRONT', 'SW_BACK', 'SENSE', 'FLAG', 'ADH', 'GLUE', 'WALL', 'MEMB', 'DIGEST', 'PRED', 'OXPROT'];
+  // what a gene switch can sense, by the molecule its sensing site holds
+  var SW_INPUT = [['LIGHT', 'light', 'SW_LIGHT'], ['DOM', 'food', 'SW_FOOD'], ['O2', 'o2', 'SW_O2'], ['PO4', 'hunger', 'SW_HUNGER'],   // hunger: the phosphates of ATP, as in AMP-sensing kinases
+    ['SIGM', 'signal', 'SW_SIGNAL'], ['GLYCAN', 'edge', 'SW_EDGE'], ['MA', 'front', 'SW_FRONT'], ['MB', 'back', 'SW_BACK']];
+  // A DNA-binding helix: 7 amino acids carrying at least four lysines/arginines and a strong net positive charge (DNA is negative),
+  // like the recognition helix of real repressors. Returns [strength 0..1, index after the helix].
+  function dnaHelix(p) { var best = 0, at = -1;
+    for (var i = 0; i + 7 <= p.length; i++) { var kr = 0, q = 0; for (var j = 0; j < 7; j++) { var c = p[i + j]; if (c === 'K' || c === 'R') kr++; q += AAP[c] ? AAP[c][1] : 0; }
+      var sc = kr >= 4 ? Math.min(1, (q - 2.5) / 2) : 0; if (sc > best) { best = sc; at = i + 7; } }
+    return [best, at]; }
+  // A coiled coil: a run of heptads whose 1st and 4th places are water-repelling, so two helices wind together into a long rigid rod —
+  // the shaft of motor proteins and filaments. Returns the longest run in heptads.
+  function coilRun(p) { var best = 0, HY = 'ILVMF', PO = 'DEKRQNSTH';   // ... and whose outer places are water-loving (an amphipathic helix)
+    for (var f = 0; f < 7; f++) { var run = 0; for (var i = f; i + 7 <= p.length; i += 7) {
+      var out = (PO.indexOf(p[i + 1]) >= 0) + (PO.indexOf(p[i + 2]) >= 0) + (PO.indexOf(p[i + 5]) >= 0);
+      if (HY.indexOf(p[i]) >= 0 && HY.indexOf(p[i + 3]) >= 0 && out >= 2) { run++; if (run > best) best = run; } else run = 0; } }
+    return best; }
+  // A collagen-like G-x-y repeat: glycine every third place lets strands pack tightly and cross-link into a stiff mesh.
+  function glyRun(p) { var best = 0; for (var f = 0; f < 3; f++) { var run = 0; for (var i = f; i < p.length; i += 3) { if (p[i] === 'G') { run++; if (run > best) best = run; } else run = 0; } } return best; }
+  function tmCount(p) { var W = 15, n = 0, i = 0; if (p.length < W) return 0;
+    while (i + W <= p.length) { var m = 0; for (var j = 0; j < W; j++) m += KD[p[i + j]] || 0; if (m / W >= 1.6) { n++; i += W + 3; } else i++; } return n; }
+  function tmEndOf(p) { var W = 15, best = -99, at = -1; for (var i = 0; i + W <= p.length; i++) { var m = 0; for (var j = 0; j < W; j++) m += KD[p[i + j]] || 0; if (m > best) { best = m; at = i + W; } } return at; }
   var RXP = [], RXKEY = {};
   function rxText(R) {
     function side(list, w, h, prod) { var t = list.map(function (x) { return (x[1] > 1 ? x[1] + ' ' : '') + x[0].replace('NO3', 'NO₃⁻').replace('N2', 'N₂').replace('DOM', 'organics').replace('Fe2O3', 'rust').replace('Fe', 'Fe²⁺').replace('SO4', 'SO₄').replace('CO2', 'CO₂').replace('O2', 'O₂').replace('H2S', 'H₂S').replace('H2', 'H₂').replace('CH4', 'CH₄').replace('NH3', 'NH₃'); });
@@ -958,17 +983,41 @@ var EvoSim = (function () {
       if (!(a > bestA)) continue;
       for (j = 0; j < R.s.length; j++) cat = Math.max(cat, catAt(R.s[j][0]));
       if (cat > 0) { bestA = a; bestR = ri; } }
+    // ---- regulation, senses, motors, surfaces (session 4)
+    var dh = dnaHelix(p); out.loop = tm > 0 ? Math.min(p.length - 3, tmEndOf(p)) : Math.min(2, Math.max(0, p.length - 3));
+    if (tm === 0 && dh[0] > 0 && dh[1] + 5 <= p.length) {   // a gene switch: binds DNA and also holds a molecule that changes its grip
+      var sb = 0, si = -1; for (var w = 0; w < SW_INPUT.length; w++) { var v = B.best[SW_INPUT[w][0]]; if (v > sb) { sb = v; si = w; } }
+      if (si >= 0) out.sw = { input: si, a: Math.min(1.5, 2 * Math.min(dh[0], sb)), at: dh[1] }; }
+    var cr = coilRun(p), motor = cr >= 2 ? Math.min(1, (cr - 1) / 3) : 0;
+    out.flag = tm > 0 ? Math.min(1.5, 2 * tm * motor) : 0;   // a flagellar motor: a rod turned by a membrane stator that lets protons through
+    out.sense = tm > 0 ? Math.min(1.5, 2 * tm * Math.max(B.best.DOM, B.best.O2, B.best.LIGHT)) : 0;   // a receptor in the membrane that holds food, oxygen or light
+    out.adh = tm > 0 ? Math.min(1.5, 2 * tm * B.best.GLYCAN) : 0;     // an adhesin: anchored in the membrane, grips other surfaces
+    out.glue = tm === 0 ? Math.min(1.5, 2 * B.best.GLYCAN * Math.max(0.3, motor)) : 0;   // a secreted linker that holds daughter cells together
+    var gr = glyRun(p); out.wall = gr >= 5 ? Math.min(1.5, (gr - 4) / 4) : 0;
+    var tc = tmCount(p); out.memb = tc >= 2 ? Math.min(1.5, 0.4 * (tc - 1)) : 0;   // many-helix membrane proteins toughen the envelope
+    var dD = B.act[bi.DOM], d1 = -1, d2 = -1; for (var di = 0; di < dD.length; di++) if (dD[di] > 0) { if (d1 < 0) d1 = di; d2 = di; }
+    // a hydrolase: grips a long organic chain at two places at least 6 apart, with a catalytic residue on one of them, and cuts it
+    out.digest = tm === 0 && d1 >= 0 && d2 - d1 >= 6 ? Math.min(1.5, 2 * catAt('DOM')) : 0;
+    out.pred = tm === 0 ? Math.min(1.5, 2 * motor * B.best.PO4) : 0;   // engulfing: an inner filament motor that burns ATP (phosphate site) to wrap the membrane round prey
+    out.oxprot = Math.min(1.5, 2 * Math.min(catAt('O2'), B.best.Fe));   // catalase-like: an iron site that destroys oxygen radicals
+    if (bestR >= 0 && !RXP[bestR].name && RXP[bestR].rev >= 0 && RXP[RXP[bestR].rev].name) bestR = RXP[bestR].rev;   // the same enzyme, called by its better-known direction
     if (bestR >= 0) { var nb2 = RXP[bestR].s.length; RXP[bestR].p.forEach(function (x) { if ((B.best[x[0]] || 0) > 0) nb2++; }); out.enz = { r: bestR, act: Math.min(1.5, 2 * bestA / (1 + 0.25 * nb2)) }; }
     return out;
   }
   function protInfo(p) {
     var hit = PROT.get(p); if (hit) return hit;
-    var acts = {}, regs = [], enz = null, neu = null, f;
+    var acts = {}, regs = [], enz = null, neu = null, f, loop = -1;
     if (PHYS && !PHYS_SET) { PHYS_SET = {}; PHYS_FUNCS.forEach(function (id) { PHYS_SET[FI[id]] = 1; }); }
     if (PHYS) {
       var ph = physInfo(p);
       if (ph.pump.NH3 > 0) acts[FI.T_NH3] = ph.pump.NH3; if (ph.pump.PO4 > 0) acts[FI.T_PO4] = ph.pump.PO4; if (ph.pump.DOM > 0) acts[FI.T_DOM] = ph.pump.DOM;
       if (ph.pig > 0) acts[FI.PIG] = ph.pig; if (ph.fix > 0) acts[FI.FIX] = ph.fix;
+      var PX = { SENSE: ph.sense, FLAG: ph.flag, ADH: ph.adh, GLUE: ph.glue, WALL: ph.wall, MEMB: ph.memb, DIGEST: ph.digest, PRED: ph.pred, OXPROT: ph.oxprot };
+      for (var px in PX) if (PX[px] > 0) acts[FI[px]] = PX[px];
+      if (ph.sw && ph.sw.a > 0) { var swd = SW_INPUT[ph.sw.input], word = '', tail = p.substr(ph.sw.at, 5);
+        for (var w2 = 0; w2 < 4; w2++) word += 'ACGTT'[AA_CLASS[tail[w2]]];
+        acts[FI[swd[2]]] = ph.sw.a; regs.push({ sw: swd[1], a: ph.sw.a, word: word, repress: AA_CLASS[tail[4]] === 0 }); }
+      loop = ph.loop;
       if (ph.enz) { enz = ph.enz; acts[FI.ENZ] = ph.enz.act; var R0 = RXP[ph.enz.r], lab = RX_LABEL[R0.name] || (R0.rev >= 0 ? RX_LABEL[RXP[R0.rev].name] : null); if (lab) acts[FI[lab]] = ph.enz.act; }
     }
     for (f = 0; f < NF; f++) {
@@ -986,7 +1035,7 @@ var EvoSim = (function () {
       }
     }
     var af = [], av = []; for (var fk in acts) { af.push(+fk); av.push(acts[fk]); }
-    hit = { acts: acts, af: af, av: av, regs: regs, enz: enz, neu: neu };
+    hit = { acts: acts, af: af, av: av, regs: regs, enz: enz, neu: neu, loop: loop };
     if (PROT.size > 400000) PROT.clear();
     PROT.set(p, hit); return hit;
   }
@@ -1148,17 +1197,15 @@ var EvoSim = (function () {
     g += makeGene(core.fixC, 1, r);   // a weak spare copy — free to drift into new reactions
     g += makeGene(core.nh3, 5, r);    // ammonia pump
     g += makeGene(core.po4, 5, r);    // phosphate pump
-    gene('IVLAFG', 5, 3);   // membrane
+    var mp = ''; for (var h = 0; h < 3; h++) { for (var t2 = 0; t2 < 18; t2++) mp += 'ILVFAMLG'[Math.floor(r() * 8)]; mp += warmAA(6, r); }
+    g += makeGene(mp, 5, r);   // a three-helix membrane protein: a sturdier envelope
     gene('GMRNDT', 4, 3);   // weak DNA repair
     for (var k = 0; k < 6; k++) g += makeGene(warmAA(30 + Math.floor(r() * 30), r), 2, r);   // spare random proteins: raw material
-    gene('AKVEML', 3, 2);
-    gene('TSNGYW', 3, 2);
-    gene('EGLVKH', 2, 2);
     gene('RWQPYG', 3, 2);
     gene('DWHKCR', 4, 2);   // a protein a few mutations away from a neuron
-    gene('GTHKPW', 3, 2);   // ... and from a position switch
     gene('KRGDWS', 3, 1);   // ... and of a CRISPR protein
-    gene('WKRYEH', 3, 1); gene('YFKGWD', 3, 1); gene('QHWRPF', 3, 1); gene('EKWNMY', 3, 1); gene('RCYDHW', 3, 1); gene('PWMHKE', 3, 1); gene('GWYCTN', 3, 1);
+    gene('WKRYEH', 3, 1); gene('YFKGWD', 3, 1); gene('QHWRPF', 3, 1); gene('PWMHKE', 3, 1);
+    // swimming, sticking, switches, walls and the rest must be found by mutation in these and in duplicated genes
     return g + randomDNA(400, r);
   }
 
@@ -1321,7 +1368,9 @@ var EvoSim = (function () {
     for (var d = 0; d < DOORS.length; d++) {
       var fi = DOORS[d], best = null, bv = 0;
       for (var gi = 0; gi < P.genes.length; gi++) { var g = P.genes[gi], av = (g.acts[fi] || 0) * g.strength;
-        if (av > bv) { var mb = motifBest(g.prot, FUNCS[fi].motif); if (mb && mb[1] + 6 <= g.prot.length) { bv = av; best = { rec: g.prot.substr(mb[1] + 3, 3), at: g.at >= 0 ? g.at + 3 * (mb[1] + 3) : -1, amt: Math.min(1, P.F[fi] / 0.2) }; } } }
+        if (av > bv) {
+          if (PHYS) { var lp = protInfo(g.prot).loop; if (lp >= 0 && lp + 3 <= g.prot.length) { bv = av; best = { rec: g.prot.substr(lp, 3), at: g.at >= 0 ? g.at + 3 * lp : -1, amt: Math.min(1, P.F[fi] / 0.2) }; } continue; }   // v3: the loop a protein shows on the outside
+          var mb = motifBest(g.prot, FUNCS[fi].motif); if (mb && mb[1] + 6 <= g.prot.length) { bv = av; best = { rec: g.prot.substr(mb[1] + 3, 3), at: g.at >= 0 ? g.at + 3 * (mb[1] + 3) : -1, amt: Math.min(1, P.F[fi] / 0.2) }; } } }
       out.push(best);
     }
     return P.recs = out;
