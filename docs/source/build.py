@@ -261,8 +261,8 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <li><b>News ticker:</b> the latest event, such as a new ability or a die-off.</li>
 <li><b>Vital signs:</b> tiles for colonies, strains, oxygen in the air and viruses, each with a small trend line.</li>
 <li><b>Speed:</b> 1 min/s, 10 min/s, 1 hr/s, 6 hr/s, 1 day/s or Max (as fast as the computer allows). ❚❚ pauses.</li>
-<li><b>Views:</b> Natural, or a colour map of Temperature, Light, Oxygen, CO<sub>2</sub>, Sulfide, Iron, Iron sulfide, Hydrogen, pH, Organics, Nitrate, Ammonia, Phosphate, Iron phosphate or Viruses.</li>
-<li><b>Panels:</b> Life forms, Moments, Family tree, Rewind (step back to any of the last several sim-hours), and Ledger &amp; events (the element and energy check plus the full event log).</li>
+<li><b>View menu:</b> one button (“View: Natural ▾”) opens a pop-out with Natural or a colour map of Temperature, Light, Oxygen, CO<sub>2</sub>, Sulfide, Iron, Iron sulfide, Hydrogen, pH, Organics, Nitrate, Ammonia, Phosphate, Iron phosphate or Viruses.</li>
+<li><b>Panels:</b> Life forms and Moments sit first in the bottom bar (on phones too); then Family tree, Rewind (step back to any of the last several sim-hours), and Ledger &amp; events (the element and energy check plus the full event log).</li>
 </ul>
 <h2>Looking closely</h2>
 <div class='two'><div>
