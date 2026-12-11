@@ -105,3 +105,10 @@ Individual cells as physical particles, emergent molecules, origin of life (Tier
 - The preview keeps its own browser storage ("v3:") and asks for its own saves folder, so it cannot touch Pond 5.
 - Documentation PDF has a new Chapter 13 on the v3.0 preview.
 - Open items before Pond 6: the remaining keyword abilities (neuron keyword and behaviour lists, gene swapping, partners, body length and size, CRISPR); boom-and-bust swings in the first two years need more calibration runs.
+
+## Status: session 7 — all 38 abilities physical
+
+- Gene swapping (pilus + relaxase), CRISPR (two-sided nuclease), partner keeping, long and bigger bodies, and neurons (ion channel with a T-x-G-Y/F-G filter) now come from protein physics. No ability uses a keyword motif in v3.
+- The ancestor carries no keyword genes.
+- What remains fixed: the lists of 20 senses and 13 actions neurons connect, and the wiring code for non-chemical inputs, outputs and links.
+- Calibration (2 seeds, 1.75 years): populations 230–890 with recoveries after each crash; organic-food pumps, sensors, digestion, DNA repair, sticky surfaces and glue spread; mud life 2–57 colonies; ledger exact.

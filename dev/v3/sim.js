@@ -875,7 +875,7 @@ var EvoSim = (function () {
     return { act: D, best: best, n: n }; }
   var PHYS_FUNCS = ['E_CHEMO', 'E_METH', 'E_FERM', 'E_RESP', 'E_PHOTO', 'FIX', 'T_DOM', 'T_NH3', 'T_PO4', 'PIG', 'ENZ',
     'SW_LIGHT', 'SW_FOOD', 'SW_O2', 'SW_HUNGER', 'SW_SIGNAL', 'SW_EDGE', 'SW_FRONT', 'SW_BACK', 'SENSE', 'FLAG', 'ADH', 'GLUE', 'WALL', 'MEMB', 'DIGEST', 'PRED', 'OXPROT',
-    'LUX', 'SIG_MAKE', 'REPAIR', 'COMP'];
+    'LUX', 'SIG_MAKE', 'REPAIR', 'COMP', 'CONJ', 'HOST', 'ELONG', 'BODY', 'CRISPR', 'NEUR'];
   // what a gene switch can sense, by the molecule its sensing site holds
   var SW_INPUT = [['LIGHT', 'light', 'SW_LIGHT'], ['DOM', 'food', 'SW_FOOD'], ['O2', 'o2', 'SW_O2'], ['PO4', 'hunger', 'SW_HUNGER'],   // hunger: the phosphates of ATP, as in AMP-sensing kinases
     ['SIGM', 'signal', 'SW_SIGNAL'], ['GLYCAN', 'edge', 'SW_EDGE'], ['MA', 'front', 'SW_FRONT'], ['MB', 'back', 'SW_BACK']];
@@ -1013,8 +1013,19 @@ var EvoSim = (function () {
     out.oxprot = Math.min(1.5, 2 * Math.min(catAt('O2'), B.best.Fe));   // catalase-like: an iron site that destroys oxygen radicals
     out.lux = tm === 0 ? Math.min(1.5, 2 * Math.min(catAt('O2'), B.best.DOM, B.best.LIGHT)) : 0;   // luciferase: burns organics with oxygen beside a ring-rich light emitter
     out.sigm = tm === 0 ? Math.min(1.5, 2 * Math.min(catAt('DOM'), B.best.SIGM)) : 0;   // a synthase that turns organics into the signal molecule
-    out.repair = tm === 0 && dh[0] > 0 && dcat ? Math.min(1.5, dh[0]) : 0;   // a DNA-gripping protein with a catalytic residue: mends damage
-    out.comp = tm > 0 && dh[0] > 0 ? Math.min(1.5, 2 * tm * dh[0] * motor) : 0;   // a membrane channel that grips DNA, pulled in by a retracting pilus rod (ComEC + type IV pilus)
+    var dcat2 = dh[1] >= 0 && dh[1] < p.length && dh[1] - 8 >= 0 && isCat(p[dh[1]]) && isCat(p[dh[1] - 8]);
+    out.repair = tm === 0 && dh[0] > 0 && dcat && !dcat2 ? Math.min(1.5, dh[0]) : 0;   // a DNA-gripping protein with a catalytic residue: mends damage
+    // CRISPR-style defence: a DNA-gripping helix with a cutting residue on both sides (two nuclease sites, like Cas9), long enough to carry a guide
+    out.crispr = tm === 0 && dh[0] > 0 && dcat2 && p.length >= 60 ? Math.min(1.5, dh[0]) : 0;
+    out.comp = tm > 0 && dh[0] > 0 && !dcat ? Math.min(1.5, 2 * tm * dh[0] * motor) : 0;   // a membrane channel that grips DNA, pulled in by a retracting pilus rod (ComEC + type IV pilus)
+    out.conj = tm > 0 && dh[0] > 0 && dcat ? Math.min(1.5, 2 * tm * dh[0] * motor) : 0;   // a pilus plus a DNA-cutting relaxase: pushes a copy of its DNA into a neighbour
+    out.host = tm > 0 ? Math.min(1.5, 2 * tm * Math.min(B.best.GLYCAN, B.best.DOM)) : 0;   // a vacuole membrane that grips a partner's surface and passes it food
+    out.elong = tm === 0 ? Math.min(1.5, 2 * motor * B.best.MA) : 0;   // a filament that lines up with the head-tail gradient: new cells added along one axis
+    out.body = tm === 0 ? Math.min(1.5, 2 * Math.min(B.best.GLYCAN, B.best.MB)) : 0;   // keeps dividing while it feels neighbours and the body gradient
+    // a neuron: an ion channel — two or more membrane helices with a selectivity filter (T-x-G-Y/F-G, as in potassium channels).
+    // The amino acids after the filter wire it: inputs (their binding sites decide what they sense), outputs and links to other neurons.
+    out.neu = null; var fm = tc >= 2 ? /[TS].G[YF]G/.exec(p) : null;
+    if (fm && fm.index + 5 + 20 <= p.length) { var wr = neuronWiring(p, fm.index + 5 - 6); if (wr) { wr.act = Math.min(1.5, 0.5 * tc); out.neu = wr; } }
     if (bestR >= 0 && !RXP[bestR].name && RXP[bestR].rev >= 0 && RXP[RXP[bestR].rev].name) bestR = RXP[bestR].rev;   // the same enzyme, called by its better-known direction
     if (bestR >= 0) { var nb2 = RXP[bestR].s.length; RXP[bestR].p.forEach(function (x) { if ((B.best[x[0]] || 0) > 0) nb2++; }); out.enz = { r: bestR, act: Math.min(1.5, 2 * bestA / (1 + 0.25 * nb2)) }; }
     return out;
@@ -1027,7 +1038,9 @@ var EvoSim = (function () {
       var ph = physInfo(p);
       if (ph.pump.NH3 > 0) acts[FI.T_NH3] = ph.pump.NH3; if (ph.pump.PO4 > 0) acts[FI.T_PO4] = ph.pump.PO4; if (ph.pump.DOM > 0) acts[FI.T_DOM] = ph.pump.DOM;
       if (ph.pig > 0) acts[FI.PIG] = ph.pig; if (ph.fix > 0) acts[FI.FIX] = ph.fix;
-      var PX = { SENSE: ph.sense, FLAG: ph.flag, ADH: ph.adh, GLUE: ph.glue, WALL: ph.wall, MEMB: ph.memb, DIGEST: ph.digest, PRED: ph.pred, OXPROT: ph.oxprot, LUX: ph.lux, SIG_MAKE: ph.sigm, REPAIR: ph.repair, COMP: ph.comp };
+      var PX = { SENSE: ph.sense, FLAG: ph.flag, ADH: ph.adh, GLUE: ph.glue, WALL: ph.wall, MEMB: ph.memb, DIGEST: ph.digest, PRED: ph.pred, OXPROT: ph.oxprot, LUX: ph.lux, SIG_MAKE: ph.sigm, REPAIR: ph.repair, COMP: ph.comp,
+        CONJ: ph.conj, HOST: ph.host, ELONG: ph.elong, BODY: ph.body, CRISPR: ph.crispr };
+      if (ph.neu) { neu = ph.neu; acts[FI.NEUR] = ph.neu.act; }
       for (var px in PX) if (PX[px] > 0) acts[FI[px]] = PX[px];
       if (ph.sw && ph.sw.a > 0) { var swd = SW_INPUT[ph.sw.input], word = '', tail = p.substr(ph.sw.at, 5);
         for (var w2 = 0; w2 < 4; w2++) word += 'ACGTT'[AA_CLASS[tail[w2]]];
@@ -1216,10 +1229,8 @@ var EvoSim = (function () {
     g += makeGene(mp, 5, r);   // a three-helix membrane protein: a sturdier envelope
     g += makeGene(warmAA(12, r) + 'KRLKKAR' + 'D' + warmAA(20, r), 0, r);   // weak DNA repair: a DNA-gripping helix with a catalytic residue
     for (var k = 0; k < 6; k++) g += makeGene(warmAA(30 + Math.floor(r() * 30), r), 2, r);   // spare random proteins: raw material
-    gene('DWHKCR', 4, 2);   // a protein a few mutations away from a neuron
-    gene('KRGDWS', 3, 1);   // ... and of a CRISPR protein
-    gene('WKRYEH', 3, 1); gene('QHWRPF', 3, 1); gene('PWMHKE', 3, 1);
-    // swimming, sticking, switches, walls and the rest must be found by mutation in these and in duplicated genes
+    // no keyword genes at all: swimming, sticking, switches, walls, neurons, bodies and the rest must be found by mutation
+    // in these spare proteins and in duplicated copies of the working ones
     return g + randomDNA(400, r);
   }
 

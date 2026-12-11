@@ -488,7 +488,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <li>The mud is drawn in bands coloured by its chemistry: black with iron sulfide, rusty with iron oxide, olive with dead matter, blue-grey with vivianite.</li>
 </ul>
 <h2>Abilities from protein physics</h2>
-<p>In v2.4 each ability is triggered by a 6-letter keyword (motif) in a protein. In v3.0 most abilities follow from the physical properties of the amino acids instead:</p>
+<p>In v2.4 each ability is triggered by a 6-letter keyword (motif) in a protein. In v3.0 all 38 abilities follow from the physical properties of the amino acids instead:</p>
 <ul>
 <li><b>Amino acids</b> carry real properties: how much they repel water (Kyte–Doolittle), charge, size, ring structure and hydrogen bonding.</li>
 <li><b>Binding:</b> every substance, plus light, cell-surface sugar, the signal molecule and two body-gradient molecules, has an ideal 4-amino-acid site modelled on real ones. Any stretch of a protein holds a substance as well as its properties match. Binding strengths are set so a random protein rarely holds a given substance (about 1 in 30).</li>
@@ -497,14 +497,15 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <li><b>Gene switches</b> are proteins with a strongly positive DNA-gripping helix that also hold a molecule: what they hold decides what they sense (light, food, oxygen, hunger, signals, touching neighbours, head or tail gradients). A DNA-gripping helix with a catalytic residue beside it repairs DNA instead.</li>
 <li><b>Motors and surfaces:</b> swimming needs a coiled-coil rod turned by a membrane stator; engulfing needs a filament motor with an ATP site; sticking and cell glue grip surface sugar; walls come from collagen-like glycine repeats; tough membranes from proteins with several membrane helices; digestion from a protein that grips an organic chain twice and cuts it.</li>
 <li><b>Glowing, signal making and DNA uptake</b> come from matching combinations of sites (luciferase-like, synthase-like, channel plus pilus).</li>
+<li><b>Gene swapping</b> needs a pilus plus a DNA-cutting relaxase; <b>virus memory (CRISPR)</b> a DNA-gripping helix with cutting residues on both sides, like Cas9; <b>keeping a partner</b> a membrane protein that grips a partner’s surface and passes it food; <b>long bodies</b> a filament aligned with the head–tail gradient; <b>bigger bodies</b> a protein that keeps cells dividing while it feels neighbours and the body gradient.</li>
 <li><b>Viruses</b> must fit the loop a protein shows outside the cell, so resistance and escape follow the real protein sequence.</li>
-<li><b>Neurons</b> still use the keyword, but an input whose stretch is a binding site senses what it holds (in the membrane it reads the gradient ahead).</li>
-<li><b>The first ancestor</b> is grown in a nursery: binding loops selected from random ones and joined by random linkers into a carbon-fixing enzyme and two pumps. It has no half-made abilities waiting to be switched on.</li>
+<li><b>Neurons</b> are ion channels: two or more membrane helices with a potassium-channel-style selectivity filter (T-x-G-Y/F-G). The amino acids after the filter wire the neuron. An input whose stretch is a binding site senses what it holds (in the membrane it reads the gradient ahead); other inputs, the outputs and the links between neurons are still read from the amino acids by a fixed wiring code.</li>
+<li><b>The first ancestor</b> is grown in a nursery: binding loops selected from random ones and joined by random linkers into a carbon-fixing enzyme and two pumps. It carries no keyword genes at all: every other ability must be found by mutation.</li>
 </ul>
 <h2>Measured roles</h2>
 <p>Each colony records what its enzymes actually take in and give off. The inspector and each life-form card show it, for example “Measured: takes in hydrogen + CO₂, gives off organics”.</p>
 <h2>Still to come</h2>
-<p>Gene swapping, keeping a swallowed partner, body length and size, CRISPR, and the neuron keyword and its fixed lists of senses and actions are still keyword-based. So far the speed in steps per second is about the same as v2.4, but each colony costs about three times as much, so a v3 world with thousands of colonies will run slower than Pond 5.</p>
+<p>The fixed lists of 20 senses and 13 actions that neurons connect remain, and so does the wiring code for the non-chemical senses and the actions. So far the speed in steps per second is about the same as v2.4, but each colony costs about three times as much, so a v3 world with thousands of colonies will run slower than Pond 5.</p>
 </section>
 <section class='chapter'>
 <div class='kicker'>Chapter 14</div><h1>Versions, files and reference</h1>
