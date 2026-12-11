@@ -3562,7 +3562,7 @@ var MOL = (function () {
 })();
 
 // ---------- Cell view: a full-screen, turnable picture of one colony's cell built from its actual proteins ----------
-var CV = { on: false, d: null, yaw: 0.6, pitch: -0.25, drag: null, auto: true, parts: [], sel: null, t0: 0, pts: [], refresh: 0, gone: false, mols: [] };
+var CV = { labels: true, on: false, d: null, yaw: 0.6, pitch: -0.25, drag: null, auto: true, parts: [], sel: null, t0: 0, pts: [], refresh: 0, gone: false, mols: [] };
 function cvKind(g, FN) {   // what one gene's protein is, for drawing
   var f = g.func !== null && g.func !== undefined && FN[g.func] ? FN[g.func].id : null, ph = g.ph || {}, lvl = g.strength * (g.act || 0);
   if (g.neu) return 'neuron';
@@ -3582,24 +3582,26 @@ var MOLWORD = { H2: 'H₂', O2: 'O₂', N2: 'N₂', CH4: 'CH₄', CO2: 'CO₂', 
 function cvSides(text) { var s = text.split('→'); if (s.length !== 2) return [[], []];
   function L(x) { return x.split('+').map(function (t) { return t.trim().replace(/^[0-9.½]+\s*/, ''); }).filter(function (t) { return t && t !== 'H₂O' && t !== 'H⁺'; }); }
   return [L(s[0]), L(s[1])]; }
-function cvBuild(d) {   // place each working protein on or in the cell, deterministically from its gene's position
-  var FN = E.FUNCS, parts = [], n = 0;
+var CV_MEM = { pump: 1, pigment: 1, sensor: 1, motor: 1, adhesin: 1, pilus: 1, uptake: 1, membrane: 1, host: 1, wall: 1 };
+function cvBuild(d) {   // place each working protein on the membrane or inside, from its gene's order (same layout every time)
+  var FN = E.FUNCS, mem = [], ins = [];
   (d.genes || []).forEach(function (g, gi) {
-    var k = cvKind(g, FN), lvl = g.strength * (g.act || 0); if (k === 'idle' || k === 'idle-membrane') { if (lvl <= 0) { } }
-    var copies = k === 'idle' || k === 'idle-membrane' ? 0 : Math.max(1, Math.min(4, Math.round(lvl * 3)));
-    if (k === 'switch' || k === 'repair' || k === 'crispr') copies = 1;
+    var k = cvKind(g, FN), lvl = g.strength * (g.act || 0);
+    if (k === 'idle' || k === 'idle-membrane' || k === 'wall') return;   // a wall is drawn as the outer coat; idle genes only on the DNA
+    var copies = Math.max(1, Math.min(4, Math.round(lvl * 3))); if (k === 'switch' || k === 'repair' || k === 'crispr' || k === 'motor') copies = Math.min(copies, k === 'motor' ? 2 : 1);
     for (var c = 0; c < copies; c++) {
-      var u = (n * 0.618034 + 0.13) % 1, v = ((n * 0.381966 + gi * 0.0731) % 1); n++;
-      var th = 2 * Math.PI * u, ph = Math.acos(1 - 2 * v), mem = !(k === 'enzyme' || k === 'switch' || k === 'repair' || k === 'crispr' || k === 'neuron' || k === 'glow' || k === 'signal' || k === 'digest' || k === 'nitrogenase' || k === 'axis' || k === 'body' || k === 'shield' || k === 'engulf');
-      if (k === 'motor') { th = Math.PI; ph = Math.PI / 2 + (c - 0.5) * 0.25; }   // tails at the back
-      var r = mem ? 1 : (k === 'switch' || k === 'repair' || k === 'crispr' ? 0.32 : 0.45 + 0.3 * ((gi * 0.37) % 1));
-      var p = { k: k, gi: gi, x: r * Math.sin(ph) * Math.cos(th), y: r * Math.cos(ph), z: r * Math.sin(ph) * Math.sin(th), mem: mem, lvl: lvl, g: g, phase: (gi * 1.7 + c) % 6.28 };
-      if (k === 'pump') { var f = FN[g.func].id; p.cargo = CARGO[f] || 'organics'; }
-      if (k === 'enzyme') { var sd = cvSides(g.enz.text); p.ins = sd[0]; p.outs = sd[1]; p.name = g.enz.name; }
-      parts.push(p);
+      var p = { k: k, gi: gi, g: g, lvl: lvl, phase: (gi * 1.7 + c * 2.3) % 6.283 };
+      if (k === 'pump') p.cargo = CARGO[FN[g.func].id] || 'organics';
+      if (k === 'enzyme') { var sd = cvSides(g.enz.text); p.ins = sd[0]; p.outs = sd[1]; }
+      (CV_MEM[k] ? mem : ins).push(p);
     }
   });
-  return parts;
+  var motors = mem.filter(function (p) { return p.k === 'motor'; }), rest = mem.filter(function (p) { return p.k !== 'motor'; });
+  motors.forEach(function (p, i) { p.mem = true; p.a = Math.PI + (i - (motors.length - 1) / 2) * 0.22; });   // tails at the back
+  rest.forEach(function (p, i) { p.mem = true; p.a = -Math.PI / 2 + (i + 0.5) / rest.length * 1.8 * Math.PI - 0.9 * Math.PI + 0.12 * Math.sin(i * 2.1); });
+  ins.forEach(function (p, i) { p.mem = false; var ring = p.k === 'switch' || p.k === 'repair' || p.k === 'crispr' ? 0.5 : 0.72;
+    p.a = (i + 0.5) / ins.length * 2 * Math.PI + 0.3; p.r = ring + 0.06 * Math.sin(i * 1.7); });
+  return mem.concat(ins);
 }
 function cvOpen(d) {
   if (!d) return; cvWire();
@@ -3612,75 +3614,101 @@ window.CV = CV; window.cvOpen = cvOpen; window.cvOpenLast = function () { cvOpen
 function cvClose() { CV.on = false; document.getElementById('cellView').style.display = 'none'; }
 function cvUpdate(d) { if (!CV.on || !CV.d || d.id !== CV.d.id) return; var sel = CV.sel ? CV.sel.gi : -1; CV.d = d; CV.parts = cvBuild(d); CV.sel = sel >= 0 ? CV.parts.filter(function (p) { return p.gi === sel; })[0] || null : null;
   document.getElementById('cvTitle').textContent = 'Strain #' + d.gid + (d.role ? ' — ' + d.role : ''); if (CV.sel) cvInfo(CV.sel); }
-function cvProj(x, y, z, w, h, R) {
-  var cy = Math.cos(CV.yaw), sy = Math.sin(CV.yaw), cp = Math.cos(CV.pitch), sp = Math.sin(CV.pitch);
-  var X = x * cy + z * sy, Z = -x * sy + z * cy, Y = y * cp - Z * sp; Z = y * sp + Z * cp;
-  var f = 3.2 / (3.2 + Z); return { x: w / 2 + X * R * f, y: h / 2 + Y * R * f, z: Z, f: f };
+function cvLem(s, t, cx, cy, LA, LB) {   // the DNA: one closed loop twisted into a figure eight, as supercoiled bacterial DNA is
+  var a = s * 6.283, den = 1 + Math.sin(a) * Math.sin(a), w = Math.sin(t * 0.7) * 0.04;
+  return [cx + Math.cos(a) / den * LA * (1 + w), cy + Math.sin(a) * Math.cos(a) / den * LB * 2 * (1 - w)];
 }
 function cvTick(now) {
   requestAnimationFrame(cvTick);
   if (!CV.on) return;
   var c = document.getElementById('cvCanvas'), w = c.clientWidth, h = c.clientHeight; if (!w) return;
   if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
-  var g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  var g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
   var d = CV.d, t = (now - CV.t0) / 1000, FN = E.FUNCS, I = function (id) { var i = FN.findIndex(function (f) { return f.id === id; }); return i >= 0 ? d.F[i] : 0; };
-  if (CV.auto && !CV.drag) CV.yaw += 0.003;
+  if (CV.auto && !CV.drag) CV.yaw += 0.0015;
   if (now - CV.refresh > 3000 && !CV.gone) { CV.refresh = now; try { act().postMessage({ cmd: 'inspect', id: d.id, req: inspReq }); } catch (e) {} }
-  var R = Math.min(w, h) * 0.3, elong = d.body && d.body.elong > 0.3 ? 1.35 : 1.1, hue = d.hue;
-  // water and drifting molecules of what it uses
-  var bg = g.createRadialGradient(w / 2, h / 2, R * 0.5, w / 2, h / 2, Math.max(w, h) * 0.7); bg.addColorStop(0, '#0f3340'); bg.addColorStop(1, '#06141b'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
-  var light = I('PIG') > 0.3 || I('E_PHOTO') > 0.3;
-  if (light) { // the sun, and rays toward the pigments
-    var sx = w * 0.12, sy = h * 0.12; var sg = g.createRadialGradient(sx, sy, 0, sx, sy, 60); sg.addColorStop(0, 'rgba(255,230,120,.95)'); sg.addColorStop(1, 'rgba(255,230,120,0)'); g.fillStyle = sg; g.beginPath(); g.arc(sx, sy, 60, 0, 6.283); g.fill();
-    g.fillStyle = '#ffe27a'; g.beginPath(); g.arc(sx, sy, 16, 0, 6.283); g.fill(); }
-  // the parts, projected; behind-the-cell parts are drawn first and dimmer
-  var P = CV.parts.map(function (p) { var q = cvProj(p.x * (p.mem ? elong : 1), p.y, p.z, w, h, R); q.p = p; return q; }).sort(function (a, b) { return b.z - a.z; });
-  CV.pts = P;
-  function drawPart(q, front) {
-    var p = q.p, x = q.x, y = q.y, s = 10 * q.f, sel = CV.sel && CV.sel.gi === p.gi, al = front ? 1 : 0.4, ph = t * 2 + p.phase;
-    g.globalAlpha = al;
-    if (p.k === 'pump') { g.fillStyle = p.cargo === 'NH₃' ? '#6f95ff' : p.cargo === 'phosphate' ? '#ffad55' : '#8fdc7a'; g.fillRect(x - s * 0.45, y - s * 0.9, s * 0.9, s * 1.8);
-      if (front) { var u = (t * 0.6 + p.phase) % 1, ox = (q.x - w / 2) * (1.9 - u * 0.9) + w / 2, oy = (q.y - h / 2) * (1.9 - u * 0.9) + h / 2; MOL.draw(g, p.cargo, ox, oy, 7, 1 - u * 0.6); } }
-    else if (p.k === 'pigment') { g.fillStyle = '#4fd07a'; g.beginPath(); g.arc(x, y, s * 0.8, 0, 6.283); g.fill(); if (light && front) { g.strokeStyle = 'rgba(255,226,122,' + (0.25 + 0.2 * Math.sin(ph * 2)).toFixed(2) + ')'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(w * 0.12, h * 0.12); g.lineTo(x, y); g.stroke(); } }
-    else if (p.k === 'sensor') { g.strokeStyle = '#bfe3ff'; g.lineWidth = 1.5; var nx = (x - w / 2) / R, ny = (y - h / 2) / R; g.beginPath(); g.moveTo(x, y); g.lineTo(x + nx * 12, y + ny * 12); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x + nx * 13, y + ny * 13, 2.5, 0, 6.283); g.fill(); }
-    else if (p.k === 'motor') { g.strokeStyle = 'hsl(' + hue + ',60%,70%)'; g.lineWidth = 2; var bx = (x - w / 2) / R, by = (y - h / 2) / R, L0 = Math.hypot(bx, by) || 1; bx /= L0; by /= L0; g.beginPath();
-      for (var s2 = 0; s2 <= 26; s2++) { var dd = s2 * 4, wv = Math.sin(t * 10 - s2 * 0.6) * s2 * 0.35, tx = x + bx * dd - by * wv, ty = y + by * dd + bx * wv; s2 ? g.lineTo(tx, ty) : g.moveTo(tx, ty); } g.stroke(); g.fillStyle = '#ddd'; g.beginPath(); g.arc(x, y, 3, 0, 6.283); g.fill(); }
-    else if (p.k === 'adhesin' || p.k === 'pilus' || p.k === 'uptake') { g.strokeStyle = p.k === 'adhesin' ? 'rgba(255,255,255,.7)' : '#d9a6ff'; g.lineWidth = 1; var ax = (x - w / 2) / R, ay = (y - h / 2) / R, la = p.k === 'adhesin' ? 9 : 20; g.beginPath(); g.moveTo(x, y); g.lineTo(x + ax * la, y + ay * la); g.stroke(); }
-    else if (p.k === 'enzyme') { g.fillStyle = '#9fd0ff'; g.beginPath(); g.arc(x, y, s * 0.75, 0, 6.283); g.fill();
-      if (front) { var u2 = (t * 0.5 + p.phase) % 1; (u2 < 0.5 ? p.ins : p.outs).forEach(function (m, mi) { var a2 = mi * 2.1 + p.phase, rr = (u2 < 0.5 ? (0.5 - u2) : (u2 - 0.5)) * 50 + s; MOL.draw(g, m, x + Math.cos(a2) * rr, y + Math.sin(a2) * rr, 6, 0.9); }); } }
-    else if (p.k === 'neuron') { var pz = 0.5 + 0.5 * Math.sin(t * 7 + p.phase); g.fillStyle = 'rgba(255,210,122,' + (0.5 + 0.5 * pz).toFixed(2) + ')'; g.beginPath(); g.arc(x, y, s * (0.7 + 0.3 * pz), 0, 6.283); g.fill(); }
-    else if (p.k === 'switch') { g.fillStyle = '#ffb36b'; g.fillRect(x - s * 0.5, y - s * 0.5, s, s); }
-    else if (p.k === 'repair' || p.k === 'crispr') { g.fillStyle = p.k === 'crispr' ? '#ff7aa8' : '#c9a0ff'; g.beginPath(); g.moveTo(x, y - s * 0.7); g.lineTo(x + s * 0.6, y + s * 0.5); g.lineTo(x - s * 0.6, y + s * 0.5); g.fill(); }
-    else if (p.k === 'glow') { g.fillStyle = 'rgba(150,255,220,' + (0.5 + 0.4 * Math.sin(ph)).toFixed(2) + ')'; g.beginPath(); g.arc(x, y, s, 0, 6.283); g.fill(); }
-    else { g.fillStyle = p.mem ? '#e0e6ea' : '#b9c9d0'; g.beginPath(); g.arc(x, y, s * 0.55, 0, 6.283); g.fill(); }
-    if (sel) { g.globalAlpha = 1; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, s * 1.4 + 3, 0, 6.283); g.stroke(); }
-    g.globalAlpha = 1;
-  }
-  P.forEach(function (q) { if (q.z > 0 && q.p.mem) drawPart(q, false); });
-  // the cell body: a shaded ellipsoid, see-through so the inside shows
-  var c0 = cvProj(0, 0, 0, w, h, R), rx = R * elong * c0.f * (0.85 + 0.15 * Math.abs(Math.cos(CV.yaw))), ry = R * c0.f;
-  var body = g.createRadialGradient(c0.x - rx * 0.3, c0.y - ry * 0.35, ry * 0.1, c0.x, c0.y, Math.max(rx, ry)); body.addColorStop(0, 'hsla(' + hue + ',60%,70%,.38)'); body.addColorStop(1, 'hsla(' + hue + ',60%,40%,.22)');
-  g.fillStyle = body; g.beginPath(); g.ellipse(c0.x, c0.y, rx, ry, 0, 0, 6.283); g.fill();
-  g.strokeStyle = I('MEMB') > 0.3 ? 'rgba(255,255,255,.75)' : 'rgba(255,255,255,.45)'; g.lineWidth = I('MEMB') > 0.3 ? 3 : 1.5; g.stroke();
-  if (I('WALL') > 0.3) { g.strokeStyle = 'rgba(216,208,160,.8)'; g.lineWidth = 4; g.beginPath(); g.ellipse(c0.x, c0.y, rx + 7, ry + 7, 0, 0, 6.283); g.stroke(); }
-  // the DNA ring in the middle, one coloured arc per gene, bright when strongly made
-  var genes = d.genes || [], rr2 = R * 0.18 * c0.f;
-  genes.forEach(function (gn, i) { var a0 = i / genes.length * 6.283 + t * 0.2, a1 = (i + 0.8) / genes.length * 6.283 + t * 0.2, k = cvKind(gn, FN), lv = Math.min(1, gn.strength * (gn.act || 0) + 0.15);
-    g.strokeStyle = k === 'enzyme' ? 'rgba(159,208,255,' + lv + ')' : k === 'pump' ? 'rgba(143,220,122,' + lv + ')' : k === 'switch' ? 'rgba(255,179,107,' + lv + ')' : k === 'neuron' ? 'rgba(255,210,122,' + lv + ')' : 'rgba(200,210,220,' + (lv * 0.5) + ')';
-    g.lineWidth = CV.sel && CV.sel.gi === i ? 7 : 4.5; g.beginPath(); g.ellipse(c0.x, c0.y, rr2 * 1.4, rr2, 0, a0, a1); g.stroke(); });
-  g.fillStyle = 'rgba(200,230,240,.7)'; g.font = '11px system-ui'; g.textAlign = 'center'; g.fillText('DNA', c0.x, c0.y + 4);
-  P.forEach(function (q) { if (!q.p.mem) drawPart(q, true); });
-  P.forEach(function (q) { if (q.z <= 0 && q.p.mem) drawPart(q, true); });
-  // what flows out of the whole cell, rising away from it (measured)
-  var outs = (d.io || []).filter(function (x) { return x[1] > 0 && x[0] !== 'organics'; });
-  outs.forEach(function (o, oi) { for (var kq = 0; kq < 3; kq++) { var u3 = (t * 0.25 + kq / 3 + oi * 0.17) % 1, an = -1.2 + oi * 0.5 + kq * 0.2; MOL.draw(g, o[0], c0.x + Math.cos(an) * (rx + 10 + u3 * 160), c0.y + Math.sin(an) * (ry + 10 + u3 * 160), 9, 1 - u3); } });
-  var ins = (d.io || []).filter(function (x) { return x[1] < 0; });
-  ins.forEach(function (o, oi) { for (var kq = 0; kq < 3; kq++) { var u4 = (t * 0.25 + kq / 3 + oi * 0.23) % 1, an2 = 2.0 + oi * 0.55 + kq * 0.2; MOL.draw(g, o[0], c0.x + Math.cos(an2) * (rx + 170 - u4 * 160), c0.y + Math.sin(an2) * (ry + 170 - u4 * 160), 9, 0.4 + u4 * 0.6); } });
-  if (d.body && d.body.multi) { g.fillStyle = '#9fd'; g.font = '12px system-ui'; g.textAlign = 'center'; g.fillText('One of about ' + d.body.cells.toLocaleString() + ' cells in this body', w / 2, h - 14); }
-  if (CV.gone) { g.fillStyle = '#ffb36b'; g.font = '13px system-ui'; g.textAlign = 'center'; g.fillText('This colony has died or been eaten — showing it as it last was.', w / 2, 22); }
+  var hue = d.hue, elong = d.body && d.body.elong > 0.3, cx = w / 2, cy = h / 2 + 6;
+  var RY = Math.min(h * 0.34, w * 0.3), RX = Math.min(w * 0.44, RY * (elong ? 1.55 : 1.12)), rot = CV.yaw, pts = [], K = Math.max(0.85, Math.min(1.7, RY / 120));   // parts grow with the cell on big screens
+  function ell(a, o) { return [cx + Math.cos(a + rot) * (RX + o), cy + Math.sin(a + rot) * (RY + o)]; }
+  function normA(a) { return Math.atan2(Math.sin(a + rot) * RX, Math.cos(a + rot) * RY); }
+  // the water
+  var bg = g.createRadialGradient(cx, cy, RX * 0.4, cx, cy, Math.max(w, h) * 0.75); bg.addColorStop(0, '#123a46'); bg.addColorStop(1, '#06141b'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  var light = I('PIG') > 0.3 || I('E_PHOTO') > 0.3, sunX = 34, sunY = 58;
+  if (light) { var sg = g.createRadialGradient(sunX, sunY, 0, sunX, sunY, 50); sg.addColorStop(0, 'rgba(255,230,120,.9)'); sg.addColorStop(1, 'rgba(255,230,120,0)'); g.fillStyle = sg; g.beginPath(); g.arc(sunX, sunY, 50, 0, 6.283); g.fill(); g.fillStyle = '#ffe27a'; g.beginPath(); g.arc(sunX, sunY, 11, 0, 6.283); g.fill(); }
+  // what it measurably takes in drifts toward it, what it gives off drifts away
+  var io = (d.io || []).filter(function (x) { return x[0] !== 'organics' || x[1] < 0; }), mx = 1e-9; io.forEach(function (x) { mx = Math.max(mx, Math.abs(x[1])); });
+  io.forEach(function (x, oi) { var nq = 2 + Math.round(3 * Math.abs(x[1]) / mx), inn = x[1] < 0;
+    for (var q = 0; q < nq; q++) { var u = (t * 0.12 + q / nq + oi * 0.137) % 1, an = oi * 2.4 + q * 1.3 + (inn ? 0.4 : 2.0), r = inn ? 1.55 - u * 0.45 : 1.1 + u * 0.55;
+      MOL.draw(g, x[0], cx + Math.cos(an) * RX * r, cy + Math.sin(an) * RY * r, 5 * K, inn ? 0.35 + 0.55 * u : 0.9 * (1 - u)); } });
+  // tails behind the cell
+  CV.parts.forEach(function (p) { if (p.k !== 'motor') return; var e = ell(p.a, 6), na = normA(p.a), ux = Math.cos(na), uy = Math.sin(na);
+    g.strokeStyle = 'hsla(' + hue + ',25%,82%,.8)'; g.lineWidth = 1.8; g.beginPath();
+    for (var s = 0; s <= 50; s++) { var dd = s * 3, wv = Math.sin(t * 9 - s * 0.4 + p.phase) * Math.min(s, 16) * 0.45, x = e[0] + ux * dd - uy * wv, y = e[1] + uy * dd + ux * wv; s ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); });
+  // the cell: tinted with this strain's colour
+  var body = g.createRadialGradient(cx - RX * 0.3, cy - RY * 0.35, RY * 0.1, cx, cy, RX * 1.05); body.addColorStop(0, 'hsla(' + hue + ',45%,58%,.42)'); body.addColorStop(1, 'hsla(' + hue + ',50%,30%,.30)');
+  g.fillStyle = body; g.beginPath(); g.ellipse(cx, cy, RX, RY, 0, 0, 6.283); g.fill();
+  // DNA
+  var LA = Math.min(RX * 0.42, RY * 0.9), LB = RY * 0.36, genes = d.genes || [], n = genes.length || 1, off = (t * 0.015 + rot / 6.283) % 1;
+  var nuc = g.createRadialGradient(cx, cy, 0, cx, cy, LA * 1.2); nuc.addColorStop(0, 'rgba(233,196,106,.10)'); nuc.addColorStop(1, 'rgba(233,196,106,0)'); g.fillStyle = nuc; g.beginPath(); g.ellipse(cx, cy, LA * 1.2, LB * 1.4, 0, 0, 6.283); g.fill();
+  g.strokeStyle = 'rgba(120,140,150,.35)'; g.lineWidth = 2; g.beginPath(); for (var i = 0; i <= 200; i++) { var L0 = cvLem(i / 200, t, cx, cy, LA, LB); i ? g.lineTo(L0[0], L0[1]) : g.moveTo(L0[0], L0[1]); } g.stroke();
+  g.lineCap = 'round';
+  genes.forEach(function (gn, gi) { var k = cvKind(gn, FN), job = k !== 'idle' && k !== 'idle-membrane', lv = Math.min(1, gn.strength * (gn.act || 0)), s0 = off + gi / n + 0.006, s1 = off + (gi + 0.8) / n, sel = CV.sel && CV.sel.gi === gi;
+    g.strokeStyle = sel ? '#ffffff' : job ? 'rgba(127,227,192,' + (0.35 + 0.6 * lv).toFixed(2) + ')' : 'rgba(170,180,186,' + (0.3 + 0.35 * Math.max(lv, gn.strength)).toFixed(2) + ')';
+    g.lineWidth = sel ? 8 : 6; g.beginPath(); for (var q = 0; q <= 12; q++) { var P = cvLem(s0 + (s1 - s0) * q / 12, t, cx, cy, LA, LB); q ? g.lineTo(P[0], P[1]) : g.moveTo(P[0], P[1]); } g.stroke();
+    var mid = cvLem((s0 + s1) / 2, t, cx, cy, LA, LB); pts.push({ x: mid[0], y: mid[1], p: { k: k, gi: gi, g: gn, dna: true } }); });
+  g.lineCap = 'butt';
+  // membrane: two layers of lipid heads, thicker with a toughening protein; a cell wall is an outer coat
+  var tough = I('MEMB') > 0.3, band = tough ? 4.6 : 3.6;
+  g.lineWidth = band * 1.7; g.strokeStyle = 'rgba(246,189,136,.22)'; g.beginPath(); g.ellipse(cx, cy, RX, RY, 0, 0, 6.283); g.stroke();
+  var nb = Math.round((RX + RY) * 1.05); g.fillStyle = 'rgba(246,200,150,.75)';
+  for (i = 0; i < nb; i++) { var aa = i / nb * 6.283; [band, -band].forEach(function (o) { var E2 = ell(aa - rot, o); g.beginPath(); g.arc(E2[0], E2[1], 1.25, 0, 6.283); g.fill(); }); }
+  g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1; g.beginPath(); g.ellipse(cx, cy, RX + band + 1.5, RY + band + 1.5, 0, 0, 6.283); g.stroke();
+  if (I('WALL') > 0.3) { g.strokeStyle = 'rgba(216,208,160,.55)'; g.lineWidth = 5; g.setLineDash([6, 3]); g.beginPath(); g.ellipse(cx, cy, RX + band + 7, RY + band + 7, 0, 0, 6.283); g.stroke(); g.setLineDash([]); }
+  // the parts
+  CV.parts.forEach(function (p) {
+    var sel = CV.sel && CV.sel.gi === p.gi, x, y, na;
+    if (p.mem) { var E3 = ell(p.a, 0); x = E3[0]; y = E3[1]; na = normA(p.a); }
+    else { var ia = p.a + rot; x = cx + Math.cos(ia) * RX * p.r; y = cy + Math.sin(ia) * RY * p.r; }
+    pts.push({ x: x, y: y, p: p });
+    g.save(); g.translate(x, y); if (p.mem) g.rotate(na); g.scale(K, K);
+    if (p.k === 'pump') { g.fillStyle = p.cargo === 'NH₃' ? '#6f95ff' : p.cargo === 'phosphate' ? '#f0a85a' : '#8fdc7a'; g.globalAlpha = 0.92;
+      g.beginPath(); g.roundRect(-9, -8, 18, 5.5, 2.5); g.fill(); g.beginPath(); g.roundRect(-9, 2.5, 18, 5.5, 2.5); g.fill(); g.globalAlpha = 1; }
+    else if (p.k === 'membrane') { g.fillStyle = 'rgba(225,232,236,.9)'; for (var k2 = -1; k2 <= 1; k2++) { g.beginPath(); g.roundRect(-8, k2 * 4.5 - 1.6, 16, 3.2, 1.5); g.fill(); } }
+    else if (p.k === 'pigment') { g.fillStyle = 'rgba(79,208,122,.92)'; g.beginPath(); g.arc(0, 0, 5.5, 0, 6.283); g.fill(); g.fillStyle = 'rgba(200,255,215,' + (0.25 + 0.25 * Math.sin(t * 4 + p.phase)).toFixed(2) + ')'; g.beginPath(); g.arc(0, 0, 2.6, 0, 6.283); g.fill(); }
+    else if (p.k === 'sensor') { g.strokeStyle = '#bfe3ff'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(0, 0); g.lineTo(14, 0); g.stroke(); g.fillStyle = '#e6f6ff'; g.beginPath(); g.arc(15, 0, 2.6, 0, 6.283); g.fill(); g.fillStyle = 'rgba(159,208,255,.85)'; g.beginPath(); g.roundRect(-4, -3, 8, 6, 2); g.fill(); }
+    else if (p.k === 'adhesin' || p.k === 'pilus' || p.k === 'uptake') { g.strokeStyle = p.k === 'adhesin' ? 'rgba(235,240,242,.75)' : 'rgba(217,166,255,.85)'; g.lineWidth = 1; var len = p.k === 'adhesin' ? 10 : 22;
+      for (var hq = -1; hq <= 1; hq++) { g.beginPath(); g.moveTo(0, hq * 3); g.quadraticCurveTo(len * 0.6, hq * 3 + Math.sin(t * 2 + p.phase + hq) * 2, len, hq * 4); g.stroke(); } }
+    else if (p.k === 'motor') { g.fillStyle = '#b9c9d0'; g.beginPath(); g.arc(0, 0, 4.2, 0, 6.283); g.fill(); }
+    else if (p.k === 'host') { g.strokeStyle = 'rgba(143,220,122,.8)'; g.lineWidth = 1.4; g.beginPath(); g.arc(0, 0, 5, 0, 6.283); g.stroke(); }
+    else if (p.k === 'enzyme') { g.fillStyle = 'rgba(159,208,255,.9)'; g.beginPath(); g.arc(0, 0, 7, 0, 6.283); g.fill(); g.fillStyle = 'rgba(6,20,27,.55)'; g.beginPath(); g.arc(3, -1.5, 2.4, 0, 6.283); g.fill(); }
+    else if (p.k === 'neuron') { var pz = 0.5 + 0.5 * Math.sin(t * 7 + p.phase); g.fillStyle = 'rgba(255,210,122,' + (0.55 + 0.45 * pz).toFixed(2) + ')'; g.beginPath(); g.arc(0, 0, 4.5 + pz, 0, 6.283); g.fill(); }
+    else if (p.k === 'switch') { g.fillStyle = '#ffb36b'; g.beginPath(); g.roundRect(-3.5, -3.5, 7, 7, 1.5); g.fill(); }
+    else if (p.k === 'repair' || p.k === 'crispr') { g.fillStyle = p.k === 'crispr' ? '#ff9ab8' : '#c9a0ff'; g.beginPath(); g.moveTo(0, -4.5); g.lineTo(4, 3.5); g.lineTo(-4, 3.5); g.closePath(); g.fill(); }
+    else if (p.k === 'glow') { g.fillStyle = 'rgba(150,255,220,' + (0.45 + 0.4 * Math.sin(t * 2 + p.phase)).toFixed(2) + ')'; g.beginPath(); g.arc(0, 0, 5.5, 0, 6.283); g.fill(); }
+    else { g.fillStyle = 'rgba(200,214,222,.8)'; g.beginPath(); g.arc(0, 0, 4.5, 0, 6.283); g.fill(); }
+    if (sel) { g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.arc(0, 0, 11, 0, 6.283); g.stroke(); }
+    g.restore();
+    // what each part moves or makes
+    if (p.k === 'pump') { var u = (t * 0.3 + p.phase / 6.283) % 1, rr = (26 - u * 52) * K; MOL.draw(g, p.cargo, x + Math.cos(na) * rr, y + Math.sin(na) * rr, 4.5 * K, u < 0.85 ? 1 : (1 - u) / 0.15); }
+    if (p.k === 'pigment' && light) { g.strokeStyle = 'rgba(255,226,122,' + (0.16 + 0.12 * Math.sin(t * 3 + p.phase)).toFixed(2) + ')'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(sunX, sunY); g.lineTo(x, y); g.stroke(); }
+    if (p.k === 'enzyme') { var ph = (t * 0.32 + p.phase / 6.283) % 1;
+      if (ph < 0.5) (p.ins || []).forEach(function (m, mi) { var r2 = ((0.5 - ph) * 40 + 9) * K, a2 = p.phase + mi * 2.3; MOL.draw(g, m, x + Math.cos(a2) * r2, y + Math.sin(a2) * r2, 3.8 * K, 0.95); });
+      else (p.outs || []).forEach(function (m, mi) { var r3 = ((ph - 0.5) * 44 + 9) * K, a3 = p.phase + 1.2 + mi * 2.3; MOL.draw(g, m, x + Math.cos(a3) * r3, y + Math.sin(a3) * r3, 4 * K, 1 - (ph - 0.5) * 1.5); }); }
+  });
+  CV.pts = pts;
+  if (CV.labels) { g.font = '11px system-ui, sans-serif'; var seen = {};
+    CV.parts.forEach(function (p) { var key = p.k === 'pump' ? 'pump' + p.cargo : p.k === 'enzyme' ? 'enz' + p.gi : p.k; if (seen[key]) return; seen[key] = 1;
+      var q = pts.filter(function (z) { return z.p === p; })[0]; if (!q) return;
+      var txt = p.k === 'pump' ? (p.cargo === 'NH₃' ? 'ammonia' : p.cargo) + ' pump' : p.k === 'enzyme' ? (p.g.enz.name || 'enzyme') : (function (s) { return /^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s; })(CV_NAMES[p.k] || p.k);
+      var col = p.k === 'pump' ? (p.cargo === 'phosphate' ? '#ffb36b' : '#9fd0ff') : p.k === 'enzyme' ? '#9fd0ff' : p.k === 'pigment' ? '#8ff0b0' : '#cfe8f0';
+      var dx = q.x - cx, dy = q.y - cy, out = (p.mem ? 14 : 10) * K, tw = g.measureText(txt).width, lx = dx < 0 ? q.x - out - tw : q.x + out;
+      lx = Math.max(4, Math.min(w - 4 - tw, lx)); g.fillStyle = col; g.textAlign = 'left'; g.fillText(txt, lx, q.y + (dy < 0 ? -6 : 14) * K); });
+    g.textAlign = 'center'; g.fillStyle = 'rgba(207,232,240,.75)'; g.fillText('DNA · ' + genes.length + ' genes', cx, cy + LB * 1.35 + 14); g.textAlign = 'left'; }
+  if (d.body && d.body.multi) { g.fillStyle = '#9fd'; g.font = '12px system-ui'; g.textAlign = 'center'; g.fillText('One of about ' + d.body.cells.toLocaleString() + ' cells in this body', w / 2, h - 14); g.textAlign = 'left'; }
+  if (CV.gone) { g.fillStyle = '#ffb36b'; g.font = '13px system-ui'; g.textAlign = 'center'; g.fillText('This colony has died or been eaten — showing it as it last was.', w / 2, h - 32); g.textAlign = 'left'; }
 }
 function cvPick(cx, cy) {
-  var best = null, bd = 18; CV.pts.forEach(function (q) { if (q.z > 0.15 && q.p.mem) return; var dd = Math.hypot(q.x - cx, q.y - cy); if (dd < bd) { bd = dd; best = q.p; } });
+  var best = null, bd = 20; CV.pts.forEach(function (q) { var dd = Math.hypot(q.x - cx, q.y - cy); if (dd < bd) { bd = dd; best = q.p; } });
   CV.sel = best; cvInfo(best);
 }
 function cvProteinStrip(g) {   // the amino-acid chain with its working parts marked
@@ -3696,8 +3724,9 @@ function cvProteinStrip(g) {   // the amino-acid chain with its working parts ma
 }
 function cvInfo(p) {
   var box = document.getElementById('cvInfo'), d = CV.d;
-  if (!p) { box.innerHTML = '<div class="cvHint">Drag to turn the cell. Tap a part to see the protein behind it.</div>' + cvLegend(); return; }
+  if (!p) { box.innerHTML = '<div class="cvHint">Drag to turn the cell. Tap a part, or a gene on the DNA loop, to see the protein behind it. Only parts this colony really has are drawn.</div>' + cvLegend(); return; }
   var g = p.g, FN = E.FUNCS, f = g.func !== null && FN[g.func] ? FN[g.func] : null, ph = g.ph || {};
+  if (p.k === 'pump' && !p.cargo && f) p.cargo = CARGO[f.id] || 'organics';
   var why = [];
   if ((ph.tm || []).length) why.push((ph.tm.length > 1 ? ph.tm.length + ' stretches' : 'a stretch') + ' of water-repelling amino acids cross the membrane');
   (ph.sites || []).slice().sort(function (a, b) { return b.act - a.act; }).slice(0, 4).forEach(function (s) { why.push('a site at ' + (s.at + 1) + '–' + (s.at + 4) + ' holds ' + (MOLWORD[s.id] || s.id)); });
@@ -3729,10 +3758,11 @@ function cvWire() {
   var c = document.getElementById('cvCanvas');
   c.addEventListener('pointerdown', function (e) { CV.drag = { x: e.clientX, y: e.clientY, yaw: CV.yaw, pitch: CV.pitch, moved: false }; c.setPointerCapture(e.pointerId); });
   c.addEventListener('pointermove', function (e) { if (!CV.drag) return; var dx = e.clientX - CV.drag.x, dy = e.clientY - CV.drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) CV.drag.moved = true;
-    CV.yaw = CV.drag.yaw + dx * 0.01; CV.pitch = Math.max(-1.3, Math.min(1.3, CV.drag.pitch + dy * 0.01)); });
+    CV.yaw = CV.drag.yaw + (dx - dy * 0.3) * 0.008; });
   c.addEventListener('pointerup', function (e) { var r = c.getBoundingClientRect(); if (CV.drag && !CV.drag.moved) cvPick(e.clientX - r.left, e.clientY - r.top); else CV.auto = false; CV.drag = null; });
   document.getElementById('cvClose').onclick = cvClose;
   document.getElementById('cvSpin').onclick = function () { CV.auto = !CV.auto; };
+  document.getElementById('cvLabels').onclick = function (e) { CV.labels = !CV.labels; e.target.textContent = CV.labels ? 'Hide labels' : 'Show labels'; };
   document.addEventListener('keydown', function (e) { if (CV.on && e.key === 'Escape') cvClose(); });
 }
 
@@ -4297,6 +4327,6 @@ if (WATCH) { // ?watch: the live pond — the newest snapshot published from the
 requestAnimationFrame(draw);
 })();
 </script>
-<div id="cellView"><div class="cvMain"><canvas id="cvCanvas"></canvas><div id="cvTop"><b id="cvTitle"></b><button id="cvSpin">Spin</button><button id="cvClose">✕ Close</button></div></div><div id="cvInfo"></div></div>
+<div id="cellView"><div class="cvMain"><canvas id="cvCanvas"></canvas><div id="cvTop"><b id="cvTitle"></b><button id="cvLabels">Hide labels</button><button id="cvSpin">Spin</button><button id="cvClose">✕ Close</button></div></div><div id="cvInfo"></div></div>
 </body>
 </html>
