@@ -2263,6 +2263,25 @@ var EvoSim = (function () {
     var fm = /[TS].G[YF]G/.exec(p); if (fm) o.filter = fm.index;
     if (PSUM.size > 5000) PSUM.clear(); PSUM.set(p, o); return o;
   }
+  // For the body view: which genes each part of a many-celled body has switched on, in this colony's present surroundings.
+  var REGION_NAMES = ['front surface', 'middle surface', 'back surface', 'core'];
+  function regionsOf(S, a, P, BP) {
+    if (!BP.multi) return null;
+    var A = S.A, k = patchOf(a.x, a.y), o2 = A[IDX.O2 * N + k] / VOL_L, B = a.B * BP.kS, pl = P.plan || exprPlan(P), sf = BP.sf, w = [0.15 * sf, 0.7 * sf, 0.15 * sf, 1 - sf];
+    var cond = { light: Math.min(1, S.light[k] / 300), o2: Math.min(1, o2 / 0.002), food: Math.min(1, Math.max(A[IDX.H2 * N + k] / VOL_L / 0.002, A[IDX.DOM * N + k] / VOL_L / 0.05)),
+      hunger: Math.max(0, Math.min(1, 1 - a.E / (EBUF * B))), signal: Math.min(1, A[IDX.SIG * N + k] / VOL_L / 0.005) };
+    var out = [];
+    for (var r0 = 0; r0 < 4; r0++) {
+      cond.edge = REG[r0][0]; cond.front = REG[r0][1]; cond.back = REG[r0][2];
+      var lv = P.genes.map(function (g) { return g.strength; }), F = new Float64Array(NF);
+      for (var i = 0; i < pl.dyn.length; i++) { var gi = pl.dyn[i], cl = pl.ctl[i], fac = 1;
+        for (var j = 0; j < cl.length; j++) { var cc = cond[cl[j][0]] || 0, kk = cl[j][1]; fac *= cl[j][2] ? 1 - kk * cc : (1 - kk) + kk * cc; }
+        lv[gi] = P.genes[gi].strength * fac; }
+      P.genes.forEach(function (g, gi) { for (var q = 0; q < g.af.length; q++) F[g.af[q]] += g.av[q] * lv[gi]; });
+      out.push({ name: REGION_NAMES[r0], share: w[r0], lv: lv, F: Array.from(F, function (x) { return Math.min(1.5, x); }) });
+    }
+    return out;
+  }
   function describeAgent(S, a) {
     var G = S.geno[a.g], P = pheno(S, a.g), depth = 0, g = a.g;
     while (g >= 0 && S.geno[g] && depth < 100000) { g = S.geno[g].parent; depth++; }
@@ -2275,6 +2294,7 @@ var EvoSim = (function () {
       topt: toptOf(phx(S, a)) - 273.15, rec: recOf(phx(S, a)), immune: a.sp ? a.sp.length : 0,
       viruses: (function () { var Pa = phx(S, a), k0 = patchOf(a.x, a.y), o = []; for (var v = 0; v < S.vir.length; v++) { var mm = doorMatch(Pa, S.vir[v]); if (mm > 0.01 && S.vp[v][k0] >= 1) o.push({ id: S.vir[v].id, fit: mm, n: S.vp[v][k0], door: S.vir[v].door >= 0 ? DOOR_NAMES[S.vir[v].door] : 'pump', remembered: !!(a.sp && a.sp.indexOf(S.vir[v].id) >= 0) }); } return o; })(), sleeping: a.pro ? (a.pro[1] >= 0 ? DOOR_NAMES[a.pro[1]] : 'pump') : null,
       body: (function () { var Pb = phx(S, a), b = Pb.body || bodyOf(Pb); return { D: b.D, cells: b.cells, multi: b.multi, len: b.len, sf: b.sf, upright: b.upright, life: b.life, elong: Pb.F[FI.ELONG], wall: Pb.F[FI.WALL] }; })(),
+      regions: (function () { var Pb = phx(S, a); try { return regionsOf(S, a, Pb, Pb.body || bodyOf(Pb)); } catch (e) { return null; } })(),
       genes: P.genes.map(function (gn) { var best = null, bv = 0; for (var f in gn.acts) if (gn.acts[f] > bv) { bv = gn.acts[f]; best = +f; }
         return { at: gn.at, len: gn.len, strength: gn.strength, func: best, act: bv, prot: gn.prot, ph: PHYS ? physSummary(gn.prot) : null, acts: gn.acts,
           reg: gn.reg ? { sw: gn.reg.sw, repress: gn.reg.repress } : null, enz: gn.enz ? { name: RXP[gn.enz.r].name || null, text: RXP[gn.enz.r].text } : null, neu: gn.neu ? neuText(gn.neu, gn.neuIdx) : null, ctl: gn.ctl.map(function (c) { return { sw: c.sw, repress: c.repress }; }) }; })
@@ -2437,7 +2457,7 @@ var EvoSim = (function () {
     unpack: function (buf) { var u = new Uint8Array(buf, 0, 2); if (u[0] !== 0x1f || u[1] !== 0x8b) return Promise.resolve(buf); return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); },
     FUNCS: FUNCS, describeAgent: describeAgent, phenoOf: function (S, a) { return phx(S, a).F; }, brainOf: function (S, a) { return phx(S, a).neu.length; }, SENSES: SENSES, ACTIONS: ACTIONS, FI: FI, readGenome: readGenome, CODON: CODON,
     SPECIES: SPECIES, IDX: IDX, NX: NX, NY: NY, N: N, DX: DX, DT: DT, DAY: DAY, YEAR_DAYS: YEAR_DAYS, VOL_L: VOL_L,
-    VENT_X0: VENT_X0, VENT_X1: VENT_X1, PSI: PSI, H: H, L: L, MUD_LTH: LTH, NL: NL, physInfo: function (p) { return physInfo(p); }, physBind: function (p) { return physBind(p).best; }, RXP: RXP, _nursery: function (goal, len, seed) { var rc = rng(seed); return nurseryProtein(goal, len, function (n, r) { var s = ""; for (var i = 0; i < n; i++) s += r() < 0.42 ? "IVYWREL"[Math.floor(r() * 7)] : "ACDFGHKMNPQST"[Math.floor(r() * 13)]; return s; }, rc); }, RXKEY: RXKEY,
+    VENT_X0: VENT_X0, VENT_X1: VENT_X1, PSI: PSI, H: H, L: L, MUD_LTH: LTH, NL: NL, physInfo: function (p) { return physInfo(p); }, physBind: function (p) { return physBind(p).best; }, _regions: function (S, a) { var P = phx(S, a), b = bodyOf(P); return regionsOf(S, a, P, { multi: true, sf: 0.5, kS: 1 }); }, RXP: RXP, _nursery: function (goal, len, seed) { var rc = rng(seed); return nurseryProtein(goal, len, function (n, r) { var s = ""; for (var i = 0; i < n; i++) s += r() < 0.42 ? "IVYWREL"[Math.floor(r() * 7)] : "ACDFGHKMNPQST"[Math.floor(r() * 13)]; return s; }, rc); }, RXKEY: RXKEY,
     floorRows: function () { return TERR ? Array.from(FB) : null; }, floorY: floorY, setNewTerrain: function (v) { TERR_NEW = !!v; },
     create: create, step: step, check: check, fingerprint: fingerprint, stats: stats, sunAt: sunAt, airTemp: airTemp, ventsNow: ventsNow, earthPlan: earthPlan, climate: climate, ozoneOf: ozoneOf, YEAR: YEAR,
     flowModes: flowModes, flowVel: flowVel, stormAt: stormAt,
