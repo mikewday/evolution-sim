@@ -6,11 +6,11 @@
 # Never "fixes" a failed ledger check: it stops, logs it and shows a Windows alert instead.
 
 # ---- Which pond to publish ----
-$PondName    = 'Pond 5'
-$Slug        = 'pond5'
-$SaveDir     = Join-Path $env:USERPROFILE 'Documents\evolution-sim\saves-pond5'
-$PondUrl     = 'mikewday.github.io/evolution-sim/?pond=5'
-$MaxAgeHours = 2
+$PondName    = 'Pond 6'
+$Slug        = 'pond6'
+$SaveDir     = Join-Path $env:USERPROFILE 'Documents\evolution-sim\saves-pond6'
+$PondUrl     = 'mikewday.github.io/evolution-sim/index.html?pond=6 (the pinned tab; it resumes by itself)'
+$MaxAgeHours = 1
 # -------------------------------
 
 $ErrorActionPreference = 'Continue'
