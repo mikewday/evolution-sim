@@ -1692,8 +1692,14 @@ async function persistMoment(m) {
   if (md) { try { await writeFile(md, meta.file, bytes); where = 'moments folder'; } catch (e) {} }
   try { await idb.set('clip:' + meta.file, bytes); } catch (e) {}
   moments.push(meta); await idb.set(momKey(), moments.filter(function (x) { return !x.live; }));
-  if (md) { try { await writeFile(md, 'moments.json', new TextEncoder().encode(JSON.stringify(mine(), null, 1)).buffer); } catch (e) {} }
+  if (md) { await adoptWhys(md); try { await writeFile(md, 'moments.json', new TextEncoder().encode(JSON.stringify(mine(), null, 1)).buffer); } catch (e) {} }
   renderMoments(); toast('Moment captured: ' + meta.title);
+}
+async function adoptWhys(md) {   // explanations added to moments.json on the PC (e.g. filled in later for older moments) are kept, never written over
+  try { var f = await (await md.getFileHandle('moments.json')).getFile(), arr = JSON.parse(await f.text()), w = {}, n = 0;
+    arr.forEach(function (x) { if (x && x.why && x.file) w[x.file] = x.why; });
+    moments.forEach(function (m) { if (!m.why && w[m.file]) { m.why = w[m.file]; n++; } });
+    if (n) { try { await idb.set(momKey(), moments.filter(function (x) { return !x.live; })); } catch (e) {} } return n; } catch (e) { return 0; }
 }
 async function syncMomentsToFolder() {
   var md = await momentsDir(); if (!md) return 0;
@@ -1704,6 +1710,7 @@ async function syncMomentsToFolder() {
     try { await md.getFileHandle(m.file); } catch (e) { exists = false; }
     if (!exists) { var b = await idb.get('clip:' + m.file); if (b) { try { await writeFile(md, m.file, b); moved++; } catch (e) {} } }
   }
+  if (await adoptWhys(md)) renderMoments(); own = mine();
   try { await writeFile(md, 'moments.json', new TextEncoder().encode(JSON.stringify(own, null, 1)).buffer); } catch (e) {}
   if (moved) toast(moved + ' saved moment' + (moved > 1 ? 's' : '') + ' copied into the moments folder.');
   return moved;
