@@ -112,3 +112,4 @@ Individual cells as physical particles, emergent molecules, origin of life (Tier
 - The ancestor carries no keyword genes.
 - What remains fixed: the lists of 20 senses and 13 actions neurons connect, and the wiring code for non-chemical inputs, outputs and links.
 - Calibration (2 seeds, 1.75 years): populations 230–890 with recoveries after each crash; organic-food pumps, sensors, digestion, DNA repair, sticky surfaces and glue spread; mud life 2–57 colonies; ledger exact.
+- Leakage (exudation): cells lose about 2e-6 of their organic store a second to the water (about 6% of what a hydrogen-eater makes), halved by a tough membrane; organic uptake and leaks are measured separately.

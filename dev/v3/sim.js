@@ -835,7 +835,7 @@ var EvoSim = (function () {
   // fit (water-repelling with water-repelling, opposite charges, a cavity that matches the molecule's size, ring stacking,
   // hydrogen bonding). A membrane protein that binds a substance moves it into the cell; a soluble protein that binds every
   // substance of an energy-releasing reaction speeds that reaction; a site that holds light (ring-rich, water-repelling) is a pigment.
-  var PHYS = true;
+  var PHYS = true, LEAK = 2e-6;
   // per amino acid: [water-repelling 0..1 (Kyte-Doolittle), charge, side-chain size 0..1, ring (aromatic), hydrogen-bonding]
   var AAP = { A: [0.70, 0, 0.20, 0, 0], R: [0, 1, 0.80, 0, 1], N: [0.11, 0, 0.40, 0, 1], D: [0.11, -1, 0.35, 0, 1], C: [0.78, 0, 0.30, 0, 0.6],
     Q: [0.11, 0, 0.55, 0, 1], E: [0.11, -1, 0.50, 0, 1], G: [0.46, 0, 0, 0, 0], H: [0.14, 0.3, 0.60, 0.5, 1], I: [1, 0, 0.70, 0, 0],
@@ -1815,7 +1815,10 @@ var EvoSim = (function () {
       }
       // --- enzymes: each runs one reaction from the library, chosen by its binding pockets ---
       var EZ = EP.enz; if (EZ && EZ.length) lightUsed = runEnzymes(S, a, k, EZ, Tk, Bt * acc, anaer, Pabs, lightUsed);
-      if (F[FI.T_DOM] > 0) { c = A[iDOM + k] / VOL_L; x = Math.min(1e-4 * F[FI.T_DOM] * acc * Bt * DT * c / (KM + c), A[iDOM + k] * 0.4); if (x > 0) { A[iDOM + k] -= x; a.D += x; } }
+      if (F[FI.T_DOM] > 0) { c = A[iDOM + k] / VOL_L; x = Math.min(1e-4 * F[FI.T_DOM] * acc * Bt * DT * c / (KM + c), A[iDOM + k] * 0.4); if (x > 0) { A[iDOM + k] -= x; a.D += x; if (PHYS) { var ioT = a.io || (a.io = new Float64Array(NS + 1)); ioT[IDX.DOM] -= x; } } }
+      // v3: leakage. Small organic molecules seep out through the membrane, as real microbes release a few % of the carbon they fix
+      // (exudation) — food for organic-eaters. About 2e-6 of the store a second (~0.7% an hour); a tough membrane halves it.
+      if (PHYS && a.D > 0) { x = a.D * LEAK * DT * (1 - 0.5 * Math.min(1, F[FI.MEMB])); a.D -= x; A[iDOM + k] += x; var ioL = a.io || (a.io = new Float64Array(NS + 1)); ioL[IDX.DOM] += x; }
       if (F[FI.DIGEST] > 0) { c = A[iPOM + k] / VOL_L; x = Math.min(1e-4 * F[FI.DIGEST] * Math.max(acc, BP.multi ? 0.3 : 1) * Bt * DT * c / (KM + c), A[iPOM + k] * 0.4); if (x > 0) { A[iPOM + k] -= x; digestInto(S, a, k, x); } }
       // --- burn stored sugar for energy when the reserve is low ---
       if (a.E < EBUF * B && a.D > 0) {
@@ -2052,14 +2055,16 @@ var EvoSim = (function () {
     SO4: 'sulfate', DOM: 'organics', FeS: 'iron sulfide', Fe2O3: 'rust', POM: 'dead matter', N2: 'nitrogen gas', NO3: 'nitrate', VIV: 'vivianite' };
   function roleOf(io) {
     if (!io) return null; var ins = [], outs = [], tot = 0, i;
-    for (i = 0; i <= NS; i++) { var id = i === NS ? 'DOM' : SPECIES[i].id, w = ROLE_WORD[id]; if (!w || !io[i]) continue; tot += Math.abs(io[i]); (io[i] < 0 ? ins : outs).push([w, Math.abs(io[i])]); }
+    for (i = 0; i <= NS; i++) { var id = i === NS ? 'DOM' : SPECIES[i].id, w = i === NS ? 'organics made' : ROLE_WORD[id]; if (!w || !io[i]) continue; tot += Math.abs(io[i]); (io[i] < 0 ? ins : outs).push([w, Math.abs(io[i])]); }
     if (!(tot > 0)) return null;
     function top(L) { var m = {}; L.forEach(function (x) { m[x[0]] = (m[x[0]] || 0) + x[1]; }); return Object.keys(m).map(function (k) { return [k, m[k]]; }).sort(function (a, b) { return b[1] - a[1]; }).filter(function (x) { return x[1] > 0.1 * tot; }).slice(0, 3).map(function (x) { return x[0]; }); }
     return { takes: top(ins), gives: top(outs) };
   }
   function roleText(r) { if (!r || (!r.takes.length && !r.gives.length)) return null;   // organics a cell makes stay inside as its food store
-    var gives = r.gives.filter(function (x) { return x !== 'organics'; }), makes = r.gives.length !== gives.length, parts = [];
-    if (r.takes.length) parts.push('takes in ' + r.takes.join(' + ')); if (makes) parts.push('makes organics'); if (gives.length) parts.push('gives off ' + gives.join(' + '));
+    var gives = r.gives.filter(function (x) { return x !== 'organics made'; }), makes = r.gives.length !== gives.length, takes = r.takes.filter(function (x) { return x !== 'organics made'; }), parts = [];
+    r = { takes: takes, gives: gives };
+    var leaks = makes && gives.indexOf('organics') >= 0, other = gives.filter(function (x) { return !(leaks && x === 'organics'); });
+    if (r.takes.length) parts.push('takes in ' + r.takes.join(' + ')); if (makes) parts.push(leaks ? 'makes organics (leaks a little)' : 'makes organics'); if (other.length) parts.push('gives off ' + other.join(' + '));
     return parts.join(', '); }
   function formName(sig) {
     var h = {}; sig.split('+').forEach(function (x) { h[x] = 1; });
@@ -2264,7 +2269,7 @@ var EvoSim = (function () {
     return {
       role: roleText(roleOf(a.io)),
       io: (function () { if (!a.io) return null; var hrs = Math.max(1, (S.t - a.born) / 3600), o = [];   // measured average flow, µmol per hour
-        for (var q = 0; q <= NS; q++) { var w = ROLE_WORD[q === NS ? 'DOM' : SPECIES[q].id]; if (w && a.io[q]) o.push([w, a.io[q] * 1000 / hrs]); } return o; })(),
+        for (var q = 0; q <= NS; q++) { var w = q === NS ? 'organics made' : ROLE_WORD[SPECIES[q].id]; if (w && a.io[q]) o.push([w, a.io[q] * 1000 / hrs]); } return o; })(),
       id: a.id, B: a.B, D: a.D, E: a.E, gen: a.gen, born: a.born, att: a.att, gid: a.g, hue: G.hue, symbiont: a.sym >= 0 && S.geno[a.sym] ? { gid: a.sym, hue: S.geno[a.sym].hue, abilities: FUNCS.filter(function (f, fi) { return pheno(S, a.sym).F[fi] > 0.3 && SYM_SET[fi]; }).map(function (f) { return f.name; }) } : null, lineageDepth: depth - 1, genomeLength: G.seq.length,
       seq: G.seq, relatives: G.n, F: Array.from(P.F),
       topt: toptOf(phx(S, a)) - 273.15, rec: recOf(phx(S, a)), immune: a.sp ? a.sp.length : 0,
