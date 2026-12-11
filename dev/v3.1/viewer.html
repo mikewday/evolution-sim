@@ -309,7 +309,7 @@ var workerSrc = document.getElementById('simcode').textContent + '\n(' + functio
     if (!paused) {
       var simStart = S.t, t0 = performance.now();
       carry += dtw * speed;
-      if (carry > speed * 0.5) carry = speed * 0.5;
+      if (carry > Math.max(speed * 0.5, EvoSim.DT)) carry = Math.max(speed * 0.5, EvoSim.DT);   // never below one step, or slow speeds would never advance
       while (carry >= EvoSim.DT && performance.now() - t0 < 40) {
         if (isReplay && S.step >= replayEnd) { paused = true; postMessage({ type: 'replayEnd' }); break; }
         EvoSim.step(S); carry -= EvoSim.DT;
@@ -409,6 +409,7 @@ function handle(m, fromReplay) {
   if (!m.check && F && F.check) m.check = F.check;
   if (!m.hist && F && F.hist) m.hist = F.hist;
   if (looking) { pendingF = m; if (!fromReplay) liveF = m; return; }   // the picture holds still while you look; the pond keeps running
+  glideSetup(m, F);
   F = m; if (!fromReplay) liveF = m;
 }
 
@@ -593,9 +594,27 @@ var lastDraw = performance.now(), lastSimT = 0, panInit = false, sedH = new Floa
 // Saver: when nobody has touched the page for 5 minutes, the picture updates only every few seconds, leaving the CPU to the world.
 var lastInput = performance.now(), lastSaverFrame = 0, SAVER_MS = 5 * 60 * 1000, saverOn = false;
 ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (ev) { window.addEventListener(ev, function () { lastInput = performance.now(); if (saverOn) { saverOn = false; document.getElementById('saverNote').style.display = 'none'; } }, { passive: true }); });
+// At slow speeds a step (one sim-minute) arrives about once a second; instead of jumping, each colony glides to its new place over that time
+function glideSetup(m, old) {
+  if (!m.cells || !old || !old.cells) return;
+  if (old.step === m.step) { if (old._to) { m._from = old._from; m._t0 = old._t0; m._dur = old._dur; m._to = new Float32Array(m.ids.length * 2); for (var q = 0; q < m.ids.length; q++) { m._to[q * 2] = m.cells[q * 19]; m._to[q * 2 + 1] = m.cells[q * 19 + 1]; } m._fromIds = old._fromIds; glideApply(m); } return; }
+  var sp = SPEEDS[speedIdx][1]; if (sp > 3600 || paused) return;
+  var prev = new Map(); for (var i = 0; i < old.ids.length; i++) prev.set(old.ids[i], i);
+  var n = m.ids.length; m._to = new Float32Array(n * 2); m._from = new Float32Array(n * 2);
+  for (var q = 0; q < n; q++) { var x = m.cells[q * 19], y = m.cells[q * 19 + 1], j = prev.get(m.ids[q]); m._to[q * 2] = x; m._to[q * 2 + 1] = y;
+    var fx = x, fy = y; if (j !== undefined) { fx = old.cells[j * 19]; fy = old.cells[j * 19 + 1]; if (Math.abs(fx - x) > 0.6 || Math.abs(fy - y) > 0.6) { fx = x; fy = y; } }   // wrapped round or carried far: just place it
+    m._from[q * 2] = fx; m._from[q * 2 + 1] = fy; }
+  m._t0 = performance.now(); m._dur = Math.min(1500, 1000 * E.DT / sp); glideApply(m);
+}
+function glideApply(f) {
+  if (!f || !f._to) return; var u = Math.min(1, (performance.now() - f._t0) / f._dur), n = f.ids.length;
+  for (var q = 0; q < n; q++) { f.cells[q * 19] = f._from[q * 2] + (f._to[q * 2] - f._from[q * 2]) * u; f.cells[q * 19 + 1] = f._from[q * 2 + 1] + (f._to[q * 2 + 1] - f._from[q * 2 + 1]) * u; }
+  if (u >= 1) { f._to = null; f._from = null; }
+}
 function draw() {
   requestAnimationFrame(draw);
   if (!worldOn) return;
+  if (F && F._to) glideApply(F);
   var nowS = performance.now();
   if (!replaying && nowS - lastInput > SAVER_MS) {
     if (!saverOn) { saverOn = true; document.getElementById('saverNote').style.display = 'block'; }
