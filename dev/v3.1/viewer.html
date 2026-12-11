@@ -1112,7 +1112,7 @@ function howTick(now) {
 }
 // ---------- Molecules: small ball-and-stick drawings used by "How it works" and the cell view ----------
 var MOL = (function () {
-  var C = { C: '#5a5f66', O: '#e2554a', H: '#f2f4f6', N: '#4f7de0', P: '#f09a3a', S: '#e8cf3a', Fe: '#c0603a' };
+  var C = { C: '#5a5f66', O: '#e2554a', H: '#f2f4f6', N: '#4f7de0', P: '#f09a3a', S: '#e8cf3a', Fe: '#9a6a3a' };
   // atoms: [element, dx, dy] in units of the molecule size
   var A = {
     'CO₂': [['O', -1, 0], ['C', 0, 0], ['O', 1, 0]], 'O₂': [['O', -0.5, 0], ['O', 0.5, 0]], 'oxygen': [['O', -0.5, 0], ['O', 0.5, 0]],
@@ -1233,6 +1233,7 @@ function cvTick(now) {
   if (CV.mode === 'body') { cvDrawBody(g, w, h, t); return; }
   var hue = d.hue, elong = d.body && d.body.elong > 0.3, cx = w / 2, cy = h / 2 + 6;
   var RY = Math.min(h * 0.34, w * 0.3), RX = Math.min(w * 0.44, RY * (elong ? 1.55 : 1.12)), rot = CV.yaw, pts = [], K = Math.max(0.85, Math.min(1.7, RY / 120));   // parts grow with the cell on big screens
+  var mpts = []; function MD(m, x, y, sz, a, role) { MOL.draw(g, m, x, y, sz, a); if (a === undefined || a > 0.25) mpts.push({ x: x, y: y, m: m, role: role }); }
   function ell(a, o) { return [cx + Math.cos(a + rot) * (RX + o), cy + Math.sin(a + rot) * (RY + o)]; }
   function normA(a) { return Math.atan2(Math.sin(a + rot) * RX, Math.cos(a + rot) * RY); }
   // the water
@@ -1243,7 +1244,7 @@ function cvTick(now) {
   var io = (d.io || []).filter(function (x) { return x[0] !== 'organics made'; }), mx = 1e-9; io.forEach(function (x) { mx = Math.max(mx, Math.abs(x[1])); });
   io.forEach(function (x, oi) { var nq = 2 + Math.round(3 * Math.abs(x[1]) / mx), inn = x[1] < 0;
     for (var q = 0; q < nq; q++) { var u = (t * 0.12 + q / nq + oi * 0.137) % 1, an = oi * 2.4 + q * 1.3 + (inn ? 0.4 : 2.0), r = inn ? 1.55 - u * 0.45 : 1.1 + u * 0.55;
-      MOL.draw(g, x[0], cx + Math.cos(an) * RX * r, cy + Math.sin(an) * RY * r, 5 * K, inn ? 0.35 + 0.55 * u : 0.9 * (1 - u)); } });
+      MD(x[0], cx + Math.cos(an) * RX * r, cy + Math.sin(an) * RY * r, 5 * K, inn ? 0.35 + 0.55 * u : 0.9 * (1 - u), inn ? 'in the water, being taken in by this cell' : (x[0] === 'organics' ? 'leaking out of this cell into the water' : 'given off by this cell into the water')); } });
   // tails behind the cell
   CV.parts.forEach(function (p) { if (p.k !== 'motor') return; var e = ell(p.a, 6), na = normA(p.a), ux = Math.cos(na), uy = Math.sin(na);
     g.strokeStyle = 'hsla(' + hue + ',25%,82%,.8)'; g.lineWidth = 1.8; g.beginPath();
@@ -1264,7 +1265,7 @@ function cvTick(now) {
   // its food store: the organics it has made or taken in stay inside (count grows with its measured stored sugar)
   var nSug = Math.max(0, Math.min(24, Math.round(Math.log(1 + d.D * 1e6) * 2.2)));
   for (var si = 0; si < nSug; si++) { var sa = si * 2.399 + rot * 0.6, sr = 0.55 + 0.3 * ((si * 0.618) % 1);
-    MOL.draw(g, 'organics', cx + Math.cos(sa + Math.sin(t * 0.3 + si) * 0.05) * RX * sr, cy + Math.sin(sa + Math.sin(t * 0.3 + si) * 0.05) * RY * sr, 4.2 * K, 0.55); }
+    MD('organics', cx + Math.cos(sa + Math.sin(t * 0.3 + si) * 0.05) * RX * sr, cy + Math.sin(sa + Math.sin(t * 0.3 + si) * 0.05) * RY * sr, 4.2 * K, 0.55, 'stored inside as food'); }
   // membrane: two layers of lipid heads, thicker with a toughening protein; a cell wall is an outer coat
   var tough = I('MEMB') > 0.3, band = tough ? 4.6 : 3.6;
   g.lineWidth = band * 1.7; g.strokeStyle = 'rgba(246,189,136,.22)'; g.beginPath(); g.ellipse(cx, cy, RX, RY, 0, 0, 6.283); g.stroke();
@@ -1297,15 +1298,20 @@ function cvTick(now) {
     if (sel) { g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.arc(0, 0, 11, 0, 6.283); g.stroke(); }
     g.restore();
     // what each part moves or makes
-    if (p.k === 'pump') { var u = (t * 0.3 + p.phase / 6.283) % 1, rr = (26 - u * 52) * K; MOL.draw(g, p.cargo, x + Math.cos(na) * rr, y + Math.sin(na) * rr, 4.5 * K, u < 0.85 ? 1 : (1 - u) / 0.15); }
+    if (p.k === 'pump') { var u = (t * 0.3 + p.phase / 6.283) % 1, rr = (26 - u * 52) * K; MD(p.cargo, x + Math.cos(na) * rr, y + Math.sin(na) * rr, 4.5 * K, u < 0.85 ? 1 : (1 - u) / 0.15, 'being pumped into the cell'); }
     if (p.k === 'pigment' && light) { g.strokeStyle = 'rgba(255,226,122,' + (0.16 + 0.12 * Math.sin(t * 3 + p.phase)).toFixed(2) + ')'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(sunX, sunY); g.lineTo(x, y); g.stroke(); }
-    if (p.k === 'enzyme') { var ph = (t * 0.32 + p.phase / 6.283) % 1;
-      if (ph < 0.5) (p.ins || []).forEach(function (m, mi) { var r2 = ((0.5 - ph) * 40 + 9) * K, a2 = p.phase + mi * 2.3; MOL.draw(g, m, x + Math.cos(a2) * r2, y + Math.sin(a2) * r2, 3.8 * K, 0.95); });
-      else (p.outs || []).forEach(function (m, mi) { var u5 = (ph - 0.5) * 2, r3 = (u5 * 22 + 9) * K, a3 = p.phase + 1.2 + mi * 2.3, mxp = x + Math.cos(a3) * r3, myp = y + Math.sin(a3) * r3;
+    if (p.k === 'enzyme') { var ph = (t * 0.32 + p.phase / 6.283) % 1, ezn = p.g.enz.name || 'enzyme', nin = (p.ins || []).length || 1, nout = (p.outs || []).length || 1;
+      if (ph < 0.45) (p.ins || []).forEach(function (m, mi) { var a2 = p.phase + mi * 6.283 / nin, r2 = (Math.max(0, 0.35 - ph) * 70 + 13) * K;   // each starting molecule comes in to its own site and waits there
+        MD(m, x + Math.cos(a2) * r2, y + Math.sin(a2) * r2, 3.8 * K, 0.95, 'docking on the ' + ezn + ' enzyme, to be used up'); });
+      else if (ph < 0.55) { var pu = (ph - 0.45) / 0.1; g.strokeStyle = 'rgba(255,240,170,' + (0.9 * (1 - pu)).toFixed(2) + ')'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, (8 + pu * 10) * K, 0, 6.283); g.stroke(); }   // the reaction
+      else (p.outs || []).forEach(function (m, mi) { var u5 = (ph - 0.55) / 0.45, r3 = (u5 * 22 + 11) * K, a3 = p.phase + 1.57 + mi * 6.283 / nout, mxp = x + Math.cos(a3) * r3, myp = y + Math.sin(a3) * r3;
         if (m !== 'organics') { var ang5 = Math.atan2((y - cy) / RY, (x - cx) / RX), tx5 = cx + Math.cos(ang5) * RX * 1.3, ty5 = cy + Math.sin(ang5) * RY * 1.3; mxp = x + (tx5 - x) * u5; myp = y + (ty5 - y) * u5; }   // gases and ions it makes leave through the membrane
-        MOL.draw(g, m, mxp, myp, 4 * K, m === 'organics' ? 1 - u5 * 0.45 : 1 - u5 * 0.8); }); }
+        MD(m, mxp, myp, 4 * K, m === 'organics' ? 1 - u5 * 0.45 : 1 - u5 * 0.8, m === 'organics' ? 'just made by the ' + ezn + ' enzyme; kept as food' : 'just made by the ' + ezn + ' enzyme, leaving the cell'); }); }
   });
-  CV.pts = pts;
+  CV.pts = pts; CV.mpts = mpts;
+  if (CV.molTag && t < CV.molTag.until) { var mt = CV.molTag; g.font = '12px system-ui, sans-serif'; var mtw = g.measureText(mt.name).width + 12, mtx = Math.max(4, Math.min(w - mtw - 4, mt.x - mtw / 2)), mty = Math.max(4, mt.y - 30);
+    g.globalAlpha = Math.min(1, (mt.until - t) / 0.6); g.fillStyle = 'rgba(8,20,26,.92)'; g.strokeStyle = 'rgba(127,227,192,.7)'; g.lineWidth = 1; g.beginPath(); g.roundRect(mtx, mty, mtw, 20, 6); g.fill(); g.stroke();
+    g.fillStyle = '#dff'; g.textAlign = 'left'; g.fillText(mt.name, mtx + 6, mty + 14); g.strokeStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.arc(mt.x, mt.y, 9 * K, 0, 6.283); g.stroke(); g.globalAlpha = 1; }
   if (CV.labels) { g.font = '11px system-ui, sans-serif'; var seen = {};
     CV.parts.forEach(function (p) { var key = p.k === 'pump' ? 'pump' + p.cargo : p.k === 'enzyme' ? 'enz' + p.gi : p.k; if (seen[key]) return; seen[key] = 1;
       var q = pts.filter(function (z) { return z.p === p; })[0]; if (!q) return;
@@ -1397,6 +1403,8 @@ function cvAncTicks() {   // a mark on the timeline for each change: green for g
 function cvPick(cx, cy) {
   if (CV.mode === 'body') { var bq = null, bb = 26; (CV.bodyPts || []).forEach(function (q) { var dd = Math.hypot(q.x - cx, q.y - cy); if (dd < bb) { bb = dd; bq = q; } }); if (bq) cvSetMode('cell', bq.r); return; }
   var best = null, bd = 20; CV.pts.forEach(function (q) { var dd = Math.hypot(q.x - cx, q.y - cy); if (dd < bd) { bd = dd; best = q.p; } });
+  var bm = null, bmd = 14; (CV.mpts || []).forEach(function (q) { var dd = Math.hypot(q.x - cx, q.y - cy); if (dd < bmd) { bmd = dd; bm = q; } });
+  if (bm && (!best || bmd < bd * 0.8)) { var nm = MOLNAME[bm.m] || bm.m; CV.molTag = { name: nm, x: bm.x, y: bm.y, until: (performance.now() - CV.t0) / 1000 + 3.5 }; CV.sel = null; cvMolInfo(bm, nm); return; }
   CV.sel = best; cvInfo(best);
 }
 function cvProteinStrip(g) {   // the amino-acid chain with its working parts marked
@@ -1409,6 +1417,14 @@ function cvProteinStrip(g) {   // the amino-acid chain with its working parts ma
   var h = '<div class="cvChain">';
   for (var i = 0; i < p.length; i++) h += '<span class="aa ' + mark[i] + '" title="' + (i + 1) + ' ' + p[i] + (tip[i] ? ': ' + tip[i] : '') + '">' + p[i] + '</span>';
   return h + '</div><div class="cvKey"><span class="aa tm">I</span> membrane helix <span class="aa site">W</span> binding site <span class="aa cat">H</span> catalytic <span class="aa dna">K</span> DNA grip <span class="aa flt">G</span> channel filter</div>';
+}
+var MOLNAME = { 'CO₂': 'carbon dioxide (CO₂)', 'O₂': 'oxygen (O₂)', oxygen: 'oxygen (O₂)', 'H₂': 'hydrogen (H₂)', hydrogen: 'hydrogen (H₂)', 'CH₄': 'methane (CH₄)', methane: 'methane (CH₄)',
+  'NH₃': 'ammonia (NH₃)', ammonia: 'ammonia (NH₃)', phosphate: 'phosphate (PO₄)', 'PO₄': 'phosphate (PO₄)', sulfate: 'sulfate (SO₄)', 'SO₄²⁻': 'sulfate (SO₄)', 'H₂S': 'hydrogen sulfide (H₂S)', 'hydrogen sulfide': 'hydrogen sulfide (H₂S)',
+  nitrate: 'nitrate (NO₃)', 'NO₃⁻': 'nitrate (NO₃)', 'N₂': 'nitrogen gas (N₂)', 'nitrogen gas': 'nitrogen gas (N₂)', 'dissolved iron': 'dissolved iron (Fe²⁺)', 'Fe²⁺': 'dissolved iron (Fe²⁺)', rust: 'rust (iron oxide)', 'Fe₂O₃': 'rust (iron oxide)',
+  'iron sulfide': 'iron sulfide (FeS)', FeS: 'iron sulfide (FeS)', organics: 'organics (sugar-like food)', 'dead matter': 'dead matter', light: 'light', sunlight: 'sunlight' };
+function cvMolInfo(q, nm) {
+  var box = document.getElementById('cvInfo'), ic = '<canvas class="molIcon" data-m="' + esc(q.m) + '" width="44" height="28"></canvas>';
+  box.innerHTML = '<h4>' + ic + ' ' + esc(nm.charAt(0).toUpperCase() + nm.slice(1)) + '</h4><div class="cvSub">' + esc(q.role.charAt(0).toUpperCase() + q.role.slice(1)) + '.</div><div class="cvSub" style="margin-top:8px">Atoms: grey carbon, red oxygen, white hydrogen, blue nitrogen, orange phosphorus, yellow sulfur, brown iron. Tap empty water to go back.</div>' + cvLegend();
 }
 function cvInfo(p) {
   var box = document.getElementById('cvInfo'), d = CV.d;
