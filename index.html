@@ -887,7 +887,7 @@ var EvoSim = (function () {
       for (i = VN[vi].x0; i < VN[vi].x1; i++) {
         k = FB[i] * NX + i;
         var h = VENT_HEAT * vs * S.surge * DT / nv; T[k] += h / CAP; S.ledger.ventHeat += h;
-        for (var id in VENT_FLUX) { s = IDX[id]; var amt = VENT_FLUX[id] * (vmix[id] || 1) * vs * S.surge * DT / nv; A[s * N + k] += amt; acct(S.crust, S.crustC, s, -amt); }
+        for (var id in VENT_FLUX) { s = IDX[id]; var amt = VENT_FLUX[id] * (vmix[id] || 1) * vs * S.surge * DT / nv; A[s * N + k] += amt; acct(S.crust, S.crustC, s, -amt); (S._vadd || (S._vadd = new Float64Array(NS)))[s] += amt; }
       }
     }
     // Rivers: once land rises, weathered rock washes in at the left shore
@@ -1816,7 +1816,7 @@ var EvoSim = (function () {
   // ---- Why it happened: the day before an event, from the hourly snapshots (what ran out or built up, which forms rose or fell, why colonies died) ----
   var WHYN = { H2: 'hydrogen', CO2: 'CO₂', O2: 'oxygen', DOM: 'dissolved organics', NH3: 'ammonia', PO4: 'phosphate', CH4: 'methane', H2S: 'hydrogen sulfide', Fe: 'dissolved iron', NO3: 'nitrate', SO4: 'sulfate' };
   var WHY_MIN = { H2: 1e-6, CO2: 1e-5, O2: 1e-7, DOM: 1e-6, NH3: 1e-6, PO4: 1e-7, CH4: 1e-6, H2S: 1e-6, Fe: 1e-7, NO3: 1e-7, SO4: 1e-6 };
-  function formPlural(nm) { var l = nm.charAt(0).toLowerCase() + nm.slice(1); return /→|[^a-z]$/.test(l) ? 'colonies of “' + l + '”' : l + 's'; }
+  function formPlural(nm) { var l = nm.charAt(0).toLowerCase() + nm.slice(1); return /→|[^a-z]$|s$| from /.test(l) ? 'colonies of “' + l + '”' : l + 's'; }
   function formLabel(S, sg) { var f = S.forms[sg]; return f ? formPlural(f.name) : 'other forms'; }
   function whyText(S) {
     var D = S.dcs; if (!D || D.length < 2) return null;
@@ -1833,12 +1833,57 @@ var EvoSim = (function () {
       var dn = ch.filter(function (c) { return c[1] - c[2] >= Math.max(5, 0.4 * c[1]); }).sort(function (a, b) { return (b[1] - b[2]) - (a[1] - a[2]); }).slice(0, 2);
       var fp = up.map(function (c) { return formLabel(S, c[0]) + ' grew from ' + c[1] + ' to ' + c[2]; }).concat(dn.map(function (c) { return formLabel(S, c[0]) + ' fell from ' + c[1] + ' to ' + c[2]; }));
       if (fp.length) out.push(fp.join('; ').replace(/^./, function (x) { return x.toUpperCase(); }) + '.'); }
-    var res = [];
-    for (var c in WHYN) { var a0 = e0[c], a1 = e1[c]; if (a0 === undefined || a1 === undefined) continue; var m = WHY_MIN[c];
-      if (a0 > m && a1 < a0 * 0.5) res.push([1 - a1 / a0, WHYN[c] + ' in the water fell ' + Math.round(100 * (1 - a1 / a0)) + '%']);
-      else if (a1 > m && a1 > Math.max(a0, m) * 2) res.push([Math.min(5, a1 / Math.max(a0, m)) / 5, WHYN[c] + ' rose ' + (a1 / Math.max(a0, m) >= 10 ? 'more than 10' : (a1 / Math.max(a0, m)).toFixed(1)) + '-fold']); }
+    // what changed in the water, and why: who used it up or made it, what the vents added, and what else (mud, air, chemistry) did
+    var res = [], i0 = D.indexOf(old), win = D.slice(i0 + 1), fallers = {};
+    if (f0 && f1) for (var fk2 in f0) if ((f1[fk2] || 0) < f0[fk2] * 0.6) fallers[fk2] = 1;
+    function shares(L, tot) { return L.filter(function (x) { return x[1] >= 0.08 * tot; }).slice(0, 3).map(function (x) { return formLabel(S, x[0]) + ' (' + Math.round(100 * x[1] / tot) + '%)'; }).join(', '); }
+    function amt(x, base) { var r = x / base; return r >= 1.95 ? r.toFixed(r >= 10 ? 0 : 1) + ' times what the water held' : Math.round(100 * r) + '% of what the water held'; }
+    for (var c in WHYN) { var a0 = e0[c], a1 = e1[c]; if (a0 === undefined || a1 === undefined) continue; var m = WHY_MIN[c], fell = a0 > m && a1 < a0 * 0.5, rose = a1 > m && a1 > Math.max(a0, m) * 2;
+      if (!fell && !rose) continue;
+      var U = 0, Mk = 0, V = 0, Um = {}, Mm = {}, have = false;
+      win.forEach(function (h) { var w = h[4] && h[4][c]; if (!w) return; have = true; U += w.u; Mk += w.m; V += w.v; w.U.forEach(function (x) { Um[x[0]] = (Um[x[0]] || 0) + x[1]; }); w.M.forEach(function (x) { Mm[x[0]] = (Mm[x[0]] || 0) + x[1]; }); });
+      var pool0 = a0 * N * VOL_L, pool1 = a1 * N * VOL_L, base = Math.max(pool0, pool1, 1e-12), other = (pool1 - pool0) + U - Mk - V;
+      var Ul = Object.keys(Um).map(function (k) { return [k, Um[k]]; }).sort(function (a, b) { return b[1] - a[1]; }), Ml = Object.keys(Mm).map(function (k) { return [k, Mm[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
+      var t = WHYN[c].replace(/^./, function (x) { return x.toUpperCase(); }) + (fell ? ' in the water fell ' + Math.round(100 * (1 - a1 / a0)) + '%' : ' rose ' + (a1 / Math.max(a0, m) >= 10 ? 'more than 10' : (a1 / Math.max(a0, m)).toFixed(1)) + '-fold');
+      if (have) {
+        var why = [];
+        if (fell) {
+          if (V > 0.05 * pool0 && U > 0.15 * pool0) why.push('colonies used it about as fast as it came in — they took up ' + Math.round(100 * U / V) + '% as much as the vents added' + (Ul.length ? ', mostly ' + shares(Ul, U) : ''));
+          else if (U > 0.15 * pool0) why.push('colonies took up ' + amt(U, pool0) + ' at the start' + (Ul.length ? ', mostly ' + shares(Ul, U) : '') + ', and the vents added almost none back');
+          else if (V <= 0.05 * pool0) why.push('little was being added by the vents');
+          if (other < -0.15 * Math.max(pool0, V)) why.push('a large share also went into the mud, the air or chemical reactions');
+          if (Mk > 0.1 * Math.max(pool0, U)) why.push('some was made by ' + shares(Ml, Mk));
+          var hit = Ul.filter(function (x) { return fallers[x[0]] && x[1] >= 0.1 * U; }).map(function (x) { return x[0]; });
+          if (hit.length) { var pk = hit.map(function (h) { var p = 0; win.forEach(function (hh) { if (hh[3] && hh[3][h] > p) p = hh[3][h]; }); return formLabel(S, h) + ' (peak ' + Math.max(p, f0[h] || 0) + ', now ' + ((f1 && f1[h]) || 0) + ')'; });
+            why.push('the forms that relied on it then crashed: ' + pk.join(', ')); }
+        } else {
+          if (V > 0.15 * base && V > Mk) why.push(U > 0.85 * V ? 'colonies used nearly all the vents released (' + Math.round(100 * U / V) + '%' + (Ul.length ? ', mostly ' + shares(Ul, U) : '') + '), so the small surplus built up' + (dn && dn.length ? ' as their numbers fell' : '')
+            : U < 0.1 * V ? 'the vents released far more than colonies used' : 'the vents released it faster than colonies used it (they took up ' + Math.round(100 * U / V) + '% of it' + (Ul.length ? ', mostly ' + shares(Ul, U) : '') + ')');
+          else if (Mk > 0.15 * base) why.push('made by ' + (Ml.length ? shares(Ml, Mk) : 'colonies') + (U > 0.15 * Mk ? ', faster than ' + shares(Ul, U) + ' used it' : ''));
+          if (other > 0.15 * Math.max(base, V, Mk)) why.push('some came out of the mud or the air, or from chemical reactions');
+        }
+        if (why.length) t += ': ' + why.join('; ');
+      }
+      res.push([fell ? 1 - a1 / a0 : Math.min(5, a1 / Math.max(a0, m)) / 5, t + '.']); }
     res.sort(function (a, b) { return b[0] - a[0]; });
-    if (res.length) out.push(res.slice(0, 3).map(function (r) { return r[1]; }).join(', ').replace(/^./, function (x) { return x.toUpperCase(); }) + '.');
+    if (res.length) out.push(res.slice(0, 4).map(function (r) { return r[1]; }).join(' '));
+    if (e0.vent !== undefined && e1.vent !== undefined && e0.vent > 0) { var vr = e1.vent / e0.vent; if (vr < 0.7) out.push('Vent output dropped ' + Math.round(100 * (1 - vr)) + '%.'); else if (vr > 1.5) out.push('Vent output rose ' + vr.toFixed(1) + '-fold.'); }
+    // forms that crashed: what they lived on, and whether its supply kept up with demand
+    var saidSupply = {};
+    if (crash0()) for (var ev2 = S.events.length - 1; ev2 >= 0 && S.t - S.events[ev2].t < 2 * DAY; ev2--) if (/^Vent surge ends/.test(S.events[ev2].msg)) {
+      out.push('A vent surge had ended ' + Math.round((S.t - S.events[ev2].t) / 3600) + ' hours earlier: the extra hydrogen and minerals that let numbers boom stopped, and the vents went back to their usual output.'); break; }
+    function crash0() { for (var kq in fallers) if (f0[kq] >= 20) return true; return false; }
+    var crash = Object.keys(fallers).filter(function (k) { return f0[k] >= 20; }).sort(function (a, b) { return (f0[b] - ((f1 && f1[b]) || 0)) - (f0[a] - ((f1 && f1[a]) || 0)); }).slice(0, 2);
+    crash.forEach(function (k) { var need = {}; win.forEach(function (h) { if (!h[4]) return; for (var c2 in h[4]) h[4][c2].U.forEach(function (x) { if (x[0] === k) need[c2] = (need[c2] || 0) + x[1]; }); });
+      var main = Object.keys(need).filter(function (c2) { return c2 !== 'NH3' && c2 !== 'PO4' && c2 !== 'H2S'; }).sort(function (a, b) { return need[b] - need[a]; })[0] || Object.keys(need).sort(function (a, b) { return need[b] - need[a]; })[0];
+      if (!main) return; var Ut = 0, Vt = 0, pk = 0; win.forEach(function (h) { var w = h[4] && h[4][main]; if (w) { Ut += w.u; Vt += w.v; } if (h[3] && h[3][k] > pk) pk = h[3][k]; });
+      var line = formLabel(S, k).replace(/^./, function (x) { return x.toUpperCase(); }) + ' live mainly on ' + WHYN[main] + '; they went from ' + Math.max(pk, f0[k]) + ' at their peak to ' + ((f1 && f1[k]) || 0) + '.';
+      var hv = win.map(function (h) { return h[4] && h[4][main] ? h[4][main].v : 0; }), hn = Math.floor(hv.length / 2), va = 0, vb = 0; for (var q = 0; q < hv.length; q++) { if (q < hn) va += hv[q]; else vb += hv[q]; }
+      va /= Math.max(1, hn); vb /= Math.max(1, hv.length - hn);
+      if (!saidSupply[main]) { saidSupply[main] = 1;
+        if (va > 0 && vb < 0.7 * va) line += ' The vents’ ' + WHYN[main] + ' supply fell ' + Math.round(100 * (1 - vb / va)) + '% during the day, so there was less to share.';
+        if (Vt > 0 && Ut > 0.7 * Vt) line += ' All colonies together were using ' + Math.round(100 * Ut / Vt) + '% of what the vents supplied — almost nothing to spare, so colonies away from the vents' + (pk > f0[k] * 1.2 ? ', or that arrived as numbers grew,' : '') + ' went hungry.'; }
+      out.push(line); });
     var d0 = old[1] || {}, d1 = now[1] || {}, dp = [], tot = 0;
     for (c in CAUSE) { var dv = (d1[c] || 0) - (d0[c] || 0); if (dv > 0) { dp.push([c, dv]); tot += dv; } }
     if (tot >= 5) { dp.sort(function (a, b) { return b[1] - a[1]; }); out.push(tot.toLocaleString() + ' colonies died, mostly from ' + dp.slice(0, 2).map(function (p) { return CAUSE[p[0]] + ' (' + Math.round(100 * p[1] / tot) + '%)'; }).join(' and ') + '.'); }
@@ -1848,7 +1893,7 @@ var EvoSim = (function () {
   }
   function sigDiff(a, b) {   // what one form has that another lacks, in words
     var A = {}, B = {}; (a || '').split('+').forEach(function (x) { A[x] = 1; }); (b || '').split('+').forEach(function (x) { B[x] = 1; });
-    function nm(t) { if (/^R\d+$/.test(t)) { var R = RXP[+t.slice(1)]; return R.name || R.text; } if (t === 'SYM') return 'a partner kept inside'; if (t === 'SYMLIGHT') return 'a light-catching partner'; return FI[t] !== undefined ? FUNCS[FI[t]].name.toLowerCase() : null; }
+    function nm(t) { if (/^R\d+$/.test(t)) { var R = RXP[+t.slice(1)]; return R.name || rxNoun(+t.slice(1)).replace(/^cell /, '') + ' (' + R.text + ')'; } if (t === 'SYM') return 'a partner kept inside'; if (t === 'SYMLIGHT') return 'a light-catching partner'; return FI[t] !== undefined ? FUNCS[FI[t]].name.toLowerCase() : null; }
     var gain = Object.keys(B).filter(function (t) { return !A[t] && t !== 'NONE'; }).map(nm).filter(Boolean), lose = Object.keys(A).filter(function (t) { return !B[t] && t !== 'NONE'; }).map(nm).filter(Boolean);
     return (gain.length ? 'gained ' + gain.join(', ') : '') + (gain.length && lose.length ? '; ' : '') + (lose.length ? 'lost ' + lose.join(', ') : '');
   }
@@ -2414,7 +2459,13 @@ var EvoSim = (function () {
     if (P.symbiont !== undefined) { sig.push('SYM'); if (SYMLIGHT(P)) sig.push('SYMLIGHT'); }
     return sig.join('+') || 'NONE'; }
   function SYMLIGHT(P) { var Y = phenoCache.get(P.symbiont); return !!(Y && (Y.F[FI.PIG] > 0.3 || Y.F[FI.E_PHOTO] > 0.3)); }
-  function rxNoun(r) { var R = RXP[r]; return R.noun || ('cell running ' + R.text); }
+  var RX_WORD = { 'H₂': 'hydrogen', 'CO₂': 'CO₂', 'CH₄': 'methane', 'O₂': 'oxygen', 'H₂S': 'hydrogen sulfide', 'NH₃': 'ammonia', 'N₂': 'nitrogen', 'organics': 'organics', 'S': 'sulfur', 'Fe²⁺': 'iron', 'FeS': 'iron sulfide', 'Fe₂O₃': 'rust', 'NO₃⁻': 'nitrate', 'SO₄²⁻': 'sulfate', 'light': 'light', 'NO₂⁻': 'nitrite' };
+  function rxNoun(r) { var R = RXP[r]; if (R.noun) return R.noun;   // an unnamed reaction: say what it makes from what
+    var sd = R.text.split('→'); if (sd.length !== 2) return 'cell running ' + R.text;
+    function W(x) { return x.split('+').map(function (t) { return t.trim().replace(/^[0-9.½]+\s*/, ''); }).filter(function (t) { return t && t !== 'H₂O' && t !== 'H⁺' && t !== 'e⁻'; }).map(function (t) { return RX_WORD[t] || t; }); }
+    var ins = W(sd[0]), outs = W(sd[1]), main = outs.filter(function (t) { return t !== 'CO₂'; }); if (!main.length) main = outs;
+    if (!main.length) return 'cell running ' + R.text;
+    return 'cell making ' + main.join(' and ') + (ins.length ? ' from ' + ins.join(' and ') : ''); }
   // A colony's measured role: what its enzymes actually took in and gave off, largest first
   var ROLE_WORD = { CO2: 'CO₂', O2: 'oxygen', H2: 'hydrogen', CH4: 'methane', H2S: 'hydrogen sulfide', NH3: 'ammonia', PO4: 'phosphate', Fe: 'dissolved iron',
     SO4: 'sulfate', DOM: 'organics', FeS: 'iron sulfide', Fe2O3: 'rust', POM: 'dead matter', N2: 'nitrogen gas', NO3: 'nitrate', VIV: 'vivianite' };
@@ -2451,10 +2502,18 @@ var EvoSim = (function () {
   function formsCensus(S, ag) {
     var cur = {}, i;
     for (i = 0; i < ag.length; i++) {
-      var sg = signature(phx(S, ag[i])), c = cur[sg] || (cur[sg] = { n: 0, strains: {}, B: 0, ex: ag[i].g, io: new Float64Array(NS + 1) });
+      var sg = signature(phx(S, ag[i])), c = cur[sg] || (cur[sg] = { n: 0, strains: {}, B: 0, ex: ag[i].g, io: new Float64Array(NS + 1), dl: null });
+      var ai = ag[i];
+      if (S._flowReady) {   // what this colony took in and gave off since the last hourly census (+ made, - used)
+        if (ai.io) { var dl = c.dl || (c.dl = new Float64Array(NS)); for (var qd = 0; qd < NS; qd++) dl[qd] += ai.io[qd] - (ai._io0 ? ai._io0[qd] : 0); }
+        if (ai.nu) { var dl2 = c.dl || (c.dl = new Float64Array(NS)), n0 = ai._nu0 || [0, 0, 0]; dl2[IDX.NH3] -= ai.nu[0] - n0[0]; dl2[IDX.PO4] -= ai.nu[1] - n0[1]; dl2[IDX.H2S] -= ai.nu[2] - n0[2]; }
+      }
+      if (ai.io) ai._io0 = Float64Array.from(ai.io); if (ai.nu) ai._nu0 = [ai.nu[0], ai.nu[1], ai.nu[2]];
       c.n++; c.strains[ag[i].g] = 1; c.B += ag[i].B;
       if (ag[i].io) for (var q9 = 0; q9 <= NS; q9++) { c.io[q9] += ag[i].io[q9]; }
     }
+    if (S._flowReady) { var LF = {}; for (var sgf in cur) if (cur[sgf].dl) LF[sgf] = cur[sgf].dl; S._lifeFlow = LF; } else S._lifeFlow = null;
+    S._flowReady = true;   // after a resume the first hour only sets the starting point
     var reg = S.forms, bootstrap = Object.keys(reg).length === 0, tok = {}, nRare = 0;
     for (var rk0 in reg) { reg[rk0].sig.split('+').forEach(function (x) { tok[x] = 1; }); if (reg[rk0].rare) nRare++; }
     function depth(g) { var d = 0; while (g >= 0 && S.geno[g] && d < 100000) { g = S.geno[g].parent; d++; } return d; }
@@ -2475,7 +2534,7 @@ var EvoSim = (function () {
       }
       if (f) { var rt = roleText(roleOf(c2.io)); if (rt) f.role = rt; f.n = c2.n; f.strains = Object.keys(c2.strains).length; f.B = c2.B; f.last = S.t; f.ex = c2.ex; if (c2.n > f.peak) f.peak = c2.n; if (f.extinct) { f.extinct = false; } if (f.said && f.n >= 20) f.said = false; }   // a real comeback: its next end is news again
     }
-    for (var k in reg) if (!cur[k] || cur[k].n === 0) { if (!reg[k].extinct && reg[k].n > 0) { reg[k].extinct = true; reg[k].n = 0; reg[k].strains = 0; reg[k].died = whyText(S) || null; if (reg[k].peak >= 20 && !reg[k].said) { reg[k].said = true; log(S, reg[k].name + 's have died out.', 'event'); } } }   // once — not each time a few stragglers blink in and out
+    for (var k in reg) if (!cur[k] || cur[k].n === 0) { if (!reg[k].extinct && reg[k].n > 0) { reg[k].extinct = true; reg[k].n = 0; reg[k].strains = 0; reg[k].died = whyText(S) || null; if (reg[k].peak >= 20 && !reg[k].said) { reg[k].said = true; log(S, formPlural(reg[k].name).replace(/^./, function (x) { return x.toUpperCase(); }) + ' have died out.', 'event'); } } }   // once — not each time a few stragglers blink in and out
   }
   // Every hour, check that no matter or energy has appeared or vanished since the last hour. If any has, record it as a
   // 'ledger' event: the viewer keeps a replayable clip from before it, so the exact step can be found and fixed.
@@ -2518,8 +2577,16 @@ var EvoSim = (function () {
     for (var ei = 0; ei < ENV.length; ei++) { var es = IDX[ENV[ei]] * N, et = 0; for (var kk = 0; kk < N; kk++) et += S.A[es + kk]; envM[ENV[ei]] = et / N / VOL_L; }
     var tt = 0; for (var kk2 = 0; kk2 < N; kk2++) tt += S.T[kk2]; envM.T = tt / N - 273.15;
     envM.vir = S.vir.reduce(function (t, v) { return t + (v.n || 0); }, 0);
+    var VNw = ventsNow(S.seed, S.t, S.firsts.ventRand), vsum = 0; for (var vw = 0; vw < VNw.length; vw++) vsum += Math.max(0, VNw[vw].s) * (VNw[vw].x1 - VNw[vw].x0); envM.vent = vsum * (S.surge || 1);
     envM.n = n; var fcM = {}; for (var fk in S.forms) if (S.forms[fk].n >= 3) fcM[fk] = S.forms[fk].n;
-    S.dcs = S.dcs || []; S.dcs.push([S.t, JSON.parse(JSON.stringify(S.dc || {})), envM, fcM]); if (S.dcs.length > 30) S.dcs.shift();
+    var flw = null;
+    if (S._lifeFlow) { flw = {}; for (var wc in WHYN) { var si = IDX[wc], use = 0, make = 0, U = [], M = [];
+        for (var fs in S._lifeFlow) { var v = S._lifeFlow[fs][si]; if (v < 0) { use -= v; U.push([fs, -v]); } else if (v > 0) { make += v; M.push([fs, v]); } }
+        U.sort(function (a, b) { return b[1] - a[1]; }); M.sort(function (a, b) { return b[1] - a[1]; });
+        var va = S._vadd ? S._vadd[si] : 0;
+        if (use || make || va) flw[wc] = { u: use, m: make, v: va, U: U.slice(0, 3), M: M.slice(0, 3) }; } }
+    if (S._vadd) S._vadd.fill(0);
+    S.dcs = S.dcs || []; S.dcs.push([S.t, JSON.parse(JSON.stringify(S.dc || {})), envM, fcM, flw]); if (S.dcs.length > 30) S.dcs.shift();
     for (f = 0; f < NF; f++) {
       var id = FUNCS[f].id;
       if (counts[f] >= 5 && FIRST_TEXT[id] && !S.firsts['fn_' + id]) { S.firsts['fn_' + id] = 1; log(S, FIRST_TEXT[id], 'first'); }
