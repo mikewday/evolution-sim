@@ -89,11 +89,13 @@
   #mini { position:absolute; left:0; right:0; top:0; height:30px; display:none; z-index:5; background:rgba(4,10,14,.55); border-bottom:1px solid var(--line); }
   #mini canvas { position:absolute; left:0; top:0; width:100%; height:100%; touch-action:none; }
   #mini .go { position:absolute; top:3px; height:24px; min-height:24px; padding:0 8px; font-size:11.5px; background:rgba(8,16,20,.85); }
+  #stage.pan #formsBox, #stage.pan #moments, #stage.pan #treeBox { top:30px; }   /* below the pan bar on upright phones */
   #stage.pan #mini { display:block; } #stage.pan #turnTip { display:none !important; } #stage.pan #replayBar { top:36px; }
   #turnTip { display:none; position:absolute; left:50%; top:10px; transform:translateX(-50%); background:rgba(8,14,20,.85); border:1px solid var(--line); border-radius:8px; padding:5px 8px; font-size:12px; z-index:4; white-space:nowrap; }
   #moreBtn { display:none; }
   /* ---- phones and narrow windows: the same controls, rearranged (nothing removed) ---- */
   @media (max-width:700px), (max-height:520px) {
+    #runInfo { display:block; color:var(--dim); font-size:11px; }
     header { padding:6px 10px; } header .sub, header #clockSub, header #lifeLine, header #saveBox { display:none !important; }
     header.expanded #saveBox { display:flex !important; } header.expanded #clockSub, header.expanded #lifeLine { display:block !important; }
     #clock { cursor:pointer; } #clockMain::after { content:' ▾'; color:#8ab; font-size:11px; }
@@ -125,6 +127,7 @@
   #cell .cellbar button { min-height:32px; }
   @media (max-width:640px) { #cell { max-height:58%; font-size:12.5px; } }
   #lifeLine { color:var(--dim); font-size:11px; display:block; }
+  #runInfo { color:var(--dim); font-size:11px; display:block; }
   #spark { position:static; width:100%; height:60px; }
   #pausedBanner { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); background:rgba(10,18,22,.9); border:1px solid var(--warn); color:#ffe2bf; border-radius:12px; padding:12px 18px; font-size:16px; display:none; pointer-events:none; z-index:2; }
   #replayBar { position:absolute; left:50%; top:10px; transform:translateX(-50%); background:rgba(40,24,6,.92); border:1px solid #ffb36b; color:#ffe2bf; border-radius:10px; padding:6px 10px; display:none; align-items:center; gap:10px; font-size:13px; max-width:94%; z-index:3; }
@@ -153,14 +156,37 @@
   #treeCv { position:static; width:100%; display:block; }
   #treeInfo { font-size:12.5px; margin-top:8px; min-height:2em; }
   @media (max-width:640px) { header { flex-wrap:wrap; row-gap:4px; } #saveBox { order:3; width:100%; } header .sub { display:none; } footer { gap:6px; } button { padding:5px 7px; } }
+
+#cellView{position:fixed;inset:0;z-index:60;display:none;background:#06141b;color:#dfe;font:13px system-ui,sans-serif}
+#cellView .cvMain{flex:1;position:relative;min-width:0}
+#cvCanvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#cvTop{position:absolute;left:12px;top:10px;right:12px;display:flex;gap:8px;align-items:center;pointer-events:none}
+#cvTop b{font-size:15px;flex:1;text-shadow:0 1px 3px #000}
+#cvTop button{pointer-events:auto}
+#cvInfo{width:380px;max-width:42vw;overflow:auto;padding:14px 16px;background:rgba(10,30,40,.92);border-left:1px solid rgba(255,255,255,.08)}
+#cvInfo h4{margin:0 0 4px;font-size:16px;color:#fff}
+.cvSub{color:#9ab;margin:4px 0;line-height:1.4}.cvRx{color:#9fd0ff;margin:6px 0;font-size:14px}.cvWhy{margin:8px 0;line-height:1.45}.cvHint{color:#9fd;margin-bottom:6px}
+.cvChain{font:12px ui-monospace,Menlo,monospace;line-height:1.7;word-break:break-all;margin-top:8px;background:rgba(0,0,0,.25);padding:6px;border-radius:6px}
+.aa{padding:0 1px;border-radius:2px;color:#9ab}.aa.tm{background:#6b5a1e;color:#ffe9a8}.aa.site{background:#1d5b3a;color:#b8ffd2}.aa.cat{background:#8a2b2b;color:#ffd0d0}.aa.dna{background:#24407a;color:#cfe0ff}.aa.flt{background:#5b2d7a;color:#f0d6ff}
+.cvKey{color:#9ab;font-size:11px;margin-top:6px;line-height:1.9}.cvKey .aa{font:11px ui-monospace,monospace;margin-left:6px}
+.cvFlow div{display:flex;align-items:center;gap:8px;margin:2px 0}.cvFlow span:nth-child(2){flex:1}.cvFlow .in{color:#9fd0ff}.cvFlow .out{color:#ffb36b}
+.molIcon{position:static!important;width:44px!important;height:28px!important;inset:auto!important;flex:none}
+ #cvAncBar{position:absolute;left:12px;right:12px;bottom:10px;padding:8px 10px;border-radius:10px;background:rgba(6,20,27,.86);border:1px solid rgba(255,255,255,.08);z-index:2}
+#cvAncBar input{accent-color:#7fe3c0}#cvAncTxt{color:#cfe8f0;margin-top:6px;line-height:1.4}#cvAncTxt b{color:#fff}#cvAncTxt .g{color:#7fe3c0}#cvAncTxt .l{color:#ff9a8a}
+#cvTicks{position:static!important;display:block;width:100%!important;height:14px!important;margin-top:4px}
+ #tour{position:fixed;inset:0;z-index:70;display:none}#tour .tbox{position:fixed;max-width:320px;background:rgba(8,20,26,.97);border:1px solid rgba(127,227,192,.5);border-radius:12px;padding:12px 14px;color:#dfe;font:14px system-ui,sans-serif;line-height:1.45}
+#tour .tbox b{color:#fff}#tour .tbtn{display:flex;gap:8px;margin-top:10px;justify-content:flex-end}#tour .ring{position:fixed;border:2px solid #7fe3c0;border-radius:10px;pointer-events:none}
+.cvParts span{display:inline-block;margin:2px 6px 2px 0;padding:2px 6px;border-radius:10px;background:rgba(255,255,255,.07)}
+@media (max-width:760px),(max-height:500px) and (orientation:landscape){#cellView{flex-direction:column}#cvInfo{width:auto;max-width:none;height:42%;border-left:0;border-top:1px solid rgba(255,255,255,.08)}
+ @media (orientation:landscape){#cellView{flex-direction:row}#cvInfo{width:45vw;height:auto}}}
 </style>
 </head>
 <body>
 <div id="wrap">
   <header>
-    <div><h1>Primordial Pond</h1><div class="sub">v2 · organisms built by their genes</div></div>
+    <div><h1>Primordial Pond</h1><div class="sub">v3.1 · living mud, physical proteins, learning brains</div></div>
     <div id="saveBox"><span id="saveDot"></span><span id="saveTxt">Not saved yet</span><button id="saveNow">Save now</button><button id="folderBtn" hidden>Folder…</button></div>
-    <div id="clock"><b id="clockMain">—</b><small id="clockSub">—</small><small id="lifeLine"></small></div>
+    <div id="clock"><b id="clockMain">—</b><small id="clockSub">—</small><small id="lifeLine"></small><small id="runInfo"></small></div>
   </header>
   <div id="ticker" title="Latest news from the pond — tap for Moments"><span id="tickDot">●</span><span id="tickTxt">Waiting for news…</span></div>
   <div id="stage">
@@ -208,6 +234,7 @@
       <div id="views" class="viewMenu"></div></div>
     <button id="rewBtn" title="Replay the last few sim-hours exactly as they happened">⟲ Rewind</button><button id="treeBtn">Family tree</button>
     <button id="info">Ledger &amp; events</button>
+    <button id="tourBtn" title="A quick tour of what you are looking at">Tour</button>
     <button id="moreBtn">More ▴</button>
   </footer>
 </div>
@@ -235,12 +262,15 @@ var SEED = (function () { var m = location.search.match(/seed=(\d+)/); return m 
 var workerSrc = document.getElementById('simcode').textContent + '\n(' + function () {
   var S = null, speed = 600, paused = false, carry = 0, lastWall = 0, lastCheck = 0, sentEvents = null, achieved = 0;
   function frame() {
-    var A = new Float32Array(S.A), T = new Float32Array(S.T), Lt = new Float32Array(S.light), sed = new Float32Array(S.sed);
+    var A = new Float32Array(S.A), T = new Float32Array(S.T), Lt = new Float32Array(S.light), sed = new Float32Array(S.sed), mud = S.mud ? (function () {   // per layer and column: iron sulfide, rust, dead matter, iron phosphate
+      var NSv = S.A.length / (S.T.length), NXv = S.sed.length / NSv, I = EvoSim.IDX, out = new Float32Array(4 * NXv * 4), ids = [I.FeS, I.Fe2O3, I.POM, I.VIV];
+      for (var l = 0; l < 4; l++) for (var i = 0; i < NXv; i++) for (var q = 0; q < 4; q++) out[(l * NXv + i) * 4 + q] = S.mud[(l * NSv + ids[q]) * NXv + i];
+      return out; })() : null, bub = S.bub ? new Float32Array(S.bub) : null;
     var ag = S.agents, P = new Float32Array(ag.length * 19), IDS = new Int32Array(ag.length), FI = EvoSim.FI;
     for (var q = 0; q < ag.length; q++) { var a = ag[q], F = EvoSim.phenoOf(S, a), o = q * 19, G = S.geno[a.g]; IDS[q] = a.id; var BD = EvoSim.bodyInfo(S, a), FF = EvoSim.phenoFull(S, a);
       P[o] = a.x; P[o + 1] = a.y; P[o + 2] = a.B; P[o + 3] = G ? G.hue : 0; P[o + 4] = F[FI.PIG]; P[o + 5] = F[FI.FLAG]; P[o + 6] = F[FI.PRED]; P[o + 7] = a.att; P[o + 8] = F[FI.MEMB]; P[o + 9] = F[FI.E_PHOTO]; P[o + 10] = a.cl || 0; P[o + 11] = EvoSim.brainOf(S, a); P[o + 12] = a.gl || 0; P[o + 13] = a.sym >= 0 && S.geno[a.sym] ? S.geno[a.sym].hue : -1; P[o + 10] = BD.D; P[o + 14] = Math.min(1, FF[FI.ELONG]); P[o + 15] = BD.upright ? 1 : 0; P[o + 16] = BD.len; P[o + 17] = FF[FI.SENSE]; P[o + 18] = a.dir; }
     var VT = new Float32Array(EvoSim.N); for (var vq = 0; vq < S.vp.length; vq++) { var va = S.vp[vq]; for (var kq = 0; kq < VT.length; kq++) VT[kq] += va[kq]; }
-    var msg = { type: 'frame', vtot: VT, ids: IDS, cells: P, census: S.census, hist: (Date.now() - (frame.lh || 0) > 1000) ? (frame.lh = Date.now(), S.hist.slice(-400)) : null, lstats: S.stats, seeded: S.lifeSeeded, t: S.t, step: S.step, A: A, T: T, light: Lt, sed: sed, atm: Array.from(S.atm), surge: S.surge, seed: S.seed, vents: EvoSim.ventsNow(S.seed, S.t, S.firsts.ventRand), modes: S.flowModes || null, storm: EvoSim.stormAt(S.seed, S.t) * (S.firsts.up18 ? 1 : 0), ozone: EvoSim.ozoneOf(S), flowA: S.flowA || 0, floor: EvoSim.floorRows(), achieved: achieved, stats: EvoSim.stats(S), fp: EvoSim.fingerprint(S) };
+    var msg = { type: 'frame', vtot: VT, ids: IDS, cells: P, census: S.census, hist: (Date.now() - (frame.lh || 0) > 1000) ? (frame.lh = Date.now(), S.hist.slice(-400)) : null, lstats: S.stats, seeded: S.lifeSeeded, t: S.t, step: S.step, A: A, T: T, light: Lt, sed: sed, mud: mud, bub: bub, mudL: EvoSim.MUD_LTH || null, atm: Array.from(S.atm), surge: S.surge, seed: S.seed, created: S.createdAt || null, vents: EvoSim.ventsNow(S.seed, S.t, S.firsts.ventRand), modes: S.flowModes || null, storm: EvoSim.stormAt(S.seed, S.t) * (S.firsts.up18 ? 1 : 0), ozone: EvoSim.ozoneOf(S), flowA: S.flowA || 0, floor: EvoSim.floorRows(), achieved: achieved, stats: EvoSim.stats(S), fp: EvoSim.fingerprint(S) };
     var now = Date.now(); if (now - lastCheck > 1000) { msg.check = EvoSim.check(S); lastCheck = now; }
     var lastE = S.events[S.events.length - 1];
     if (lastE !== sentEvents) { msg.events = S.events.slice(); sentEvents = lastE; }
@@ -269,7 +299,8 @@ var workerSrc = document.getElementById('simcode').textContent + '\n(' + functio
     EvoSim.pack(snap.buf.slice(0)).then(function (z) { postMessage({ type: 'moment', meta: meta, buf: z }, [z]); });
   }
   function loop() {
-    if (wantSave && !saving) trySave();
+    // saves land on a step where every cached rate is refreshed (each 10th), so a resumed world runs exactly as an unbroken one would
+    if (wantSave && !saving && S && !isReplay) { if (S.step % 10 === 0) trySave(); else if (paused) { while (S.step % 10) EvoSim.step(S); wantFrame = true; trySave(); } }
     var now = performance.now(), dtw = Math.min(0.25, (now - lastWall) / 1000); lastWall = now;
     if (!paused) {
       var simStart = S.t, t0 = performance.now();
@@ -279,6 +310,7 @@ var workerSrc = document.getElementById('simcode').textContent + '\n(' + functio
         if (isReplay && S.step >= replayEnd) { paused = true; postMessage({ type: 'replayEnd' }); break; }
         EvoSim.step(S); carry -= EvoSim.DT;
         if (!isReplay && S.step % RING_EVERY === 0) snapshot();
+        if (wantSave && S.step % 10 === 0) break;
       }
       if (!isReplay) checkMoments();
       if (performance.now() - t0 >= 40) carry = Math.min(carry, EvoSim.DT);
@@ -331,6 +363,11 @@ var workerSrc = document.getElementById('simcode').textContent + '\n(' + functio
         var a1 = S.agents[q1]; postMessage({ type: 'inspect', req: m.req, data: EvoSim.describeAgent(S, a1), x: a1.x, y: a1.y, t: S.t }); return; }
     }
     else if (m.cmd === 'save') { if (S) wantSave = true; }
+    else if ((m.cmd === 'lineage' || m.cmd === 'ancestor') && S) {   // the cell view's ancestry slider
+      var an = null; for (var qa = 0; qa < S.agents.length; qa++) if (S.agents[qa].id === m.id) { an = S.agents[qa]; break; }
+      if (m.cmd === 'lineage') postMessage({ type: 'lineage', req: m.req, data: EvoSim.lineageOf(S, m.gid), t: S.t });
+      else postMessage({ type: 'ancestor', req: m.req, data: EvoSim.describeGeno(S, m.gid, an), t: S.t });
+    }
     else if (m.cmd === 'inspect' && S) {
       var best = -1, bd = m.r * m.r;
       if (m.id !== undefined) { for (var q0 = 0; q0 < S.agents.length; q0++) if (S.agents[q0].id === m.id) { best = q0; break; }
@@ -357,8 +394,9 @@ function handle(m, fromReplay) {
   if (m.type === 'frame' && fromReplay !== replaying) { if (!fromReplay) { if (m.events) liveEvents = m.events.slice(); liveF = m; } return; }
   if (m.type === 'inspect' && fromReplay !== replaying) return;
   if (m.type === 'save') { persist(m); return; }
-  if (m.type === 'loaded') { onLoaded(m); return; }
+  if (m.type === 'loaded') { onLoaded(m); if (m.ok) tourMaybe(); return; }
   if (m.type === 'inspect') { onInspect(m); return; }
+  if (m.type === 'lineage' || m.type === 'ancestor') { cvAncestry(m); return; }
   if (m.type === 'kin') { if (follow && m.id === follow.id && kinOn) kinSet = new Set(m.ids); return; }
   if (m.type === 'rewind') { startReplay(m.meta, m.buf); return; }
   if (m.events) { events = m.events.slice(); if (!fromReplay) { liveEvents = events; onNewEvents(); } }
@@ -624,10 +662,10 @@ function draw() {
   ctx.restore();
 
   drawTerrain(wy, wh, layout.floorH); drawMats(sx, wy, sy);
-  drawCells(sx, wy, sy, now);
+  drawCells(sx, wy, sy, now); drawBubbles(wy, wh, now);
   // Floor: rock + sediment, and the vent chimney
   var fy = wy + wh, fh = layout.floorH;
-  ctx.fillStyle = '#1b1612'; ctx.fillRect(0, fy, W, fh);
+  if (!(F.floor && F.mud)) { ctx.fillStyle = '#1b1612'; ctx.fillRect(0, fy, W, fh); }   // v3: the rock and mud bands are already drawn
   var colW = W / NX, sedTot = 0;
   for (var c = 0; c < NX && !F.floor; c++) {
     var fesA = F.sed[IDX.FeS * NX + c], rustA = F.sed[IDX.Fe2O3 * NX + c], tot = fesA + rustA; sedTot += tot;
@@ -664,6 +702,16 @@ function drawTerrain(wy, wh, fh) {
   ctx.lineTo(W, wy + wh + fh); ctx.closePath();
   var g = ctx.createLinearGradient(0, wy, 0, wy + wh + fh); g.addColorStop(0, '#4a3c2e'); g.addColorStop(0.5, '#2a221b'); g.addColorStop(1, '#17130f');
   ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = 'rgba(200,170,120,.28)'; ctx.lineWidth = 1.2; ctx.stroke();
+  if (F.mud && F.mudL) {   // v3 living mud: four bands, true to scale, coloured by what they hold (rusty where oxidised, black with sulfide, olive with dead matter)
+    var syM = wh / E.H, z0 = 0;
+    for (var lm = 0; lm < 4; lm++) { var th = F.mudL[lm] * syM;
+      for (i = 0; i < NX; i++) { var o2 = (lm * NX + i) * 4, fe = F.mud[o2], ru = F.mud[o2 + 1], pm = F.mud[o2 + 2], vv = F.mud[o2 + 3], tot = fe + ru + pm + vv + 1e-9;
+        var base2 = [112 - lm * 14, 96 - lm * 12, 72 - lm * 9], c2 = mix(base2, [26, 26, 28], Math.min(0.85, fe / tot * 1.1));
+        c2 = mix(c2, [150, 72, 38], Math.min(1, ru / tot * 1.6)); c2 = mix(c2, [92, 84, 44], Math.min(0.7, pm / tot)); c2 = mix(c2, [70, 96, 120], Math.min(0.6, vv / tot * 0.8));
+        var yl = (floorTop(i - 1, wy, wh) + floorTop(i, wy, wh)) / 2 + z0, yr = (floorTop(i, wy, wh) + floorTop(i + 1, wy, wh)) / 2 + z0;   // follow the smooth floor line
+        ctx.fillStyle = rgb(c2); ctx.beginPath(); ctx.moveTo(i * colW - 0.3, yl); ctx.lineTo((i + 1) * colW + 0.3, yr); ctx.lineTo((i + 1) * colW + 0.3, yr + th + 0.4); ctx.lineTo(i * colW - 0.3, yl + th + 0.4); ctx.closePath(); ctx.fill(); }
+      z0 += th; }
+  }
   var iF = IDX.FeS * NX, iR = IDX.Fe2O3 * NX, iP = IDX.POM * NX, iV = IDX.VIV !== undefined ? IDX.VIV * NX : -1;
   for (i = 0; i < NX; i++) {
     var y = floorTop(i, wy, wh), steep = Math.abs(floorTop(i + 1, wy, wh) - floorTop(i - 1, wy, wh)) > 2.5 * wh / NY; if (steep) continue;   // mud slides off steep slopes
@@ -675,10 +723,21 @@ function drawTerrain(wy, wh, fh) {
   }
   ctx.restore();
 }
+// Methane and other gas bubbles rising from the mud (drawing only: the gas itself has already gone to the air in the engine)
+var bubbles = [], lastBubT = 0;
+function drawBubbles(wy, wh, now) {
+  if (!F.bub) return; var dt = Math.min(0.1, (now - lastBubT) / 1000); lastBubT = now; var colW = W / NX;
+  if (!paused) for (var i = 0; i < NX; i++) { var b = F.bub[i]; if (b > 2e-4 && Math.random() < Math.min(0.5, b * 40) * dt * 10 && bubbles.length < 300)
+    bubbles.push({ x: (i + Math.random()) * colW, y: floorTop(i, wy, wh) - 2, r: 1.2 + Math.random() * 1.8, v: 30 + Math.random() * 40 }); }
+  ctx.save(); ctx.strokeStyle = 'rgba(220,240,255,.75)'; ctx.fillStyle = 'rgba(220,240,255,.18)'; ctx.lineWidth = 0.8;
+  for (var q = bubbles.length - 1; q >= 0; q--) { var p = bubbles[q]; if (!paused) { p.y -= p.v * dt; p.x += Math.sin(now / 300 + q) * 0.3; }
+    if (p.y < wy) { bubbles.splice(q, 1); continue; } ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill(); ctx.stroke(); }
+  ctx.restore();
+}
 function drawMats(sx, wy, sy) {
   var P = F.cells; if (!P || !P.length) return;
   var mb = new Float32Array(NX), top = new Float32Array(NX), colr = new Array(NX), colW = W / NX;
-  for (var o = 0; o < P.length; o += 19) { if (!P[o + 7]) continue;
+  for (var o = 0; o < P.length; o += 19) { if (P[o + 7] !== 1) continue;
     var c = Math.max(0, Math.min(NX - 1, Math.floor(P[o] / E.L * NX))), B = P[o + 2], hue = P[o + 3], pig = P[o + 4], photo = P[o + 9];
     mb[c] += B; if (B > top[c]) { top[c] = B; colr[c] = photo > 0.3 && pig > 0.3 ? 'hsla(' + (105 + hue % 25) + ',62%,40%,.92)' : pig > 0.3 ? 'hsla(' + (285 + hue % 25) + ',48%,48%,.92)' : 'hsla(' + hue + ',22%,80%,.85)'; } }
   var wh = layout.wh, rowH = wh / NY;
@@ -689,7 +748,7 @@ function drawMats(sx, wy, sy) {
 function drawCells(sx, wy, sy, now) {
   var P = F.cells; if (!P || !P.length) return;
   var ST = 19, n = P.length / ST, base = Math.max(1.6, Math.min(W, Hh) / 260);
-  ctx.save(); ctx.beginPath(); ctx.rect(0, wy, W, layout.wh + 2); ctx.clip();
+  ctx.save(); ctx.beginPath(); ctx.rect(0, wy, W, layout.wh + layout.floorH); ctx.clip();
   for (var q = 0; q < n; q++) {
     var o = q * ST, x = P[o] * sx, y = wy + P[o + 1] * sy, B = P[o + 2], hue = P[o + 3], pig = P[o + 4], flag = P[o + 5], pred = P[o + 6], att = P[o + 7], memb = P[o + 8], photo = P[o + 9];
     var r = base * (0.8 + Math.sqrt(Math.min(B, 0.015) / 0.005) * 0.55 + 0.3 * Math.log2(Math.max(1, B / 0.015)));   // big merged colonies grow slowly on screen
@@ -760,6 +819,12 @@ function updateText() {
   if (tnow - lastSpeedShown > 1000) { shownAch = ach; lastSpeedShown = tnow; }
   var speedTxt = (paused ? 'paused' : atMax ? 'max speed here: ' + speedLabel(shownAch) : SPEEDS[speedIdx][0]) + (coresInUse > 1 && !replaying ? ' · ' + coresInUse + ' cores' : '');
   document.getElementById('clockSub').textContent = cp.season + ' · ' + F.stats.meanT.toFixed(1) + ' °C · ' + speedTxt;
+  // when this world was started (wall clock), and for watchers when the snapshot they are seeing was taken on the PC
+  if (tnow - (window.lastRunInfo || 0) > 5000) { window.lastRunInfo = tnow;
+    var fmt = function (ms) { return new Date(ms).toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); }, ri = [];
+    if (F.created) ri.push('Started ' + fmt(F.created));
+    if (typeof LIVE !== 'undefined' && LIVE && LIVE.saved) ri.push('Updated ' + fmt(LIVE.saved) + ' (' + ago(LIVE.saved) + ')');
+    document.getElementById('runInfo').textContent = ri.join(' · '); }
   var cz = F.census;
   var nLive = (F.vents || []).filter(function (vn) { return vn.s > 0; }).length, sunPct = Math.round(E.climate(F.seed, F.t).sun * 100);
   document.getElementById('lifeLine').textContent = (!F.seeded ? 'No life yet — seeded at the vent on day 2' : cz ? 'Life: ' + cz.pop.toLocaleString() + ' colonies · ' + cz.genotypes.toLocaleString() + ' strains' + (cz.vir ? ' · ' + cz.vir + ' virus strain' + (cz.vir > 1 ? 's' : '') : '') : '') +
@@ -999,9 +1064,11 @@ function howPlan(d) {
     wall: I('WALL') > 0.3, mem: I('MEMB') > 0.3, glow: I('LUX') > 0.3, sticky: I('ADH') > 0.3, crispr: I('CRISPR') > 0.3, sleeping: d.sleeping, multi: d.body && d.body.multi, cells: d.body ? d.body.cells : 1, hue: d.hue };
 }
 function howShow(box, d) {
-  if (!howCv) { howCv = document.createElement('div'); howCv.innerHTML = '<div style="font-size:12px;color:#9fd;margin:6px 0 2px">How it works</div><canvas style="position:static;width:100%;height:150px;display:block;border-radius:8px;background:rgba(10,30,40,.6)"></canvas>'; requestAnimationFrame(howTick); }
+  if (!howCv) { howCv = document.createElement('div'); howCv.innerHTML = '<div style="font-size:12px;color:#9fd;margin:6px 0 2px;display:flex;align-items:center">How it works<button class="cvOpen" style="margin-left:auto;font-size:11px;padding:2px 8px">⤢ Open cell view</button></div><canvas style="position:static;width:100%;height:150px;display:block;border-radius:8px;background:rgba(10,30,40,.6);cursor:zoom-in"></canvas>';
+    howCv.querySelector('.cvOpen').onclick = function () { cvOpen(howD); }; howCv.lastChild.onclick = function () { cvOpen(howD); }; requestAnimationFrame(howTick); }
   if (!howD || howD.id !== d.id) howT0 = performance.now();
-  howD = d; howParts = howPlan(d);
+  howD = d; howParts = howPlan(d); cvUpdate(d);
+  if (CV.wantAnc) { CV.wantAnc = false; cvOpen(d); cvAncOpen(); ANC.autoplay = true; }
   var after = box.querySelector('h3'); after = after && after.nextElementSibling ? after.nextElementSibling.nextElementSibling : null; box.insertBefore(howCv, after);   // just under the name and its one-line summary
 }
 function howTick(now) {
@@ -1020,7 +1087,7 @@ function howTick(now) {
       g.strokeStyle = 'rgba(160,220,255,.25)'; g.beginPath(); g.moveTo(x0, y); g.quadraticCurveTo((x0 + x1) / 2, (y + cy) / 2, x1, side < 0 ? cy : cy); g.stroke();
       for (var k = 0; k < 3; k++) { var u = ((t * 0.45 + k / 3 + i * 0.13) % 1), ax = side < 0 ? x0 : x0, bx = side < 0 ? x1 : x1;
         var px = (1 - u) * (1 - u) * ax + 2 * (1 - u) * u * (ax + bx) / 2 + u * u * bx, py = (1 - u) * (1 - u) * y + 2 * (1 - u) * u * (y + cy) / 2 + u * u * cy;
-        g.fillStyle = name === 'sunlight' || name === 'light' ? '#ffe27a' : side < 0 ? '#9fd0ff' : '#ffb36b'; g.beginPath(); g.arc(px, py, 2.2, 0, 6.283); g.fill(); }
+        MOL.draw(g, name, px, py, 4, 0.35 + 0.65 * Math.sin(u * 3.1416)); }
       g.fillStyle = side < 0 ? '#bfe3ff' : '#ffd2a8'; g.textAlign = side < 0 ? 'right' : 'left'; g.fillText(name, side < 0 ? 60 : w - 60, y + 4);
     });
   }
@@ -1040,12 +1107,397 @@ function howTick(now) {
   var notes = []; if (P.brain) notes.push('gold: brain'); if (P.eye) notes.push('eye: senses'); if (P.tail) notes.push('tail: swims'); if (P.wall) notes.push('wall'); if (P.crispr) notes.push('virus memory'); if (P.multi) notes.push('about ' + P.cells.toLocaleString() + ' cells');
   g.fillStyle = '#8ab'; g.font = '10px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(notes.join(' · '), cx, h - 5);
 }
+// ---------- Molecules: small ball-and-stick drawings used by "How it works" and the cell view ----------
+var MOL = (function () {
+  var C = { C: '#5a5f66', O: '#e2554a', H: '#f2f4f6', N: '#4f7de0', P: '#f09a3a', S: '#e8cf3a', Fe: '#c0603a' };
+  // atoms: [element, dx, dy] in units of the molecule size
+  var A = {
+    'CO₂': [['O', -1, 0], ['C', 0, 0], ['O', 1, 0]], 'O₂': [['O', -0.5, 0], ['O', 0.5, 0]], 'oxygen': [['O', -0.5, 0], ['O', 0.5, 0]],
+    'H₂': [['H', -0.4, 0], ['H', 0.4, 0]], 'hydrogen': [['H', -0.4, 0], ['H', 0.4, 0]],
+    'CH₄': [['C', 0, 0], ['H', -0.8, -0.5], ['H', 0.8, -0.5], ['H', -0.8, 0.6], ['H', 0.8, 0.6]], 'methane': [['C', 0, 0], ['H', -0.8, -0.5], ['H', 0.8, -0.5], ['H', -0.8, 0.6], ['H', 0.8, 0.6]],
+    'NH₃': [['N', 0, 0], ['H', -0.8, 0.5], ['H', 0.8, 0.5], ['H', 0, -0.9]], 'ammonia': [['N', 0, 0], ['H', -0.8, 0.5], ['H', 0.8, 0.5], ['H', 0, -0.9]],
+    'phosphate': [['P', 0, 0], ['O', -0.9, 0], ['O', 0.9, 0], ['O', 0, -0.9], ['O', 0, 0.9]], 'PO₄': [['P', 0, 0], ['O', -0.9, 0], ['O', 0.9, 0], ['O', 0, -0.9], ['O', 0, 0.9]],
+    'sulfate': [['S', 0, 0], ['O', -0.9, 0], ['O', 0.9, 0], ['O', 0, -0.9], ['O', 0, 0.9]], 'SO₄²⁻': [['S', 0, 0], ['O', -0.9, 0], ['O', 0.9, 0], ['O', 0, -0.9], ['O', 0, 0.9]],
+    'H₂S': [['S', 0, 0], ['H', -0.7, 0.5], ['H', 0.7, 0.5]], 'hydrogen sulfide': [['S', 0, 0], ['H', -0.7, 0.5], ['H', 0.7, 0.5]],
+    'nitrate': [['N', 0, 0], ['O', -0.9, 0.5], ['O', 0.9, 0.5], ['O', 0, -0.95]], 'NO₃⁻': [['N', 0, 0], ['O', -0.9, 0.5], ['O', 0.9, 0.5], ['O', 0, -0.95]],
+    'N₂': [['N', -0.5, 0], ['N', 0.5, 0]], 'nitrogen gas': [['N', -0.5, 0], ['N', 0.5, 0]],
+    'dissolved iron': [['Fe', 0, 0]], 'Fe²⁺': [['Fe', 0, 0]], 'rust': [['Fe', -0.5, 0], ['O', 0.5, 0], ['Fe', 0, 0.8]], 'Fe₂O₃': [['Fe', -0.5, 0], ['O', 0.5, 0], ['Fe', 0, 0.8]],
+    'iron sulfide': [['Fe', -0.45, 0], ['S', 0.45, 0]], 'FeS': [['Fe', -0.45, 0], ['S', 0.45, 0]]
+  };
+  function draw(g, name, x, y, s, a) {
+    g.globalAlpha = a === undefined ? 1 : a;
+    if (name === 'sunlight' || name === 'light') { g.fillStyle = name === 'light' ? '#9fffe0' : '#ffe27a'; g.beginPath(); g.arc(x, y, s * 0.55, 0, 6.283); g.fill(); g.globalAlpha = 1; return; }
+    if (name === 'organics made') name = 'organics';
+    if (name === 'organics' || name === 'dead matter') { // a sugar ring
+      g.strokeStyle = name === 'organics' ? '#8fdc7a' : '#a07a55'; g.lineWidth = Math.max(1, s * 0.28); g.beginPath();
+      for (var k = 0; k <= 6; k++) { var an = k * 1.0472 + 0.5236; k ? g.lineTo(x + Math.cos(an) * s, y + Math.sin(an) * s) : g.moveTo(x + Math.cos(an) * s, y + Math.sin(an) * s); } g.stroke(); g.globalAlpha = 1; return; }
+    if (name === 'other cells') { g.fillStyle = '#7fd6a8'; g.beginPath(); g.arc(x, y, s, 0, 6.283); g.fill(); g.globalAlpha = 1; return; }
+    var at = A[name]; if (!at) { g.fillStyle = '#cdd'; g.beginPath(); g.arc(x, y, s * 0.5, 0, 6.283); g.fill(); g.globalAlpha = 1; return; }
+    g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = Math.max(0.8, s * 0.15);
+    var ci = 0; for (var q = 0; q < at.length; q++) if (at[q][0] !== 'H' && at[q][0] !== 'O') { ci = q; break; }   // the central atom
+    for (var i = 0; i < at.length; i++) { if (i === ci) continue; g.beginPath(); g.moveTo(x + at[ci][1] * s, y + at[ci][2] * s); g.lineTo(x + at[i][1] * s, y + at[i][2] * s); g.stroke(); }
+    for (i = 0; i < at.length; i++) { var e = at[i], r = (e[0] === 'H' ? 0.32 : 0.48) * s; g.fillStyle = C[e[0]]; g.beginPath(); g.arc(x + e[1] * s, y + e[2] * s, r, 0, 6.283); g.fill(); }
+    g.globalAlpha = 1;
+  }
+  return { draw: draw };
+})();
+
+// ---------- Cell view: a full-screen, turnable picture of one colony's cell built from its actual proteins ----------
+var CV = { labels: true, on: false, d: null, yaw: 0.6, pitch: -0.25, drag: null, auto: true, parts: [], sel: null, t0: 0, pts: [], refresh: 0, gone: false, mols: [] };
+function cvKind(g, FN) {   // what one gene's protein is, for drawing
+  var f = g.func !== null && g.func !== undefined && FN[g.func] ? FN[g.func].id : null, ph = g.ph || {}, lvl = g.strength * (g.act || 0);
+  if (g.neu) return 'neuron';
+  if (g.reg) return 'switch';
+  if (g.enz && g.enz.text) return 'enzyme';
+  var map = { T_NH3: 'pump', T_PO4: 'pump', T_DOM: 'pump', PIG: 'pigment', SENSE: 'sensor', FLAG: 'motor', ADH: 'adhesin', GLUE: 'glue', WALL: 'wall', MEMB: 'membrane',
+    DIGEST: 'digest', PRED: 'engulf', OXPROT: 'shield', REPAIR: 'repair', CRISPR: 'crispr', COMP: 'uptake', CONJ: 'pilus', LUX: 'glow', SIG_MAKE: 'signal', HOST: 'host', ELONG: 'axis', BODY: 'body', FIX: 'nitrogenase' };
+  if (f && map[f] && lvl > 0.05) return map[f];
+  return ph.tm && ph.tm.length ? 'idle-membrane' : 'idle';
+}
+var CV_NAMES = { pump: 'Pump', pigment: 'Light-catching pigment', sensor: 'Sensor', motor: 'Flagellar motor (swimming tail)', adhesin: 'Adhesin (sticky surface)', glue: 'Cell glue', wall: 'Cell-wall protein',
+  membrane: 'Membrane-toughening protein', digest: 'Digestive enzyme', engulf: 'Engulfing motor', shield: 'Oxygen shield', repair: 'DNA repair', crispr: 'Virus memory (CRISPR)', uptake: 'DNA uptake channel',
+  pilus: 'Gene-swapping pilus', glow: 'Luciferase (light maker)', signal: 'Signal maker', host: 'Partner keeper', axis: 'Axis filament', body: 'Body-size regulator', nitrogenase: 'Nitrogenase',
+  enzyme: 'Enzyme', switch: 'Gene switch', neuron: 'Neuron (ion channel)', 'idle-membrane': 'Membrane protein with no clear job', idle: 'Protein with no clear job' };
+var CARGO = { T_NH3: 'NH₃', T_PO4: 'phosphate', T_DOM: 'organics' };
+var MOLWORD = { H2: 'H₂', O2: 'O₂', N2: 'N₂', CH4: 'CH₄', CO2: 'CO₂', H2S: 'H₂S', NH3: 'NH₃', DOM: 'organics', PO4: 'phosphate', SO4: 'sulfate', NO3: 'nitrate', Fe: 'dissolved iron', FeS: 'iron sulfide', Fe2O3: 'rust', LIGHT: 'light', GLYCAN: 'cell-surface sugar', SIGM: 'signal molecule', MA: 'head marker', MB: 'tail marker' };
+function cvSides(text) { var s = text.split('→'); if (s.length !== 2) return [[], []];
+  function L(x) { return x.split('+').map(function (t) { return t.trim().replace(/^[0-9.½]+\s*/, ''); }).filter(function (t) { return t && t !== 'H₂O' && t !== 'H⁺'; }); }
+  return [L(s[0]), L(s[1])]; }
+var CV_MEM = { pump: 1, pigment: 1, sensor: 1, motor: 1, adhesin: 1, pilus: 1, uptake: 1, membrane: 1, host: 1, wall: 1 };
+function cvBuild(d) {   // place each working protein on the membrane or inside, from its gene's order (same layout every time)
+  var FN = E.FUNCS, mem = [], ins = [];
+  (d.genes || []).forEach(function (g, gi) {
+    var k = cvKind(g, FN), lvl = g.strength * (g.act || 0);
+    if (k === 'idle' || k === 'idle-membrane' || k === 'wall') return;   // a wall is drawn as the outer coat; idle genes only on the DNA
+    var copies = Math.max(1, Math.min(4, Math.round(lvl * 3))); if (k === 'switch' || k === 'repair' || k === 'crispr' || k === 'motor') copies = Math.min(copies, k === 'motor' ? 2 : 1);
+    for (var c = 0; c < copies; c++) {
+      var p = { k: k, gi: gi, g: g, lvl: lvl, phase: (gi * 1.7 + c * 2.3) % 6.283 };
+      if (k === 'pump') p.cargo = CARGO[FN[g.func].id] || 'organics';
+      if (k === 'enzyme') { var sd = cvSides(g.enz.text); p.ins = sd[0]; p.outs = sd[1]; }
+      (CV_MEM[k] ? mem : ins).push(p);
+    }
+  });
+  var motors = mem.filter(function (p) { return p.k === 'motor'; }), rest = mem.filter(function (p) { return p.k !== 'motor'; });
+  motors.forEach(function (p, i) { p.mem = true; p.a = Math.PI + (i - (motors.length - 1) / 2) * 0.22; });   // tails at the back
+  rest.forEach(function (p, i) { p.mem = true; p.a = -Math.PI / 2 + (i + 0.5) / rest.length * 1.8 * Math.PI - 0.9 * Math.PI + 0.12 * Math.sin(i * 2.1); });
+  ins.forEach(function (p, i) { p.mem = false; var ring = p.k === 'switch' || p.k === 'repair' || p.k === 'crispr' ? 0.5 : 0.72;
+    p.a = (i + 0.5) / ins.length * 2 * Math.PI + 0.3; p.r = ring + 0.06 * Math.sin(i * 1.7); });
+  return mem.concat(ins);
+}
+// A many-celled body: every cell has the same DNA, but switches turn genes on or off by where the cell sits.
+// cvRegionD makes the colony's description as seen from one part of the body (its switched-on genes and abilities there).
+var REGION_COL = ['#ffd27a', null, '#c9a0ff', '#7f9aa6'];   // front surface, middle surface (strain colour), back surface, core
+function cvRegionD(d, r) {
+  var R = d.regions[r], FN = E.FUNCS;
+  return Object.assign({}, d, { F: R.F, region: r, regionName: R.name, genes: d.genes.map(function (g, gi) { return Object.assign({}, g, { strength: R.lv[gi], base: g.strength, job0: cvKind(g, FN) }); }) });
+}
+function cvSetMode(mode, r) {
+  CV.mode = mode; CV.region = mode === 'cell' && r !== undefined ? r : -1; CV.sel = null;
+  var d = CV.base; CV.d = CV.region >= 0 ? cvRegionD(d, CV.region) : d; CV.parts = cvBuild(CV.d);
+  document.getElementById('cvBack').style.display = d.body && d.body.multi && d.regions && mode === 'cell' ? '' : 'none';
+  cvTitle(); cvInfo(null);
+}
+function cvTitle() { var d = CV.base; document.getElementById('cvTitle').textContent = (CV.anc ? 'Ancestor ' : '') + 'Strain #' + d.gid + (CV.mode === 'body' ? ' — whole body' : CV.region >= 0 ? ' — a cell on the ' + d.regions[CV.region].name : '') + (d.role ? ' · ' + d.role : ''); }
+function cvOpen(d) {
+  if (!d) return; cvWire();
+  if (ANC.on) { ANC.on = false; cvAncStop(); document.getElementById('cvAncBar').style.display = 'none'; } CV.anc = false;
+  CV.on = true; CV.base = d; CV.t0 = performance.now(); CV.gone = false; CV.mols = [];
+  var el = document.getElementById('cellView'); el.style.display = 'flex';
+  cvSetMode(d.body && d.body.multi && d.regions ? 'body' : 'cell', d.body && d.body.multi && d.regions ? undefined : -1);
+  if (!CV.loop) { CV.loop = true; requestAnimationFrame(cvTick); }
+}
+window.CV = CV; window.cvOpen = cvOpen; window.cvOpenLast = function () { cvOpen(howD); }; window.cvLastD = function () { return howD; }; window.cvFuncs = function () { return E.FUNCS; };
+function cvClose() { if (ANC.on) { ANC.on = false; cvAncStop(); document.getElementById('cvAncBar').style.display = 'none'; } CV.anc = false; CV.on = false; document.getElementById('cellView').style.display = 'none'; }
+function cvUpdate(d) { if (ANC.on && ANC.now && d.id === ANC.now.id) { ANC.now = d; if (CV.anc) return; } if (!CV.on || !CV.base || d.id !== CV.base.id) return; var sel = CV.sel ? CV.sel : null; CV.base = d;
+  if (CV.region >= 0 && !(d.regions && d.regions[CV.region])) CV.region = -1;
+  if (CV.mode === 'body' && !(d.body && d.body.multi && d.regions)) { cvSetMode('cell', -1); return; }   // it is no longer a many-celled body
+  CV.d = CV.region >= 0 ? cvRegionD(d, CV.region) : d; CV.parts = cvBuild(CV.d);
+  if (sel && CV.mode === 'cell') CV.sel = CV.parts.filter(function (p) { return p.gi === sel.gi; })[0] || (sel.dna ? Object.assign({}, sel, { g: CV.d.genes[sel.gi] }) : null);
+  cvTitle(); if (CV.sel && CV.mode === 'cell') cvInfo(CV.sel); else if (CV.mode === 'body') cvInfo(null); }
+function cvLem(s, t, cx, cy, LA, LB) {   // the DNA: one closed loop twisted into a figure eight, as supercoiled bacterial DNA is
+  var a = s * 6.283, den = 1 + Math.sin(a) * Math.sin(a), w = Math.sin(t * 0.7) * 0.04;
+  return [cx + Math.cos(a) / den * LA * (1 + w), cy + Math.sin(a) * Math.cos(a) / den * LB * 2 * (1 - w)];
+}
+function cvTick(now) {
+  requestAnimationFrame(cvTick);
+  if (!CV.on) return;
+  var c = document.getElementById('cvCanvas'), w = c.clientWidth, h = c.clientHeight; if (!w) return;
+  if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+  var g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  var d = CV.d, t = (now - CV.t0) / 1000, FN = E.FUNCS, I = function (id) { var i = FN.findIndex(function (f) { return f.id === id; }); return i >= 0 ? d.F[i] : 0; };
+  if (CV.auto && !CV.drag) CV.yaw += 0.0015;
+  if (now - CV.refresh > 3000 && !CV.gone && !CV.anc) { CV.refresh = now; try { act().postMessage({ cmd: 'inspect', id: d.id, req: inspReq }); } catch (e) {} }
+  if (CV.mode === 'body') { cvDrawBody(g, w, h, t); return; }
+  var hue = d.hue, elong = d.body && d.body.elong > 0.3, cx = w / 2, cy = h / 2 + 6;
+  var RY = Math.min(h * 0.34, w * 0.3), RX = Math.min(w * 0.44, RY * (elong ? 1.55 : 1.12)), rot = CV.yaw, pts = [], K = Math.max(0.85, Math.min(1.7, RY / 120));   // parts grow with the cell on big screens
+  function ell(a, o) { return [cx + Math.cos(a + rot) * (RX + o), cy + Math.sin(a + rot) * (RY + o)]; }
+  function normA(a) { return Math.atan2(Math.sin(a + rot) * RX, Math.cos(a + rot) * RY); }
+  // the water
+  var bg = g.createRadialGradient(cx, cy, RX * 0.4, cx, cy, Math.max(w, h) * 0.75); bg.addColorStop(0, '#123a46'); bg.addColorStop(1, '#06141b'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  var light = I('PIG') > 0.3 || I('E_PHOTO') > 0.3, sunX = 34, sunY = 58;
+  if (light) { var sg = g.createRadialGradient(sunX, sunY, 0, sunX, sunY, 50); sg.addColorStop(0, 'rgba(255,230,120,.9)'); sg.addColorStop(1, 'rgba(255,230,120,0)'); g.fillStyle = sg; g.beginPath(); g.arc(sunX, sunY, 50, 0, 6.283); g.fill(); g.fillStyle = '#ffe27a'; g.beginPath(); g.arc(sunX, sunY, 11, 0, 6.283); g.fill(); }
+  // what it measurably takes in drifts toward it, what it gives off drifts away
+  var io = (d.io || []).filter(function (x) { return x[0] !== 'organics made'; }), mx = 1e-9; io.forEach(function (x) { mx = Math.max(mx, Math.abs(x[1])); });
+  io.forEach(function (x, oi) { var nq = 2 + Math.round(3 * Math.abs(x[1]) / mx), inn = x[1] < 0;
+    for (var q = 0; q < nq; q++) { var u = (t * 0.12 + q / nq + oi * 0.137) % 1, an = oi * 2.4 + q * 1.3 + (inn ? 0.4 : 2.0), r = inn ? 1.55 - u * 0.45 : 1.1 + u * 0.55;
+      MOL.draw(g, x[0], cx + Math.cos(an) * RX * r, cy + Math.sin(an) * RY * r, 5 * K, inn ? 0.35 + 0.55 * u : 0.9 * (1 - u)); } });
+  // tails behind the cell
+  CV.parts.forEach(function (p) { if (p.k !== 'motor') return; var e = ell(p.a, 6), na = normA(p.a), ux = Math.cos(na), uy = Math.sin(na);
+    g.strokeStyle = 'hsla(' + hue + ',25%,82%,.8)'; g.lineWidth = 1.8; g.beginPath();
+    for (var s = 0; s <= 50; s++) { var dd = s * 3, wv = Math.sin(t * 9 - s * 0.4 + p.phase) * Math.min(s, 16) * 0.45, x = e[0] + ux * dd - uy * wv, y = e[1] + uy * dd + ux * wv; s ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); });
+  // the cell: tinted with this strain's colour
+  var body = g.createRadialGradient(cx - RX * 0.3, cy - RY * 0.35, RY * 0.1, cx, cy, RX * 1.05); body.addColorStop(0, 'hsla(' + hue + ',45%,58%,.42)'); body.addColorStop(1, 'hsla(' + hue + ',50%,30%,.30)');
+  g.fillStyle = body; g.beginPath(); g.ellipse(cx, cy, RX, RY, 0, 0, 6.283); g.fill();
+  // DNA
+  var LA = Math.min(RX * 0.42, RY * 0.9), LB = RY * 0.36, genes = d.genes || [], n = genes.length || 1, off = (t * 0.015 + rot / 6.283) % 1;
+  var nuc = g.createRadialGradient(cx, cy, 0, cx, cy, LA * 1.2); nuc.addColorStop(0, 'rgba(233,196,106,.10)'); nuc.addColorStop(1, 'rgba(233,196,106,0)'); g.fillStyle = nuc; g.beginPath(); g.ellipse(cx, cy, LA * 1.2, LB * 1.4, 0, 0, 6.283); g.fill();
+  g.strokeStyle = 'rgba(120,140,150,.35)'; g.lineWidth = 2; g.beginPath(); for (var i = 0; i <= 200; i++) { var L0 = cvLem(i / 200, t, cx, cy, LA, LB); i ? g.lineTo(L0[0], L0[1]) : g.moveTo(L0[0], L0[1]); } g.stroke();
+  g.lineCap = 'round';
+  genes.forEach(function (gn, gi) { var k = gn.job0 || cvKind(gn, FN), job = k !== 'idle' && k !== 'idle-membrane', lv = Math.min(1, gn.strength * (gn.act || 0)), s0 = off + gi / n + 0.006, s1 = off + (gi + 0.8) / n, sel = CV.sel && CV.sel.gi === gi;
+    g.strokeStyle = sel ? '#ffffff' : job ? 'rgba(127,227,192,' + (0.35 + 0.6 * lv).toFixed(2) + ')' : 'rgba(170,180,186,' + (0.3 + 0.35 * Math.max(lv, gn.strength)).toFixed(2) + ')';
+    g.lineWidth = sel ? 8 : 6; g.beginPath(); for (var q = 0; q <= 12; q++) { var P = cvLem(s0 + (s1 - s0) * q / 12, t, cx, cy, LA, LB); q ? g.lineTo(P[0], P[1]) : g.moveTo(P[0], P[1]); } g.stroke();
+    var mid = cvLem((s0 + s1) / 2, t, cx, cy, LA, LB); pts.push({ x: mid[0], y: mid[1], p: { k: k, gi: gi, g: gn, dna: true } }); });
+  g.lineCap = 'butt';
+  // its food store: the organics it has made or taken in stay inside (count grows with its measured stored sugar)
+  var nSug = Math.max(0, Math.min(24, Math.round(Math.log(1 + d.D * 1e6) * 2.2)));
+  for (var si = 0; si < nSug; si++) { var sa = si * 2.399 + rot * 0.6, sr = 0.55 + 0.3 * ((si * 0.618) % 1);
+    MOL.draw(g, 'organics', cx + Math.cos(sa + Math.sin(t * 0.3 + si) * 0.05) * RX * sr, cy + Math.sin(sa + Math.sin(t * 0.3 + si) * 0.05) * RY * sr, 4.2 * K, 0.55); }
+  // membrane: two layers of lipid heads, thicker with a toughening protein; a cell wall is an outer coat
+  var tough = I('MEMB') > 0.3, band = tough ? 4.6 : 3.6;
+  g.lineWidth = band * 1.7; g.strokeStyle = 'rgba(246,189,136,.22)'; g.beginPath(); g.ellipse(cx, cy, RX, RY, 0, 0, 6.283); g.stroke();
+  var nb = Math.round((RX + RY) * 1.05); g.fillStyle = 'rgba(246,200,150,.75)';
+  for (i = 0; i < nb; i++) { var aa = i / nb * 6.283; [band, -band].forEach(function (o) { var E2 = ell(aa - rot, o); g.beginPath(); g.arc(E2[0], E2[1], 1.25, 0, 6.283); g.fill(); }); }
+  g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1; g.beginPath(); g.ellipse(cx, cy, RX + band + 1.5, RY + band + 1.5, 0, 0, 6.283); g.stroke();
+  if (I('WALL') > 0.3) { g.strokeStyle = 'rgba(216,208,160,.55)'; g.lineWidth = 5; g.setLineDash([6, 3]); g.beginPath(); g.ellipse(cx, cy, RX + band + 7, RY + band + 7, 0, 0, 6.283); g.stroke(); g.setLineDash([]); }
+  // the parts
+  CV.parts.forEach(function (p) {
+    var sel = CV.sel && CV.sel.gi === p.gi, x, y, na;
+    if (p.mem) { var E3 = ell(p.a, 0); x = E3[0]; y = E3[1]; na = normA(p.a); }
+    else { var ia = p.a + rot; x = cx + Math.cos(ia) * RX * p.r; y = cy + Math.sin(ia) * RY * p.r; }
+    pts.push({ x: x, y: y, p: p });
+    g.save(); g.translate(x, y); if (p.mem) g.rotate(na); g.scale(K, K);
+    if (p.k === 'pump') { g.fillStyle = p.cargo === 'NH₃' ? '#6f95ff' : p.cargo === 'phosphate' ? '#f0a85a' : '#8fdc7a'; g.globalAlpha = 0.92;
+      g.beginPath(); g.roundRect(-9, -8, 18, 5.5, 2.5); g.fill(); g.beginPath(); g.roundRect(-9, 2.5, 18, 5.5, 2.5); g.fill(); g.globalAlpha = 1; }
+    else if (p.k === 'membrane') { g.fillStyle = 'rgba(225,232,236,.9)'; for (var k2 = -1; k2 <= 1; k2++) { g.beginPath(); g.roundRect(-8, k2 * 4.5 - 1.6, 16, 3.2, 1.5); g.fill(); } }
+    else if (p.k === 'pigment') { g.fillStyle = 'rgba(79,208,122,.92)'; g.beginPath(); g.arc(0, 0, 5.5, 0, 6.283); g.fill(); g.fillStyle = 'rgba(200,255,215,' + (0.25 + 0.25 * Math.sin(t * 4 + p.phase)).toFixed(2) + ')'; g.beginPath(); g.arc(0, 0, 2.6, 0, 6.283); g.fill(); }
+    else if (p.k === 'sensor') { g.strokeStyle = '#bfe3ff'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(0, 0); g.lineTo(14, 0); g.stroke(); g.fillStyle = '#e6f6ff'; g.beginPath(); g.arc(15, 0, 2.6, 0, 6.283); g.fill(); g.fillStyle = 'rgba(159,208,255,.85)'; g.beginPath(); g.roundRect(-4, -3, 8, 6, 2); g.fill(); }
+    else if (p.k === 'adhesin' || p.k === 'pilus' || p.k === 'uptake') { g.strokeStyle = p.k === 'adhesin' ? 'rgba(235,240,242,.75)' : 'rgba(217,166,255,.85)'; g.lineWidth = 1; var len = p.k === 'adhesin' ? 10 : 22;
+      for (var hq = -1; hq <= 1; hq++) { g.beginPath(); g.moveTo(0, hq * 3); g.quadraticCurveTo(len * 0.6, hq * 3 + Math.sin(t * 2 + p.phase + hq) * 2, len, hq * 4); g.stroke(); } }
+    else if (p.k === 'motor') { g.fillStyle = '#b9c9d0'; g.beginPath(); g.arc(0, 0, 4.2, 0, 6.283); g.fill(); }
+    else if (p.k === 'host') { g.strokeStyle = 'rgba(143,220,122,.8)'; g.lineWidth = 1.4; g.beginPath(); g.arc(0, 0, 5, 0, 6.283); g.stroke(); }
+    else if (p.k === 'enzyme') { g.fillStyle = 'rgba(159,208,255,.9)'; g.beginPath(); g.arc(0, 0, 7, 0, 6.283); g.fill(); g.fillStyle = 'rgba(6,20,27,.55)'; g.beginPath(); g.arc(3, -1.5, 2.4, 0, 6.283); g.fill(); }
+    else if (p.k === 'neuron') { var pz = 0.5 + 0.5 * Math.sin(t * 7 + p.phase); g.fillStyle = 'rgba(255,210,122,' + (0.55 + 0.45 * pz).toFixed(2) + ')'; g.beginPath(); g.arc(0, 0, 4.5 + pz, 0, 6.283); g.fill(); }
+    else if (p.k === 'switch') { g.fillStyle = '#ffb36b'; g.beginPath(); g.roundRect(-3.5, -3.5, 7, 7, 1.5); g.fill(); }
+    else if (p.k === 'repair' || p.k === 'crispr') { g.fillStyle = p.k === 'crispr' ? '#ff9ab8' : '#c9a0ff'; g.beginPath(); g.moveTo(0, -4.5); g.lineTo(4, 3.5); g.lineTo(-4, 3.5); g.closePath(); g.fill(); }
+    else if (p.k === 'glow') { g.fillStyle = 'rgba(150,255,220,' + (0.45 + 0.4 * Math.sin(t * 2 + p.phase)).toFixed(2) + ')'; g.beginPath(); g.arc(0, 0, 5.5, 0, 6.283); g.fill(); }
+    else { g.fillStyle = 'rgba(200,214,222,.8)'; g.beginPath(); g.arc(0, 0, 4.5, 0, 6.283); g.fill(); }
+    if (sel) { g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.arc(0, 0, 11, 0, 6.283); g.stroke(); }
+    g.restore();
+    // what each part moves or makes
+    if (p.k === 'pump') { var u = (t * 0.3 + p.phase / 6.283) % 1, rr = (26 - u * 52) * K; MOL.draw(g, p.cargo, x + Math.cos(na) * rr, y + Math.sin(na) * rr, 4.5 * K, u < 0.85 ? 1 : (1 - u) / 0.15); }
+    if (p.k === 'pigment' && light) { g.strokeStyle = 'rgba(255,226,122,' + (0.16 + 0.12 * Math.sin(t * 3 + p.phase)).toFixed(2) + ')'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(sunX, sunY); g.lineTo(x, y); g.stroke(); }
+    if (p.k === 'enzyme') { var ph = (t * 0.32 + p.phase / 6.283) % 1;
+      if (ph < 0.5) (p.ins || []).forEach(function (m, mi) { var r2 = ((0.5 - ph) * 40 + 9) * K, a2 = p.phase + mi * 2.3; MOL.draw(g, m, x + Math.cos(a2) * r2, y + Math.sin(a2) * r2, 3.8 * K, 0.95); });
+      else (p.outs || []).forEach(function (m, mi) { var u5 = (ph - 0.5) * 2, r3 = (u5 * 22 + 9) * K, a3 = p.phase + 1.2 + mi * 2.3, mxp = x + Math.cos(a3) * r3, myp = y + Math.sin(a3) * r3;
+        if (m !== 'organics') { var ang5 = Math.atan2((y - cy) / RY, (x - cx) / RX), tx5 = cx + Math.cos(ang5) * RX * 1.3, ty5 = cy + Math.sin(ang5) * RY * 1.3; mxp = x + (tx5 - x) * u5; myp = y + (ty5 - y) * u5; }   // gases and ions it makes leave through the membrane
+        MOL.draw(g, m, mxp, myp, 4 * K, m === 'organics' ? 1 - u5 * 0.45 : 1 - u5 * 0.8); }); }
+  });
+  CV.pts = pts;
+  if (CV.labels) { g.font = '11px system-ui, sans-serif'; var seen = {};
+    CV.parts.forEach(function (p) { var key = p.k === 'pump' ? 'pump' + p.cargo : p.k === 'enzyme' ? 'enz' + p.gi : p.k; if (seen[key]) return; seen[key] = 1;
+      var q = pts.filter(function (z) { return z.p === p; })[0]; if (!q) return;
+      var txt = p.k === 'pump' ? (p.cargo === 'NH₃' ? 'ammonia' : p.cargo) + ' pump' : p.k === 'enzyme' ? (p.g.enz.name || 'enzyme') : (function (s) { return /^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s; })(CV_NAMES[p.k] || p.k);
+      var col = p.k === 'pump' ? (p.cargo === 'phosphate' ? '#ffb36b' : '#9fd0ff') : p.k === 'enzyme' ? '#9fd0ff' : p.k === 'pigment' ? '#8ff0b0' : '#cfe8f0';
+      var dx = q.x - cx, dy = q.y - cy, out = (p.mem ? 14 : 10) * K, tw = g.measureText(txt).width, lx = dx < 0 ? q.x - out - tw : q.x + out;
+      lx = Math.max(4, Math.min(w - 4 - tw, lx)); g.fillStyle = col; g.textAlign = 'left'; g.fillText(txt, lx, q.y + (dy < 0 ? -6 : 14) * K); });
+    g.textAlign = 'center'; g.fillStyle = 'rgba(207,232,240,.75)'; g.fillText('DNA · ' + genes.length + ' genes', cx, cy + LB * 1.35 + 14); g.textAlign = 'left'; }
+  if (d.body && d.body.multi) { g.fillStyle = '#9fd'; g.font = '12px system-ui'; g.textAlign = 'center'; g.fillText((CV.region >= 0 ? 'A cell on the ' + d.regionName : 'A typical cell') + ' of a body of about ' + d.body.cells.toLocaleString() + ' cells · genes dimmed on the DNA are switched off here', w / 2, h - 14); g.textAlign = 'left'; }
+  if (CV.gone) { g.fillStyle = '#ffb36b'; g.font = '13px system-ui'; g.textAlign = 'center'; g.fillText('This colony has died or been eaten — showing it as it last was.', w / 2, h - 32); g.textAlign = 'left'; }
+}
+function cvBodyInfo() {
+  var d = CV.base, FN = E.FUNCS, R = d.regions, b = d.body, HOWS = { PIG: 'catches light', E_PHOTO: 'photosynthesis', FLAG: 'swimming', SENSE: 'senses', ADH: 'sticks', PRED: 'engulfs prey', DIGEST: 'digests', LUX: 'glows', WALL: 'wall', T_NH3: 'pumps ammonia', T_PO4: 'pumps phosphate', T_DOM: 'pumps organics', E_CHEMO: 'fixes carbon with hydrogen', E_METH: 'makes methane', E_RESP: 'breathes oxygen', E_FERM: 'ferments', MEMB: 'tough membrane', OXPROT: 'oxygen shield', SIG_MAKE: 'makes signals', FIX: 'fixes nitrogen', NEUR: 'neurons' };
+  var L = b.len * 1000, Ls = L >= 10 ? (L / 10).toFixed(1) + ' cm' : L >= 1 ? L.toFixed(1) + ' mm' : (L * 1000).toFixed(0) + ' µm';
+  var h = '<div class="cvHint">A body of about ' + b.cells.toLocaleString() + ' cells, about ' + Ls + ' long' + (b.upright ? ', standing upright' : '') + '. Every cell carries the same DNA; gene switches decide what each part does. Tap a cell, or a part below, to look inside.</div>';
+  var any = false;
+  R.forEach(function (r, ri) {
+    var on = Object.keys(HOWS).filter(function (id) { var i = FN.findIndex(function (f) { return f.id === id; }); return i >= 0 && r.F[i] > 0.3; }).map(function (id) { return HOWS[id]; });
+    var diff = R.some(function (o) { return o.lv.some(function (x, gi) { return Math.abs(x - r.lv[gi]) > 0.1; }); }); if (diff) any = true;
+    var col = REGION_COL[ri] || 'hsl(' + d.hue + ',60%,62%)';
+    h += '<div data-region="' + ri + '" style="cursor:pointer;margin:8px 0;padding:8px;border-radius:8px;background:rgba(255,255,255,.04)"><b style="color:' + col + '">' + esc(r.name.charAt(0).toUpperCase() + r.name.slice(1)) + '</b> <span class="cvSub">· ' + Math.round(r.share * 100) + '% of cells</span><div class="cvSub">' + esc(on.join(', ') || 'housekeeping only') + '</div></div>';
+  });
+  if (!any) h += '<div class="cvSub">No gene here reads where its cell sits yet, so all parts of this body are alike.</div>';
+  return h;
+}
+function cvDrawBody(g, w, h, t) {
+  var d = CV.base, b = d.body, hue = d.hue, e = Math.min(1, b.elong || 0), up = b.upright, cells = b.cells, nD = Math.min(cells, 160), R = d.regions, FN = E.FUNCS;
+  var idx = function (id) { return FN.findIndex(function (f) { return f.id === id; }); }, iFLAG = idx('FLAG'), iPIG = idx('PIG'), iSENSE = idx('SENSE');
+  var bg = g.createRadialGradient(w / 2, h / 2, 40, w / 2, h / 2, Math.max(w, h) * 0.75); bg.addColorStop(0, '#123a46'); bg.addColorStop(1, '#06141b'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  var asp = 1 + 2.6 * e, cx = w / 2, cy = h / 2 + 4, BR = Math.min(w, h) * 0.36, rot = CV.yaw * 0.6;
+  var AX = up ? BR / Math.sqrt(asp) * 0.9 : Math.min(w * 0.44, BR * Math.sqrt(asp)), AY = up ? Math.min(h * 0.42, BR * Math.sqrt(asp)) : BR / Math.sqrt(asp);
+  if (up) { g.fillStyle = 'rgba(90,70,50,.55)'; g.fillRect(0, cy + AY + 4, w, h - cy - AY - 4); cy -= 6; }
+  var sf = b.sf, cr = Math.max(3, Math.sqrt(AX * AY / nD) * 0.82), pts = [];
+  if (b.wall > 0.3) { g.strokeStyle = 'rgba(216,208,160,.5)'; g.lineWidth = 4; g.setLineDash([6, 3]); g.beginPath(); g.ellipse(cx, cy, AX + cr + 4, AY + cr + 4, 0, 0, 6.283); g.stroke(); g.setLineDash([]); }
+  for (var i = 0; i < nD; i++) {
+    var rr = Math.sqrt((i + 0.5) / nD), an = i * 2.39996 + rot, ux = Math.cos(an) * rr, uy = Math.sin(an) * rr;
+    var axial = up ? -uy : ux, surf = rr * rr > 1 - sf, r0 = !surf ? 3 : axial > 0.55 ? 0 : axial < -0.55 ? 2 : 1;
+    var x = cx + ux * AX + Math.sin(t * 1.3 + i) * 0.6, y = cy + uy * AY + Math.cos(t * 1.1 + i) * 0.6;
+    pts.push({ x: x, y: y, r: r0 });
+    var F = R[r0].F, col = REGION_COL[r0];
+    if (iFLAG >= 0 && F[iFLAG] > 0.3 && surf && r0 === 2) { g.strokeStyle = 'hsla(' + hue + ',25%,82%,.7)'; g.lineWidth = 1.2; g.beginPath(); for (var s = 0; s <= 10; s++) { var tx = x - (up ? 0 : s * 2.2) * Math.sign(ux || 1) * (up ? 0 : 1), ty = y + (up ? s * 2.2 : Math.sin(t * 9 - s * 0.6 + i) * s * 0.35); s ? g.lineTo(tx + (up ? Math.sin(t * 9 - s * 0.6 + i) * s * 0.35 : 0), ty) : g.moveTo(tx, ty); } g.stroke(); }
+    g.fillStyle = 'hsla(' + hue + ',45%,' + (r0 === 3 ? 38 : 52) + '%,.55)'; g.beginPath(); g.arc(x, y, cr, 0, 6.283); g.fill();
+    g.strokeStyle = col || 'rgba(246,200,150,.7)'; g.globalAlpha = col ? 0.85 : 0.6; g.lineWidth = Math.max(1, cr * 0.18); g.stroke(); g.globalAlpha = 1;
+    g.fillStyle = 'rgba(127,227,192,.55)'; g.beginPath(); g.arc(x, y, cr * 0.22, 0, 6.283); g.fill();
+    if (iPIG >= 0 && F[iPIG] > 0.3 && surf) { g.fillStyle = 'rgba(79,208,122,.9)'; g.beginPath(); g.arc(x + cr * 0.45, y - cr * 0.3, Math.max(1.2, cr * 0.18), 0, 6.283); g.fill(); }
+    if (iSENSE >= 0 && F[iSENSE] > 0.3 && surf && r0 === 0) { g.strokeStyle = '#bfe3ff'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (up ? 0 : cr * 1.4), y - (up ? cr * 1.4 : 0)); g.stroke(); }
+  }
+  CV.bodyPts = pts;
+  g.font = '11px system-ui'; g.fillStyle = 'rgba(207,232,240,.8)'; g.textAlign = 'center';
+  g.fillText(cells > nD ? 'Showing ' + nD + ' of about ' + cells.toLocaleString() + ' cells (each dot stands for ~' + Math.round(cells / nD).toLocaleString() + ')' : cells.toLocaleString() + ' cells', w / 2, h - 14);
+  if (CV.labels) { g.fillStyle = '#ffd27a'; g.fillText(up ? 'front (top)' : 'front', up ? cx : cx + AX + cr + 26, up ? cy - AY - cr - 10 : cy + 4); g.fillStyle = '#c9a0ff'; g.fillText(up ? 'back (base)' : 'back', up ? cx : cx - AX - cr - 26, up ? cy + AY + cr + 18 : cy + 4); }
+  g.textAlign = 'left';
+  if (CV.gone) { g.fillStyle = '#ffb36b'; g.font = '13px system-ui'; g.textAlign = 'center'; g.fillText('This colony has died or been eaten — showing it as it last was.', w / 2, 60); g.textAlign = 'left'; }
+}
+// ---- Ancestry: drag back through the strains that led to this one, from the first ancestor; play it forward again ----
+var ANC = { on: false, req: 0, steps: null, i: -1, play: null, now: null };
+function cvAncOpen() {
+  if (ANC.on) { cvAncClose(); return; }
+  ANC.on = true; ANC.now = CV.base; document.getElementById('cvAncBar').style.display = 'block'; document.getElementById('cvAncTxt').textContent = 'Tracing its ancestors…';
+  act().postMessage({ cmd: 'lineage', gid: CV.base.gid, id: CV.base.id, req: ++ANC.req });
+}
+function cvAncClose() { ANC.on = false; cvAncStop(); document.getElementById('cvAncBar').style.display = 'none'; if (ANC.now) { CV.anc = false; CV.base = ANC.now; cvSetMode(CV.mode === 'body' && ANC.now.body && ANC.now.body.multi ? 'body' : 'cell', CV.region); } }
+function cvAncStop() { if (ANC.play) { clearInterval(ANC.play); ANC.play = null; document.getElementById('cvPlay').textContent = '▶ Play'; } }
+function cvAncGo(i) {
+  var S0 = ANC.steps; if (!S0) return; i = Math.max(0, Math.min(S0.steps.length - 1, i)); ANC.i = i; document.getElementById('cvSlider').value = i;
+  var st = S0.steps[i], cp = clockParts(st.t), last = i === S0.steps.length - 1;
+  if (S0.steps.length === 1) { document.getElementById('cvAncTxt').innerHTML = '<b>This colony is still the first ancestor\'s strain</b> — no mutations yet, so there is no ancestry to show.'; return; }
+  var h = '<b>' + (i === 0 ? 'The first ancestor' : last ? 'This strain (#' + st.gid + ')' : 'Ancestor #' + st.gid) + '</b> · ' + cp.main + ' · step ' + (i + 1) + ' of ' + S0.steps.length + ' changes (' + S0.depth.toLocaleString() + ' mutations in all)';
+  if (st.gained.length) h += '<br><span class="g">Gained: ' + esc(st.gained.join(', ')) + '</span>';
+  if (st.lost.length) h += '<br><span class="l">Lost: ' + esc(st.lost.join(', ')) + '</span>';
+  if (!st.gained.length && !st.lost.length && i > 0) h += '<br><span style="color:#9ab">No change in abilities at this step.</span>';
+  document.getElementById('cvAncTxt').innerHTML = h;
+  if (last) { CV.anc = false; CV.base = ANC.now; cvSetMode(ANC.now.body && ANC.now.body.multi && ANC.now.regions && CV.mode === 'body' ? 'body' : 'cell', -1); return; }
+  act().postMessage({ cmd: 'ancestor', gid: st.gid, id: ANC.now.id, req: ++ANC.req });
+}
+function cvAncestry(m) {
+  if (!ANC.on || m.req !== ANC.req || !CV.on) return;
+  if (m.type === 'lineage') { ANC.steps = m.data; var n = m.data.steps.length, sl = document.getElementById('cvSlider'); sl.max = n - 1; sl.value = n - 1; ANC.i = n - 1; cvAncTicks();
+    if (ANC.autoplay && n > 1) { ANC.autoplay = false; cvAncGo(0); document.getElementById('cvPlay').onclick(); } else { ANC.autoplay = false; cvAncGo(n - 1); } return; }
+  if (!m.data) return;
+  CV.anc = true; CV.base = m.data; CV.t0 = performance.now() - 2000;
+  cvSetMode(m.data.body && m.data.body.multi && m.data.regions ? 'body' : 'cell', -1);
+}
+function cvAncTicks() {   // a mark on the timeline for each change: green for gains, red for losses
+  var c = document.getElementById('cvTicks'), w = c.clientWidth; if (!w || !ANC.steps) return; c.width = Math.round(w * dpr); c.height = Math.round(14 * dpr);
+  var g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); var S0 = ANC.steps.steps, n = S0.length;
+  S0.forEach(function (st, i) { var x = n > 1 ? 8 + (w - 16) * i / (n - 1) : w / 2; g.fillStyle = st.gained.length ? '#7fe3c0' : st.lost.length ? '#ff9a8a' : '#55707a'; g.fillRect(x - 1, st.gained.length || st.lost.length ? 2 : 6, 2, st.gained.length || st.lost.length ? 10 : 4); });
+}
+function cvPick(cx, cy) {
+  if (CV.mode === 'body') { var bq = null, bb = 26; (CV.bodyPts || []).forEach(function (q) { var dd = Math.hypot(q.x - cx, q.y - cy); if (dd < bb) { bb = dd; bq = q; } }); if (bq) cvSetMode('cell', bq.r); return; }
+  var best = null, bd = 20; CV.pts.forEach(function (q) { var dd = Math.hypot(q.x - cx, q.y - cy); if (dd < bd) { bd = dd; best = q.p; } });
+  CV.sel = best; cvInfo(best);
+}
+function cvProteinStrip(g) {   // the amino-acid chain with its working parts marked
+  var p = g.prot || '', ph = g.ph || { tm: [], sites: [], cat: [] }, mark = new Array(p.length).fill(''), tip = new Array(p.length).fill('');
+  (ph.tm || []).forEach(function (s) { for (var i = s[0]; i < s[1] && i < p.length; i++) { mark[i] = 'tm'; tip[i] = 'membrane-crossing helix'; } });
+  if (ph.dna) for (var i2 = ph.dna[0]; i2 < ph.dna[1]; i2++) { mark[i2] = 'dna'; tip[i2] = 'DNA-gripping helix'; }
+  if (ph.filter >= 0) for (var i3 = ph.filter; i3 < ph.filter + 5; i3++) { mark[i3] = 'flt'; tip[i3] = 'channel filter'; }
+  (ph.sites || []).forEach(function (s) { for (var i = s.at; i < s.at + 4 && i < p.length; i++) { mark[i] = 'site'; tip[i] = 'holds ' + (MOLWORD[s.id] || s.id) + ' (fit ' + Math.round(s.act * 100) + '%)'; } });
+  (ph.cat || []).forEach(function (i) { if (i < p.length) { mark[i] = 'cat'; tip[i] = 'catalytic residue'; } });
+  var h = '<div class="cvChain">';
+  for (var i = 0; i < p.length; i++) h += '<span class="aa ' + mark[i] + '" title="' + (i + 1) + ' ' + p[i] + (tip[i] ? ': ' + tip[i] : '') + '">' + p[i] + '</span>';
+  return h + '</div><div class="cvKey"><span class="aa tm">I</span> membrane helix <span class="aa site">W</span> binding site <span class="aa cat">H</span> catalytic <span class="aa dna">K</span> DNA grip <span class="aa flt">G</span> channel filter</div>';
+}
+function cvInfo(p) {
+  var box = document.getElementById('cvInfo'), d = CV.d;
+  if (!p && CV.mode === 'body') { box.innerHTML = cvBodyInfo(); box.querySelectorAll('[data-region]').forEach(function (el) { el.onclick = function () { cvSetMode('cell', +el.dataset.region); }; }); return; }
+  if (!p) { box.innerHTML = '<div class="cvHint">Drag to turn the cell. Tap a part, or a gene on the DNA loop, to see the protein behind it. Only parts this colony really has are drawn.</div>' + cvLegend(); return; }
+  var g = p.g, FN = E.FUNCS, f = g.func !== null && FN[g.func] ? FN[g.func] : null, ph = g.ph || {};
+  if (p.k === 'pump' && !p.cargo && f) p.cargo = CARGO[f.id] || 'organics';
+  var why = [];
+  if ((ph.tm || []).length) why.push((ph.tm.length > 1 ? ph.tm.length + ' stretches' : 'a stretch') + ' of water-repelling amino acids cross the membrane');
+  (ph.sites || []).slice().sort(function (a, b) { return b.act - a.act; }).slice(0, 4).forEach(function (s) { why.push('a site at ' + (s.at + 1) + '–' + (s.at + 4) + ' holds ' + (MOLWORD[s.id] || s.id)); });
+  if ((ph.cat || []).length) why.push('a catalytic amino acid sits beside a site, so it can do chemistry');
+  if (ph.dna) why.push('a strongly positive helix (' + (ph.dna[0] + 1) + '–' + ph.dna[1] + ') grips DNA');
+  if (ph.filter >= 0) why.push('a T-x-G-Y-G filter makes it an ion channel');
+  var title = p.k === 'enzyme' ? (g.enz.name ? g.enz.name.charAt(0).toUpperCase() + g.enz.name.slice(1) : 'Enzyme') : p.k === 'pump' ? (p.cargo === 'NH₃' ? 'Ammonia' : p.cargo === 'phosphate' ? 'Phosphate' : 'Organic-food') + ' pump' : (CV_NAMES[p.k] || 'Protein');
+  var h = '<h4>' + esc(title) + '</h4><div class="cvSub">gene ' + (p.gi + 1) + ' · ' + (g.len || (g.prot || '').length) + ' amino acids · made at ' + Math.round(g.strength * 100) + '% strength' + (g.base !== undefined && g.strength < 0.2 * g.base ? ' (switched off in this part of the body)' : '') + (g.ctl && g.ctl.length ? ' · switched by ' + g.ctl.map(function (c) { return c.sw; }).join(', ') : '') + '</div>';
+  if (p.k === 'enzyme') h += '<div class="cvRx">' + esc(g.enz.text) + '</div>';
+  if (f) h += '<div class="cvSub">' + esc(f.desc) + '</div>';
+  if (g.neu) h += '<div class="cvSub">' + esc(g.neu) + '</div>';
+  if (why.length) h += '<div class="cvWhy"><b>Why it works:</b> ' + esc(why.join('; ')) + '.</div>';
+  h += cvProteinStrip(g);
+  box.innerHTML = h;
+}
+function cvLegend() {
+  var d = CV.d, cnt = {}; CV.parts.forEach(function (p) { cnt[p.k] = (cnt[p.k] || 0) + 1; });
+  var io = (d.io || []).slice().sort(function (a, b) { return Math.abs(b[1]) - Math.abs(a[1]); });
+  var h = '<div class="cvSub" style="margin-top:8px"><b>Measured flow</b> (µmol an hour)</div><div class="cvFlow">';
+  io.forEach(function (x) { var kept = x[0] === 'organics made' && x[1] > 0, leak = x[0] === 'organics' && x[1] > 0; h += '<div><canvas class="molIcon" data-m="' + esc(x[0]) + '" width="44" height="28"></canvas><span>' + esc(kept ? 'organics' : x[0]) + (kept ? ' <small style="color:#9ab">(kept inside as food)</small>' : leak ? ' <small style="color:#9ab">(leaking out)</small>' : '') + '</span><span class="' + (x[1] < 0 ? 'in' : 'out') + '">' + (x[1] < 0 ? 'in ' : kept ? 'made ' : 'out ') + Math.abs(x[1]).toFixed(2) + '</span></div>'; });
+  h += '<div class="cvSub">Stored food: ' + (d.D * 1000).toFixed(1) + ' µmol of organics, a little seeps out all the time, the rest is released when the cell dies or is eaten.</div>';
+  if (!io.length) h += d.ancestor ? '<div>This is an ancestor: its genes are shown as they were, placed where the colony you opened lives now. Flows were not recorded for past strains.</div>' : '<div>Nothing measured yet — its enzymes have not run since it was born.</div>';
+  h += '</div><div class="cvSub" style="margin-top:8px"><b>Parts</b></div><div class="cvParts">';
+  Object.keys(cnt).forEach(function (k) { h += '<span>' + esc(CV_NAMES[k] || k) + ' ×' + cnt[k] + '</span>'; });
+  setTimeout(function () { document.querySelectorAll('#cvInfo canvas.molIcon').forEach(function (cv) { var gg = cv.getContext('2d'); MOL.draw(gg, cv.dataset.m, 22, 14, 7); }); }, 0);
+  return h + '</div>';
+}
+function cvWire() {
+  if (CV.wired) return; CV.wired = true;
+  var c = document.getElementById('cvCanvas');
+  c.addEventListener('pointerdown', function (e) { CV.drag = { x: e.clientX, y: e.clientY, yaw: CV.yaw, pitch: CV.pitch, moved: false }; c.setPointerCapture(e.pointerId); });
+  c.addEventListener('pointermove', function (e) { if (!CV.drag) return; var dx = e.clientX - CV.drag.x, dy = e.clientY - CV.drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) CV.drag.moved = true;
+    CV.yaw = CV.drag.yaw + (dx - dy * 0.3) * 0.008; });
+  c.addEventListener('pointerup', function (e) { var r = c.getBoundingClientRect(); if (CV.drag && !CV.drag.moved) cvPick(e.clientX - r.left, e.clientY - r.top); else CV.auto = false; CV.drag = null; });
+  document.getElementById('cvClose').onclick = cvClose;
+  document.getElementById('cvBack').onclick = function () { cvSetMode('body'); };
+  document.getElementById('cvAnc').onclick = cvAncOpen;
+  document.getElementById('cvSlider').oninput = function (e) { cvAncStop(); cvAncGo(+e.target.value); };
+  document.getElementById('cvNow').onclick = function () { cvAncStop(); if (ANC.steps) cvAncGo(ANC.steps.steps.length - 1); };
+  document.getElementById('cvPlay').onclick = function () {
+    if (ANC.play) { cvAncStop(); return; } if (!ANC.steps) return;
+    if (ANC.i >= ANC.steps.steps.length - 1) cvAncGo(0);
+    document.getElementById('cvPlay').textContent = '❚❚ Pause';
+    ANC.play = setInterval(function () { if (ANC.i >= ANC.steps.steps.length - 1) { cvAncStop(); return; } cvAncGo(ANC.i + 1); }, 1600); };
+  document.getElementById('cvSpin').onclick = function () { CV.auto = !CV.auto; };
+  document.getElementById('cvLabels').onclick = function (e) { CV.labels = !CV.labels; e.target.textContent = CV.labels ? 'Hide labels' : 'Show labels'; };
+  document.addEventListener('keydown', function (e) { if (CV.on && e.key === 'Escape') cvClose(); });
+}
+
+// ---- A quick tour for first-time visitors (also under "Tour") ----
+var TOUR = [
+  [null, '<b>Welcome to Primordial Pond.</b> This is a slice of sea on the early Earth, about 4 billion years ago: no oxygen, no plants, no animals. Everything you will see evolves on its own from one simple microbe.'],
+  ['#stage', '<b>The pond.</b> Sunlit shallows on one side, a deep basin with a hot vent on the other. The vent pours out hydrogen and minerals — the first food. Colours in the water show its chemistry and warmth.'],
+  ['#stage', '<b>Each dot is a colony</b> of millions of microbes. Tap one to see what it takes in and gives off, then press <b>Open cell view</b> to look inside it, turn it around, and tap any part to see the protein behind it.'],
+  ['#formsBtn', '<b>Life forms</b> lists every kind of life that has evolved, what it measurably does, and <b>How did it evolve?</b> — a replay of its ancestry, one invention at a time.'],
+  ['#momBtn', '<b>Moments</b> are key events caught automatically — the first of a new metabolism, a die-off, a new kind of body — each with a short replay.'],
+  ['#clock', '<b>The clock</b> shows simulated time (a year here is 36 days of pond life) and when this world was started. Evolution is slow: check back in a day or a week to see what has changed.']
+];
+var tourI = -1;
+function tourShow(i) {
+  tourWire(); var el = document.getElementById('tour'), box = el.querySelector('.tbox'), ring = el.querySelector('.ring');
+  if (i < 0 || i >= TOUR.length) { el.style.display = 'none'; tourI = -1; try { localStorage.setItem('pp-tour3', '1'); } catch (e) {} return; }
+  tourI = i; el.style.display = 'block'; var step = TOUR[i], tgt = step[0] ? document.querySelector(step[0]) : null, r = tgt && tgt.offsetParent !== null ? tgt.getBoundingClientRect() : null;
+  if (tgt && tgt.id === 'formsBtn' || tgt && tgt.id === 'momBtn') { if (r && (!r.width)) r = null; }
+  box.querySelector('.ttxt').innerHTML = step[1]; box.querySelector('.tnext').textContent = i === TOUR.length - 1 ? 'Done' : 'Next';
+  var W0 = innerWidth, H0 = innerHeight, bw = Math.min(320, W0 - 24);
+  box.style.width = bw + 'px';
+  if (!r || r.width > W0 * 0.8 && r.height > H0 * 0.5) { ring.style.display = r ? 'block' : 'none'; if (r) { ring.style.left = r.left + 4 + 'px'; ring.style.top = r.top + 4 + 'px'; ring.style.width = r.width - 8 + 'px'; ring.style.height = r.height - 8 + 'px'; }
+    box.style.left = (W0 - bw) / 2 + 'px'; box.style.top = H0 * 0.32 + 'px'; return; }
+  ring.style.display = 'block'; ring.style.left = r.left - 4 + 'px'; ring.style.top = r.top - 4 + 'px'; ring.style.width = r.width + 8 + 'px'; ring.style.height = r.height + 8 + 'px';
+  var bx = Math.max(12, Math.min(W0 - bw - 12, r.left + r.width / 2 - bw / 2)), by = r.top > H0 / 2 ? r.top - 14 - box.offsetHeight : r.bottom + 14;
+  box.style.left = bx + 'px'; box.style.top = Math.max(12, by) + 'px';
+}
+function tourWire() { if (tourWire.done) return; tourWire.done = true; var el = document.getElementById('tour');
+  el.querySelector('.tnext').onclick = function () { tourShow(tourI + 1); }; el.querySelector('.tskip').onclick = function () { tourShow(-1); };
+  document.getElementById('tourBtn').onclick = function () { var f = document.querySelector('footer'); if (f.classList.contains('open')) document.getElementById('moreBtn').onclick(); tourShow(0); };
+  window.addEventListener('resize', function () { if (tourI >= 0) tourShow(tourI); }); }
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tourWire); else setTimeout(tourWire, 0);
+function tourMaybe() { var seen = false; try { seen = !!localStorage.getItem('pp-tour3'); } catch (e) {} if (!seen) setTimeout(function () { if (tourI < 0) tourShow(0); }, 2500); }
 function closeCell() { follow = null; inspReq++; document.getElementById('cell').style.display = 'none'; }
 function onInspect(m) {
   var box = document.getElementById('cell');
   if (m.req !== inspReq) return;                       // an older answer, or the panel was closed
   if (!m.gone && m.data) panToWorld(m.x);
-  if (m.gone) {
+  if (m.gone) { if (CV.on) CV.gone = true;
     if (!follow) return;
     follow = null; var nt = document.createElement('div'); nt.className = 'note'; nt.style.color = 'var(--warn)';
     nt.textContent = 'This colony is gone — it died or was eaten. Press ▶ for the next one.'; var h3 = box.querySelector('h3'); box.insertBefore(nt, h3 ? h3.nextSibling : null); return;
@@ -1062,7 +1514,7 @@ function onInspect(m) {
   if (d.F[E.FI.T_DOM] > 0.2) main.push('eats dissolved organics'); if (d.F[E.FI.DIGEST] > 0.2) main.push('scavenges the dead'); if (d.F[E.FI.PRED] > 0.15) main.push('hunts other cells');
   var age = (m.t - d.born) / 3600;
   var h = '<div class="cellbar"><button id="cellPrev" title="Previous colony (←)">◀</button><button id="cellNext" title="Next colony (→)">▶</button><span class="grow">or ← → keys</span><button class="close" id="cellClose">Close</button></div><h3><span class="sw" style="background:' + col + '"></span>Strain #' + d.gid + '</h3>';
-  h += '<div class="sub">' + esc(main.join(' · ') || 'barely getting by') + '<br>' + d.lineageDepth.toLocaleString() + ' mutations of descent from the first ancestor · generation ' + d.gen.toLocaleString() + ' · ' + d.relatives + ' colonies share this exact DNA</div>';
+  h += '<div class="sub">' + esc(main.join(' · ') || 'barely getting by') + (d.role ? '<br><span style="color:#9fd0ff">Measured: ' + esc(d.role) + '</span>' : '') + '<br>' + d.lineageDepth.toLocaleString() + ' mutations of descent from the first ancestor · generation ' + d.gen.toLocaleString() + ' · ' + d.relatives + ' colonies share this exact DNA</div>';
   if (d.symbiont) h += '<div class="sub" style="color:#8fe3a8">Carries a captured partner cell (strain #' + d.symbiont.gid + ') living inside it' + (d.symbiont.abilities.length ? ', which adds: ' + esc(d.symbiont.abilities.join(', ').toLowerCase()) : '') + '.</div>';
   h += '<div style="display:flex;gap:6px;margin:6px 0"><button id="camBtn">' + (camOn ? 'Hide' : 'Show') + ' follow cam</button><button id="kinBtn">' + (kinOn ? 'Hide' : 'Show') + ' relatives</button></div>';
   h += row('Size', (d.B / 0.005).toFixed(2) + '× a newborn colony') + row('Stored sugar', (d.D * 1000).toFixed(2) + ' µmol') + row('Energy reserve', d.E.toFixed(1) + ' J') + row('Age', age < 48 ? age.toFixed(1) + ' h' : (age / 24).toFixed(1) + ' days') + row('Where', d.att ? 'stuck to the floor' : 'drifting / swimming') + (d.topt !== undefined ? row('Best temperature', d.topt.toFixed(0) + ' °C (set by its proteins\u2019 make-up)') : '') + (d.rec !== undefined ? row('Virus door', d.rec ? 'its pump shape “' + d.rec + '”' + (d.immune ? ' · remembers ' + d.immune + ' virus' + (d.immune > 1 ? 'es' : '') : '') + (d.viruses && d.viruses.length ? ' · ' + d.viruses.length + ' virus strain' + (d.viruses.length > 1 ? 's' : '') + ' here can infect it' : '') + (d.sleeping ? ' · carries a sleeping virus (it entered through the ' + d.sleeping + ')' : '') : 'no pump a virus can grab') : '') + (function (b) { if (!b) return ''; var L = b.len * 1000, Ls = L >= 10 ? (L / 10).toFixed(1) + ' cm' : L >= 1 ? L.toFixed(1) + ' mm' : (L * 1000).toFixed(0) + ' µm';
@@ -1174,6 +1626,7 @@ function setSaveStatus(kind, msg) {
   if (typeof VIEW_ONLY !== 'undefined' && VIEW_ONLY) { document.getElementById('saveDot').className = 'warn'; document.getElementById('saveTxt').textContent = LIVE ? 'Live pond · snapshot from the PC taken ' + ago(LIVE.saved) + ' · playing forward from there' : 'Watching only — nothing is saved'; return; }
   document.getElementById('saveTxt').textContent = msg || ('Saved ' + ago(lastSaveAt) + (lastSaveWhere === 'saves folder' ? ' to ' + folderLabel() : ' in this browser only'));
 }
+var LIVE_POND = 'pond6', LIVE_LABEL = 'Pond 6';   // the world published from the PC for watchers
 var WATCH = /[?&]watch\b/.test(location.search), LIVE = null, VIEW_ONLY = WATCH || /[?&]load=/.test(location.search); // watching a published save: never write over this browser's own saves
 function saveNow() { if (!worldOn || saving || VIEW_ONLY) return; saving = true; document.getElementById('saveTxt').textContent = 'Saving…'; worker.postMessage({ cmd: 'save' }); }
 document.getElementById('saveNow').onclick = saveNow;
@@ -1495,7 +1948,7 @@ var HOW = { E_CHEMO: 'makes its own food from CO₂ and vent hydrogen', E_METH: 
   DIGEST: 'feeds on the remains of the dead', PRED: 'hunts and swallows other cells', FLAG: 'swims with a tail', SENSE: 'steers toward what it needs', ADH: 'sticks to the floor in mats', OXPROT: 'survives oxygen',
   MEMB: 'has a tough membrane', T_NH3: 'pumps in ammonia', T_PO4: 'pumps in phosphate', REPAIR: 'repairs its DNA',
   SW_LIGHT: 'switches some genes on or off with daylight', SW_FOOD: 'switches some genes on or off when food is near', SW_O2: 'switches some genes on or off with oxygen',
-  SW_HUNGER: 'switches some genes on or off when hungry', SW_SIGNAL: 'listens for neighbours’ chemical signals', SIG_MAKE: 'releases chemical signals',
+  SW_HUNGER: 'switches some genes on or off when hungry', SW_SIGNAL: 'listens for neighbours’ chemical signals', SW_NERVE: 'lets its neurons switch genes on and off', SIG_MAKE: 'releases chemical signals',
   CONJ: 'swaps pieces of DNA with neighbours', GLUE: 'lives in clusters of cells stuck together', ENZ: '', COMP: 'picks up DNA from dead cells and splices it in', SW_EDGE: 'inner and outer cells of its body do different jobs', NEUR: 'has neurons linking senses to actions', LUX: 'glows by burning food with oxygen', HOST: 'can keep a swallowed cell alive inside', SW_FRONT: 'cells at the front of its body do a different job', SW_BACK: 'cells at the back of its body do a different job', ELONG: 'grows a long body', WALL: 'has stiff cell walls', FIX: 'pulls nitrogen from the air (nitrogenase)', CRISPR: 'remembers viruses and cuts them up (CRISPR)' };
 function renderForms(d) {
   var list = document.getElementById('formsList'), fs = d.forms.slice();
@@ -1514,6 +1967,7 @@ function renderForms(d) {
     var origin = document.createElement('div'); origin.className = 'meta';
     origin.textContent = 'First recorded ' + clockParts(f.first).main + ' · ' + (f.from ? 'evolved from: ' + (f.fromName || 'an earlier form') : 'descends directly from the first ancestor');
     body.appendChild(origin);
+    if (f.role) { var rl = document.createElement('div'); rl.className = 'meta'; rl.style.color = '#9fd0ff'; rl.textContent = 'Measured: ' + f.role; body.appendChild(rl); }
     if (f.F) {
       var ul = document.createElement('ul'), any = false;
       E.FUNCS.forEach(function (fn, i) { var v = f.F[i]; if (v > 0.3 && HOW[fn.id]) { var li = document.createElement('li'); li.textContent = HOW[fn.id].charAt(0).toUpperCase() + HOW[fn.id].slice(1); ul.appendChild(li); any = true; } });
@@ -1521,7 +1975,9 @@ function renderForms(d) {
       if (any) body.appendChild(ul);
       drawColony(cv, f.F, f.hue);
     } else drawColony(cv, new Array(E.FUNCS.length).fill(0), f.hue);
-    if (!f.extinct) { var b = document.createElement('button'); b.textContent = 'Inspect a member'; b.onclick = function () { document.getElementById('formsBox').classList.remove('open'); act().postMessage({ cmd: 'inspectForm', sig: f.sig, req: ++inspReq }); }; body.appendChild(b); }
+    if (!f.extinct) { var b = document.createElement('button'); b.textContent = 'Inspect a member'; b.onclick = function () { document.getElementById('formsBox').classList.remove('open'); act().postMessage({ cmd: 'inspectForm', sig: f.sig, req: ++inspReq }); }; body.appendChild(b);
+      var b2 = document.createElement('button'); b2.textContent = 'How did it evolve?'; b2.style.marginLeft = '6px';
+      b2.onclick = function () { document.getElementById('formsBox').classList.remove('open'); CV.wantAnc = true; act().postMessage({ cmd: 'inspectForm', sig: f.sig, req: ++inspReq }); }; body.appendChild(b2); }
     list.appendChild(card);
   });
 }
@@ -1536,7 +1992,18 @@ function onLoaded(m) {
   worker.postMessage({ cmd: 'speed', v: SPEEDS[speedIdx][1] }); worker.postMessage({ cmd: 'pause', v: paused });
   if (pendingLoad === 'new') saveNow(); else { lastSaveAt = Date.now(); lastSaveWhere = dirHandle ? 'saves folder' : 'browser'; setSaveStatus(dirHandle ? 'ok' : 'warn', VIEW_ONLY ? 'Watching only — nothing is saved' : 'Resumed — fingerprint ' + m.fp); }
   try { if (FS_OK && navigator.wakeLock) navigator.wakeLock.request('screen').catch(function () {}); } catch (e) {}
+  if (!VIEW_ONLY && /[?&]pond=\w+/.test(location.search)) { guardTab(); }
 }
+// The official running world asks before the tab is closed, reloaded or sent elsewhere, and refreshes itself once a day
+// (just after a save, so nothing is lost: a resumed world runs exactly as an unbroken one) to clear any slow memory build-up.
+var guarded = false, refreshAt = 0, refreshing = false;
+function guardTab() {
+  if (guarded) return; guarded = true;
+  window.addEventListener('beforeunload', function (e) { if (refreshing) return; e.preventDefault(); e.returnValue = 'This pond is running. Leave anyway?'; return e.returnValue; });
+  refreshAt = Date.now() + 24 * 3600e3;
+  setInterval(function () { if (!refreshing && Date.now() > refreshAt && dirHandle && folderOK !== false && Date.now() - lastSaveAt < 60e3 && !inReplay()) { refreshing = true; location.reload(); } }, 15e3);
+}
+function inReplay() { return !!replaying; }
 function load(buf) { pendingLoad = 'load'; prevBuf = buf.slice(0); worker.postMessage({ cmd: 'load', buf: buf }, [buf]); }
 function startNew(seed) { pendingLoad = 'new'; worker.postMessage({ cmd: 'new', seed: seed }); }
 
@@ -1560,11 +2027,21 @@ async function buildStartup() {
       load(pick);
     });
   }
-  fetch('live/pond5.json?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+  fetch('live/' + LIVE_POND + '.json?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
     if (!j || WATCH) return; var b = document.createElement('button'); b.className = 'opt' + (!dirHandle && !localH ? ' primary' : ''); b.innerHTML = '<b></b><small></small>';
     b.firstChild.textContent = 'Watch the live pond'; b.lastChild.textContent = (j.name || 'The pond') + ' running on the creator\u2019s PC · Year ' + j.year + ' · ' + j.pop.toLocaleString() + ' colonies · updated ' + ago(j.saved);
     b.onclick = function () { location.href = location.pathname + '?watch'; }; opts.insertBefore(b, opts.firstChild);
   }).catch(function () {});
+  // v3.1 long runs: the official world (?pond=N) carries on by itself when the page is reopened (after a crash, an update restart
+  // or the daily refresh): from the saves folder if the browser still allows it, otherwise from this browser's copy until the
+  // folder is reconnected (Folder… button). Add &manual to the address to see this screen instead.
+  if (/[?&]pond=\w+/.test(location.search) && !/[?&]manual\b/.test(location.search) && !VIEW_ONLY && !buildStartup.tried) {
+    buildStartup.tried = true;
+    var autoPick = null;
+    if (dirHandle && await ensurePerm(dirHandle, false)) { var afb = await readFolderLatest(dirHandle), afh = afb && await headerOf(afb); autoPick = afb; if (localH && (!afh || (localH.seed === afh.seed && localH.step > afh.step))) autoPick = local; }
+    else if (local) { autoPick = local; if (dirHandle) setTimeout(function () { toast('Resumed from this browser\u2019s copy. Click Folder\u2026 and allow access to keep saving to the PC folder.'); }, 4000); }
+    if (autoPick) { msgEl.textContent = 'Carrying on where this pond left off\u2026'; load(autoPick); }
+  }
   if (localH) opt('Resume save in this browser', describe(localH) + ' · saved ' + ago(localH.saved), !dirHandle, function () { load(local); });
   opt('Open a save file…', 'Any .evo file, e.g. from the history saves', false, function () { document.getElementById('fileIn').click(); });
   var nb = opt('Start a new world', '', !dirHandle && !localH, async function () {
@@ -1579,7 +2056,7 @@ async function buildStartup() {
     var fbtn = document.createElement('button'); fbtn.textContent = dirHandle ? 'Change saves folder' : 'Choose saves folder';
     fbtn.onclick = async function () { if (await chooseFolder()) buildStartup(); };
     var t = document.createElement('div'); t.style.marginBottom = '8px';
-    t.textContent = dirHandle ? 'Saves folder: ' + folderLabel() + (folderOK === null ? ' — checked after you allow access' : '') + '. Saves every 5 minutes, plus a history save every 30 minutes.' : 'Choose Documents\\evolution-sim\\saves-pond5 (the official world) so the world is saved to your PC every 5 minutes.';
+    t.textContent = dirHandle ? 'Saves folder: ' + folderLabel() + (folderOK === null ? ' — checked after you allow access' : '') + '. Saves every 5 minutes, plus a history save every 30 minutes.' : 'Choose Documents\\evolution-sim\\saves-' + LIVE_POND + ' (the official world) so the world is saved to your PC every 5 minutes.';
     if (folderOK === false) t.style.color = 'var(--warn)';
     foot.appendChild(t); foot.appendChild(fbtn);
   } else foot.textContent = 'Saving to a folder needs Chrome or Edge opened from the file on your PC. Here, the world is saved in this browser only.';
@@ -1587,10 +2064,10 @@ async function buildStartup() {
 document.getElementById('fileIn').onchange = async function () { var f = this.files[0]; if (f) load(await f.arrayBuffer()); this.value = ''; };
 if (WATCH) { // ?watch: the live pond — the newest snapshot published from the PC, played forward in this browser
   document.getElementById('startMsg').textContent = 'Fetching the live pond…';
-  fetch('live/pond5.json?' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
+  fetch('live/' + LIVE_POND + '.json?' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
     LIVE = j; fetchLiveMoments(j);
     return fetch('live/' + j.file + '?' + j.saved, { cache: 'no-store' });
-  }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(load).catch(function (e) { document.getElementById('startMsg').innerHTML = 'The live pond (Pond 5) is not available right now (' + e.message + '). The earlier world, Pond 2, can still be watched <a href="v1/?watch" style="color:#7fe0c8">here</a>.'; buildStartup(); });
+  }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(load).catch(function (e) { document.getElementById('startMsg').innerHTML = 'The live pond (' + LIVE_LABEL + ') is not available right now (' + e.message + '). The earlier world, Pond 2, can still be watched <a href="v1/?watch" style="color:#7fe0c8">here</a>.'; buildStartup(); });
 } else if (VIEW_ONLY) { // ?load=<url of an .evo file>: open that world to watch (nothing is saved)
   var lu = decodeURIComponent(location.search.match(/[?&]load=([^&]+)/)[1]);
   document.getElementById('startMsg').textContent = 'Loading ' + lu + '…';
@@ -1600,5 +2077,7 @@ if (WATCH) { // ?watch: the live pond — the newest snapshot published from the
 requestAnimationFrame(draw);
 })();
 </script>
+<div id="tour"><div class="ring"></div><div class="tbox"><div class="ttxt"></div><div class="tbtn"><button class="tskip">Skip</button><button class="tnext">Next</button></div></div></div>
+<div id="cellView"><div class="cvMain"><canvas id="cvCanvas"></canvas><div id="cvAncBar" style="display:none"><div style="display:flex;gap:8px;align-items:center"><button id="cvPlay">▶ Play</button><input type="range" id="cvSlider" min="0" max="0" value="0" style="flex:1"><button id="cvNow">Now</button></div><div id="cvAncTxt"></div><canvas id="cvTicks" height="14"></canvas></div><div id="cvTop"><b id="cvTitle"></b><button id="cvBack" style="display:none">← Whole body</button><button id="cvAnc">Ancestry</button><button id="cvLabels">Hide labels</button><button id="cvSpin">Spin</button><button id="cvClose">✕ Close</button></div></div><div id="cvInfo"></div></div>
 </body>
 </html>
