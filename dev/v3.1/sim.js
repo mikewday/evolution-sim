@@ -1941,6 +1941,7 @@ var EvoSim = (function () {
         g = Math.min(g, a.D, Math.max(0, (a.E - 0.3 * EBUF * B) / EC), A[iNH3 + k] * 0.4 / 0.2, A[iPO4 + k] * 0.4 / 0.02, A[iH2S + k] * 0.4 / 0.01, bmax - a.B);
         if (g > 0) {
           a.D -= g; A[iNH3 + k] -= 0.2 * g; A[iPO4 + k] -= 0.02 * g; A[iH2S + k] -= 0.01 * g; S.water += 0.5 * g; a.B += g;
+          if (PHYS) { var nuT = a.nu || (a.nu = new Float64Array(3)); nuT[0] += 0.2 * g; nuT[1] += 0.02 * g; nuT[2] += 0.01 * g; }   // building materials taken in (display only, not saved)
           a.E -= EC * g; T[k] += (EC * g - DH_BIO * g) / CAP;
         }
       }
@@ -2381,6 +2382,7 @@ var EvoSim = (function () {
     var G = S.geno[a.g], P = pheno(S, a.g), depth = 0, g = a.g;
     while (g >= 0 && S.geno[g] && depth < 100000) { g = S.geno[g].parent; depth++; }
     return {
+      nutrients: (function () { if (!a.nu) return null; var hrs = Math.max(1, (S.t - a.born) / 3600); return [['ammonia', -a.nu[0] * 1000 / hrs], ['phosphate', -a.nu[1] * 1000 / hrs], ['hydrogen sulfide', -a.nu[2] * 1000 / hrs]].filter(function (x) { return x[1] < 0; }); })(),
       role: roleText(roleOf(a.io)),
       io: (function () { if (!a.io) return null; var hrs = Math.max(1, (S.t - a.born) / 3600), o = [];   // measured average flow, µmol per hour
         for (var q = 0; q <= NS; q++) { var w = q === NS ? 'organics made' : ROLE_WORD[SPECIES[q].id]; if (w && a.io[q]) o.push([w, a.io[q] * 1000 / hrs]); } return o; })(),
