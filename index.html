@@ -151,6 +151,9 @@
   .form .share { height:5px; background:rgba(255,255,255,.07); border-radius:3px; margin:4px 0; } .form .share i { display:block; height:5px; background:var(--acc); border-radius:3px; }
   #treeBox { width:min(980px,100%); }
   .mom { border-bottom:1px solid var(--line); padding:9px 0; display:flex; gap:10px; align-items:flex-start; }
+  .mom .why { color:#cfe3ea; font-size:12.5px; line-height:1.4; margin-top:5px; display:none; } .mom .why.open { display:block; } .mom .whyBtn { background:none; border:0; color:#7fe0c8; padding:0; font-size:12px; cursor:pointer; margin-top:3px; }
+  .ftabs { display:flex; gap:6px; margin:8px 0; } .ftabs button.on { background:var(--acc); color:#04141a; }
+  .form .died { color:#ffcf9a; font-size:12px; margin:4px 0; line-height:1.4; } .form .rare { display:inline-block; font-size:11px; color:#04141a; background:#d9b8ff; border-radius:8px; padding:0 6px; margin-left:6px; vertical-align:middle; }
   .mom div { flex:1; } .mom small { color:var(--dim); display:block; font-size:11.5px; margin-top:2px; }
   .mom .kind { width:8px; height:8px; border-radius:50%; background:var(--acc); margin-top:6px; flex:none; } .mom .kind.event { background:#ffd38a; } .mom .kind.earth { background:#ff9f6e; }
   #treeCv { position:static; width:100%; display:block; }
@@ -204,7 +207,8 @@
       <div class="note">Key events are caught automatically. Each clip starts about half a day before the event and replays it exactly — the same world, the same cells, the same mutations. The diamonds on the pond mark where the last few days’ moments happened (gold: a first, red: a die-off, blue: other news). Click or tap one, or rest the magnifier on it, to replay it.</div><div id="momList"></div></aside>
     <aside id="formsBox"><button id="closeForms" style="float:right">Close</button><button id="refreshForms" style="float:right;margin-right:6px">Refresh</button>
       <h2 style="font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:4px 0 6px">Life forms</h2>
-      <div class="note">Colonies grouped by what they can do. A new form is recorded once 5 colonies share a combination of abilities; extinct forms stay on the record.</div>
+      <div class="note">Colonies grouped by what they can do. A new form is recorded once 5 colonies share a combination of abilities — or as soon as even one has an ability no recorded form has (a rare oddity). Extinct forms move to the fossil record with their genes kept, so you can still open them.</div>
+      <div class="ftabs"><button id="ftLive" class="on">Living</button><button id="ftFossil">Fossil record</button></div>
       <div id="formsList"></div></aside>
     <aside id="treeBox"><button id="closeTree" style="float:right">Close</button><button id="refreshTree" style="float:right;margin-right:6px">Refresh</button>
       <h2 style="font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:4px 0 6px">Living family tree</h2>
@@ -468,6 +472,7 @@ var EvoSim = (function () {
     var e = { t: S.t, msg: msg, kind: kind || 'info' };
     if (x === undefined && S._cur && kind === 'first') { x = S._cur.x; y = S._cur.y; }
     if (x !== undefined) { e.x = Math.round(x * 1000) / 1000; e.y = Math.round(y * 1000) / 1000; }
+    if (S.lifeSeeded && (kind === 'first' || kind === 'event' || kind === 'form' || kind === 'earth')) { var wy = whyText(S); if (wy) e.why = wy; }
     S.events.push(e); if (S.events.length > 400) S.events.shift();
   }
 
@@ -1806,8 +1811,47 @@ var EvoSim = (function () {
     }
   }
   var DC_BINS = 16;
-  var CAUSE = { virus: 'viruses', starved: 'starvation', eaten: 'being eaten', oxygen: 'oxygen poisoning', uv: 'ultraviolet light', died: 'other causes' };
+  var CAUSE = { virus: 'viruses', starved: 'starvation', eaten: 'being eaten', oxygen: 'oxygen poisoning', uv: 'ultraviolet light', died: 'everyday hazards' };
   var ENVN = { H2: 'hydrogen', PO4: 'phosphate', NH3: 'ammonia', O2: 'oxygen', DOM: 'dissolved food' };
+  // ---- Why it happened: the day before an event, from the hourly snapshots (what ran out or built up, which forms rose or fell, why colonies died) ----
+  var WHYN = { H2: 'hydrogen', CO2: 'CO₂', O2: 'oxygen', DOM: 'dissolved organics', NH3: 'ammonia', PO4: 'phosphate', CH4: 'methane', H2S: 'hydrogen sulfide', Fe: 'dissolved iron', NO3: 'nitrate', SO4: 'sulfate' };
+  var WHY_MIN = { H2: 1e-6, CO2: 1e-5, O2: 1e-7, DOM: 1e-6, NH3: 1e-6, PO4: 1e-7, CH4: 1e-6, H2S: 1e-6, Fe: 1e-7, NO3: 1e-7, SO4: 1e-6 };
+  function formPlural(nm) { var l = nm.charAt(0).toLowerCase() + nm.slice(1); return /→|[^a-z]$/.test(l) ? 'colonies of “' + l + '”' : l + 's'; }
+  function formLabel(S, sg) { var f = S.forms[sg]; return f ? formPlural(f.name) : 'other forms'; }
+  function whyText(S) {
+    var D = S.dcs; if (!D || D.length < 2) return null;
+    var now = D[D.length - 1], old = D[0];
+    for (var i = D.length - 1; i >= 0; i--) if (now[0] - D[i][0] >= DAY - 1) { old = D[i]; break; }
+    var span = now[0] - old[0]; if (span < 3 * 3600) return null;
+    var hrs = Math.round(span / 3600), over = hrs >= 22 ? 'the past day' : 'the past ' + hrs + ' hours', out = [];
+    var e0 = old[2] || {}, e1 = now[2] || {};
+    if (e0.n !== undefined && e1.n !== undefined && (e0.n || e1.n)) out.push('Over ' + over + ' the population went from ' + e0.n.toLocaleString() + ' to ' + e1.n.toLocaleString() + ' colonies.');
+    var f0 = old[3], f1 = now[3];
+    if (f0 && f1) { var ch = [], k;
+      for (k in f1) ch.push([k, (f0[k] || 0), f1[k]]); for (k in f0) if (!(k in f1)) ch.push([k, f0[k], 0]);
+      var up = ch.filter(function (c) { return c[2] - c[1] >= Math.max(5, 0.5 * c[1]); }).sort(function (a, b) { return (b[2] - b[1]) - (a[2] - a[1]); }).slice(0, 2);
+      var dn = ch.filter(function (c) { return c[1] - c[2] >= Math.max(5, 0.4 * c[1]); }).sort(function (a, b) { return (b[1] - b[2]) - (a[1] - a[2]); }).slice(0, 2);
+      var fp = up.map(function (c) { return formLabel(S, c[0]) + ' grew from ' + c[1] + ' to ' + c[2]; }).concat(dn.map(function (c) { return formLabel(S, c[0]) + ' fell from ' + c[1] + ' to ' + c[2]; }));
+      if (fp.length) out.push(fp.join('; ').replace(/^./, function (x) { return x.toUpperCase(); }) + '.'); }
+    var res = [];
+    for (var c in WHYN) { var a0 = e0[c], a1 = e1[c]; if (a0 === undefined || a1 === undefined) continue; var m = WHY_MIN[c];
+      if (a0 > m && a1 < a0 * 0.5) res.push([1 - a1 / a0, WHYN[c] + ' in the water fell ' + Math.round(100 * (1 - a1 / a0)) + '%']);
+      else if (a1 > m && a1 > Math.max(a0, m) * 2) res.push([Math.min(5, a1 / Math.max(a0, m)) / 5, WHYN[c] + ' rose ' + (a1 / Math.max(a0, m) >= 10 ? 'more than 10' : (a1 / Math.max(a0, m)).toFixed(1)) + '-fold']); }
+    res.sort(function (a, b) { return b[0] - a[0]; });
+    if (res.length) out.push(res.slice(0, 3).map(function (r) { return r[1]; }).join(', ').replace(/^./, function (x) { return x.toUpperCase(); }) + '.');
+    var d0 = old[1] || {}, d1 = now[1] || {}, dp = [], tot = 0;
+    for (c in CAUSE) { var dv = (d1[c] || 0) - (d0[c] || 0); if (dv > 0) { dp.push([c, dv]); tot += dv; } }
+    if (tot >= 5) { dp.sort(function (a, b) { return b[1] - a[1]; }); out.push(tot.toLocaleString() + ' colonies died, mostly from ' + dp.slice(0, 2).map(function (p) { return CAUSE[p[0]] + ' (' + Math.round(100 * p[1] / tot) + '%)'; }).join(' and ') + '.'); }
+    if (e0.T !== undefined && Math.abs(e1.T - e0.T) > 2) out.push('The water got ' + Math.abs(e1.T - e0.T).toFixed(0) + ' °C ' + (e1.T > e0.T ? 'warmer' : 'colder') + '.');
+    if (e0.vir > 0 && e1.vir > e0.vir * 3) out.push('Virus numbers rose ' + Math.round(e1.vir / e0.vir) + '-fold.'); else if (!(e0.vir > 0) && e1.vir > 1e8) out.push('A virus outbreak began.');
+    return out.length ? out.join(' ') : null;
+  }
+  function sigDiff(a, b) {   // what one form has that another lacks, in words
+    var A = {}, B = {}; (a || '').split('+').forEach(function (x) { A[x] = 1; }); (b || '').split('+').forEach(function (x) { B[x] = 1; });
+    function nm(t) { if (/^R\d+$/.test(t)) { var R = RXP[+t.slice(1)]; return R.name || R.text; } if (t === 'SYM') return 'a partner kept inside'; if (t === 'SYMLIGHT') return 'a light-catching partner'; return FI[t] !== undefined ? FUNCS[FI[t]].name.toLowerCase() : null; }
+    var gain = Object.keys(B).filter(function (t) { return !A[t] && t !== 'NONE'; }).map(nm).filter(Boolean), lose = Object.keys(A).filter(function (t) { return !B[t] && t !== 'NONE'; }).map(nm).filter(Boolean);
+    return (gain.length ? 'gained ' + gain.join(', ') : '') + (gain.length && lose.length ? '; ' : '') + (lose.length ? 'lost ' + lose.join(', ') : '');
+  }
   function dieOffNews(S, n, n0) {
     var cur = S.dc || {}, old = null, oldE = null, last = S.dcs && S.dcs.length ? S.dcs[S.dcs.length - 1] : null;
     for (var i = (S.dcs || []).length - 1; i >= 0; i--) if (S.t - S.dcs[i][0] >= DAY - 1) { old = S.dcs[i][1]; oldE = S.dcs[i][2]; break; }
@@ -2411,21 +2455,27 @@ var EvoSim = (function () {
       c.n++; c.strains[ag[i].g] = 1; c.B += ag[i].B;
       if (ag[i].io) for (var q9 = 0; q9 <= NS; q9++) { c.io[q9] += ag[i].io[q9]; }
     }
-    var reg = S.forms, bootstrap = Object.keys(reg).length === 0;
+    var reg = S.forms, bootstrap = Object.keys(reg).length === 0, tok = {}, nRare = 0;
+    for (var rk0 in reg) { reg[rk0].sig.split('+').forEach(function (x) { tok[x] = 1; }); if (reg[rk0].rare) nRare++; }
     function depth(g) { var d = 0; while (g >= 0 && S.geno[g] && d < 100000) { g = S.geno[g].parent; d++; } return d; }
     for (var sg2 in cur) {
       var c2 = cur[sg2], f = reg[sg2];
-      if (!f && c2.n >= 5) { // a new form: find what its earliest living member's ancestors were
+      var odd = !f && c2.n < 5 && !bootstrap && nRare < 300 && sg2.split('+').some(function (x) { return !tok[x]; });   // a few colonies with an ability no recorded form has: keep it, even if it never spreads
+      if ((!f && (c2.n >= 5 || odd)) || (f && f.rare && c2.n >= 5)) { // a new form: find what its earliest living member's ancestors were
         // trace the member closest to the first ancestor back until the abilities differ
         var from = null, hops = 0, gs = Object.keys(c2.strains).map(Number), g = gs[0], bd = 1e9;
         gs.forEach(function (x) { var d = depth(x); if (d < bd) { bd = d; g = x; } });
         while (g >= 0 && S.geno[g] && hops++ < 100000) { var ps = signature(pheno(S, g)); if (ps !== sg2) { from = ps; break; } g = S.geno[g].parent; }
-        f = reg[sg2] = { sig: sg2, name: formName(sg2), first: S.t, from: from, peak: 0, last: S.t, n: 0, extinct: false };
-        if (S.lifeSeeded && from && !bootstrap) log(S, 'A new form of life: ' + f.name.toLowerCase() + ', evolved from ' + (reg[from] ? reg[from].name.toLowerCase() : 'an earlier form') + '.', 'form');
+        var wasRare = f && f.rare;
+        if (!f) f = reg[sg2] = { sig: sg2, name: formName(sg2), first: S.t, from: from, peak: 0, last: S.t, n: 0, extinct: false };
+        if (c2.n < 5) { f.rare = 1; nRare++; sg2.split('+').forEach(function (x) { tok[x] = 1; }); }
+        else { if (wasRare) delete f.rare;
+          if (S.lifeSeeded && f.from && !bootstrap) { log(S, 'A new form of life: ' + f.name.toLowerCase() + ', evolved from ' + (reg[f.from] ? reg[f.from].name.toLowerCase() : 'an earlier form') + '.', 'form');
+            var dif = sigDiff(f.from, sg2), ev = S.events[S.events.length - 1]; if (dif && ev) ev.why = 'Compared with ' + (reg[f.from] ? formPlural(reg[f.from].name) : 'its parent form') + ', it ' + dif + '.' + (ev.why ? ' ' + ev.why : ''); } }
       }
       if (f) { var rt = roleText(roleOf(c2.io)); if (rt) f.role = rt; f.n = c2.n; f.strains = Object.keys(c2.strains).length; f.B = c2.B; f.last = S.t; f.ex = c2.ex; if (c2.n > f.peak) f.peak = c2.n; if (f.extinct) { f.extinct = false; } if (f.said && f.n >= 20) f.said = false; }   // a real comeback: its next end is news again
     }
-    for (var k in reg) if (!cur[k] || cur[k].n === 0) { if (!reg[k].extinct && reg[k].n > 0) { reg[k].extinct = true; reg[k].n = 0; reg[k].strains = 0; if (reg[k].peak >= 20 && !reg[k].said) { reg[k].said = true; log(S, reg[k].name + 's have died out.', 'event'); } } }   // once — not each time a few stragglers blink in and out
+    for (var k in reg) if (!cur[k] || cur[k].n === 0) { if (!reg[k].extinct && reg[k].n > 0) { reg[k].extinct = true; reg[k].n = 0; reg[k].strains = 0; reg[k].died = whyText(S) || null; if (reg[k].peak >= 20 && !reg[k].said) { reg[k].said = true; log(S, reg[k].name + 's have died out.', 'event'); } } }   // once — not each time a few stragglers blink in and out
   }
   // Every hour, check that no matter or energy has appeared or vanished since the last hour. If any has, record it as a
   // 'ledger' event: the viewer keeps a replayable clip from before it, so the exact step can be found and fixed.
@@ -2464,11 +2514,12 @@ var EvoSim = (function () {
     formsCensus(S, ag);
     S.hist.push([S.t, n, ng, biomass]); if (S.hist.length > 2000) S.hist.splice(0, S.hist.length - 2000);
     // an hourly snapshot of death tallies and the water, to explain die-offs
-    var envM = {}, ENV = ['H2', 'PO4', 'NH3', 'O2', 'DOM'];
+    var envM = {}, ENV = ['H2', 'PO4', 'NH3', 'O2', 'DOM', 'CO2', 'CH4', 'H2S', 'Fe', 'NO3', 'SO4'];
     for (var ei = 0; ei < ENV.length; ei++) { var es = IDX[ENV[ei]] * N, et = 0; for (var kk = 0; kk < N; kk++) et += S.A[es + kk]; envM[ENV[ei]] = et / N / VOL_L; }
     var tt = 0; for (var kk2 = 0; kk2 < N; kk2++) tt += S.T[kk2]; envM.T = tt / N - 273.15;
     envM.vir = S.vir.reduce(function (t, v) { return t + (v.n || 0); }, 0);
-    S.dcs = S.dcs || []; S.dcs.push([S.t, JSON.parse(JSON.stringify(S.dc || {})), envM]); if (S.dcs.length > 30) S.dcs.shift();
+    envM.n = n; var fcM = {}; for (var fk in S.forms) if (S.forms[fk].n >= 3) fcM[fk] = S.forms[fk].n;
+    S.dcs = S.dcs || []; S.dcs.push([S.t, JSON.parse(JSON.stringify(S.dc || {})), envM, fcM]); if (S.dcs.length > 30) S.dcs.shift();
     for (f = 0; f < NF; f++) {
       var id = FUNCS[f].id;
       if (counts[f] >= 5 && FIRST_TEXT[id] && !S.firsts['fn_' + id]) { S.firsts['fn_' + id] = 1; log(S, FIRST_TEXT[id], 'first'); }
@@ -2517,6 +2568,8 @@ var EvoSim = (function () {
   }
   function pruneGeno(S) {
     var keep = {}, ag = S.agents;
+    var roots = []; for (var fk in S.forms) if (S.forms[fk].ex !== undefined && S.forms[fk].ex >= 0) roots.push(S.forms[fk].ex);   // fossils: every recorded form keeps a genome
+    roots.forEach(function (g0) { var hp = 0; while (g0 >= 0 && !keep[g0] && hp++ < 100000) { keep[g0] = 1; g0 = S.geno[g0] ? S.geno[g0].parent : -1; } });
     for (var i = 0; i < ag.length; i++) { if (ag[i].sym >= 0) keep[ag[i].sym] = 1; var g = ag[i].g, hops = 0; while (g >= 0 && !keep[g] && hops < 100000) { keep[g] = 1; g = S.geno[g] ? S.geno[g].parent : -1; hops++; } }
     for (var id in S.geno) if (!keep[id] && S.geno[id].n <= 0) { delete S.geno[id]; phenoCache.delete(+id); }
   }
@@ -2800,7 +2853,7 @@ var EvoSim = (function () {
     _doShare: doShare, _setCur: function (A, T) { CUR_A = A; CUR_T = T; },
     formsGallery: function (S) {
       var out = []; for (var k in S.forms) { var f = S.forms[k], ex = f.ex !== undefined && S.geno[f.ex] ? f.ex : null;
-        out.push({ sig: f.sig, name: f.name, role: f.role || null, first: f.first, from: f.from, fromName: f.from && S.forms[f.from] ? S.forms[f.from].name : null, n: f.n, strains: f.strains || 0, peak: f.peak, last: f.last, extinct: f.extinct,
+        out.push({ sig: f.sig, name: f.name, role: f.role || null, first: f.first, from: f.from, fromName: f.from && S.forms[f.from] ? S.forms[f.from].name : null, n: f.n, strains: f.strains || 0, peak: f.peak, last: f.last, extinct: f.extinct, rare: !!f.rare, died: f.died || null,
           F: ex !== null ? Array.from(pheno(S, ex).F) : null, hue: ex !== null ? S.geno[ex].hue : 150, ex: ex, rx: f.sig.split('+').filter(function (t) { if (!/^R\d+$/.test(t)) return false; var R = RXP[+t.slice(1)], lab = RX_LABEL[R.name] || (R.rev >= 0 ? RX_LABEL[RXP[R.rev].name] : null); return !(lab && f.sig.split('+').indexOf(lab) >= 0); }).map(function (t) { var R = RXP[+t.slice(1)]; return (R.name ? R.name.charAt(0).toUpperCase() + R.name.slice(1) + ': ' : 'Runs ') + R.text; }) }); }
       return { forms: out, pop: S.agents.length, t: S.t };
     },
@@ -2864,7 +2917,7 @@ var workerSrc = document.getElementById('simcode').textContent + '\n(' + functio
     var snap = null;
     for (var q = ring.length - 1; q >= 0; q--) if (ring[q].t <= e.t - 12 * 3600) { snap = ring[q]; break; }
     if (!snap) snap = ring[0]; if (!snap) return;
-    var meta = { title: e.msg, kind: e.kind, tEvent: e.t, x: e.x, y: e.y, tStart: snap.t, startStep: snap.step, endStep: Math.round((e.t + 6 * 3600) / EvoSim.DT), seed: S.seed, created: Date.now(), version: '0.4' };
+    var meta = { title: e.msg, why: e.why || null, kind: e.kind, tEvent: e.t, x: e.x, y: e.y, tStart: snap.t, startStep: snap.step, endStep: Math.round((e.t + 6 * 3600) / EvoSim.DT), seed: S.seed, created: Date.now(), version: '0.4' };
     EvoSim.pack(snap.buf.slice(0)).then(function (z) { postMessage({ type: 'moment', meta: meta, buf: z }, [z]); });
   }
   function loop() {
@@ -2931,6 +2984,7 @@ var workerSrc = document.getElementById('simcode').textContent + '\n(' + functio
       for (var q1 = 0; q1 < S.agents.length; q1++) if (EvoSim.signatureOf(S, S.agents[q1]) === m.sig) {
         var a1 = S.agents[q1]; postMessage({ type: 'inspect', req: m.req, data: EvoSim.describeAgent(S, a1), x: a1.x, y: a1.y, t: S.t }); return; }
     }
+    else if (m.cmd === 'fossil' && S) { var fd = EvoSim.describeGeno(S, m.gid, null); if (fd) { fd.fossil = true; postMessage({ type: 'fossil', data: fd, anc: m.anc }); } }
     else if (m.cmd === 'save') { if (S) wantSave = true; }
     else if ((m.cmd === 'lineage' || m.cmd === 'ancestor') && S) {   // the cell view's ancestry slider
       var an = null; for (var qa = 0; qa < S.agents.length; qa++) if (S.agents[qa].id === m.id) { an = S.agents[qa]; break; }
@@ -2958,6 +3012,7 @@ function handle(m, fromReplay) {
   if (m.type === 'moment') { if (!fromReplay) persistMoment(m); return; }
   if (m.type === 'tree') { if (fromReplay === replaying) drawTree(m); return; }
   if (m.type === 'forms') { if (fromReplay === replaying) renderForms(m.data); return; }
+  if (m.type === 'fossil') { if (fromReplay === replaying) { cvOpen(m.data); if (m.anc) { cvAncOpen(); ANC.autoplay = true; } } return; }
   if (m.type === 'replayEnd') { if (fromReplay) replayFinished(); return; }
   if (m.type === 'loaded' && fromReplay) { if (!m.ok) { toast('Could not replay: ' + m.err); backToLive(); } return; }
   if (m.type === 'frame' && fromReplay !== replaying) { if (!fromReplay) { if (m.events) liveEvents = m.events.slice(); liveF = m; } return; }
@@ -3769,7 +3824,7 @@ function cvSetMode(mode, r) {
   document.getElementById('cvBack').style.display = d.body && d.body.multi && d.regions && mode === 'cell' ? '' : 'none';
   cvTitle(); cvInfo(null);
 }
-function cvTitle() { var d = CV.base; document.getElementById('cvTitle').textContent = (CV.anc ? 'Ancestor ' : '') + 'Strain #' + d.gid + (CV.mode === 'body' ? ' — whole body' : CV.region >= 0 ? ' — a cell on the ' + d.regions[CV.region].name : '') + (d.role ? ' · ' + d.role : ''); }
+function cvTitle() { var d = CV.base; document.getElementById('cvTitle').textContent = (CV.anc ? 'Ancestor ' : d.fossil ? 'Extinct · ' : '') + 'Strain #' + d.gid + (CV.mode === 'body' ? ' — whole body' : CV.region >= 0 ? ' — a cell on the ' + d.regions[CV.region].name : '') + (d.role ? ' · ' + d.role : ''); }
 function cvOpen(d) {
   if (!d) return; cvWire();
   if (ANC.on) { ANC.on = false; cvAncStop(); document.getElementById('cvAncBar').style.display = 'none'; } CV.anc = false;
@@ -3893,7 +3948,7 @@ function cvTick(now) {
       lx = Math.max(4, Math.min(w - 4 - tw, lx)); g.fillStyle = col; g.textAlign = 'left'; g.fillText(txt, lx, q.y + (dy < 0 ? -6 : 14) * K); });
     g.textAlign = 'center'; g.fillStyle = 'rgba(207,232,240,.75)'; g.fillText('DNA · ' + genes.length + ' genes', cx, cy + LB * 1.35 + 14); g.textAlign = 'left'; }
   if (d.body && d.body.multi) { g.fillStyle = '#9fd'; g.font = '12px system-ui'; g.textAlign = 'center'; g.fillText((CV.region >= 0 ? 'A cell on the ' + d.regionName : 'A typical cell') + ' of a body of about ' + d.body.cells.toLocaleString() + ' cells · genes dimmed on the DNA are switched off here', w / 2, h - 14); g.textAlign = 'left'; }
-  if (CV.gone) { g.fillStyle = '#ffb36b'; g.font = '13px system-ui'; g.textAlign = 'center'; g.fillText('This colony has died or been eaten — showing it as it last was.', w / 2, h - 32); g.textAlign = 'left'; }
+  if (CV.gone && !(CV.base && CV.base.fossil)) { g.fillStyle = '#ffb36b'; g.font = '13px system-ui'; g.textAlign = 'center'; g.fillText('This colony has died or been eaten — showing it as it last was.', w / 2, h - 32); g.textAlign = 'left'; }
 }
 function cvBodyInfo() {
   var d = CV.base, FN = E.FUNCS, R = d.regions, b = d.body, HOWS = { PIG: 'catches light', E_PHOTO: 'photosynthesis', FLAG: 'swimming', SENSE: 'senses', ADH: 'sticks', PRED: 'engulfs prey', DIGEST: 'digests', LUX: 'glows', WALL: 'wall', T_NH3: 'pumps ammonia', T_PO4: 'pumps phosphate', T_DOM: 'pumps organics', E_CHEMO: 'fixes carbon with hydrogen', E_METH: 'makes methane', E_RESP: 'breathes oxygen', E_FERM: 'ferments', MEMB: 'tough membrane', OXPROT: 'oxygen shield', SIG_MAKE: 'makes signals', FIX: 'fixes nitrogen', NEUR: 'neurons' };
@@ -3936,7 +3991,7 @@ function cvDrawBody(g, w, h, t) {
   g.fillText(cells > nD ? 'Showing ' + nD + ' of about ' + cells.toLocaleString() + ' cells (each dot stands for ~' + Math.round(cells / nD).toLocaleString() + ')' : cells.toLocaleString() + ' cells', w / 2, h - 14);
   if (CV.labels) { g.fillStyle = '#ffd27a'; g.fillText(up ? 'front (top)' : 'front', up ? cx : cx + AX + cr + 26, up ? cy - AY - cr - 10 : cy + 4); g.fillStyle = '#c9a0ff'; g.fillText(up ? 'back (base)' : 'back', up ? cx : cx - AX - cr - 26, up ? cy + AY + cr + 18 : cy + 4); }
   g.textAlign = 'left';
-  if (CV.gone) { g.fillStyle = '#ffb36b'; g.font = '13px system-ui'; g.textAlign = 'center'; g.fillText('This colony has died or been eaten — showing it as it last was.', w / 2, 60); g.textAlign = 'left'; }
+  if (CV.gone && !(CV.base && CV.base.fossil)) { g.fillStyle = '#ffb36b'; g.font = '13px system-ui'; g.textAlign = 'center'; g.fillText('This colony has died or been eaten — showing it as it last was.', w / 2, 60); g.textAlign = 'left'; }
 }
 // ---- Ancestry: drag back through the strains that led to this one, from the first ancestor; play it forward again ----
 var ANC = { on: false, req: 0, steps: null, i: -1, play: null, now: null };
@@ -4026,7 +4081,7 @@ function cvLegend() {
   var h = '<div class="cvSub" style="margin-top:8px"><b>Measured flow</b> (µmol an hour)</div><div class="cvFlow">';
   io.forEach(function (x) { var kept = x[0] === 'organics made' && x[1] > 0, leak = x[0] === 'organics' && x[1] > 0; h += '<div><canvas class="molIcon" data-m="' + esc(x[0]) + '" width="44" height="28"></canvas><span>' + esc(kept ? 'organics' : x[0]) + (kept ? ' <small style="color:#9ab">(kept inside as food)</small>' : leak ? ' <small style="color:#9ab">(leaking out)</small>' : x[2] ? ' <small style="color:#9ab">(for growth)</small>' : '') + '</span><span class="' + (x[1] < 0 ? 'in' : 'out') + '">' + (x[1] < 0 ? 'in ' : kept ? 'made ' : 'out ') + (Math.abs(x[1]) < 0.01 ? Math.abs(x[1]).toPrecision(2) : Math.abs(x[1]).toFixed(2)) + '</span></div>'; });
   h += '<div class="cvSub">Stored food: ' + (d.D * 1000).toFixed(1) + ' µmol of organics, a little seeps out all the time, the rest is released when the cell dies or is eaten.</div>';
-  if (!io.length) h += d.ancestor ? '<div>This is an ancestor: its genes are shown as they were, placed where the colony you opened lives now. Flows were not recorded for past strains.</div>' : '<div>Nothing measured yet — its enzymes have not run since it was born.</div>';
+  if (!io.length) h += d.fossil ? '<div>This form is extinct: its genes are kept in the fossil record, so it is drawn from them. Flows were not recorded for it.</div>' : d.ancestor ? '<div>This is an ancestor: its genes are shown as they were, placed where the colony you opened lives now. Flows were not recorded for past strains.</div>' : '<div>Nothing measured yet — its enzymes have not run since it was born.</div>';
   var listed = {}; io.forEach(function (x) { listed[MOLNAME[x[0]] || x[0]] = 1; }); listed[MOLNAME.organics] = 1;
   var extra = Object.keys(CV.seen || {}).filter(function (k) { return !listed[k]; });
   if (extra.length) { h += '</div><div class="cvSub" style="margin-top:8px"><b>Also shown</b> <small style="color:#9ab">(inside the cell, not measured)</small></div><div class="cvFlow">';
@@ -4301,6 +4356,10 @@ function mergeLive() {
 }
 function mine() { var out = []; moments.forEach(function (m) { if (m.seed !== curSeed) return; var i = out.findIndex(function (x) { return sameMoment(x, m); });
   if (i < 0) out.push(m); else if (out[i].live && !out[i].clip && (!m.live || m.clip)) out[i] = m; }); return out; }   // one entry per event, the playable copy if there is one
+function momentWhy(m) {   // stored with the moment; older moments look it up in the event log
+  if (m.why) return m.why; var L = (replaying ? liveEvents : events) || [];
+  for (var i = L.length - 1; i >= 0; i--) if (Math.abs(L[i].t - m.tEvent) < 1 && L[i].msg === m.title) return L[i].why || null; return null;
+}
 function renderMoments() {
   var own = mine(), list = own;
   document.getElementById('momBtn').textContent = 'Moments' + (own.length ? ' (' + own.length + ')' : '');
@@ -4311,6 +4370,8 @@ function renderMoments() {
     d.innerHTML = '<span class="kind ' + (m.kind === 'event' || m.kind === 'earth' ? m.kind : '') + '"></span><div></div><button>Play</button>';
     var playable = !m.live || m.clip; if (!playable) { d.children[2].textContent = 'On PC'; d.children[2].disabled = true; d.children[2].title = 'Only the newest few moments can be replayed here'; d.children[2].style.opacity = .5; }
     d.children[1].textContent = m.title; var sm = document.createElement('small'); sm.textContent = clockParts(m.tEvent).main; d.children[1].appendChild(sm);
+    var wy = momentWhy(m); if (wy) { var wb = document.createElement('button'); wb.className = 'whyBtn'; wb.textContent = 'What was happening ▾'; var wt = document.createElement('div'); wt.className = 'why'; wt.textContent = wy;
+      wb.onclick = function () { var o = wt.classList.toggle('open'); wb.textContent = 'What was happening ' + (o ? '▴' : '▾'); }; d.children[1].appendChild(wb); d.children[1].appendChild(wt); }
     d.children[2].onclick = function () { playMoment(m); };
     box.appendChild(d);
   });
@@ -4345,7 +4406,7 @@ function replayMarks(sx, wy, sy, now) {
   var hrs = dt / 3600;
   if (m.rewind) { cap.textContent = 'Rewound — ' + (dt > 0 ? (dt / 3600).toFixed(1) + ' sim-hours until the moment you pressed Rewind. Everything replays exactly as it happened.' : 'This is where you pressed Rewind.'); return; }
   cap.textContent = dt > 0 ? 'Coming up in ' + (hrs >= 1 ? hrs.toFixed(1) + ' sim-hours' : Math.max(1, Math.round(dt / 60)) + ' sim-minutes') + ': ' + m.title + (m.x !== undefined ? ' Watch the ring.' : '')
-                           : 'This is the moment: ' + m.title;
+                           : 'This is the moment: ' + m.title + (momentWhy(m) && dt > -2 * 3600 ? ' — ' + momentWhy(m) : '');
   if (m.x === undefined || dt > 3 * 3600) return;
   var px = m.x * sx, py = wy + m.y * sy, ph = (now / 600) % 1, rr = 14 + 26 * ph;
   ctx.save(); ctx.strokeStyle = 'rgba(127,224,200,' + (0.9 - 0.8 * ph).toFixed(2) + ')'; ctx.lineWidth = 3;
@@ -4546,15 +4607,22 @@ var HOW = { E_CHEMO: 'makes its own food from CO₂ and vent hydrogen', E_METH: 
   SW_LIGHT: 'switches some genes on or off with daylight', SW_FOOD: 'switches some genes on or off when food is near', SW_O2: 'switches some genes on or off with oxygen',
   SW_HUNGER: 'switches some genes on or off when hungry', SW_SIGNAL: 'listens for neighbours’ chemical signals', SW_NERVE: 'lets its neurons switch genes on and off', SIG_MAKE: 'releases chemical signals',
   CONJ: 'swaps pieces of DNA with neighbours', GLUE: 'lives in clusters of cells stuck together', ENZ: '', COMP: 'picks up DNA from dead cells and splices it in', SW_EDGE: 'inner and outer cells of its body do different jobs', NEUR: 'has neurons linking senses to actions', LUX: 'glows by burning food with oxygen', HOST: 'can keep a swallowed cell alive inside', SW_FRONT: 'cells at the front of its body do a different job', SW_BACK: 'cells at the back of its body do a different job', ELONG: 'grows a long body', WALL: 'has stiff cell walls', FIX: 'pulls nitrogen from the air (nitrogenase)', CRISPR: 'remembers viruses and cuts them up (CRISPR)' };
+var FORMS_TAB = 'live', lastFormsD = null;
+document.getElementById('ftLive').onclick = function () { FORMS_TAB = 'live'; if (lastFormsD) renderForms(lastFormsD); };
+document.getElementById('ftFossil').onclick = function () { FORMS_TAB = 'fossil'; if (lastFormsD) renderForms(lastFormsD); };
 function renderForms(d) {
-  var list = document.getElementById('formsList'), fs = d.forms.slice();
-  fs.sort(function (a, b) { return (a.extinct - b.extinct) || (b.n - a.n) || (b.last - a.last); });
+  lastFormsD = d;
+  var list = document.getElementById('formsList'), all = d.forms.slice(), nF = all.filter(function (f) { return f.extinct; }).length;
+  document.getElementById('ftLive').className = FORMS_TAB === 'live' ? 'on' : ''; document.getElementById('ftFossil').className = FORMS_TAB === 'fossil' ? 'on' : '';
+  document.getElementById('ftLive').textContent = 'Living (' + (all.length - nF) + ')'; document.getElementById('ftFossil').textContent = 'Fossil record (' + nF + ')';
+  var fs = all.filter(function (f) { return FORMS_TAB === 'fossil' ? f.extinct : !f.extinct; });
+  fs.sort(FORMS_TAB === 'fossil' ? function (a, b) { return b.last - a.last; } : function (a, b) { return (b.n - a.n) || (b.last - a.last); });
   list.innerHTML = '';
-  if (!fs.length) { list.innerHTML = '<div class="note">No forms recorded yet — they are tallied once an hour of sim time.</div>'; return; }
+  if (!fs.length) { list.innerHTML = '<div class="note">' + (FORMS_TAB === 'fossil' ? 'Nothing has died out yet.' : all.length ? 'No form is alive right now — see the fossil record.' : 'No forms recorded yet — they are tallied once an hour of sim time.') + '</div>'; return; }
   fs.forEach(function (f) {
     var card = document.createElement('div'); card.className = 'form' + (f.extinct ? ' extinct' : '');
     var cv = document.createElement('canvas'); card.appendChild(cv); var body = document.createElement('div'); body.style.flex = '1'; card.appendChild(body);
-    var h = document.createElement('h4'); h.textContent = f.name; body.appendChild(h);
+    var h = document.createElement('h4'); h.textContent = f.name; if (f.rare) { var rb = document.createElement('span'); rb.className = 'rare'; rb.textContent = 'rare'; rb.title = 'Never more than a few colonies, kept because it had an ability no other form had'; h.appendChild(rb); } body.appendChild(h);
     var meta = document.createElement('div'); meta.className = 'meta';
     meta.textContent = f.extinct ? 'Extinct — last seen ' + clockParts(f.last).main + ' · peak ' + f.peak.toLocaleString() + ' colonies'
       : f.n.toLocaleString() + ' colonies · ' + Math.round(f.n / Math.max(1, d.pop) * 100) + '% of all life · ' + f.strains.toLocaleString() + ' strains';
@@ -4564,6 +4632,7 @@ function renderForms(d) {
     origin.textContent = 'First recorded ' + clockParts(f.first).main + ' · ' + (f.from ? 'evolved from: ' + (f.fromName || 'an earlier form') : 'descends directly from the first ancestor');
     body.appendChild(origin);
     if (f.role) { var rl = document.createElement('div'); rl.className = 'meta'; rl.style.color = '#9fd0ff'; rl.textContent = 'Measured: ' + f.role; body.appendChild(rl); }
+    if (f.extinct && f.died) { var dd = document.createElement('div'); dd.className = 'died'; dd.textContent = 'When it died out: ' + f.died; body.appendChild(dd); }
     if (f.F) {
       var ul = document.createElement('ul'), any = false;
       E.FUNCS.forEach(function (fn, i) { var v = f.F[i]; if (v > 0.3 && HOW[fn.id]) { var li = document.createElement('li'); li.textContent = HOW[fn.id].charAt(0).toUpperCase() + HOW[fn.id].slice(1); ul.appendChild(li); any = true; } });
@@ -4574,6 +4643,8 @@ function renderForms(d) {
     if (!f.extinct) { var b = document.createElement('button'); b.textContent = 'Inspect a member'; b.onclick = function () { document.getElementById('formsBox').classList.remove('open'); act().postMessage({ cmd: 'inspectForm', sig: f.sig, req: ++inspReq }); }; body.appendChild(b);
       var b2 = document.createElement('button'); b2.textContent = 'How did it evolve?'; b2.style.marginLeft = '6px';
       b2.onclick = function () { document.getElementById('formsBox').classList.remove('open'); CV.wantAnc = true; act().postMessage({ cmd: 'inspectForm', sig: f.sig, req: ++inspReq }); }; body.appendChild(b2); }
+    else if (f.ex !== null && f.ex !== undefined) { var b3 = document.createElement('button'); b3.textContent = 'Open its cell'; b3.onclick = function () { document.getElementById('formsBox').classList.remove('open'); act().postMessage({ cmd: 'fossil', gid: f.ex, anc: false }); }; body.appendChild(b3);
+      var b4 = document.createElement('button'); b4.textContent = 'How did it evolve?'; b4.style.marginLeft = '6px'; b4.onclick = function () { document.getElementById('formsBox').classList.remove('open'); act().postMessage({ cmd: 'fossil', gid: f.ex, anc: true }); }; body.appendChild(b4); }
     list.appendChild(card);
   });
 }

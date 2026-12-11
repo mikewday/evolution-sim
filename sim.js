@@ -216,6 +216,7 @@ var EvoSim = (function () {
     var e = { t: S.t, msg: msg, kind: kind || 'info' };
     if (x === undefined && S._cur && kind === 'first') { x = S._cur.x; y = S._cur.y; }
     if (x !== undefined) { e.x = Math.round(x * 1000) / 1000; e.y = Math.round(y * 1000) / 1000; }
+    if (S.lifeSeeded && (kind === 'first' || kind === 'event' || kind === 'form' || kind === 'earth')) { var wy = whyText(S); if (wy) e.why = wy; }
     S.events.push(e); if (S.events.length > 400) S.events.shift();
   }
 
@@ -1554,8 +1555,47 @@ var EvoSim = (function () {
     }
   }
   var DC_BINS = 16;
-  var CAUSE = { virus: 'viruses', starved: 'starvation', eaten: 'being eaten', oxygen: 'oxygen poisoning', uv: 'ultraviolet light', died: 'other causes' };
+  var CAUSE = { virus: 'viruses', starved: 'starvation', eaten: 'being eaten', oxygen: 'oxygen poisoning', uv: 'ultraviolet light', died: 'everyday hazards' };
   var ENVN = { H2: 'hydrogen', PO4: 'phosphate', NH3: 'ammonia', O2: 'oxygen', DOM: 'dissolved food' };
+  // ---- Why it happened: the day before an event, from the hourly snapshots (what ran out or built up, which forms rose or fell, why colonies died) ----
+  var WHYN = { H2: 'hydrogen', CO2: 'CO₂', O2: 'oxygen', DOM: 'dissolved organics', NH3: 'ammonia', PO4: 'phosphate', CH4: 'methane', H2S: 'hydrogen sulfide', Fe: 'dissolved iron', NO3: 'nitrate', SO4: 'sulfate' };
+  var WHY_MIN = { H2: 1e-6, CO2: 1e-5, O2: 1e-7, DOM: 1e-6, NH3: 1e-6, PO4: 1e-7, CH4: 1e-6, H2S: 1e-6, Fe: 1e-7, NO3: 1e-7, SO4: 1e-6 };
+  function formPlural(nm) { var l = nm.charAt(0).toLowerCase() + nm.slice(1); return /→|[^a-z]$/.test(l) ? 'colonies of “' + l + '”' : l + 's'; }
+  function formLabel(S, sg) { var f = S.forms[sg]; return f ? formPlural(f.name) : 'other forms'; }
+  function whyText(S) {
+    var D = S.dcs; if (!D || D.length < 2) return null;
+    var now = D[D.length - 1], old = D[0];
+    for (var i = D.length - 1; i >= 0; i--) if (now[0] - D[i][0] >= DAY - 1) { old = D[i]; break; }
+    var span = now[0] - old[0]; if (span < 3 * 3600) return null;
+    var hrs = Math.round(span / 3600), over = hrs >= 22 ? 'the past day' : 'the past ' + hrs + ' hours', out = [];
+    var e0 = old[2] || {}, e1 = now[2] || {};
+    if (e0.n !== undefined && e1.n !== undefined && (e0.n || e1.n)) out.push('Over ' + over + ' the population went from ' + e0.n.toLocaleString() + ' to ' + e1.n.toLocaleString() + ' colonies.');
+    var f0 = old[3], f1 = now[3];
+    if (f0 && f1) { var ch = [], k;
+      for (k in f1) ch.push([k, (f0[k] || 0), f1[k]]); for (k in f0) if (!(k in f1)) ch.push([k, f0[k], 0]);
+      var up = ch.filter(function (c) { return c[2] - c[1] >= Math.max(5, 0.5 * c[1]); }).sort(function (a, b) { return (b[2] - b[1]) - (a[2] - a[1]); }).slice(0, 2);
+      var dn = ch.filter(function (c) { return c[1] - c[2] >= Math.max(5, 0.4 * c[1]); }).sort(function (a, b) { return (b[1] - b[2]) - (a[1] - a[2]); }).slice(0, 2);
+      var fp = up.map(function (c) { return formLabel(S, c[0]) + ' grew from ' + c[1] + ' to ' + c[2]; }).concat(dn.map(function (c) { return formLabel(S, c[0]) + ' fell from ' + c[1] + ' to ' + c[2]; }));
+      if (fp.length) out.push(fp.join('; ').replace(/^./, function (x) { return x.toUpperCase(); }) + '.'); }
+    var res = [];
+    for (var c in WHYN) { var a0 = e0[c], a1 = e1[c]; if (a0 === undefined || a1 === undefined) continue; var m = WHY_MIN[c];
+      if (a0 > m && a1 < a0 * 0.5) res.push([1 - a1 / a0, WHYN[c] + ' in the water fell ' + Math.round(100 * (1 - a1 / a0)) + '%']);
+      else if (a1 > m && a1 > Math.max(a0, m) * 2) res.push([Math.min(5, a1 / Math.max(a0, m)) / 5, WHYN[c] + ' rose ' + (a1 / Math.max(a0, m) >= 10 ? 'more than 10' : (a1 / Math.max(a0, m)).toFixed(1)) + '-fold']); }
+    res.sort(function (a, b) { return b[0] - a[0]; });
+    if (res.length) out.push(res.slice(0, 3).map(function (r) { return r[1]; }).join(', ').replace(/^./, function (x) { return x.toUpperCase(); }) + '.');
+    var d0 = old[1] || {}, d1 = now[1] || {}, dp = [], tot = 0;
+    for (c in CAUSE) { var dv = (d1[c] || 0) - (d0[c] || 0); if (dv > 0) { dp.push([c, dv]); tot += dv; } }
+    if (tot >= 5) { dp.sort(function (a, b) { return b[1] - a[1]; }); out.push(tot.toLocaleString() + ' colonies died, mostly from ' + dp.slice(0, 2).map(function (p) { return CAUSE[p[0]] + ' (' + Math.round(100 * p[1] / tot) + '%)'; }).join(' and ') + '.'); }
+    if (e0.T !== undefined && Math.abs(e1.T - e0.T) > 2) out.push('The water got ' + Math.abs(e1.T - e0.T).toFixed(0) + ' °C ' + (e1.T > e0.T ? 'warmer' : 'colder') + '.');
+    if (e0.vir > 0 && e1.vir > e0.vir * 3) out.push('Virus numbers rose ' + Math.round(e1.vir / e0.vir) + '-fold.'); else if (!(e0.vir > 0) && e1.vir > 1e8) out.push('A virus outbreak began.');
+    return out.length ? out.join(' ') : null;
+  }
+  function sigDiff(a, b) {   // what one form has that another lacks, in words
+    var A = {}, B = {}; (a || '').split('+').forEach(function (x) { A[x] = 1; }); (b || '').split('+').forEach(function (x) { B[x] = 1; });
+    function nm(t) { if (/^R\d+$/.test(t)) { var R = RXP[+t.slice(1)]; return R.name || R.text; } if (t === 'SYM') return 'a partner kept inside'; if (t === 'SYMLIGHT') return 'a light-catching partner'; return FI[t] !== undefined ? FUNCS[FI[t]].name.toLowerCase() : null; }
+    var gain = Object.keys(B).filter(function (t) { return !A[t] && t !== 'NONE'; }).map(nm).filter(Boolean), lose = Object.keys(A).filter(function (t) { return !B[t] && t !== 'NONE'; }).map(nm).filter(Boolean);
+    return (gain.length ? 'gained ' + gain.join(', ') : '') + (gain.length && lose.length ? '; ' : '') + (lose.length ? 'lost ' + lose.join(', ') : '');
+  }
   function dieOffNews(S, n, n0) {
     var cur = S.dc || {}, old = null, oldE = null, last = S.dcs && S.dcs.length ? S.dcs[S.dcs.length - 1] : null;
     for (var i = (S.dcs || []).length - 1; i >= 0; i--) if (S.t - S.dcs[i][0] >= DAY - 1) { old = S.dcs[i][1]; oldE = S.dcs[i][2]; break; }
@@ -2159,21 +2199,27 @@ var EvoSim = (function () {
       c.n++; c.strains[ag[i].g] = 1; c.B += ag[i].B;
       if (ag[i].io) for (var q9 = 0; q9 <= NS; q9++) { c.io[q9] += ag[i].io[q9]; }
     }
-    var reg = S.forms, bootstrap = Object.keys(reg).length === 0;
+    var reg = S.forms, bootstrap = Object.keys(reg).length === 0, tok = {}, nRare = 0;
+    for (var rk0 in reg) { reg[rk0].sig.split('+').forEach(function (x) { tok[x] = 1; }); if (reg[rk0].rare) nRare++; }
     function depth(g) { var d = 0; while (g >= 0 && S.geno[g] && d < 100000) { g = S.geno[g].parent; d++; } return d; }
     for (var sg2 in cur) {
       var c2 = cur[sg2], f = reg[sg2];
-      if (!f && c2.n >= 5) { // a new form: find what its earliest living member's ancestors were
+      var odd = !f && c2.n < 5 && !bootstrap && nRare < 300 && sg2.split('+').some(function (x) { return !tok[x]; });   // a few colonies with an ability no recorded form has: keep it, even if it never spreads
+      if ((!f && (c2.n >= 5 || odd)) || (f && f.rare && c2.n >= 5)) { // a new form: find what its earliest living member's ancestors were
         // trace the member closest to the first ancestor back until the abilities differ
         var from = null, hops = 0, gs = Object.keys(c2.strains).map(Number), g = gs[0], bd = 1e9;
         gs.forEach(function (x) { var d = depth(x); if (d < bd) { bd = d; g = x; } });
         while (g >= 0 && S.geno[g] && hops++ < 100000) { var ps = signature(pheno(S, g)); if (ps !== sg2) { from = ps; break; } g = S.geno[g].parent; }
-        f = reg[sg2] = { sig: sg2, name: formName(sg2), first: S.t, from: from, peak: 0, last: S.t, n: 0, extinct: false };
-        if (S.lifeSeeded && from && !bootstrap) log(S, 'A new form of life: ' + f.name.toLowerCase() + ', evolved from ' + (reg[from] ? reg[from].name.toLowerCase() : 'an earlier form') + '.', 'form');
+        var wasRare = f && f.rare;
+        if (!f) f = reg[sg2] = { sig: sg2, name: formName(sg2), first: S.t, from: from, peak: 0, last: S.t, n: 0, extinct: false };
+        if (c2.n < 5) { f.rare = 1; nRare++; sg2.split('+').forEach(function (x) { tok[x] = 1; }); }
+        else { if (wasRare) delete f.rare;
+          if (S.lifeSeeded && f.from && !bootstrap) { log(S, 'A new form of life: ' + f.name.toLowerCase() + ', evolved from ' + (reg[f.from] ? reg[f.from].name.toLowerCase() : 'an earlier form') + '.', 'form');
+            var dif = sigDiff(f.from, sg2), ev = S.events[S.events.length - 1]; if (dif && ev) ev.why = 'Compared with ' + (reg[f.from] ? formPlural(reg[f.from].name) : 'its parent form') + ', it ' + dif + '.' + (ev.why ? ' ' + ev.why : ''); } }
       }
       if (f) { var rt = roleText(roleOf(c2.io)); if (rt) f.role = rt; f.n = c2.n; f.strains = Object.keys(c2.strains).length; f.B = c2.B; f.last = S.t; f.ex = c2.ex; if (c2.n > f.peak) f.peak = c2.n; if (f.extinct) { f.extinct = false; } if (f.said && f.n >= 20) f.said = false; }   // a real comeback: its next end is news again
     }
-    for (var k in reg) if (!cur[k] || cur[k].n === 0) { if (!reg[k].extinct && reg[k].n > 0) { reg[k].extinct = true; reg[k].n = 0; reg[k].strains = 0; if (reg[k].peak >= 20 && !reg[k].said) { reg[k].said = true; log(S, reg[k].name + 's have died out.', 'event'); } } }   // once — not each time a few stragglers blink in and out
+    for (var k in reg) if (!cur[k] || cur[k].n === 0) { if (!reg[k].extinct && reg[k].n > 0) { reg[k].extinct = true; reg[k].n = 0; reg[k].strains = 0; reg[k].died = whyText(S) || null; if (reg[k].peak >= 20 && !reg[k].said) { reg[k].said = true; log(S, reg[k].name + 's have died out.', 'event'); } } }   // once — not each time a few stragglers blink in and out
   }
   // Every hour, check that no matter or energy has appeared or vanished since the last hour. If any has, record it as a
   // 'ledger' event: the viewer keeps a replayable clip from before it, so the exact step can be found and fixed.
@@ -2212,11 +2258,12 @@ var EvoSim = (function () {
     formsCensus(S, ag);
     S.hist.push([S.t, n, ng, biomass]); if (S.hist.length > 2000) S.hist.splice(0, S.hist.length - 2000);
     // an hourly snapshot of death tallies and the water, to explain die-offs
-    var envM = {}, ENV = ['H2', 'PO4', 'NH3', 'O2', 'DOM'];
+    var envM = {}, ENV = ['H2', 'PO4', 'NH3', 'O2', 'DOM', 'CO2', 'CH4', 'H2S', 'Fe', 'NO3', 'SO4'];
     for (var ei = 0; ei < ENV.length; ei++) { var es = IDX[ENV[ei]] * N, et = 0; for (var kk = 0; kk < N; kk++) et += S.A[es + kk]; envM[ENV[ei]] = et / N / VOL_L; }
     var tt = 0; for (var kk2 = 0; kk2 < N; kk2++) tt += S.T[kk2]; envM.T = tt / N - 273.15;
     envM.vir = S.vir.reduce(function (t, v) { return t + (v.n || 0); }, 0);
-    S.dcs = S.dcs || []; S.dcs.push([S.t, JSON.parse(JSON.stringify(S.dc || {})), envM]); if (S.dcs.length > 30) S.dcs.shift();
+    envM.n = n; var fcM = {}; for (var fk in S.forms) if (S.forms[fk].n >= 3) fcM[fk] = S.forms[fk].n;
+    S.dcs = S.dcs || []; S.dcs.push([S.t, JSON.parse(JSON.stringify(S.dc || {})), envM, fcM]); if (S.dcs.length > 30) S.dcs.shift();
     for (f = 0; f < NF; f++) {
       var id = FUNCS[f].id;
       if (counts[f] >= 5 && FIRST_TEXT[id] && !S.firsts['fn_' + id]) { S.firsts['fn_' + id] = 1; log(S, FIRST_TEXT[id], 'first'); }
@@ -2265,6 +2312,8 @@ var EvoSim = (function () {
   }
   function pruneGeno(S) {
     var keep = {}, ag = S.agents;
+    var roots = []; for (var fk in S.forms) if (S.forms[fk].ex !== undefined && S.forms[fk].ex >= 0) roots.push(S.forms[fk].ex);   // fossils: every recorded form keeps a genome
+    roots.forEach(function (g0) { var hp = 0; while (g0 >= 0 && !keep[g0] && hp++ < 100000) { keep[g0] = 1; g0 = S.geno[g0] ? S.geno[g0].parent : -1; } });
     for (var i = 0; i < ag.length; i++) { if (ag[i].sym >= 0) keep[ag[i].sym] = 1; var g = ag[i].g, hops = 0; while (g >= 0 && !keep[g] && hops < 100000) { keep[g] = 1; g = S.geno[g] ? S.geno[g].parent : -1; hops++; } }
     for (var id in S.geno) if (!keep[id] && S.geno[id].n <= 0) { delete S.geno[id]; phenoCache.delete(+id); }
   }
@@ -2548,7 +2597,7 @@ var EvoSim = (function () {
     _doShare: doShare, _setCur: function (A, T) { CUR_A = A; CUR_T = T; },
     formsGallery: function (S) {
       var out = []; for (var k in S.forms) { var f = S.forms[k], ex = f.ex !== undefined && S.geno[f.ex] ? f.ex : null;
-        out.push({ sig: f.sig, name: f.name, role: f.role || null, first: f.first, from: f.from, fromName: f.from && S.forms[f.from] ? S.forms[f.from].name : null, n: f.n, strains: f.strains || 0, peak: f.peak, last: f.last, extinct: f.extinct,
+        out.push({ sig: f.sig, name: f.name, role: f.role || null, first: f.first, from: f.from, fromName: f.from && S.forms[f.from] ? S.forms[f.from].name : null, n: f.n, strains: f.strains || 0, peak: f.peak, last: f.last, extinct: f.extinct, rare: !!f.rare, died: f.died || null,
           F: ex !== null ? Array.from(pheno(S, ex).F) : null, hue: ex !== null ? S.geno[ex].hue : 150, ex: ex, rx: f.sig.split('+').filter(function (t) { if (!/^R\d+$/.test(t)) return false; var R = RXP[+t.slice(1)], lab = RX_LABEL[R.name] || (R.rev >= 0 ? RX_LABEL[RXP[R.rev].name] : null); return !(lab && f.sig.split('+').indexOf(lab) >= 0); }).map(function (t) { var R = RXP[+t.slice(1)]; return (R.name ? R.name.charAt(0).toUpperCase() + R.name.slice(1) + ': ' : 'Runs ') + R.text; }) }); }
       return { forms: out, pop: S.agents.length, t: S.t };
     },
