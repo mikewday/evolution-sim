@@ -790,7 +790,8 @@ var EvoSim = (function () {
     { id: 'BODY', name: 'Body size regulator', motif: 'WKRYEH', desc: 'keeps cells dividing inside a body before it reproduces: each step up doubles the body' },
     { id: 'WALL', name: 'Cell wall', motif: 'GWYCTN', desc: 'a stiff wall: harder to eat, slower to swim, and anchored bodies can stand upright' },
     { id: 'FIX', name: 'Nitrogen fixer (nitrogenase)', motif: 'VNFCMK', desc: 'turns nitrogen gas into ammonia: very costly in energy, and spoiled by oxygen' },
-    { id: 'CRISPR', name: 'Virus memory (CRISPR)', motif: 'KRGDWS', desc: 'keeps snippets of viruses that attacked it, and cuts up those viruses next time' }
+    { id: 'CRISPR', name: 'Virus memory (CRISPR)', motif: 'KRGDWS', desc: 'keeps snippets of viruses that attacked it, and cuts up those viruses next time' },
+    { id: 'SW_NERVE', name: 'Nerve switch', motif: 'NQWDKE', desc: 'turns certain genes on or off when its neurons release transmitter, so the nervous system can switch on any protein', sw: 'nerve' }
   ];
   var NF = FUNCS.length, FI = {};
   FUNCS.forEach(function (f, i) { FI[f.id] = i; });
@@ -850,11 +851,12 @@ var EvoSim = (function () {
     SO4: 'RSTN', NO3: 'RNHY', Fe: 'HEDH', FeS: 'CPCK', Fe2O3: 'HWHN', LIGHT: 'FWYF',
     // molecules a cell senses rather than eats: the sugar coat on cell surfaces (what adhesins and contact sensors grip), the
     // signal molecule neighbours release, two internal gradient molecules that mark head and tail of a body (like bicoid and nanos)
-    GLYCAN: 'YQHW', SIGM: 'PMWE', MA: 'KFPQ', MB: 'EGMY' };
+    GLYCAN: 'YQHW', SIGM: 'PMWE', MA: 'KFPQ', MB: 'EGMY',
+    NT: 'MWNQ' };   // a transmitter released inside the cell when its neurons fire
   var SPROF = {};
   // how close a site must come to hold each substance: set so that in a random 60-amino-acid protein each substance has a small
   // chance of finding a site (about 1 in 30; 1 in 60 for the hard-to-hold gases and light), so new abilities are rare but reachable
-  var BRAD = { H2: 0.068, O2: 0.22, N2: 0.063, CH4: 0.02, CO2: 0.031, H2S: 0.097, NH3: 0.173, DOM: 0.09, PO4: 0.031, SO4: 0.013, NO3: 0.119, Fe: 0.251, FeS: 0.051, Fe2O3: 0.239, LIGHT: 0.333, GLYCAN: 0.237, SIGM: 0.14, MA: 0.053, MB: 0.038 };
+  var BRAD = { H2: 0.068, O2: 0.22, N2: 0.063, CH4: 0.02, CO2: 0.031, H2S: 0.097, NH3: 0.173, DOM: 0.09, PO4: 0.031, SO4: 0.013, NO3: 0.119, Fe: 0.251, FeS: 0.051, Fe2O3: 0.239, LIGHT: 0.333, GLYCAN: 0.237, SIGM: 0.14, MA: 0.053, MB: 0.038, NT: 0.067 };
   var BIND_IDS = Object.keys(SMOTIF), SITE = 4, BIND_W = [1, 1.2, 1, 1.4, 0.8];
   function siteProfile(p, i) { var h = 0, q = 0, v = 0, ar = 0, po = 0;
     for (var j = 0; j < SITE; j++) { var x = AAP[p[i + j]] || AAP.G; h += x[0]; q += x[1]; v += x[2]; ar += x[3]; po += x[4]; }
@@ -875,10 +877,10 @@ var EvoSim = (function () {
     return { act: D, best: best, n: n }; }
   var PHYS_FUNCS = ['E_CHEMO', 'E_METH', 'E_FERM', 'E_RESP', 'E_PHOTO', 'FIX', 'T_DOM', 'T_NH3', 'T_PO4', 'PIG', 'ENZ',
     'SW_LIGHT', 'SW_FOOD', 'SW_O2', 'SW_HUNGER', 'SW_SIGNAL', 'SW_EDGE', 'SW_FRONT', 'SW_BACK', 'SENSE', 'FLAG', 'ADH', 'GLUE', 'WALL', 'MEMB', 'DIGEST', 'PRED', 'OXPROT',
-    'LUX', 'SIG_MAKE', 'REPAIR', 'COMP', 'CONJ', 'HOST', 'ELONG', 'BODY', 'CRISPR', 'NEUR'];
+    'LUX', 'SIG_MAKE', 'REPAIR', 'COMP', 'CONJ', 'HOST', 'ELONG', 'BODY', 'CRISPR', 'NEUR', 'SW_NERVE'];
   // what a gene switch can sense, by the molecule its sensing site holds
   var SW_INPUT = [['LIGHT', 'light', 'SW_LIGHT'], ['DOM', 'food', 'SW_FOOD'], ['O2', 'o2', 'SW_O2'], ['PO4', 'hunger', 'SW_HUNGER'],   // hunger: the phosphates of ATP, as in AMP-sensing kinases
-    ['SIGM', 'signal', 'SW_SIGNAL'], ['GLYCAN', 'edge', 'SW_EDGE'], ['MA', 'front', 'SW_FRONT'], ['MB', 'back', 'SW_BACK']];
+    ['SIGM', 'signal', 'SW_SIGNAL'], ['GLYCAN', 'edge', 'SW_EDGE'], ['MA', 'front', 'SW_FRONT'], ['MB', 'back', 'SW_BACK'], ['NT', 'nerve', 'SW_NERVE']];
   // A DNA-binding helix: 7 amino acids carrying at least four lysines/arginines and a strong net positive charge (DNA is negative),
   // like the recognition helix of real repressors. Returns [strength 0..1, index after the helix].
   function dnaHelix(p) { var best = 0, at = -1;
@@ -918,11 +920,16 @@ var EvoSim = (function () {
   // ---- Neurons: the 8 amino acids after the motif are 4 inputs (sense, weight), the next 4 are 2 outputs (action, weight) ----
   var AAS = 'ACDEFGHIKLMNPQRSTVWY';
   var SENSES = ['always on', 'light', 'food', 'oxygen', 'hunger', 'signal', 'prey nearby', 'threat nearby', 'kin nearby', 'depth', 'outer cell',
-    'food ahead', 'light ahead', 'touch', 'signal 2', 'signal 3', 'signal ahead', 'body size', 'oxygen ahead', 'flicker'];
-  var ACTIONS = ['swim', 'chase food', 'chase light', 'flee', 'attack', 'send signal', 'hold on', 'mate', 'turn left', 'turn right', 'send signal 2', 'send signal 3', 'glow'];
+    'food ahead', 'light ahead', 'touch', 'signal 2', 'signal 3', 'signal ahead', 'body size', 'oxygen ahead', 'flicker',
+    // v3: any dissolved substance a neuron's binding site holds can be smelled (how much is here; with a sensor, which way it gets stronger)
+    'smell hydrogen', 'smell CO₂', 'smell methane', 'smell hydrogen sulfide', 'smell ammonia', 'smell sulfate', 'smell nitrate', 'smell iron', 'smell nitrogen gas'];
+  var ACTIONS = ['swim', 'chase food', 'chase light', 'flee', 'attack', 'send signal', 'hold on', 'mate', 'turn left', 'turn right', 'send signal 2', 'send signal 3', 'glow',
+    'release transmitter'];   // v3: transmitter switches on whatever genes carry a nerve switch — behaviour beyond this list
+  var SMELL = [['H2', 20], ['CO2', 21], ['CH4', 22], ['H2S', 23], ['NH3', 24], ['SO4', 25], ['NO3', 26], ['Fe', 27], ['N2', 28]];
   var NSENS = SENSES.length, NACT = ACTIONS.length;
   // senses that a binding site can provide: [molecule, sense when the protein is inside the cell, sense when it sits in the membrane]
-  var CHEM_SENSE = [['LIGHT', 1, 12], ['DOM', 2, 11], ['O2', 3, 18], ['PO4', 4, 4], ['SIGM', 5, 16], ['GLYCAN', 13, 13]];
+  var CHEM_SENSE = [['LIGHT', 1, 12], ['DOM', 2, 11], ['O2', 3, 18], ['PO4', 4, 4], ['SIGM', 5, 16], ['GLYCAN', 13, 13],
+    ['H2', 20, 20], ['CO2', 21, 21], ['CH4', 22, 22], ['H2S', 23, 23], ['NH3', 24, 24], ['SO4', 25, 25], ['NO3', 26, 26], ['Fe', 27, 27], ['N2', 28, 28]];
   function aaWeight(c) { var i = AAS.indexOf(c); return (c === 'G' || c === 'P' || i < 0) ? 0 : Math.round((i - 9.5) / 4.75 * 10) / 10; }
   function neuronWiring(prot, at) {
     var p = at + 6, ins = [], outs = [];
@@ -1576,7 +1583,7 @@ var EvoSim = (function () {
     return out;
   }
 
-  var heads = null, nexts = null, COND = { light: 0, food: 0, o2: 0, hunger: 0, signal: 0, edge: 0, front: 0, back: 0 };
+  var heads = null, nexts = null, COND = { light: 0, food: 0, o2: 0, hunger: 0, signal: 0, edge: 0, front: 0, back: 0, nerve: 0 };
   var VMAX_ENZ = 2e-4, HCO3_DH = SPECIES[IDX.HCO3].Hf - SPECIES[IDX.CO2].Hf - WATER.Hf;
   function enzDG(R, A, k, Tk) { // free energy of reaction R in this patch right now (kJ/mol)
     var q = 0, j, e;
@@ -1747,6 +1754,7 @@ var EvoSim = (function () {
         COND.food = Math.min(1, Math.max(A[iH2 + k] / VOL_L / 0.002, A[iDOM + k] / VOL_L / 0.05));
         COND.hunger = Math.max(0, Math.min(1, 1 - a.E / (EBUF * B))); COND.signal = Math.min(1, A[iSIG + k] / VOL_L / 0.005);
         COND.edge = 1; COND.front = 0; COND.back = 0;
+        COND.nerve = 0; if (PHYS && a.nm && P.neu && P.neu.length) { var nv = 0; for (var nq2 = 0; nq2 < P.neu.length && nq2 < a.nm.length; nq2++) { var ou = P.neu[nq2][0].outs; for (var oq = 0; oq < ou.length; oq++) if (ou[oq][0] === 13) nv += ou[oq][1] * a.nm[nq2]; } COND.nerve = Math.max(0, DM.tanh(nv)); }
       }
       var EP = BP.multi ? bodyExpress(P, COND, BP) : expressed(P, COND), F = EP.F, brain = hasBrain && EP.neu && EP.neu.length ? EP.neu : null, BA = null;
       if (brain) { // senses -> neurons -> actions
@@ -1766,6 +1774,9 @@ var EvoSim = (function () {
         } else { SV[11] = 0; SV[12] = 0; SV[16] = 0; SV[18] = 0; }
         SV[13] = Math.min(1, nTouch / 6); SV[14] = Math.min(1, A[iSIG2 + k] / VOL_L / 0.005); SV[15] = Math.min(1, A[iSIG3 + k] / VOL_L / 0.005);
         SV[17] = BP.D / 22; SV[19] = r() < 0.5 ? 0 : 1;
+        if (PHYS) { var sg = F[FI.SENSE] > 0.1, kf2 = sg ? patchOf(a.x + DM.cos(a.dir) * DX, a.y + DM.sin(a.dir) * DX) : k, kb2 = sg ? patchOf(a.x - DM.cos(a.dir) * DX, a.y - DM.sin(a.dir) * DX) : k;
+          for (var sm = 0; sm < SMELL.length; sm++) { var ix = IDX[SMELL[sm][0]] * N, here = A[ix + k] / VOL_L;   // mM
+            SV[SMELL[sm][1]] = sg ? Math.min(1, F[FI.SENSE]) * DM.tanh((A[ix + kf2] - A[ix + kb2]) / VOL_L / (0.05 * here + 1e-4)) : here / (here + 0.05); } }
         think(brain, SV, AV, a); BA = AV;
       }
       // --- bioluminescence: organics + O2 -> CO2 + H2O, with part of the energy leaving as light ---
@@ -2008,7 +2019,7 @@ var EvoSim = (function () {
   var TAKE_NAME = { E_METH: 'Methane makers', E_FERM: 'Fermenters', T_DOM: 'Organic eaters', DIGEST: 'Scavengers', PRED: 'Predators', PIG: 'Light-catching cells',
     E_PHOTO: 'Photosynthesizers', E_RESP: 'Oxygen breathers', OXPROT: 'Oxygen-proof cells', FLAG: 'Swimmers', ADH: 'Mat-forming cells', SENSE: 'Sensing swimmers',
     SW_LIGHT: 'Cells with light switches', SW_FOOD: 'Cells with food switches', SW_O2: 'Cells with oxygen switches', SW_HUNGER: 'Cells with hunger switches',
-    SW_SIGNAL: 'Signal-listening cells', SIG_MAKE: 'Signal makers', CONJ: 'Gene swappers', GLUE: 'Clustering cells', COMP: 'DNA scavengers', SW_EDGE: 'Cells with inner and outer jobs', NEUR: 'Cells with neurons', LUX: 'Glowing cells', HOST: 'Partner keepers', SW_FRONT: 'Bodies with heads', SW_BACK: 'Bodies with tails', ELONG: 'Long-bodied life', WALL: 'Walled cells', FIX: 'Nitrogen fixers', CRISPR: 'Cells with virus memory', BODY: 'Big-bodied life' };
+    SW_SIGNAL: 'Signal-listening cells', SW_NERVE: 'Cells whose neurons switch genes', SIG_MAKE: 'Signal makers', CONJ: 'Gene swappers', GLUE: 'Clustering cells', COMP: 'DNA scavengers', SW_EDGE: 'Cells with inner and outer jobs', NEUR: 'Cells with neurons', LUX: 'Glowing cells', HOST: 'Partner keepers', SW_FRONT: 'Bodies with heads', SW_BACK: 'Bodies with tails', ELONG: 'Long-bodied life', WALL: 'Walled cells', FIX: 'Nitrogen fixers', CRISPR: 'Cells with virus memory', BODY: 'Big-bodied life' };
   var FIRST_TEXT = {
     E_METH: 'Methane makers evolve — a new way to live off vent hydrogen, releasing methane into the water and air.',
     E_FERM: 'Fermenters evolve — cells that live by splitting sugar without any oxygen.',
@@ -2027,6 +2038,7 @@ var EvoSim = (function () {
     SW_O2: 'Oxygen switches evolve — cells that change what they do when oxygen appears.',
     SW_HUNGER: 'Hunger switches evolve — cells that change what they do when running low on energy.',
     SW_SIGNAL: 'Cells start listening to each other’s chemical signals.',
+    SW_NERVE: 'Nerve switches: neurons now switch genes on and off — the nervous system can control any protein the cell makes.',
     SIG_MAKE: 'Signal makers evolve — cells release the first chemical messages.',
     CONJ: 'Gene swapping evolves — cells now trade pieces of DNA with their neighbours.',
     GLUE: 'Cell glue evolves — daughter cells stay stuck together.',
@@ -2269,7 +2281,7 @@ var EvoSim = (function () {
     if (!BP.multi) return null;
     var A = S.A, k = patchOf(a.x, a.y), o2 = A[IDX.O2 * N + k] / VOL_L, B = a.B * BP.kS, pl = P.plan || exprPlan(P), sf = BP.sf, w = [0.15 * sf, 0.7 * sf, 0.15 * sf, 1 - sf];
     var cond = { light: Math.min(1, S.light[k] / 300), o2: Math.min(1, o2 / 0.002), food: Math.min(1, Math.max(A[IDX.H2 * N + k] / VOL_L / 0.002, A[IDX.DOM * N + k] / VOL_L / 0.05)),
-      hunger: Math.max(0, Math.min(1, 1 - a.E / (EBUF * B))), signal: Math.min(1, A[IDX.SIG * N + k] / VOL_L / 0.005) };
+      hunger: Math.max(0, Math.min(1, 1 - a.E / (EBUF * B))), signal: Math.min(1, A[IDX.SIG * N + k] / VOL_L / 0.005), nerve: 0 };
     var out = [];
     for (var r0 = 0; r0 < 4; r0++) {
       cond.edge = REG[r0][0]; cond.front = REG[r0][1]; cond.back = REG[r0][2];

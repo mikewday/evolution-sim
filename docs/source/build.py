@@ -510,6 +510,12 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <p><b>Ancestry</b> in the cell view traces the chain of strains from the first ancestor to the one you opened, keeping only the steps where its abilities changed. Drag the slider to any step to see that ancestor drawn the same way — its own genes and parts, placed where the colony you opened lives now — with what it gained (green) and lost (red) and when. <b>▶ Play</b> runs forward from the first ancestor, a step every 1.6 seconds; <b>Now</b> returns to the present strain. Marks under the slider show where gains and losses happened.</p>
 <h2>Start and update times</h2>
 <p>Under the clock, the header shows when the world was started (date and time on the PC that created it) and, for people watching the live pond, when the snapshot they are watching was taken. Worlds started before this was added show no start time.</p>
+<h2>Tour and ancestry shortcuts</h2>
+<p>First-time visitors get a six-step tour (the pond, the colonies, the cell view, Life forms, Moments and the clock); <b>Tour</b> in the footer replays it. Each life-form card has <b>How did it evolve?</b>, which opens the cell view and plays that form’s ancestry from the first ancestor.</p>
+<h2>Smell and nerve switches</h2>
+<p>Neurons can smell any dissolved substance a binding site holds — hydrogen, CO₂, methane, hydrogen sulfide, ammonia, sulfate, nitrate, iron and nitrogen gas as well as food, oxygen, light, phosphate and signals — as how much is present or, with a sensor, which way it gets stronger (29 senses in all). Neurons have a fourteenth action, <b>release transmitter</b>: gene switches whose sensing site holds the transmitter turn their genes on when the neurons fire, so the nervous system can control any protein the cell makes, not only the fixed actions.</p>
+<h2>Exact resume</h2>
+<p>Saves are taken only on every tenth step, when all cached reaction rates are refreshed, so a world resumed from a save runs exactly as it would have without the break. (Before this fix, a resume could drift slightly from the unbroken run; Pond 5 on v2.4 still has that small drift.)</p>
 <h2>Measured roles</h2>
 <p>Each colony records what its enzymes actually take in and give off. The inspector and each life-form card show it, for example “Measured: takes in hydrogen + CO₂, gives off organics”.</p>
 <h2>Still to come</h2>

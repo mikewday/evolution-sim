@@ -113,3 +113,6 @@ Individual cells as physical particles, emergent molecules, origin of life (Tier
 - What remains fixed: the lists of 20 senses and 13 actions neurons connect, and the wiring code for non-chemical inputs, outputs and links.
 - Calibration (2 seeds, 1.75 years): populations 230–890 with recoveries after each crash; organic-food pumps, sensors, digestion, DNA repair, sticky surfaces and glue spread; mud life 2–57 colonies; ledger exact.
 - Leakage (exudation): cells lose about 2e-6 of their organic store a second to the water (about 6% of what a hydrogen-eater makes), halved by a tough membrane; organic uptake and leaks are measured separately.
+- Smell: neuron inputs whose site holds any dissolved substance sense it (29 senses). Release transmitter action (14 actions) drives nerve switches, so neurons can switch any gene.
+- Exact resume: saves only on every 10th step (cached rate refresh), fixing a small drift after resume that also exists in v2.4.
+- Visitor tour; "How did it evolve?" on life-form cards.
