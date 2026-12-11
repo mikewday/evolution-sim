@@ -232,8 +232,9 @@ var EvoSim = (function () {
     var x00 = rf ? VX(hash01(seed, 777)) : VENT_X0;   // worlds made from v1.8 on put their first vent anywhere
     vents.push({ x0: x00, start: 0, life: 150 + r() * 100, peak: 1, first: true, mix: { H2: 1, H2S: 1, Fe: 1 } });   // where life begins
     var tn = vents[0].life * (0.55 + 0.5 * r());
-    while (vents.length < 40) {
-      var env = geoEnv(tn); if (env < 0.04) break;
+    while (vents.length < (V31 ? 600 : 40) && tn < 5000) {
+      // v3.1: the planet's heat keeps falling, but vents never stop altogether (they still exist today): a low permanent background
+      var env = V31 ? Math.max(geoEnv(tn), 0.08) : geoEnv(tn); if (env < 0.04) break;
       var life = (30 + r() * 120) * (0.5 + 0.5 * env);
       vents.push({ x0: VX(r()), start: tn, life: life, peak: env * (0.5 + 0.7 * r()), mix: { H2: 0.4 + 1.2 * r(), H2S: 0.4 + 1.2 * r(), Fe: 0.4 + 1.2 * r() } });
       tn += life * (0.35 + 0.65 * r()) + r() * 50 * (1.2 - env);
