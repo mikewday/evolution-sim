@@ -11,12 +11,14 @@ $Slug        = 'pond6'
 $SaveDir     = Join-Path $env:USERPROFILE 'Documents\evolution-sim\saves-pond6'
 $PondUrl     = 'mikewday.github.io/evolution-sim/index.html?pond=6 (the pinned tab; it resumes by itself)'
 $MaxAgeHours = 1
+$GitHubEveryHours = 6   # with Cloudflare R2 set up, R2 gets every run and GitHub (the backup copy) only this often
 # -------------------------------
 
 $ErrorActionPreference = 'Continue'
 $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
 $Repo = Split-Path -Parent $PSScriptRoot
 $Log  = Join-Path $env:USERPROFILE 'Documents\evolution-sim\publish-log.txt'
+$R2Key = Join-Path $env:USERPROFILE 'Documents\evolution-sim\r2-key.json'   # kept only on this PC, never in the repo
 $Tmp  = Join-Path $env:TEMP 'pond-publish'
 New-Item -ItemType Directory -Force -Path $Tmp | Out-Null
 
@@ -84,6 +86,22 @@ try {
     Alert ("$PondName seems to have stopped: the world inside its save is {0:N1} hours old. Check the Chrome tab at $PondUrl. Not published." -f $savedAge.TotalHours); exit 1
   }
 
+  # Cloudflare R2: the live site reads from here, so it gets every run
+  $r2 = ''; $r2ok = $false
+  if (Test-Path $R2Key) {
+    $p2 = Start-Process -FilePath 'node' -ArgumentList @('tools/publish-r2.js', $Slug, (Q $R2Key)) -WorkingDirectory $Repo -NoNewWindow -Wait -PassThru `
+          -RedirectStandardOutput (Join-Path $Tmp 'r2out.txt') -RedirectStandardError (Join-Path $Tmp 'r2err.txt')
+    if ($p2.ExitCode -eq 0) { $r2ok = $true; $r2 = ' ' + ('' + (Get-Content (Join-Path $Tmp 'r2out.txt') -Raw)).Trim() }
+    else { Alert ("$PondName could not be uploaded to Cloudflare R2: " + ('' + (Get-Content (Join-Path $Tmp 'r2err.txt') -Raw)).Trim() + ' Publishing to GitHub instead.') }
+  }
+  # GitHub: the backup copy. With R2 working, only every few hours (each snapshot there stays in the history forever)
+  if ($r2ok) {
+    $last = & git.exe -C $Repo log -1 --format=%ct -- "live/$Slug.json"
+    if ($last -and (([DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - [int64]$last) -lt ($GitHubEveryHours * 3600 - 600))) {
+      G reset -q --hard origin/main; G clean -q -fd -- live
+      Log "Published $PondName Year $($info.year) Day $($info.day): $($info.pop) colonies, $($info.strains) strains (Cloudflare).$r2"; exit 0
+    }
+  }
   G add -- "live/$Slug.evo" "live/$Slug.json"
   if (Test-Path (Join-Path $Repo "live/$Slug-moments.json")) { G add -- "live/$Slug-moments.json" }
   if (Test-Path (Join-Path $Repo "live/$Slug-clips")) { G add -A -- "live/$Slug-clips" }
@@ -97,7 +115,7 @@ try {
     G -c push.negotiate=true push -q origin main
   }
   $moments = ($r.out | Where-Object { $_ -like 'moments:*' }) -join ''
-  Log "Published $PondName Year $($info.year) Day $($info.day): $($info.pop) colonies, $($info.strains) strains. $moments"
+  Log "Published $PondName Year $($info.year) Day $($info.day): $($info.pop) colonies, $($info.strains) strains (GitHub$(if ($r2ok) { ' and Cloudflare' })). $moments$r2"
   exit 0
 } catch {
   Alert "$PondName publish failed: $($_.Exception.Message)"
