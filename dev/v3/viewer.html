@@ -27,6 +27,10 @@
   #toast { position:absolute; left:50%; top:12px; transform:translateX(-50%); background:var(--panel); border:1px solid var(--acc); border-radius:20px; padding:6px 14px; font-size:13px; opacity:0; transition:opacity .4s; pointer-events:none; max-width:90%; text-align:center; }
   footer { border-top:1px solid var(--line); padding:8px 10px; padding-bottom:max(8px,env(safe-area-inset-bottom)); display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
   .group { display:flex; gap:4px; flex-wrap:wrap; align-items:center; }
+  #viewWrap { position:relative; }
+  .viewMenu { display:none; position:absolute; bottom:calc(100% + 8px); left:0; z-index:25; width:340px; max-width:calc(100vw - 20px); background:#0b1519;
+    border:1px solid var(--line); border-radius:10px; padding:8px; box-shadow:0 -10px 30px rgba(0,0,0,.5); grid-template-columns:repeat(3, 1fr); gap:4px; }
+  .viewMenu.open { display:grid; } .viewMenu button { width:100%; text-align:left; }
   .group label { color:var(--dim); font-size:11px; margin-right:2px; text-transform:uppercase; letter-spacing:.06em; }
   button { background:transparent; color:var(--ink); border:1px solid var(--line); border-radius:7px; padding:5px 9px; font:inherit; font-size:12.5px; cursor:pointer; }
   button:hover { border-color:rgba(127,224,200,.5); }
@@ -95,10 +99,11 @@
     #clock { cursor:pointer; } #clockMain::after { content:' ▾'; color:#8ab; font-size:11px; }
     #ticker { padding:4px 10px; font-size:12px; }
     footer { flex-wrap:nowrap; overflow-x:auto; }
-    footer #speeds, footer #views, footer #formsBtn, footer #treeBtn, footer #info, footer #rewBtn { display:none; }
+    footer #speeds, footer #viewWrap, footer #treeBtn, footer #info, footer #rewBtn { display:none; }
     #moreBtn { display:inline-block; margin-left:auto; }
     footer.open { position:fixed; left:0; right:0; bottom:0; flex-wrap:wrap; max-height:72vh; overflow-y:auto; background:#0b1519; z-index:20; box-shadow:0 -10px 30px rgba(0,0,0,.5); border-radius:14px 14px 0 0; }
-    footer.open #speeds, footer.open #views, footer.open #formsBtn, footer.open #treeBtn, footer.open #info, footer.open #rewBtn { display:flex; }
+    footer.open #speeds, footer.open #viewWrap, footer.open #treeBtn, footer.open #info, footer.open #rewBtn { display:flex; }
+    .viewMenu { position:fixed; left:10px; right:10px; bottom:auto; top:20vh; width:auto; grid-template-columns:repeat(2, 1fr); }
     footer.open #moreBtn { order:-1; width:100%; }
     #cell { left:0; right:0; bottom:0; width:auto; max-height:62%; border-radius:14px 14px 0 0; background:rgba(8,16,20,.66); backdrop-filter:none; -webkit-backdrop-filter:none; z-index:6; }
     #cell .note, #cell .sub, #cell h3 { text-shadow:0 1px 2px #000; }
@@ -197,9 +202,11 @@
   </div>
   <footer>
     <div class="group"><button id="play" title="Pause / play">❚❚</button><button id="exitRep" class="exitRep" style="display:none">✕ Exit replay</button></div>
+    <button id="formsBtn">Life forms</button><button id="momBtn">Moments</button>
     <div class="group" id="speeds"><label>Speed</label></div>
-    <div class="group" id="views"><label>View</label></div>
-    <button id="formsBtn">Life forms</button><button id="momBtn">Moments</button><button id="rewBtn" title="Replay the last few sim-hours exactly as they happened">⟲ Rewind</button><button id="treeBtn">Family tree</button>
+    <div class="group" id="viewWrap"><button id="viewBtn" title="Colour the water by temperature, light, a chemical, viruses…">View: Natural ▾</button>
+      <div id="views" class="viewMenu"></div></div>
+    <button id="rewBtn" title="Replay the last few sim-hours exactly as they happened">⟲ Rewind</button><button id="treeBtn">Family tree</button>
     <button id="info">Ledger &amp; events</button>
     <button id="moreBtn">More ▴</button>
   </footer>
@@ -399,12 +406,16 @@ var VIEWS = [
 var view = VIEWS[0], vBox = document.getElementById('views');
 VIEWS.forEach(function (v) {
   var b = document.createElement('button'); b.textContent = v.name; b.dataset.v = v.id;
-  b.onclick = function () { view = v; syncButtons(); };
+  b.onclick = function () { view = v; syncButtons(); vBox.classList.remove('open'); };
   vBox.appendChild(b);
 });
+(function () { var vb = document.getElementById('viewBtn');   // all the colour views live in one pop-out menu
+  vb.onclick = function (ev) { ev.stopPropagation(); vBox.classList.toggle('open'); };
+  document.addEventListener('click', function (ev) { if (!vBox.contains(ev.target) && ev.target !== vb) vBox.classList.remove('open'); }); })();
 function syncButtons() {
   [].forEach.call(spBox.querySelectorAll('button'), function (b, i) { b.classList.toggle('on', i === speedIdx); });
   [].forEach.call(vBox.querySelectorAll('button'), function (b) { b.classList.toggle('on', b.dataset.v === view.id); });
+  var vbt = document.getElementById('viewBtn'); if (vbt) { vbt.textContent = 'View: ' + view.name + ' ▾'; vbt.classList.toggle('on', view.id !== VIEWS[0].id); }
 }
 syncButtons();
 var side = document.getElementById('side');
@@ -1075,7 +1086,7 @@ function onInspect(m) {
   if (d.F[E.FI.T_DOM] > 0.2) main.push('eats dissolved organics'); if (d.F[E.FI.DIGEST] > 0.2) main.push('scavenges the dead'); if (d.F[E.FI.PRED] > 0.15) main.push('hunts other cells');
   var age = (m.t - d.born) / 3600;
   var h = '<div class="cellbar"><button id="cellPrev" title="Previous colony (←)">◀</button><button id="cellNext" title="Next colony (→)">▶</button><span class="grow">or ← → keys</span><button class="close" id="cellClose">Close</button></div><h3><span class="sw" style="background:' + col + '"></span>Strain #' + d.gid + '</h3>';
-  h += '<div class="sub">' + esc(main.join(' · ') || 'barely getting by') + '<br>' + d.lineageDepth.toLocaleString() + ' mutations of descent from the first ancestor · generation ' + d.gen.toLocaleString() + ' · ' + d.relatives + ' colonies share this exact DNA</div>';
+  h += '<div class="sub">' + esc(main.join(' · ') || 'barely getting by') + (d.role ? '<br><span style="color:#9fd0ff">Measured: ' + esc(d.role) + '</span>' : '') + '<br>' + d.lineageDepth.toLocaleString() + ' mutations of descent from the first ancestor · generation ' + d.gen.toLocaleString() + ' · ' + d.relatives + ' colonies share this exact DNA</div>';
   if (d.symbiont) h += '<div class="sub" style="color:#8fe3a8">Carries a captured partner cell (strain #' + d.symbiont.gid + ') living inside it' + (d.symbiont.abilities.length ? ', which adds: ' + esc(d.symbiont.abilities.join(', ').toLowerCase()) : '') + '.</div>';
   h += '<div style="display:flex;gap:6px;margin:6px 0"><button id="camBtn">' + (camOn ? 'Hide' : 'Show') + ' follow cam</button><button id="kinBtn">' + (kinOn ? 'Hide' : 'Show') + ' relatives</button></div>';
   h += row('Size', (d.B / 0.005).toFixed(2) + '× a newborn colony') + row('Stored sugar', (d.D * 1000).toFixed(2) + ' µmol') + row('Energy reserve', d.E.toFixed(1) + ' J') + row('Age', age < 48 ? age.toFixed(1) + ' h' : (age / 24).toFixed(1) + ' days') + row('Where', d.att ? 'stuck to the floor' : 'drifting / swimming') + (d.topt !== undefined ? row('Best temperature', d.topt.toFixed(0) + ' °C (set by its proteins\u2019 make-up)') : '') + (d.rec !== undefined ? row('Virus door', d.rec ? 'its pump shape “' + d.rec + '”' + (d.immune ? ' · remembers ' + d.immune + ' virus' + (d.immune > 1 ? 'es' : '') : '') + (d.viruses && d.viruses.length ? ' · ' + d.viruses.length + ' virus strain' + (d.viruses.length > 1 ? 's' : '') + ' here can infect it' : '') + (d.sleeping ? ' · carries a sleeping virus (it entered through the ' + d.sleeping + ')' : '') : 'no pump a virus can grab') : '') + (function (b) { if (!b) return ''; var L = b.len * 1000, Ls = L >= 10 ? (L / 10).toFixed(1) + ' cm' : L >= 1 ? L.toFixed(1) + ' mm' : (L * 1000).toFixed(0) + ' µm';
@@ -1527,6 +1538,7 @@ function renderForms(d) {
     var origin = document.createElement('div'); origin.className = 'meta';
     origin.textContent = 'First recorded ' + clockParts(f.first).main + ' · ' + (f.from ? 'evolved from: ' + (f.fromName || 'an earlier form') : 'descends directly from the first ancestor');
     body.appendChild(origin);
+    if (f.role) { var rl = document.createElement('div'); rl.className = 'meta'; rl.style.color = '#9fd0ff'; rl.textContent = 'Measured: ' + f.role; body.appendChild(rl); }
     if (f.F) {
       var ul = document.createElement('ul'), any = false;
       E.FUNCS.forEach(function (fn, i) { var v = f.F[i]; if (v > 0.3 && HOW[fn.id]) { var li = document.createElement('li'); li.textContent = HOW[fn.id].charAt(0).toUpperCase() + HOW[fn.id].slice(1); ul.appendChild(li); any = true; } });

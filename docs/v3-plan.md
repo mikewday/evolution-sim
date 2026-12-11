@@ -89,3 +89,10 @@ Individual cells as physical particles, emergent molecules, origin of life (Tier
 - Viruses: the receptor a virus must fit is the loop a protein shows outside the cell (just after its membrane helix), so resistance and escape come from the protein's real sequence.
 - The ancestor no longer carries half-made motifs for swimming, sticking, switches or walls; those must be found by mutation.
 - Still motif-based (next session): neurons and the fixed behaviour lists, DNA repair, gene swapping, DNA uptake, partner keeping, light making, signal making, body length and size, CRISPR.
+
+## Status: session 5 (P7–P8) in dev/v3
+
+- Measured roles: every colony records what its enzymes actually take in and give off. The inspector and each life-form card show it ("Measured: takes in hydrogen + CO₂, gives off organics").
+- More abilities from protein physics: glowing (luciferase: oxygen and organics beside a ring-rich light emitter), signal making (a synthase holding organics and the signal molecule), DNA repair (a DNA-gripping helix with a catalytic residue beside it; a switch has none), DNA uptake (a membrane channel that grips DNA, pulled by a pilus rod).
+- Nursery ancestor (P8) was done in session 3; its repair protein is now physical too.
+- Deferred to session 6: neurons and the fixed behaviour lists. Replacing them needs physical versions of the non-chemical senses (prey, threat, kin, depth, flicker) or those behaviours would be lost; this is designed with calibration. Also still keyword-based: gene swapping, partner keeping, body length and size, CRISPR.
