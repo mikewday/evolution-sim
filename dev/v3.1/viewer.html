@@ -411,10 +411,13 @@ function handle(m, fromReplay) {
 var SPEEDS = [['1 min/s', 60], ['10 min/s', 600], ['1 hr/s', 3600], ['6 hr/s', 21600], ['1 day/s', 86400], ['Max', 1e9]];
 var SPEED_NAMES = { 'Max': 'max speed' };
 var speedIdx = 1, paused = false;
+// Each official pond remembers its chosen speed, so auto-resume and the daily refresh keep it.
+var SPEED_KEY = (function () { var m = /[?&]pond=(\w+)/.exec(location.search); return m ? 'pp-speed:' + location.pathname + ':' + m[1] : null; })();
+try { if (SPEED_KEY) { var sv = +localStorage.getItem(SPEED_KEY); if (sv >= 0 && sv < SPEEDS.length && localStorage.getItem(SPEED_KEY) !== null) speedIdx = sv; } } catch (e) {}
 var spBox = document.getElementById('speeds');
 SPEEDS.forEach(function (s, i) {
   var b = document.createElement('button'); b.textContent = s[0];
-  b.onclick = function () { speedIdx = i; act().postMessage({ cmd: 'speed', v: s[1] }); syncButtons(); };
+  b.onclick = function () { speedIdx = i; act().postMessage({ cmd: 'speed', v: s[1] }); syncButtons(); try { if (SPEED_KEY && !replaying) localStorage.setItem(SPEED_KEY, String(i)); } catch (e) {} };
   spBox.appendChild(b);
 });
 worker.postMessage({ cmd: 'speed', v: SPEEDS[speedIdx][1] });
