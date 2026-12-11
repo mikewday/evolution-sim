@@ -216,9 +216,9 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
  ('6','DNA, genes and proteins','how a genome becomes abilities'),('7','How evolution happens','mutation, selection, gene sharing, bodies'),
  ('8','What can evolve','all 38 abilities, senses, actions, body plans'),('9','Viruses','doors, dormancy, gene carrying, immunity'),
  ('10','Moments and the record','events, clips, life forms, family tree'),('11','How close to real life','scorecard, benchmarks, remaining differences, next steps'),
- ('12','Pond 5 so far','the official world’s story'),('13','Engine v3.0 preview','living mud, physical proteins, measured roles'),('14','Versions, files and reference','history, folders, glossary'),('15','License and credits','copyright and permissions')]) + """
+ ('12','Pond 5 so far','the official world’s story'),('13','Engine v3 and Pond 6','living mud, physical proteins, learning, the long run'),('14','Versions, files and reference','history, folders, glossary'),('15','License and credits','copyright and permissions')]) + """
 </div>
-<div class='callout' style='margin-top:18pt'><b>About this document.</b> It describes the simulation as of engine v2.4 (December 2026) and the official world, Pond 5. The live site may have moved on; the code in the repository is the final word on details.</div>
+<div class='callout' style='margin-top:18pt'><b>About this document.</b> Chapters 1–12 describe engine v2.4 and Pond 5; chapter 13 describes engine v3.1, which the main site has run since 11 December 2026, and the new official world, Pond 6. The live site may have moved on; the code in the repository is the final word on details.</div>
 </section>
 
 <section class='chapter'>
@@ -477,8 +477,8 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 
 
 <section class='chapter'>
-<div class='kicker'>Chapter 13</div><h1>Engine v3.0 preview</h1>
-<p class='lede'>The next engine removes most of the simulation’s built-in assumptions about what life can do. It runs as a preview at <b>mikewday.github.io/evolution-sim/v3-preview/</b>; Pond 5 stays on v2.4. Version-3 saves cannot be opened by v2.4, and v2 saves cannot be opened by v3.</p>
+<div class='kicker'>Chapter 13</div><h1>Engine v3 and Pond 6</h1>
+<p class='lede'>The next engine removes most of the simulation’s built-in assumptions about what life can do. Since 11 December 2026 the main site runs v3.1 (this chapter) and the official world is Pond 6; v2.4 and Pond 5 are kept at <b>/v2.4/</b>, and the v3.0 and v3.1 previews at /v3-preview/ and /v3.1-preview/. Version-3 saves cannot be opened by v2.4, and v2 saves cannot be opened by v3.</p>
 <h2>Living mud</h2>
 <ul>
 <li>The floor is four layers of mud (about 6, 6, 8 and 10 cm) with their own pore water. Dissolved substances diffuse between the water and the layers about ten times slower than in open water, and the layers are slowly buried.</li>
@@ -515,7 +515,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <h2>Smell and nerve switches</h2>
 <p>Neurons can smell any dissolved substance a binding site holds — hydrogen, CO₂, methane, hydrogen sulfide, ammonia, sulfate, nitrate, iron and nitrogen gas as well as food, oxygen, light, phosphate and signals — as how much is present or, with a sensor, which way it gets stronger (29 senses in all). Neurons have a fourteenth action, <b>release transmitter</b>: gene switches whose sensing site holds the transmitter turn their genes on when the neurons fire, so the nervous system can control any protein the cell makes, not only the fixed actions.</p>
 <h2>v3.1: learning, freer wiring and directional sight</h2>
-<p>A further preview, <b>/v3.1-preview/</b>, adds three things to the nervous system. None of them builds a brain or an eye; each gives evolution a new physical possibility.</p>
+<p>v3.1, now the main site, adds three things to the nervous system. None of them builds a brain or an eye; each gives evolution a new physical possibility.</p>
 <ul>
 <li><b>Freer wiring.</b> After a neuron’s channel filter the chain is read as synapses of three amino acids: the first decides whether it is an input, an output or a link from another neuron, the first two together choose which sense, action or neuron (every one of them can now be reached), and the third its strength. A neuron can have up to 6 inputs, 3 outputs and 6 links, and links can come from any of up to 64 neurons, so loops, memory and layered decisions are possible.</li>
 <li><b>Learning.</b> A neuron that also carries a site holding the transmitter (a receptor, like a dopamine receptor) changes its own connection strengths during the colony’s life: a connection grows stronger when both sides were active just before the colony’s energy rose, weaker before it fell, and slowly drifts back to what the genes set. What a colony learns is saved with it and is not inherited; only the ability to learn evolves.</li>
@@ -526,8 +526,17 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <p>Saves are taken only on every tenth step, when all cached reaction rates are refreshed, so a world resumed from a save runs exactly as it would have without the break. (Before this fix, a resume could drift slightly from the unbroken run; Pond 5 on v2.4 still has that small drift.)</p>
 <h2>Measured roles</h2>
 <p>Each colony records what its enzymes actually take in and give off. The inspector and each life-form card show it, for example “Measured: takes in hydrogen + CO₂, gives off organics”.</p>
+<h2>Pond 6: the long run</h2>
+<p>Pond 6 is the official v3.1 world, started on 11 December 2026 at 9:40 AM (seed 20261217) in a pinned Chrome tab on the PC. It saves to <b>Documents\\evolution-sim\\saves-pond6</b> every 5 minutes, and its snapshot and moments are published to the watch page every 6 hours. It is meant to run for months or years, so v3.1 adds:</p>
+<ul>
+<li><b>Background vents forever.</b> Big vents still surge and fade as before, but the floor never goes completely quiet: a low background of venting (at least 8% of the starting level) always continues, as real crust keeps venting for billions of years. Life is never starved of hydrogen and sulfide by geology alone.</li>
+<li><b>Auto-resume.</b> Opening <code>?pond=6</code> resumes the world by itself from the saves folder (if the folder permission was set to “Allow on every visit”), otherwise from the browser’s own copy — after a restart, a crash or a Windows update. Add <code>&amp;manual</code> to the address to get the start screen instead.</li>
+<li><b>Tab guard and daily refresh.</b> Closing the tab or navigating away asks first. Once a day, just after a save, the page reloads itself and resumes, which keeps Chrome’s memory use from slowly growing.</li>
+<li><b>Stop alert.</b> If the newest save is more than an hour old when the publisher runs, it does not publish an old snapshot; it sends a phone notification saying the pond has stopped.</li>
+</ul>
+<p><b>Site layout:</b> the root of the site is v3.1 (Pond 6 and the watch page); <b>/v2.4/</b> is the archive with Pond 5 (stopped at about year 134, saves kept); <b>/v3-preview/</b> and <b>/v3.1-preview/</b> are the test builds.</p>
 <h2>Still to come</h2>
-<p>The fixed lists of 20 senses and 13 actions that neurons connect remain, and so does the wiring code for the non-chemical senses and the actions. So far the speed in steps per second is about the same as v2.4, but each colony costs about three times as much, so a v3 world with thousands of colonies will run slower than Pond 5.</p>
+<p>The wiring code for the non-chemical senses and the actions is still fixed. Each colony costs about three times as much as in v2.4, and brains with learning another 15%, so a v3.1 world with thousands of colonies runs slower than Pond 5 did.</p>
 </section>
 <section class='chapter'>
 <div class='kicker'>Chapter 14</div><h1>Versions, files and reference</h1>
@@ -539,7 +548,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <tr><td>v2.0–2.2</td><td>Bodies built by genes; temperature optima from proteins; nitrogen cycle; viruses with doors, dormancy, gene carrying and CRISPR; vivianite and sediment; self-shading. Ponds 3 and 4.</td></tr>
 <tr><td>v2.3</td><td>Viewer: magnifier, colony stepping, follow cam, how-it-works diagrams, event pins, phone layout and touch controls, while-you-were-away card.</td></tr>
 <tr><td>v2.4</td><td>Shaped pond floor (shelf, slope, basin, beach), mud and mat drawing, phone panning, per-world moments published to watchers, selectable event diamonds; view menu. Pond 5.</td></tr>
-<tr><td>v3.1 (preview)</td><td>Freer neuron wiring (up to 6 inputs, 3 outputs, 6 links, any of 64 neurons); learning through transmitter receptors; light from four directions with sight set by where pigment sits. At /v3.1-preview/.</td></tr>
+<tr><td>v3.1</td><td>Freer neuron wiring (up to 6 inputs, 3 outputs, 6 links, any of 64 neurons); learning through transmitter receptors; light from four directions with sight set by where pigment sits; background vents that never stop; auto-resume, tab guard, daily refresh and stop alert. Main site from 11 Dec 2026. Pond 6.</td></tr>
 <tr><td>v3.0 (preview)</td><td>Living mud in four layers; abilities from protein physics instead of keyword motifs; reversible enzymes for any reaction in the library; ancestor grown in a nursery; measured roles. At /v3-preview/.</td></tr>
 </tbody></table>
 <h2>Files</h2>
