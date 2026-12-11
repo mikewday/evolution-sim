@@ -3773,7 +3773,8 @@ function howPlan(d) {
   if (I('LUX') > 0.3) add(outs, 'light', 1);
   if (!Object.keys(outs).length && (ins['organics'] || ins['other cells'])) add(outs, 'CO₂', 1);   // food burned for energy ends up as CO2
   if (!Object.keys(outs).length) add(outs, 'dead matter', 1);
-  return { ins: Object.keys(ins).slice(0, 6), outs: Object.keys(outs).slice(0, 5), tail: I('FLAG') > 0.3, eye: I('SENSE') > 0.3, brain: (d.genes || []).some(function (g) { return g.neu && g.strength * (g.act || 1) >= 0.3; }),
+  var SN = senseOf(d);
+  return { ins: Object.keys(ins).slice(0, 6), outs: Object.keys(outs).slice(0, 5), tail: I('FLAG') > 0.3, eye: SN.eyespot, sensor: SN.on && !SN.eyespot, senseNote: SN.note, brain: (d.genes || []).some(function (g) { return g.neu && g.strength * (g.act || 1) >= 0.3; }),
     wall: I('WALL') > 0.3, mem: I('MEMB') > 0.3, glow: I('LUX') > 0.3, sticky: I('ADH') > 0.3, crispr: I('CRISPR') > 0.3, sleeping: d.sleeping, multi: d.body && d.body.multi, cells: d.body ? d.body.cells : 1, hue: d.hue };
 }
 function howShow(box, d) {
@@ -3814,10 +3815,11 @@ function howTick(now) {
   if (P.wall) { g.strokeStyle = '#d8d0a0'; g.lineWidth = 3; g.beginPath(); g.ellipse(cx, cy, R + 3, R * 0.82 + 3, 0, 0, 6.283); g.stroke(); }
   else if (P.mem) { g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2; g.beginPath(); g.ellipse(cx, cy, R + 2, R * 0.82 + 2, 0, 0, 6.283); g.stroke(); }
   if (P.sticky) { g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1; for (var hh = 0; hh < 10; hh++) { var an = hh * 0.628; g.beginPath(); g.moveTo(cx + Math.cos(an) * R, cy + Math.sin(an) * R * 0.82); g.lineTo(cx + Math.cos(an) * (R + 6), cy + Math.sin(an) * (R * 0.82 + 6)); g.stroke(); } }
-  if (P.eye) { g.fillStyle = '#fff'; g.beginPath(); g.arc(cx + R * 0.55, cy - 6, 5, 0, 6.283); g.fill(); g.fillStyle = '#123'; g.beginPath(); g.arc(cx + R * 0.6, cy - 6, 2.4, 0, 6.283); g.fill(); }
+  if (P.eye) { g.fillStyle = '#ff6a3d'; g.beginPath(); g.arc(cx + R * 0.62, cy - 6, 4.2, 0, 6.283); g.fill(); g.fillStyle = 'rgba(255,200,150,.8)'; g.beginPath(); g.arc(cx + R * 0.66, cy - 7, 1.6, 0, 6.283); g.fill(); }   // an eyespot: a patch of pigment by a light sensor
+  else if (P.sensor) { g.strokeStyle = '#bfe3ff'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(cx + R * 0.95, cy - R * 0.3); g.lineTo(cx + R * 1.2, cy - R * 0.42); g.stroke(); g.fillStyle = '#e6f6ff'; g.beginPath(); g.arc(cx + R * 1.22, cy - R * 0.43, 2, 0, 6.283); g.fill(); }
   if (P.brain) { var pz = 0.5 + 0.5 * Math.sin(t * 6); g.fillStyle = 'rgba(255,210,122,' + (0.5 + 0.5 * pz).toFixed(2) + ')'; g.beginPath(); g.arc(cx - 6, cy + 2, 4 + pz * 1.5, 0, 6.283); g.fill(); }
   if (P.sleeping) { g.fillStyle = '#c9a0ff'; g.font = '10px system-ui'; g.fillText('🦠 zz', cx, cy + R + 14); }
-  var notes = []; if (P.brain) notes.push('gold: brain'); if (P.eye) notes.push('eye: senses'); if (P.tail) notes.push('tail: swims'); if (P.wall) notes.push('wall'); if (P.crispr) notes.push('virus memory'); if (P.multi) notes.push('about ' + P.cells.toLocaleString() + ' cells');
+  var notes = []; if (P.brain) notes.push('gold: brain'); if (P.senseNote) notes.push(P.senseNote); if (P.tail) notes.push('tail: swims'); if (P.wall) notes.push('wall'); if (P.crispr) notes.push('virus memory'); if (P.multi) notes.push('about ' + P.cells.toLocaleString() + ' cells');
   g.fillStyle = '#8ab'; g.font = '10px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(notes.join(' · '), cx, h - 5);
 }
 // ---------- Molecules: small ball-and-stick drawings used by "How it works" and the cell view ----------
@@ -3877,8 +3879,23 @@ function cvSides(text) { var s = text.split('→'); if (s.length !== 2) return [
   function L(x) { return x.split('+').map(function (t) { return t.trim().replace(/^[0-9.½]+\s*/, ''); }).filter(function (t) { return t && t !== 'H₂O' && t !== 'H⁺'; }); }
   return [L(s[0]), L(s[1])]; }
 var CV_MEM = { pump: 1, pigment: 1, sensor: 1, motor: 1, adhesin: 1, pilus: 1, uptake: 1, membrane: 1, host: 1, wall: 1 };
+// What a colony can sense, and whether it can do anything with it. In the engine a membrane protein that holds organics, oxygen or
+// light is a sensor (often the same protein as a pump, as real 'transceptors' are). By instinct a swimmer steers toward light if it
+// has pigment, else oxygen if it breathes it, else hydrogen if it lives on it, else organics; neurons can also read it.
+function senseOf(d) {
+  var FN = E.FUNCS, I = function (id) { var i = FN.findIndex(function (f) { return f.id === id; }); return i >= 0 && d.F ? d.F[i] : 0; };
+  var on = I('SENSE') > 0.3, genes = {}, holds = {};
+  (d.genes || []).forEach(function (g, gi) { var ph = g.ph || {}; if (!(ph.tm && ph.tm.length) || g.strength * (g.act || 0) < 0.05) return;
+    (ph.sites || []).forEach(function (st) { if ((st.id === 'DOM' || st.id === 'O2' || st.id === 'LIGHT') && st.act > 0.3) { genes[gi] = (genes[gi] || []).concat(st.id); holds[st.id] = 1; } }); });
+  var brain = (d.genes || []).some(function (g) { return g.neu && g.strength * (g.act || 1) >= 0.3; }), tail = I('FLAG') > 0.3, pig = I('PIG') > 0.2 || I('E_PHOTO') > 0.2;
+  var eyespot = on && pig, target = pig ? 'light' : I('E_RESP') > 0.2 ? 'oxygen' : (I('E_CHEMO') + I('E_METH') > 0.2 || (d.genes || []).some(function (g) { return g.enz && g.enz.text && /H₂/.test(g.enz.text.split('→')[0]); })) ? 'hydrogen' : 'food';
+  return { on: on, eyespot: eyespot, target: target, tail: tail, brain: brain, canUse: tail || brain, genes: genes, holds: holds,
+    note: !on ? '' : eyespot ? 'eyespot: senses light' + (tail ? ', steers toward it' : brain ? ', feeds its neurons' : ' (no tail or neurons to use it)')
+      : 'sensor: ' + (tail ? 'steers toward ' + target : brain ? 'feeds its neurons' : 'senses, but has no tail or neurons to use it') };
+}
 function cvBuild(d) {   // place each working protein on the membrane or inside, from its gene's order (same layout every time)
   var FN = E.FUNCS, mem = [], ins = [];
+  CV.sense = senseOf(d);
   (d.genes || []).forEach(function (g, gi) {
     var k = cvKind(g, FN), lvl = g.strength * (g.act || 0);
     if (k === 'idle' || k === 'idle-membrane' || k === 'wall') return;   // a wall is drawn as the outer coat; idle genes only on the DNA
@@ -3886,6 +3903,7 @@ function cvBuild(d) {   // place each working protein on the membrane or inside,
     for (var c = 0; c < copies; c++) {
       var p = { k: k, gi: gi, g: g, lvl: lvl, phase: (gi * 1.7 + c * 2.3) % 6.283 };
       if (k === 'pump') p.cargo = CARGO[FN[g.func].id] || 'organics';
+      if (CV.sense && CV.sense.on && CV.sense.genes[gi] && k !== 'sensor') p.alsoSense = CV.sense.genes[gi];
       if (k === 'enzyme') { var sd = cvSides(g.enz.text); p.ins = sd[0]; p.outs = sd[1]; }
       (CV_MEM[k] ? mem : ins).push(p);
     }
@@ -4005,6 +4023,8 @@ function cvTick(now) {
     else if (p.k === 'repair' || p.k === 'crispr') { g.fillStyle = p.k === 'crispr' ? '#ff9ab8' : '#c9a0ff'; g.beginPath(); g.moveTo(0, -4.5); g.lineTo(4, 3.5); g.lineTo(-4, 3.5); g.closePath(); g.fill(); }
     else if (p.k === 'glow') { g.fillStyle = 'rgba(150,255,220,' + (0.45 + 0.4 * Math.sin(t * 2 + p.phase)).toFixed(2) + ')'; g.beginPath(); g.arc(0, 0, 5.5, 0, 6.283); g.fill(); }
     else { g.fillStyle = 'rgba(200,214,222,.8)'; g.beginPath(); g.arc(0, 0, 4.5, 0, 6.283); g.fill(); }
+    if (p.alsoSense) { g.strokeStyle = '#bfe3ff'; g.lineWidth = 1.1; g.beginPath(); g.moveTo(2, 4); g.lineTo(12, 6); g.stroke(); g.fillStyle = '#e6f6ff'; g.beginPath(); g.arc(13, 6, 1.8, 0, 6.283); g.fill(); }   // a receptor: this protein also senses
+    if (p.k === 'pigment' && CV.sense && CV.sense.eyespot && p.phase < 1.2) { g.fillStyle = 'rgba(255,90,50,.85)'; g.beginPath(); g.ellipse(-3, 0, 3.2, 6, 0, 0, 6.283); g.fill(); }   // eyespot: pigment shading a light sensor
     if (sel) { g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.arc(0, 0, 11, 0, 6.283); g.stroke(); }
     g.restore();
     // what each part moves or makes
@@ -4028,7 +4048,7 @@ function cvTick(now) {
   if (CV.labels) { g.font = '11px system-ui, sans-serif'; var seen = {};
     CV.parts.forEach(function (p) { var key = p.k === 'pump' ? 'pump' + p.cargo : p.k === 'enzyme' ? 'enz' + p.gi : p.k; if (seen[key]) return; seen[key] = 1;
       var q = pts.filter(function (z) { return z.p === p; })[0]; if (!q) return;
-      var txt = p.k === 'pump' ? (p.cargo === 'NH₃' ? 'ammonia' : p.cargo) + ' pump' : p.k === 'enzyme' ? (p.g.enz.name || 'enzyme') : (function (s) { return /^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s; })(CV_NAMES[p.k] || p.k);
+      var txt = p.alsoSense ? (p.k === 'pump' ? (p.cargo === 'NH₃' ? 'ammonia' : p.cargo) + ' pump' : (CV_NAMES[p.k] || p.k).toLowerCase()) + ' (also senses)' : p.k === 'pump' ? (p.cargo === 'NH₃' ? 'ammonia' : p.cargo) + ' pump' : p.k === 'enzyme' ? (p.g.enz.name || 'enzyme') : (function (s) { return /^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s; })(CV_NAMES[p.k] || p.k);
       var col = p.k === 'pump' ? (p.cargo === 'phosphate' ? '#ffb36b' : '#9fd0ff') : p.k === 'enzyme' ? '#9fd0ff' : p.k === 'pigment' ? '#8ff0b0' : '#cfe8f0';
       var dx = q.x - cx, dy = q.y - cy, out = (p.mem ? 14 : 10) * K, tw = g.measureText(txt).width, lx = dx < 0 ? q.x - out - tw : q.x + out;
       lx = Math.max(4, Math.min(w - 4 - tw, lx)); g.fillStyle = col; g.textAlign = 'left'; g.fillText(txt, lx, q.y + (dy < 0 ? -6 : 14) * K); });
@@ -4037,7 +4057,7 @@ function cvTick(now) {
   if (CV.gone && !(CV.base && CV.base.fossil)) { g.fillStyle = '#ffb36b'; g.font = '13px system-ui'; g.textAlign = 'center'; g.fillText('This colony has died or been eaten — showing it as it last was.', w / 2, h - 32); g.textAlign = 'left'; }
 }
 function cvBodyInfo() {
-  var d = CV.base, FN = E.FUNCS, R = d.regions, b = d.body, HOWS = { PIG: 'catches light', E_PHOTO: 'photosynthesis', FLAG: 'swimming', SENSE: 'senses', ADH: 'sticks', PRED: 'engulfs prey', DIGEST: 'digests', LUX: 'glows', WALL: 'wall', T_NH3: 'pumps ammonia', T_PO4: 'pumps phosphate', T_DOM: 'pumps organics', E_CHEMO: 'fixes carbon with hydrogen', E_METH: 'makes methane', E_RESP: 'breathes oxygen', E_FERM: 'ferments', MEMB: 'tough membrane', OXPROT: 'oxygen shield', SIG_MAKE: 'makes signals', FIX: 'fixes nitrogen', NEUR: 'neurons' };
+  var d = CV.base, FN = E.FUNCS, R = d.regions, b = d.body, HOWS = { PIG: 'catches light', E_PHOTO: 'photosynthesis', FLAG: 'swimming', SENSE: 'senses (food, oxygen or light)', ADH: 'sticks', PRED: 'engulfs prey', DIGEST: 'digests', LUX: 'glows', WALL: 'wall', T_NH3: 'pumps ammonia', T_PO4: 'pumps phosphate', T_DOM: 'pumps organics', E_CHEMO: 'fixes carbon with hydrogen', E_METH: 'makes methane', E_RESP: 'breathes oxygen', E_FERM: 'ferments', MEMB: 'tough membrane', OXPROT: 'oxygen shield', SIG_MAKE: 'makes signals', FIX: 'fixes nitrogen', NEUR: 'neurons' };
   var L = b.len * 1000, Ls = L >= 10 ? (L / 10).toFixed(1) + ' cm' : L >= 1 ? L.toFixed(1) + ' mm' : (L * 1000).toFixed(0) + ' µm';
   var h = '<div class="cvHint">A body of about ' + b.cells.toLocaleString() + ' cells, about ' + Ls + ' long' + (b.upright ? ', standing upright' : '') + '. Every cell carries the same DNA; gene switches decide what each part does. Tap a cell, or a part below, to look inside.</div>';
   var any = false;
@@ -4156,6 +4176,10 @@ function cvInfo(p) {
   var h = '<h4>' + esc(title) + '</h4><div class="cvSub">gene ' + (p.gi + 1) + ' · ' + (g.len || (g.prot || '').length) + ' amino acids · made at ' + Math.round(g.strength * 100) + '% strength' + (g.base !== undefined && g.strength < 0.2 * g.base ? ' (switched off in this part of the body)' : '') + (g.ctl && g.ctl.length ? ' · switched by ' + g.ctl.map(function (c) { return c.sw; }).join(', ') : '') + '</div>';
   if (p.k === 'enzyme') h += '<div class="cvRx">' + esc(g.enz.text) + '</div>';
   if (f) h += '<div class="cvSub">' + esc(f.desc) + '</div>';
+  var SN = CV.sense; if (SN && SN.on && (p.alsoSense || p.k === 'sensor')) { var hw = (p.alsoSense || SN.genes[p.gi] || []).map(function (x) { return x === 'DOM' ? 'organics' : x === 'O2' ? 'oxygen' : 'light'; });
+    h += '<div class="cvWhy"><b>Also a sensor:</b> it sits in the membrane and holds ' + esc(hw.join(' and ') || 'what it senses') + ', so the cell can feel how much is outside — as some real pumps double as sensors. '
+      + (SN.eyespot ? 'With pigment beside it, it works as an <b>eyespot</b>: it tells which way the light is.' : '')
+      + (SN.tail ? ' With its tail, the colony steers toward ' + esc(SN.target) + '.' : SN.brain ? ' Its neurons can read it.' : ' This colony has no tail or neurons yet, so it cannot act on what it senses.') + '</div>'; }
   if (g.neu) h += '<div class="cvSub">' + esc(g.neu) + '</div>';
   if (why.length) h += '<div class="cvWhy"><b>Why it works:</b> ' + esc(why.join('; ')) + '.</div>';
   h += cvProteinStrip(g);
@@ -4165,7 +4189,7 @@ function cvLegend() {
   var d = CV.d, cnt = {}; CV.parts.forEach(function (p) { cnt[p.k] = (cnt[p.k] || 0) + 1; });
   var nut = (d.nutrients || []).map(function (x) { return [x[0], x[1], 1]; }), io = (d.io || []).concat(nut).sort(function (a, b) { return Math.abs(b[1]) - Math.abs(a[1]); });
   var h = '<div class="cvSub" style="margin-top:8px"><b>Measured flow</b> (µmol an hour)</div><div class="cvFlow">';
-  io.forEach(function (x) { var kept = x[0] === 'organics made' && x[1] > 0, leak = x[0] === 'organics' && x[1] > 0; h += '<div><canvas class="molIcon" data-m="' + esc(x[0]) + '" width="44" height="28"></canvas><span>' + esc(kept ? 'organics' : x[0]) + (kept ? ' <small style="color:#9ab">(kept inside as food)</small>' : leak ? ' <small style="color:#9ab">(leaking out)</small>' : x[2] ? ' <small style="color:#9ab">(for growth)</small>' : '') + '</span><span class="' + (x[1] < 0 ? 'in' : 'out') + '">' + (x[1] < 0 ? 'in ' : kept ? 'made ' : 'out ') + (Math.abs(x[1]) < 0.01 ? Math.abs(x[1]).toPrecision(2) : Math.abs(x[1]).toFixed(2)) + '</span></div>'; });
+  io.forEach(function (x) { var kept = x[0] === 'organics made' && x[1] > 0, store = x[0] === 'organics made' && x[1] < 0, leak = x[0] === 'organics' && x[1] > 0; h += '<div><canvas class="molIcon" data-m="' + esc(x[0]) + '" width="44" height="28"></canvas><span>' + esc(kept || store ? 'organics' : x[0]) + (kept ? ' <small style="color:#9ab">(kept inside as food)</small>' : store ? ' <small style="color:#9ab">(from its food store)</small>' : leak ? ' <small style="color:#9ab">(leaking out)</small>' : x[2] ? ' <small style="color:#9ab">(for growth)</small>' : '') + '</span><span class="' + (x[1] < 0 ? 'in' : 'out') + '">' + (store ? 'used ' : x[1] < 0 ? 'in ' : kept ? 'made ' : 'out ') + (Math.abs(x[1]) < 0.01 ? Math.abs(x[1]).toPrecision(2) : Math.abs(x[1]).toFixed(2)) + '</span></div>'; });
   h += '<div class="cvSub">Stored food: ' + (d.D * 1000).toFixed(1) + ' µmol of organics, a little seeps out all the time, the rest is released when the cell dies or is eaten.</div>';
   if (!io.length) h += d.fossil ? '<div>This form is extinct: its genes are kept in the fossil record, so it is drawn from them. Flows were not recorded for it.</div>' : d.ancestor ? '<div>This is an ancestor: its genes are shown as they were, placed where the colony you opened lives now. Flows were not recorded for past strains.</div>' : '<div>Nothing measured yet — its enzymes have not run since it was born.</div>';
   var listed = {}; io.forEach(function (x) { listed[MOLNAME[x[0]] || x[0]] = 1; }); listed[MOLNAME.organics] = 1;
@@ -4695,7 +4719,7 @@ function drawColony(c, F, hue) {
 }
 var HOW = { E_CHEMO: 'makes its own food from CO₂ and vent hydrogen', E_METH: 'gets energy by turning hydrogen and CO₂ into methane', E_FERM: 'can ferment stored sugar when energy runs low',
   E_RESP: 'burns food with oxygen', E_PHOTO: 'makes food from sunlight, releasing oxygen', PIG: 'catches sunlight with a pigment (a small light-powered energy pump)', T_DOM: 'eats dissolved organic matter',
-  DIGEST: 'feeds on the remains of the dead', PRED: 'hunts and swallows other cells', FLAG: 'swims with a tail', SENSE: 'steers toward what it needs', ADH: 'sticks to the floor in mats', OXPROT: 'survives oxygen',
+  DIGEST: 'feeds on the remains of the dead', PRED: 'hunts and swallows other cells', FLAG: 'swims with a tail', SENSE: 'can sense food, oxygen or light (it steers by it only if it can swim)', ADH: 'sticks to the floor in mats', OXPROT: 'survives oxygen',
   MEMB: 'has a tough membrane', T_NH3: 'pumps in ammonia', T_PO4: 'pumps in phosphate', REPAIR: 'repairs its DNA',
   SW_LIGHT: 'switches some genes on or off with daylight', SW_FOOD: 'switches some genes on or off when food is near', SW_O2: 'switches some genes on or off with oxygen',
   SW_HUNGER: 'switches some genes on or off when hungry', SW_SIGNAL: 'listens for neighbours’ chemical signals', SW_NERVE: 'lets its neurons switch genes on and off', SIG_MAKE: 'releases chemical signals',
