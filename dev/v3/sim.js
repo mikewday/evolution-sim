@@ -2057,8 +2057,10 @@ var EvoSim = (function () {
     function top(L) { var m = {}; L.forEach(function (x) { m[x[0]] = (m[x[0]] || 0) + x[1]; }); return Object.keys(m).map(function (k) { return [k, m[k]]; }).sort(function (a, b) { return b[1] - a[1]; }).filter(function (x) { return x[1] > 0.1 * tot; }).slice(0, 3).map(function (x) { return x[0]; }); }
     return { takes: top(ins), gives: top(outs) };
   }
-  function roleText(r) { if (!r || (!r.takes.length && !r.gives.length)) return null;
-    return (r.takes.length ? 'takes in ' + r.takes.join(' + ') : '') + (r.takes.length && r.gives.length ? ', ' : '') + (r.gives.length ? 'gives off ' + r.gives.join(' + ') : ''); }
+  function roleText(r) { if (!r || (!r.takes.length && !r.gives.length)) return null;   // organics a cell makes stay inside as its food store
+    var gives = r.gives.filter(function (x) { return x !== 'organics'; }), makes = r.gives.length !== gives.length, parts = [];
+    if (r.takes.length) parts.push('takes in ' + r.takes.join(' + ')); if (makes) parts.push('makes organics'); if (gives.length) parts.push('gives off ' + gives.join(' + '));
+    return parts.join(', '); }
   function formName(sig) {
     var h = {}; sig.split('+').forEach(function (x) { h[x] = 1; });
     var core = h.E_PHOTO && h.PIG ? 'photosynthesizer' : h.PRED ? 'predator' : h.E_RESP ? 'oxygen breather' : h.E_METH && h.E_CHEMO ? 'methane-making hydrogen eater' : h.E_METH ? 'methane maker' : h.E_CHEMO ? 'hydrogen eater' : h.DIGEST ? 'scavenger' : h.T_DOM ? 'organic eater' : h.E_FERM ? 'fermenter' : h.PIG ? 'light-pump drifter' : 'drifter';

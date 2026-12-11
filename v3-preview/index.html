@@ -2301,8 +2301,10 @@ var EvoSim = (function () {
     function top(L) { var m = {}; L.forEach(function (x) { m[x[0]] = (m[x[0]] || 0) + x[1]; }); return Object.keys(m).map(function (k) { return [k, m[k]]; }).sort(function (a, b) { return b[1] - a[1]; }).filter(function (x) { return x[1] > 0.1 * tot; }).slice(0, 3).map(function (x) { return x[0]; }); }
     return { takes: top(ins), gives: top(outs) };
   }
-  function roleText(r) { if (!r || (!r.takes.length && !r.gives.length)) return null;
-    return (r.takes.length ? 'takes in ' + r.takes.join(' + ') : '') + (r.takes.length && r.gives.length ? ', ' : '') + (r.gives.length ? 'gives off ' + r.gives.join(' + ') : ''); }
+  function roleText(r) { if (!r || (!r.takes.length && !r.gives.length)) return null;   // organics a cell makes stay inside as its food store
+    var gives = r.gives.filter(function (x) { return x !== 'organics'; }), makes = r.gives.length !== gives.length, parts = [];
+    if (r.takes.length) parts.push('takes in ' + r.takes.join(' + ')); if (makes) parts.push('makes organics'); if (gives.length) parts.push('gives off ' + gives.join(' + '));
+    return parts.join(', '); }
   function formName(sig) {
     var h = {}; sig.split('+').forEach(function (x) { h[x] = 1; });
     var core = h.E_PHOTO && h.PIG ? 'photosynthesizer' : h.PRED ? 'predator' : h.E_RESP ? 'oxygen breather' : h.E_METH && h.E_CHEMO ? 'methane-making hydrogen eater' : h.E_METH ? 'methane maker' : h.E_CHEMO ? 'hydrogen eater' : h.DIGEST ? 'scavenger' : h.T_DOM ? 'organic eater' : h.E_FERM ? 'fermenter' : h.PIG ? 'light-pump drifter' : 'drifter';
@@ -3657,6 +3659,10 @@ function cvTick(now) {
     g.lineWidth = sel ? 8 : 6; g.beginPath(); for (var q = 0; q <= 12; q++) { var P = cvLem(s0 + (s1 - s0) * q / 12, t, cx, cy, LA, LB); q ? g.lineTo(P[0], P[1]) : g.moveTo(P[0], P[1]); } g.stroke();
     var mid = cvLem((s0 + s1) / 2, t, cx, cy, LA, LB); pts.push({ x: mid[0], y: mid[1], p: { k: k, gi: gi, g: gn, dna: true } }); });
   g.lineCap = 'butt';
+  // its food store: the organics it has made or taken in stay inside (count grows with its measured stored sugar)
+  var nSug = Math.max(0, Math.min(24, Math.round(Math.log(1 + d.D * 1e6) * 2.2)));
+  for (var si = 0; si < nSug; si++) { var sa = si * 2.399 + rot * 0.6, sr = 0.55 + 0.3 * ((si * 0.618) % 1);
+    MOL.draw(g, 'organics', cx + Math.cos(sa + Math.sin(t * 0.3 + si) * 0.05) * RX * sr, cy + Math.sin(sa + Math.sin(t * 0.3 + si) * 0.05) * RY * sr, 4.2 * K, 0.55); }
   // membrane: two layers of lipid heads, thicker with a toughening protein; a cell wall is an outer coat
   var tough = I('MEMB') > 0.3, band = tough ? 4.6 : 3.6;
   g.lineWidth = band * 1.7; g.strokeStyle = 'rgba(246,189,136,.22)'; g.beginPath(); g.ellipse(cx, cy, RX, RY, 0, 0, 6.283); g.stroke();
@@ -3693,7 +3699,9 @@ function cvTick(now) {
     if (p.k === 'pigment' && light) { g.strokeStyle = 'rgba(255,226,122,' + (0.16 + 0.12 * Math.sin(t * 3 + p.phase)).toFixed(2) + ')'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(sunX, sunY); g.lineTo(x, y); g.stroke(); }
     if (p.k === 'enzyme') { var ph = (t * 0.32 + p.phase / 6.283) % 1;
       if (ph < 0.5) (p.ins || []).forEach(function (m, mi) { var r2 = ((0.5 - ph) * 40 + 9) * K, a2 = p.phase + mi * 2.3; MOL.draw(g, m, x + Math.cos(a2) * r2, y + Math.sin(a2) * r2, 3.8 * K, 0.95); });
-      else (p.outs || []).forEach(function (m, mi) { var r3 = ((ph - 0.5) * 44 + 9) * K, a3 = p.phase + 1.2 + mi * 2.3; MOL.draw(g, m, x + Math.cos(a3) * r3, y + Math.sin(a3) * r3, 4 * K, 1 - (ph - 0.5) * 1.5); }); }
+      else (p.outs || []).forEach(function (m, mi) { var u5 = (ph - 0.5) * 2, r3 = (u5 * 22 + 9) * K, a3 = p.phase + 1.2 + mi * 2.3, mxp = x + Math.cos(a3) * r3, myp = y + Math.sin(a3) * r3;
+        if (m !== 'organics') { var ang5 = Math.atan2((y - cy) / RY, (x - cx) / RX), tx5 = cx + Math.cos(ang5) * RX * 1.3, ty5 = cy + Math.sin(ang5) * RY * 1.3; mxp = x + (tx5 - x) * u5; myp = y + (ty5 - y) * u5; }   // gases and ions it makes leave through the membrane
+        MOL.draw(g, m, mxp, myp, 4 * K, m === 'organics' ? 1 - u5 * 0.45 : 1 - u5 * 0.8); }); }
   });
   CV.pts = pts;
   if (CV.labels) { g.font = '11px system-ui, sans-serif'; var seen = {};
@@ -3746,7 +3754,8 @@ function cvLegend() {
   var d = CV.d, cnt = {}; CV.parts.forEach(function (p) { cnt[p.k] = (cnt[p.k] || 0) + 1; });
   var io = (d.io || []).slice().sort(function (a, b) { return Math.abs(b[1]) - Math.abs(a[1]); });
   var h = '<div class="cvSub" style="margin-top:8px"><b>Measured flow</b> (µmol an hour)</div><div class="cvFlow">';
-  io.forEach(function (x) { h += '<div><canvas class="molIcon" data-m="' + esc(x[0]) + '" width="44" height="28"></canvas><span>' + esc(x[0]) + '</span><span class="' + (x[1] < 0 ? 'in' : 'out') + '">' + (x[1] < 0 ? 'in ' : 'out ') + Math.abs(x[1]).toFixed(2) + '</span></div>'; });
+  io.forEach(function (x) { var kept = x[0] === 'organics' && x[1] > 0; h += '<div><canvas class="molIcon" data-m="' + esc(x[0]) + '" width="44" height="28"></canvas><span>' + esc(x[0]) + (kept ? ' <small style="color:#9ab">(kept inside as food)</small>' : '') + '</span><span class="' + (x[1] < 0 ? 'in' : 'out') + '">' + (x[1] < 0 ? 'in ' : kept ? 'made ' : 'out ') + Math.abs(x[1]).toFixed(2) + '</span></div>'; });
+  h += '<div class="cvSub">Stored food: ' + (d.D * 1000).toFixed(1) + ' µmol of organics, released only if the cell dies or is eaten.</div>';
   if (!io.length) h += '<div>Nothing measured yet — its enzymes have not run since it was born.</div>';
   h += '</div><div class="cvSub" style="margin-top:8px"><b>Parts</b></div><div class="cvParts">';
   Object.keys(cnt).forEach(function (k) { h += '<span>' + esc(CV_NAMES[k] || k) + ' ×' + cnt[k] + '</span>'; });
