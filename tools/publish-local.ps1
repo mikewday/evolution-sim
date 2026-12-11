@@ -54,7 +54,7 @@ try {
   }
 
   G fetch -q origin
-  G checkout -q -B main origin/main
+  G checkout -q -f -B main origin/main   # -f: this copy is only for publishing; any local edit is thrown away
   G reset -q --hard origin/main
   G clean -q -fd -- live
 
