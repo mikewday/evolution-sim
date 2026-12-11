@@ -202,7 +202,7 @@ today = datetime.date(2026, 12, 9).strftime('%B %-d, %Y')
 H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond — Documentation</title><style>{CSS}</style></head><body>
 
 <section class='cover'>{SVG_COVER}
-<div class='inner'><div class='tag'>Documentation · Engine v2.4</div><h1>Primordial Pond</h1>
+<div class='inner'><div class='tag'>Documentation · Engine v2.4 · v3.0 preview</div><h1>Primordial Pond</h1>
 <div class='sub'>An open-ended artificial-life simulation: an early-Earth pond, a hydrothermal vent, and DNA-based life that evolves on its own — every atom and joule accounted for.</div></div>
 <div class='foot'><div><b>Michael Day</b><br>developed with Claude (Anthropic) as co-developer</div><div style='text-align:right'>{today}<br>mikewday.github.io/evolution-sim</div></div>
 </section>
@@ -216,7 +216,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
  ('6','DNA, genes and proteins','how a genome becomes abilities'),('7','How evolution happens','mutation, selection, gene sharing, bodies'),
  ('8','What can evolve','all 38 abilities, senses, actions, body plans'),('9','Viruses','doors, dormancy, gene carrying, immunity'),
  ('10','Moments and the record','events, clips, life forms, family tree'),('11','How close to real life','scorecard, benchmarks, remaining differences, next steps'),
- ('12','Pond 5 so far','the official world’s story'),('13','Versions, files and reference','history, folders, glossary'),('14','License and credits','copyright and permissions')]) + """
+ ('12','Pond 5 so far','the official world’s story'),('13','Engine v3.0 preview','living mud, physical proteins, measured roles'),('14','Versions, files and reference','history, folders, glossary'),('15','License and credits','copyright and permissions')]) + """
 </div>
 <div class='callout' style='margin-top:18pt'><b>About this document.</b> It describes the simulation as of engine v2.4 (December 2026) and the official world, Pond 5. The live site may have moved on; the code in the repository is the final word on details.</div>
 </section>
@@ -448,7 +448,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 </tbody></table>
 <h2>Next steps toward real life</h2>
 <ol>
-<li><b>Living mud</b> (planned): layered sediment with its own chemistry, nutrient release, methane bubbles and life in the mud; about 10–15% slower.</li>
+<li><b>Living mud and physical proteins</b>: built in engine v3.0, now in preview (Chapter 13).</li>
 <li><b>More individuals:</b> spreading the life code across all CPU cores, or faster hardware, to reach tens of thousands of colonies.</li>
 <li><b>Graphics-card acceleration</b> for the water and chemistry, for much larger or finer worlds.</li>
 </ol>
@@ -475,8 +475,39 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <figure style='width:78%;margin-left:auto;margin-right:auto'><img class='shot' src='img/phone-land.jpg'><figcaption><b>Pond 5 on a phone held sideways</b> at year 61.</figcaption></figure>
 </section>
 
+
 <section class='chapter'>
-<div class='kicker'>Chapter 13</div><h1>Versions, files and reference</h1>
+<div class='kicker'>Chapter 13</div><h1>Engine v3.0 preview</h1>
+<p class='lede'>The next engine removes most of the simulation’s built-in assumptions about what life can do. It runs as a preview at <b>mikewday.github.io/evolution-sim/v3-preview/</b>; Pond 5 stays on v2.4. Version-3 saves cannot be opened by v2.4, and v2 saves cannot be opened by v3.</p>
+<h2>Living mud</h2>
+<ul>
+<li>The floor is four layers of mud (about 6, 6, 8 and 10 cm) with their own pore water. Dissolved substances diffuse between the water and the layers about ten times slower than in open water, and the layers are slowly buried.</li>
+<li>The same reactions run in every layer: dead matter rots, iron sulfide and vivianite form and dissolve, rust is reduced back to dissolved iron where there is no oxygen and releases its phosphate, and carbonate buffers the acidity.</li>
+<li>When methane, hydrogen, nitrogen or CO₂ in the mud pass saturation at that depth, the excess rises to the air as bubbles.</li>
+<li>Settled cells and buried mats can live in the top layer, in the dark, on the mud’s own chemistry; storms and swimming bring them back out.</li>
+<li>The mud is drawn in bands coloured by its chemistry: black with iron sulfide, rusty with iron oxide, olive with dead matter, blue-grey with vivianite.</li>
+</ul>
+<h2>Abilities from protein physics</h2>
+<p>In v2.4 each ability is triggered by a 6-letter keyword (motif) in a protein. In v3.0 most abilities follow from the physical properties of the amino acids instead:</p>
+<ul>
+<li><b>Amino acids</b> carry real properties: how much they repel water (Kyte–Doolittle), charge, size, ring structure and hydrogen bonding.</li>
+<li><b>Binding:</b> every substance, plus light, cell-surface sugar, the signal molecule and two body-gradient molecules, has an ideal 4-amino-acid site modelled on real ones. Any stretch of a protein holds a substance as well as its properties match. Binding strengths are set so a random protein rarely holds a given substance (about 1 in 30).</li>
+<li><b>Membrane proteins:</b> a stretch of about 15 water-repelling amino acids crosses the membrane. A membrane protein that holds ammonia, phosphate or organics pumps them in; one that holds light is a pigment; one that holds food, oxygen or light steers the cell.</li>
+<li><b>Enzymes:</b> a protein that holds the starting substances of any reaction in the library, at least one product, and has a catalytic amino acid (H, C, D, E or K) beside a substrate site speeds that reaction. Enzymes work both ways; chemistry decides the direction, and uphill only with light. The five named metabolisms of v2 are no longer separate code.</li>
+<li><b>Gene switches</b> are proteins with a strongly positive DNA-gripping helix that also hold a molecule: what they hold decides what they sense (light, food, oxygen, hunger, signals, touching neighbours, head or tail gradients). A DNA-gripping helix with a catalytic residue beside it repairs DNA instead.</li>
+<li><b>Motors and surfaces:</b> swimming needs a coiled-coil rod turned by a membrane stator; engulfing needs a filament motor with an ATP site; sticking and cell glue grip surface sugar; walls come from collagen-like glycine repeats; tough membranes from proteins with several membrane helices; digestion from a protein that grips an organic chain twice and cuts it.</li>
+<li><b>Glowing, signal making and DNA uptake</b> come from matching combinations of sites (luciferase-like, synthase-like, channel plus pilus).</li>
+<li><b>Viruses</b> must fit the loop a protein shows outside the cell, so resistance and escape follow the real protein sequence.</li>
+<li><b>Neurons</b> still use the keyword, but an input whose stretch is a binding site senses what it holds (in the membrane it reads the gradient ahead).</li>
+<li><b>The first ancestor</b> is grown in a nursery: binding loops selected from random ones and joined by random linkers into a carbon-fixing enzyme and two pumps. It has no half-made abilities waiting to be switched on.</li>
+</ul>
+<h2>Measured roles</h2>
+<p>Each colony records what its enzymes actually take in and give off. The inspector and each life-form card show it, for example “Measured: takes in hydrogen + CO₂, gives off organics”.</p>
+<h2>Still to come</h2>
+<p>Gene swapping, keeping a swallowed partner, body length and size, CRISPR, and the neuron keyword and its fixed lists of senses and actions are still keyword-based. So far the speed in steps per second is about the same as v2.4, but each colony costs about three times as much, so a v3 world with thousands of colonies will run slower than Pond 5.</p>
+</section>
+<section class='chapter'>
+<div class='kicker'>Chapter 14</div><h1>Versions, files and reference</h1>
 <h2>Version history</h2>
 <table class='tbl'><thead><tr><th style='width:13%'>Version</th><th>Highlights</th></tr></thead><tbody>
 <tr><td>v0.1–0.3</td><td>Water world with real substances, heat, light, currents, vent, sediment and atmosphere; exact ledger; save and resume; DNA cells and the food web.</td></tr>
@@ -484,7 +515,8 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <tr><td>v1.x</td><td>Predators, scavengers, neurons and behaviour, partners kept inside, bodies with heads and tails, oxygen and ozone, catastrophes, new vents. Pond 2.</td></tr>
 <tr><td>v2.0–2.2</td><td>Bodies built by genes; temperature optima from proteins; nitrogen cycle; viruses with doors, dormancy, gene carrying and CRISPR; vivianite and sediment; self-shading. Ponds 3 and 4.</td></tr>
 <tr><td>v2.3</td><td>Viewer: magnifier, colony stepping, follow cam, how-it-works diagrams, event pins, phone layout and touch controls, while-you-were-away card.</td></tr>
-<tr><td>v2.4</td><td>Shaped pond floor (shelf, slope, basin, beach), mud and mat drawing, phone panning, per-world moments published to watchers, selectable event diamonds. Pond 5.</td></tr>
+<tr><td>v2.4</td><td>Shaped pond floor (shelf, slope, basin, beach), mud and mat drawing, phone panning, per-world moments published to watchers, selectable event diamonds; view menu. Pond 5.</td></tr>
+<tr><td>v3.0 (preview)</td><td>Living mud in four layers; abilities from protein physics instead of keyword motifs; reversible enzymes for any reaction in the library; ancestor grown in a nursery; measured roles. At /v3-preview/.</td></tr>
 </tbody></table>
 <h2>Files</h2>
 <table class='tbl'><tbody>
@@ -512,7 +544,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 </section>
 
 <section class='chapter'>
-<div class='kicker'>Chapter 14</div><h1>License and credits</h1>
+<div class='kicker'>Chapter 15</div><h1>License and credits</h1>
 <div class='callout'><b>Copyright © 2026 Michael Day. All rights reserved.</b></div>
 <p>Primordial Pond — the repository, its source code, simulation engine, saved worlds, recorded moments and documentation, including this document — is published so that people can watch the simulation and read how it works. This covers every version: the current site, the archived versions in <code>v1/</code>, <code>v2.1/</code>, <code>v2.2/</code>, <code>v2.3/</code> and any later version folders, and every earlier commit in the repository’s history, including versions published before the LICENSE file was added.</p>
 <p><b>No license is granted.</b> You may not copy, modify, distribute, sublicense, sell, or use this work or any part of it in another project without prior written permission from Michael Day, except as allowed by GitHub’s Terms of Service for public repositories (viewing the repository and forking it on GitHub) and by applicable law. To ask for permission, open an issue on the repository.</p>

@@ -96,3 +96,12 @@ Individual cells as physical particles, emergent molecules, origin of life (Tier
 - More abilities from protein physics: glowing (luciferase: oxygen and organics beside a ring-rich light emitter), signal making (a synthase holding organics and the signal molecule), DNA repair (a DNA-gripping helix with a catalytic residue beside it; a switch has none), DNA uptake (a membrane channel that grips DNA, pulled by a pilus rod).
 - Nursery ancestor (P8) was done in session 3; its repair protein is now physical too.
 - Deferred to session 6: neurons and the fixed behaviour lists. Replacing them needs physical versions of the non-chemical senses (prey, threat, kin, depth, flicker) or those behaviours would be lost; this is designed with calibration. Also still keyword-based: gene swapping, partner keeping, body length and size, CRISPR.
+
+## Status: session 6 — preview released at /v3-preview/
+
+- Neuron inputs whose stretch is a binding site now sense what they hold (membrane neurons read the gradient ahead).
+- Mats are slowly buried into the mud (a few % a day), so mud life persists when sticky surfaces take over.
+- Life-form names no longer repeat a way of life as a reaction.
+- The preview keeps its own browser storage ("v3:") and asks for its own saves folder, so it cannot touch Pond 5.
+- Documentation PDF has a new Chapter 13 on the v3.0 preview.
+- Open items before Pond 6: the remaining keyword abilities (neuron keyword and behaviour lists, gene swapping, partners, body length and size, CRISPR); boom-and-bust swings in the first two years need more calibration runs.

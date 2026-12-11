@@ -921,10 +921,19 @@ var EvoSim = (function () {
     'food ahead', 'light ahead', 'touch', 'signal 2', 'signal 3', 'signal ahead', 'body size', 'oxygen ahead', 'flicker'];
   var ACTIONS = ['swim', 'chase food', 'chase light', 'flee', 'attack', 'send signal', 'hold on', 'mate', 'turn left', 'turn right', 'send signal 2', 'send signal 3', 'glow'];
   var NSENS = SENSES.length, NACT = ACTIONS.length;
+  // senses that a binding site can provide: [molecule, sense when the protein is inside the cell, sense when it sits in the membrane]
+  var CHEM_SENSE = [['LIGHT', 1, 12], ['DOM', 2, 11], ['O2', 3, 18], ['PO4', 4, 4], ['SIGM', 5, 16], ['GLYCAN', 13, 13]];
   function aaWeight(c) { var i = AAS.indexOf(c); return (c === 'G' || c === 'P' || i < 0) ? 0 : Math.round((i - 9.5) / 4.75 * 10) / 10; }
   function neuronWiring(prot, at) {
     var p = at + 6, ins = [], outs = [];
-    for (var q = 0; q < 4 && p + 1 < prot.length; q++, p += 2) { var w = aaWeight(prot[p + 1]); if (w) ins.push([AAS.indexOf(prot[p]) % NSENS, w]); }
+    var tmN = PHYS ? tmScore(prot) > 0 : false;
+    for (var q = 0; q < 4 && p + 1 < prot.length; q++, p += 2) { var w = aaWeight(prot[p + 1]); if (!w) continue;
+      var sn = AAS.indexOf(prot[p]) % NSENS;
+      if (PHYS && p + SITE <= prot.length) {   // v3: if this input's stretch is a binding site, it senses what it holds (a receptor in the membrane reads the gradient: "ahead")
+        var sp = siteProfile(prot, p), bestA = 0, bestS = -1;
+        for (var c = 0; c < CHEM_SENSE.length; c++) { var cs = CHEM_SENSE[c], av = bindAct(siteDist(sp, SPROF[cs[0]]), cs[0]); if (av > bestA) { bestA = av; bestS = tmN ? cs[2] : cs[1]; } }
+        if (bestS >= 0) sn = bestS; }
+      ins.push([sn, w]); }
     for (q = 0; q < 2 && p + 1 < prot.length; q++, p += 2) { w = aaWeight(prot[p + 1]); if (w) outs.push([AAS.indexOf(prot[p]) % NACT, w]); }
     var links = [];   // the next 4 amino acids: connections FROM other neurons (numbered by their order along the DNA), felt one step later
     for (q = 0; q < 2 && p + 1 < prot.length; q++, p += 2) { w = aaWeight(prot[p + 1]); if (w) links.push([AAS.indexOf(prot[p]) % 8, w]); }
@@ -1919,6 +1928,8 @@ var EvoSim = (function () {
             if (!S.firsts.mudLife) { S.firsts.mudLife = 1; log(S, 'Life in the mud: settled colonies are buried and start living on the mud\'s own chemistry, in the dark.', 'first', a.x, fy); } } }
       } else if (a.att === 2) {   // in the mud: storms stir colonies back out; swimmers can work their way up
         if ((S.storming && r() < 1.2e-5 * DT) || (F[FI.FLAG] > 0.3 && r() < 1e-3 * Math.min(1.5, F[FI.FLAG]))) { a.att = 0; a.y = floorY(a.x) - 0.004; }
+      } else if (r() < 2e-5) { var fyb = floorY(a.x); a.att = 2; a.y = fyb + 0.004 + r() * (LTH[0] - 0.008);   // a mat is slowly buried by settling silt and lives on below (a few % a day)
+        if (!S.firsts.mudLife) { S.firsts.mudLife = 1; log(S, 'Life in the mud: settled colonies are buried and start living on the mud\'s own chemistry, in the dark.', 'first', a.x, fyb); }
       } else if (r() < 2e-4 * DT * (1 - Math.min(1, F[FI.ADH]))) a.att = 0;
       // --- division ---
       if (a.B >= 2 * B0 && n + births.length < MAXPOP) {
@@ -2040,7 +2051,8 @@ var EvoSim = (function () {
   function formName(sig) {
     var h = {}; sig.split('+').forEach(function (x) { h[x] = 1; });
     var core = h.E_PHOTO && h.PIG ? 'photosynthesizer' : h.PRED ? 'predator' : h.E_RESP ? 'oxygen breather' : h.E_METH && h.E_CHEMO ? 'methane-making hydrogen eater' : h.E_METH ? 'methane maker' : h.E_CHEMO ? 'hydrogen eater' : h.DIGEST ? 'scavenger' : h.T_DOM ? 'organic eater' : h.E_FERM ? 'fermenter' : h.PIG ? 'light-pump drifter' : 'drifter';
-    var rxs = Object.keys(h).filter(function (t) { return /^R\d+$/.test(t); }).map(function (t) { return rxNoun(+t.slice(1)); });
+    var rxs = Object.keys(h).filter(function (t) { if (!/^R\d+$/.test(t)) return false; var R = RXP[+t.slice(1)], lab = RX_LABEL[R.name] || (R.rev >= 0 ? RX_LABEL[RXP[R.rev].name] : null); return !(lab && h[lab]); })   // already named by its way of life
+      .map(function (t) { return rxNoun(+t.slice(1)); });
     var core0 = core;
     if (rxs.length && (core === 'drifter' || core === 'light-pump drifter' || core === 'fermenter' || core === 'organic eater')) core = rxs.shift();
     if (rxs.length) core += ' and ' + rxs.filter(function (v, i2) { return rxs.indexOf(v) === i2; }).join(' and ');
@@ -2384,7 +2396,7 @@ var EvoSim = (function () {
     formsGallery: function (S) {
       var out = []; for (var k in S.forms) { var f = S.forms[k], ex = f.ex !== undefined && S.geno[f.ex] ? f.ex : null;
         out.push({ sig: f.sig, name: f.name, role: f.role || null, first: f.first, from: f.from, fromName: f.from && S.forms[f.from] ? S.forms[f.from].name : null, n: f.n, strains: f.strains || 0, peak: f.peak, last: f.last, extinct: f.extinct,
-          F: ex !== null ? Array.from(pheno(S, ex).F) : null, hue: ex !== null ? S.geno[ex].hue : 150, ex: ex, rx: f.sig.split('+').filter(function (t) { return /^R\d+$/.test(t); }).map(function (t) { var R = RXP[+t.slice(1)]; return (R.name ? R.name.charAt(0).toUpperCase() + R.name.slice(1) + ': ' : 'Runs ') + R.text; }) }); }
+          F: ex !== null ? Array.from(pheno(S, ex).F) : null, hue: ex !== null ? S.geno[ex].hue : 150, ex: ex, rx: f.sig.split('+').filter(function (t) { if (!/^R\d+$/.test(t)) return false; var R = RXP[+t.slice(1)], lab = RX_LABEL[R.name] || (R.rev >= 0 ? RX_LABEL[RXP[R.rev].name] : null); return !(lab && f.sig.split('+').indexOf(lab) >= 0); }).map(function (t) { var R = RXP[+t.slice(1)]; return (R.name ? R.name.charAt(0).toUpperCase() + R.name.slice(1) + ': ' : 'Runs ') + R.text; }) }); }
       return { forms: out, pop: S.agents.length, t: S.t };
     },
     pack: function (buf) { return new Response(new Blob([buf]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(); },
