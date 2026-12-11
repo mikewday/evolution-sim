@@ -116,3 +116,9 @@ Individual cells as physical particles, emergent molecules, origin of life (Tier
 - Smell: neuron inputs whose site holds any dissolved substance sense it (29 senses). Release transmitter action (14 actions) drives nerve switches, so neurons can switch any gene.
 - Exact resume: saves only on every 10th step (cached rate refresh), fixing a small drift after resume that also exists in v2.4.
 - Visitor tour; "How did it evolve?" on life-form cards.
+
+## v3.1 (dev/v3.1, /v3.1-preview/)
+- Freer wiring: synapses of 3 amino acids after the channel filter (kind, target from 400 combinations, strength); up to 6 inputs, 3 outputs, 6 links to any of 64 neurons.
+- Learning: neurons with a transmitter-receptor site change their own connection weights with a reward (energy rise) three-factor rule; learned changes saved per colony, not inherited; decay toward the genetic weights.
+- Directional sight: 4 senses (see front/left/right/back) from sun, glow and shadows of colonies in 3 patches each way; sensitivity from pigment by body region (single cell: eyespot ahead only).
+- Tests: ledger exact, exact resume across processes, learning observed, ~15% slower with ~1,700 brained colonies.

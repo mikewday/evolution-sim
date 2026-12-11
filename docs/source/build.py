@@ -514,6 +514,14 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <p>First-time visitors get a six-step tour (the pond, the colonies, the cell view, Life forms, Moments and the clock); <b>Tour</b> in the footer replays it. Each life-form card has <b>How did it evolve?</b>, which opens the cell view and plays that form’s ancestry from the first ancestor.</p>
 <h2>Smell and nerve switches</h2>
 <p>Neurons can smell any dissolved substance a binding site holds — hydrogen, CO₂, methane, hydrogen sulfide, ammonia, sulfate, nitrate, iron and nitrogen gas as well as food, oxygen, light, phosphate and signals — as how much is present or, with a sensor, which way it gets stronger (29 senses in all). Neurons have a fourteenth action, <b>release transmitter</b>: gene switches whose sensing site holds the transmitter turn their genes on when the neurons fire, so the nervous system can control any protein the cell makes, not only the fixed actions.</p>
+<h2>v3.1: learning, freer wiring and directional sight</h2>
+<p>A further preview, <b>/v3.1-preview/</b>, adds three things to the nervous system. None of them builds a brain or an eye; each gives evolution a new physical possibility.</p>
+<ul>
+<li><b>Freer wiring.</b> After a neuron’s channel filter the chain is read as synapses of three amino acids: the first decides whether it is an input, an output or a link from another neuron, the first two together choose which sense, action or neuron (every one of them can now be reached), and the third its strength. A neuron can have up to 6 inputs, 3 outputs and 6 links, and links can come from any of up to 64 neurons, so loops, memory and layered decisions are possible.</li>
+<li><b>Learning.</b> A neuron that also carries a site holding the transmitter (a receptor, like a dopamine receptor) changes its own connection strengths during the colony’s life: a connection grows stronger when both sides were active just before the colony’s energy rose, weaker before it fell, and slowly drifts back to what the genes set. What a colony learns is saved with it and is not inherited; only the ability to learn evolves.</li>
+<li><b>Directional sight.</b> Light arrives from four directions around a colony — sunlight, the glow of luminous organisms, and the shadows of nearby colonies — giving four new senses (see front, left, right, back; 33 senses in all). How well each direction is seen depends on where pigment is: a single cell’s eyespot (pigment with a sensor) sees only ahead, while in a many-celled body each side sees as well as the pigment its cells switch on there. A cluster of pigment cells on one side is the first step of an eye cup.</li>
+</ul>
+<p>Tests: element and energy ledger exact; resumes exactly across separate runs; colonies given neurons, learning and eyespots changed their connection strengths during their lives; with about 1,700 colonies full of brains it runs about 15% slower than v3.0.</p>
 <h2>Exact resume</h2>
 <p>Saves are taken only on every tenth step, when all cached reaction rates are refreshed, so a world resumed from a save runs exactly as it would have without the break. (Before this fix, a resume could drift slightly from the unbroken run; Pond 5 on v2.4 still has that small drift.)</p>
 <h2>Measured roles</h2>
@@ -531,6 +539,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <tr><td>v2.0–2.2</td><td>Bodies built by genes; temperature optima from proteins; nitrogen cycle; viruses with doors, dormancy, gene carrying and CRISPR; vivianite and sediment; self-shading. Ponds 3 and 4.</td></tr>
 <tr><td>v2.3</td><td>Viewer: magnifier, colony stepping, follow cam, how-it-works diagrams, event pins, phone layout and touch controls, while-you-were-away card.</td></tr>
 <tr><td>v2.4</td><td>Shaped pond floor (shelf, slope, basin, beach), mud and mat drawing, phone panning, per-world moments published to watchers, selectable event diamonds; view menu. Pond 5.</td></tr>
+<tr><td>v3.1 (preview)</td><td>Freer neuron wiring (up to 6 inputs, 3 outputs, 6 links, any of 64 neurons); learning through transmitter receptors; light from four directions with sight set by where pigment sits. At /v3.1-preview/.</td></tr>
 <tr><td>v3.0 (preview)</td><td>Living mud in four layers; abilities from protein physics instead of keyword motifs; reversible enzymes for any reaction in the library; ancestor grown in a nursery; measured roles. At /v3-preview/.</td></tr>
 </tbody></table>
 <h2>Files</h2>
