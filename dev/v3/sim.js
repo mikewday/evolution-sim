@@ -173,7 +173,7 @@ var EvoSim = (function () {
     seed = seed >>> 0;
     var MUD0 = new Float64Array(NL * NS * NX), THM0 = null;
     var S = {
-      seed: seed, step: 0, t: 0,
+      seed: seed, step: 0, t: 0, createdAt: (typeof Date !== 'undefined' ? Date.now() : null),   // wall-clock start, for display only
       A: SHARED ? SHARED.A.fill(0) : new Float64Array(NS * N),      // amounts, mmol, species-major
       T: SHARED ? SHARED.T.fill(0) : new Float64Array(N),           // temperature, K
       light: new Float64Array(N),       // W/m^2 at patch centre
@@ -2282,6 +2282,33 @@ var EvoSim = (function () {
     }
     return out;
   }
+  // ---- Ancestry: the chain of strains from the first ancestor to this one, reduced to the steps where its abilities changed ----
+  function sigWords(sig) { var toks = sig === 'NONE' ? [] : sig.split('+'); return toks.filter(function (t) { if (!/^R\d+$/.test(t)) return true; var R = RXP[+t.slice(1)], lab = RX_LABEL[R.name] || (R.rev >= 0 ? RX_LABEL[RXP[R.rev].name] : null); return !(lab && toks.indexOf(lab) >= 0); }).map(function (t) {
+    if (/^R\d+$/.test(t)) { var R = RXP[+t.slice(1)]; return R.name || R.text; } if (t === 'SYM') return 'a partner kept inside'; if (t === 'SYMLIGHT') return 'a light-catching partner';
+    return FI[t] !== undefined ? FUNCS[FI[t]].name : t; }); }
+  function lineageOf(S, gid) {
+    var chain = [], g = gid, hops = 0;
+    while (g >= 0 && S.geno[g] && hops++ < 200000) { chain.push(g); g = S.geno[g].parent; }
+    chain.reverse();   // oldest first
+    var step = chain.length > 4000 ? Math.ceil(chain.length / 4000) : 1, out = [], prev = null;
+    for (var i = 0; i < chain.length; i += step) {
+      var id = chain[i], last = i + step >= chain.length; if (last) id = chain[chain.length - 1];
+      var sg = signature(pheno(S, id));
+      if (prev === null || sg !== prev || last) {
+        var a0 = prev === null ? [] : sigWords(prev), a1 = sigWords(sg);
+        out.push({ gid: id, t: S.geno[id].t, hue: S.geno[id].hue, depth: i, gained: a1.filter(function (x) { return a0.indexOf(x) < 0; }), lost: a0.filter(function (x) { return a1.indexOf(x) < 0; }) });
+        prev = sg;
+      }
+      if (last) break;
+    }
+    if (out.length > 160) { var keep = [out[0]], st = (out.length - 2) / 158; for (var k = 1; k < 159; k++) keep.push(out[Math.round(k * st)]); keep.push(out[out.length - 1]); out = keep; }
+    return { depth: chain.length - 1, steps: out };
+  }
+  function describeGeno(S, gid, near) {   // an ancestor strain, shown as if it lived where the colony being viewed is now
+    if (!S.geno[gid]) return null;
+    var fake = { g: gid, x: near ? near.x : 0, y: near ? near.y : 0, B: B0, D: 0, E: 0, gen: 0, born: S.geno[gid].t, att: 0, id: -1 - gid, sym: -1, dir: 0 };
+    var d = describeAgent(S, fake); d.ancestor = true; d.role = null; d.io = null; d.viruses = []; return d;
+  }
   function describeAgent(S, a) {
     var G = S.geno[a.g], P = pheno(S, a.g), depth = 0, g = a.g;
     while (g >= 0 && S.geno[g] && depth < 100000) { g = S.geno[g].parent; depth++; }
@@ -2373,7 +2400,7 @@ var EvoSim = (function () {
       chemv: CHEMV, storming: S.storming || 0, ldrift: S.ldrift || null, clT: S.clT ? Array.from(S.clT.entries()).map(function (e) { return [e[0]].concat(e[1]); }) : [], glow: (function () { var o = []; for (var q = 0; q < N; q++) if (S.glow[q]) o.push(q, S.glow[q]); return o; })(), rs: S.rs.a, gs: S.gs === undefined ? null : S.gs, base: S.base, ocean: Array.from(S.ocean), crustC: Array.from(S.crustC), atmC: Array.from(S.atmC), oceanC: Array.from(S.oceanC), flowA: S.flowA || 0, fp: fingerprint(S), saved: Date.now(),
       grid: [NX, NY, NS],
       life: {
-        seeded: S.lifeSeeded, dc: S.dc || null, dcs: S.dcs || null, nextVir: S.nextVir || 0, vmutT: S.vmutT || null, vir: (S.vir || []).map(function (v) { return [v.id, v.rec, v.parent, v.t, v.n || 0, v.door, v.temp || 0, v.cargo || null]; }), vp: (S.vp || []).map(function (arr) { var o = []; for (var q = 0; q < N; q++) if (arr[q]) o.push(q, arr[q]); return o; }), hasPred: !!S.hasPred, hasConj: !!S.hasConj, hasComp: !!S.hasComp, hasBrain: !!S.hasBrain, edna: (S.edna || []).map(function (f) { return [f.k, f.t, packSeq(f.seq)]; }), nextGeno: S.nextGeno, nextAgent: S.nextAgent, nextCluster: S.nextCluster, forms: S.forms, hist: S.hist, stats: S.stats, lastDieOff: S.lastDieOff || null,
+        seeded: S.lifeSeeded, createdAt: S.createdAt || null, dc: S.dc || null, dcs: S.dcs || null, nextVir: S.nextVir || 0, vmutT: S.vmutT || null, vir: (S.vir || []).map(function (v) { return [v.id, v.rec, v.parent, v.t, v.n || 0, v.door, v.temp || 0, v.cargo || null]; }), vp: (S.vp || []).map(function (arr) { var o = []; for (var q = 0; q < N; q++) if (arr[q]) o.push(q, arr[q]); return o; }), hasPred: !!S.hasPred, hasConj: !!S.hasConj, hasComp: !!S.hasComp, hasBrain: !!S.hasBrain, edna: (S.edna || []).map(function (f) { return [f.k, f.t, packSeq(f.seq)]; }), nextGeno: S.nextGeno, nextAgent: S.nextAgent, nextCluster: S.nextCluster, forms: S.forms, hist: S.hist, stats: S.stats, lastDieOff: S.lastDieOff || null,
         agents: S.agents.map(function (a) { var q = [a.x, a.y, a.B, a.D, a.E, a.g, a.gen, a.born, a.att, a.dir, a.id, a.cl || 0]; var x = a.sp || a.pro; if (a.nm || a.sym >= 0 || x) q.push(a.nm || 0); if (a.sym >= 0 || x) q.push(a.sym); if (x) q.push(a.sp || 0); if (a.pro) q.push(a.pro); return q; }),
         geno: Object.keys(S.geno).map(function (id) { var g = S.geno[id]; return [+id, packSeq(g.seq), g.parent, g.t, g.n, g.hue]; })
       }
@@ -2415,7 +2442,7 @@ var EvoSim = (function () {
     // The current field is rebuilt every 10 steps; saves are only made on those boundaries, so rebuild it now.
     if (S.step % 10 === 0) { buildFlow(S); }
     if (h.life) {
-      var lf = h.life; S.lifeSeeded = lf.seeded; S.nextGeno = lf.nextGeno; S.hist = lf.hist; S.stats = lf.stats; S.lastDieOff = lf.lastDieOff || undefined;
+      var lf = h.life; S.lifeSeeded = lf.seeded; S.createdAt = lf.createdAt || null; S.nextGeno = lf.nextGeno; S.hist = lf.hist; S.stats = lf.stats; S.lastDieOff = lf.lastDieOff || undefined;
       S.geno = {}; lf.geno.forEach(function (g) { S.geno[g[0]] = { seq: unpackSeq(g[1]), parent: g[2], t: g[3], n: g[4], hue: g[5] }; });
       S.nextAgent = lf.nextAgent || 0; S.hasPred = !!lf.hasPred; S.hasConj = !!lf.hasConj; S.hasComp = !!lf.hasComp; S.hasBrain = !!lf.hasBrain; S.edna = (lf.edna || []).map(function (f) { return { k: f[0], t: f[1], seq: unpackSeq(f[2]) }; }); S.nextCluster = lf.nextCluster || 0; S.forms = lf.forms || {};
       S.agents = lf.agents.map(function (q) { var a = mkAgent(q[10] !== undefined ? q[10] : S.nextAgent++, q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7], q[8], q[9], q[11] || 0); if (q[12]) a.nm = q[12]; if (q[13] !== undefined) a.sym = q[13]; if (q[14]) a.sp = q[14]; if (q[15]) a.pro = q[15]; return a; });
@@ -2445,7 +2472,7 @@ var EvoSim = (function () {
 
   return {
     serialize: serialize, deserialize: deserialize, readHeader: readHeader, familyTree: familyTree,
-    makeShared: makeShared, signatureOf: function (S, a) { return signature(phx(S, a)); }, _body: function (P) { return bodyOf(P); }, bodyInfo: function (S, a) { var P = phx(S, a); return P.body || bodyOf(P); }, phenoFull: function (S, a) { return phx(S, a).F; }, _setSweep: function (v) { P_SWEEP = v; }, _setMutShare: function (v) { MUT_SHARE = v; }, _enzTest: { dieOffNews: dieOffNews, kill: kill, newVirus: newVirus, recOf: recOf, toptOf: toptOf, makeGene: function (p, sA, r) { return makeGene(p, sA, r); }, newGeno: newGeno, RXP: RXP, POCKET: POCKET, readGenome: readGenome, enzymeReaction: enzymeReaction }, formName: formName, attachShared: attachShared, setParallel: function (ctrl, helpers) { PAR = helpers > 0 ? { ctrl: ctrl, helpers: helpers } : null; },
+    lineageOf: lineageOf, describeGeno: describeGeno, makeShared: makeShared, signatureOf: function (S, a) { return signature(phx(S, a)); }, _body: function (P) { return bodyOf(P); }, bodyInfo: function (S, a) { var P = phx(S, a); return P.body || bodyOf(P); }, phenoFull: function (S, a) { return phx(S, a).F; }, _setSweep: function (v) { P_SWEEP = v; }, _setMutShare: function (v) { MUT_SHARE = v; }, _enzTest: { dieOffNews: dieOffNews, kill: kill, newVirus: newVirus, recOf: recOf, toptOf: toptOf, makeGene: function (p, sA, r) { return makeGene(p, sA, r); }, newGeno: newGeno, RXP: RXP, POCKET: POCKET, readGenome: readGenome, enzymeReaction: enzymeReaction }, formName: formName, attachShared: attachShared, setParallel: function (ctrl, helpers) { PAR = helpers > 0 ? { ctrl: ctrl, helpers: helpers } : null; },
     _doShare: doShare, _setCur: function (A, T) { CUR_A = A; CUR_T = T; },
     formsGallery: function (S) {
       var out = []; for (var k in S.forms) { var f = S.forms[k], ex = f.ex !== undefined && S.geno[f.ex] ? f.ex : null;

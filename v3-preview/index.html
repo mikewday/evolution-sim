@@ -95,6 +95,7 @@
   #moreBtn { display:none; }
   /* ---- phones and narrow windows: the same controls, rearranged (nothing removed) ---- */
   @media (max-width:700px), (max-height:520px) {
+    #runInfo { display:block; color:var(--dim); font-size:11px; }
     header { padding:6px 10px; } header .sub, header #clockSub, header #lifeLine, header #saveBox { display:none !important; }
     header.expanded #saveBox { display:flex !important; } header.expanded #clockSub, header.expanded #lifeLine { display:block !important; }
     #clock { cursor:pointer; } #clockMain::after { content:' ▾'; color:#8ab; font-size:11px; }
@@ -126,6 +127,7 @@
   #cell .cellbar button { min-height:32px; }
   @media (max-width:640px) { #cell { max-height:58%; font-size:12.5px; } }
   #lifeLine { color:var(--dim); font-size:11px; display:block; }
+  #runInfo { color:var(--dim); font-size:11px; display:block; }
   #spark { position:static; width:100%; height:60px; }
   #pausedBanner { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); background:rgba(10,18,22,.9); border:1px solid var(--warn); color:#ffe2bf; border-radius:12px; padding:12px 18px; font-size:16px; display:none; pointer-events:none; z-index:2; }
   #replayBar { position:absolute; left:50%; top:10px; transform:translateX(-50%); background:rgba(40,24,6,.92); border:1px solid #ffb36b; color:#ffe2bf; border-radius:10px; padding:6px 10px; display:none; align-items:center; gap:10px; font-size:13px; max-width:94%; z-index:3; }
@@ -169,6 +171,9 @@
 .cvKey{color:#9ab;font-size:11px;margin-top:6px;line-height:1.9}.cvKey .aa{font:11px ui-monospace,monospace;margin-left:6px}
 .cvFlow div{display:flex;align-items:center;gap:8px;margin:2px 0}.cvFlow span:nth-child(2){flex:1}.cvFlow .in{color:#9fd0ff}.cvFlow .out{color:#ffb36b}
 .molIcon{position:static!important;width:44px!important;height:28px!important;inset:auto!important;flex:none}
+ #cvAncBar{position:absolute;left:12px;right:12px;bottom:10px;padding:8px 10px;border-radius:10px;background:rgba(6,20,27,.86);border:1px solid rgba(255,255,255,.08);z-index:2}
+#cvAncBar input{accent-color:#7fe3c0}#cvAncTxt{color:#cfe8f0;margin-top:6px;line-height:1.4}#cvAncTxt b{color:#fff}#cvAncTxt .g{color:#7fe3c0}#cvAncTxt .l{color:#ff9a8a}
+#cvTicks{position:static!important;display:block;width:100%!important;height:14px!important;margin-top:4px}
 .cvParts span{display:inline-block;margin:2px 6px 2px 0;padding:2px 6px;border-radius:10px;background:rgba(255,255,255,.07)}
 @media (max-width:760px),(max-height:500px) and (orientation:landscape){#cellView{flex-direction:column}#cvInfo{width:auto;max-width:none;height:42%;border-left:0;border-top:1px solid rgba(255,255,255,.08)}
  @media (orientation:landscape){#cellView{flex-direction:row}#cvInfo{width:45vw;height:auto}}}
@@ -179,7 +184,7 @@
   <header>
     <div><h1>Primordial Pond</h1><div class="sub">v3.0 preview · living mud and physical proteins</div></div>
     <div id="saveBox"><span id="saveDot"></span><span id="saveTxt">Not saved yet</span><button id="saveNow">Save now</button><button id="folderBtn" hidden>Folder…</button></div>
-    <div id="clock"><b id="clockMain">—</b><small id="clockSub">—</small><small id="lifeLine"></small></div>
+    <div id="clock"><b id="clockMain">—</b><small id="clockSub">—</small><small id="lifeLine"></small><small id="runInfo"></small></div>
   </header>
   <div id="ticker" title="Latest news from the pond — tap for Moments"><span id="tickDot">●</span><span id="tickTxt">Waiting for news…</span></div>
   <div id="stage">
@@ -417,7 +422,7 @@ var EvoSim = (function () {
     seed = seed >>> 0;
     var MUD0 = new Float64Array(NL * NS * NX), THM0 = null;
     var S = {
-      seed: seed, step: 0, t: 0,
+      seed: seed, step: 0, t: 0, createdAt: (typeof Date !== 'undefined' ? Date.now() : null),   // wall-clock start, for display only
       A: SHARED ? SHARED.A.fill(0) : new Float64Array(NS * N),      // amounts, mmol, species-major
       T: SHARED ? SHARED.T.fill(0) : new Float64Array(N),           // temperature, K
       light: new Float64Array(N),       // W/m^2 at patch centre
@@ -2526,6 +2531,33 @@ var EvoSim = (function () {
     }
     return out;
   }
+  // ---- Ancestry: the chain of strains from the first ancestor to this one, reduced to the steps where its abilities changed ----
+  function sigWords(sig) { var toks = sig === 'NONE' ? [] : sig.split('+'); return toks.filter(function (t) { if (!/^R\d+$/.test(t)) return true; var R = RXP[+t.slice(1)], lab = RX_LABEL[R.name] || (R.rev >= 0 ? RX_LABEL[RXP[R.rev].name] : null); return !(lab && toks.indexOf(lab) >= 0); }).map(function (t) {
+    if (/^R\d+$/.test(t)) { var R = RXP[+t.slice(1)]; return R.name || R.text; } if (t === 'SYM') return 'a partner kept inside'; if (t === 'SYMLIGHT') return 'a light-catching partner';
+    return FI[t] !== undefined ? FUNCS[FI[t]].name : t; }); }
+  function lineageOf(S, gid) {
+    var chain = [], g = gid, hops = 0;
+    while (g >= 0 && S.geno[g] && hops++ < 200000) { chain.push(g); g = S.geno[g].parent; }
+    chain.reverse();   // oldest first
+    var step = chain.length > 4000 ? Math.ceil(chain.length / 4000) : 1, out = [], prev = null;
+    for (var i = 0; i < chain.length; i += step) {
+      var id = chain[i], last = i + step >= chain.length; if (last) id = chain[chain.length - 1];
+      var sg = signature(pheno(S, id));
+      if (prev === null || sg !== prev || last) {
+        var a0 = prev === null ? [] : sigWords(prev), a1 = sigWords(sg);
+        out.push({ gid: id, t: S.geno[id].t, hue: S.geno[id].hue, depth: i, gained: a1.filter(function (x) { return a0.indexOf(x) < 0; }), lost: a0.filter(function (x) { return a1.indexOf(x) < 0; }) });
+        prev = sg;
+      }
+      if (last) break;
+    }
+    if (out.length > 160) { var keep = [out[0]], st = (out.length - 2) / 158; for (var k = 1; k < 159; k++) keep.push(out[Math.round(k * st)]); keep.push(out[out.length - 1]); out = keep; }
+    return { depth: chain.length - 1, steps: out };
+  }
+  function describeGeno(S, gid, near) {   // an ancestor strain, shown as if it lived where the colony being viewed is now
+    if (!S.geno[gid]) return null;
+    var fake = { g: gid, x: near ? near.x : 0, y: near ? near.y : 0, B: B0, D: 0, E: 0, gen: 0, born: S.geno[gid].t, att: 0, id: -1 - gid, sym: -1, dir: 0 };
+    var d = describeAgent(S, fake); d.ancestor = true; d.role = null; d.io = null; d.viruses = []; return d;
+  }
   function describeAgent(S, a) {
     var G = S.geno[a.g], P = pheno(S, a.g), depth = 0, g = a.g;
     while (g >= 0 && S.geno[g] && depth < 100000) { g = S.geno[g].parent; depth++; }
@@ -2617,7 +2649,7 @@ var EvoSim = (function () {
       chemv: CHEMV, storming: S.storming || 0, ldrift: S.ldrift || null, clT: S.clT ? Array.from(S.clT.entries()).map(function (e) { return [e[0]].concat(e[1]); }) : [], glow: (function () { var o = []; for (var q = 0; q < N; q++) if (S.glow[q]) o.push(q, S.glow[q]); return o; })(), rs: S.rs.a, gs: S.gs === undefined ? null : S.gs, base: S.base, ocean: Array.from(S.ocean), crustC: Array.from(S.crustC), atmC: Array.from(S.atmC), oceanC: Array.from(S.oceanC), flowA: S.flowA || 0, fp: fingerprint(S), saved: Date.now(),
       grid: [NX, NY, NS],
       life: {
-        seeded: S.lifeSeeded, dc: S.dc || null, dcs: S.dcs || null, nextVir: S.nextVir || 0, vmutT: S.vmutT || null, vir: (S.vir || []).map(function (v) { return [v.id, v.rec, v.parent, v.t, v.n || 0, v.door, v.temp || 0, v.cargo || null]; }), vp: (S.vp || []).map(function (arr) { var o = []; for (var q = 0; q < N; q++) if (arr[q]) o.push(q, arr[q]); return o; }), hasPred: !!S.hasPred, hasConj: !!S.hasConj, hasComp: !!S.hasComp, hasBrain: !!S.hasBrain, edna: (S.edna || []).map(function (f) { return [f.k, f.t, packSeq(f.seq)]; }), nextGeno: S.nextGeno, nextAgent: S.nextAgent, nextCluster: S.nextCluster, forms: S.forms, hist: S.hist, stats: S.stats, lastDieOff: S.lastDieOff || null,
+        seeded: S.lifeSeeded, createdAt: S.createdAt || null, dc: S.dc || null, dcs: S.dcs || null, nextVir: S.nextVir || 0, vmutT: S.vmutT || null, vir: (S.vir || []).map(function (v) { return [v.id, v.rec, v.parent, v.t, v.n || 0, v.door, v.temp || 0, v.cargo || null]; }), vp: (S.vp || []).map(function (arr) { var o = []; for (var q = 0; q < N; q++) if (arr[q]) o.push(q, arr[q]); return o; }), hasPred: !!S.hasPred, hasConj: !!S.hasConj, hasComp: !!S.hasComp, hasBrain: !!S.hasBrain, edna: (S.edna || []).map(function (f) { return [f.k, f.t, packSeq(f.seq)]; }), nextGeno: S.nextGeno, nextAgent: S.nextAgent, nextCluster: S.nextCluster, forms: S.forms, hist: S.hist, stats: S.stats, lastDieOff: S.lastDieOff || null,
         agents: S.agents.map(function (a) { var q = [a.x, a.y, a.B, a.D, a.E, a.g, a.gen, a.born, a.att, a.dir, a.id, a.cl || 0]; var x = a.sp || a.pro; if (a.nm || a.sym >= 0 || x) q.push(a.nm || 0); if (a.sym >= 0 || x) q.push(a.sym); if (x) q.push(a.sp || 0); if (a.pro) q.push(a.pro); return q; }),
         geno: Object.keys(S.geno).map(function (id) { var g = S.geno[id]; return [+id, packSeq(g.seq), g.parent, g.t, g.n, g.hue]; })
       }
@@ -2659,7 +2691,7 @@ var EvoSim = (function () {
     // The current field is rebuilt every 10 steps; saves are only made on those boundaries, so rebuild it now.
     if (S.step % 10 === 0) { buildFlow(S); }
     if (h.life) {
-      var lf = h.life; S.lifeSeeded = lf.seeded; S.nextGeno = lf.nextGeno; S.hist = lf.hist; S.stats = lf.stats; S.lastDieOff = lf.lastDieOff || undefined;
+      var lf = h.life; S.lifeSeeded = lf.seeded; S.createdAt = lf.createdAt || null; S.nextGeno = lf.nextGeno; S.hist = lf.hist; S.stats = lf.stats; S.lastDieOff = lf.lastDieOff || undefined;
       S.geno = {}; lf.geno.forEach(function (g) { S.geno[g[0]] = { seq: unpackSeq(g[1]), parent: g[2], t: g[3], n: g[4], hue: g[5] }; });
       S.nextAgent = lf.nextAgent || 0; S.hasPred = !!lf.hasPred; S.hasConj = !!lf.hasConj; S.hasComp = !!lf.hasComp; S.hasBrain = !!lf.hasBrain; S.edna = (lf.edna || []).map(function (f) { return { k: f[0], t: f[1], seq: unpackSeq(f[2]) }; }); S.nextCluster = lf.nextCluster || 0; S.forms = lf.forms || {};
       S.agents = lf.agents.map(function (q) { var a = mkAgent(q[10] !== undefined ? q[10] : S.nextAgent++, q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7], q[8], q[9], q[11] || 0); if (q[12]) a.nm = q[12]; if (q[13] !== undefined) a.sym = q[13]; if (q[14]) a.sp = q[14]; if (q[15]) a.pro = q[15]; return a; });
@@ -2689,7 +2721,7 @@ var EvoSim = (function () {
 
   return {
     serialize: serialize, deserialize: deserialize, readHeader: readHeader, familyTree: familyTree,
-    makeShared: makeShared, signatureOf: function (S, a) { return signature(phx(S, a)); }, _body: function (P) { return bodyOf(P); }, bodyInfo: function (S, a) { var P = phx(S, a); return P.body || bodyOf(P); }, phenoFull: function (S, a) { return phx(S, a).F; }, _setSweep: function (v) { P_SWEEP = v; }, _setMutShare: function (v) { MUT_SHARE = v; }, _enzTest: { dieOffNews: dieOffNews, kill: kill, newVirus: newVirus, recOf: recOf, toptOf: toptOf, makeGene: function (p, sA, r) { return makeGene(p, sA, r); }, newGeno: newGeno, RXP: RXP, POCKET: POCKET, readGenome: readGenome, enzymeReaction: enzymeReaction }, formName: formName, attachShared: attachShared, setParallel: function (ctrl, helpers) { PAR = helpers > 0 ? { ctrl: ctrl, helpers: helpers } : null; },
+    lineageOf: lineageOf, describeGeno: describeGeno, makeShared: makeShared, signatureOf: function (S, a) { return signature(phx(S, a)); }, _body: function (P) { return bodyOf(P); }, bodyInfo: function (S, a) { var P = phx(S, a); return P.body || bodyOf(P); }, phenoFull: function (S, a) { return phx(S, a).F; }, _setSweep: function (v) { P_SWEEP = v; }, _setMutShare: function (v) { MUT_SHARE = v; }, _enzTest: { dieOffNews: dieOffNews, kill: kill, newVirus: newVirus, recOf: recOf, toptOf: toptOf, makeGene: function (p, sA, r) { return makeGene(p, sA, r); }, newGeno: newGeno, RXP: RXP, POCKET: POCKET, readGenome: readGenome, enzymeReaction: enzymeReaction }, formName: formName, attachShared: attachShared, setParallel: function (ctrl, helpers) { PAR = helpers > 0 ? { ctrl: ctrl, helpers: helpers } : null; },
     _doShare: doShare, _setCur: function (A, T) { CUR_A = A; CUR_T = T; },
     formsGallery: function (S) {
       var out = []; for (var k in S.forms) { var f = S.forms[k], ex = f.ex !== undefined && S.geno[f.ex] ? f.ex : null;
@@ -2732,7 +2764,7 @@ var workerSrc = document.getElementById('simcode').textContent + '\n(' + functio
     for (var q = 0; q < ag.length; q++) { var a = ag[q], F = EvoSim.phenoOf(S, a), o = q * 19, G = S.geno[a.g]; IDS[q] = a.id; var BD = EvoSim.bodyInfo(S, a), FF = EvoSim.phenoFull(S, a);
       P[o] = a.x; P[o + 1] = a.y; P[o + 2] = a.B; P[o + 3] = G ? G.hue : 0; P[o + 4] = F[FI.PIG]; P[o + 5] = F[FI.FLAG]; P[o + 6] = F[FI.PRED]; P[o + 7] = a.att; P[o + 8] = F[FI.MEMB]; P[o + 9] = F[FI.E_PHOTO]; P[o + 10] = a.cl || 0; P[o + 11] = EvoSim.brainOf(S, a); P[o + 12] = a.gl || 0; P[o + 13] = a.sym >= 0 && S.geno[a.sym] ? S.geno[a.sym].hue : -1; P[o + 10] = BD.D; P[o + 14] = Math.min(1, FF[FI.ELONG]); P[o + 15] = BD.upright ? 1 : 0; P[o + 16] = BD.len; P[o + 17] = FF[FI.SENSE]; P[o + 18] = a.dir; }
     var VT = new Float32Array(EvoSim.N); for (var vq = 0; vq < S.vp.length; vq++) { var va = S.vp[vq]; for (var kq = 0; kq < VT.length; kq++) VT[kq] += va[kq]; }
-    var msg = { type: 'frame', vtot: VT, ids: IDS, cells: P, census: S.census, hist: (Date.now() - (frame.lh || 0) > 1000) ? (frame.lh = Date.now(), S.hist.slice(-400)) : null, lstats: S.stats, seeded: S.lifeSeeded, t: S.t, step: S.step, A: A, T: T, light: Lt, sed: sed, mud: mud, bub: bub, mudL: EvoSim.MUD_LTH || null, atm: Array.from(S.atm), surge: S.surge, seed: S.seed, vents: EvoSim.ventsNow(S.seed, S.t, S.firsts.ventRand), modes: S.flowModes || null, storm: EvoSim.stormAt(S.seed, S.t) * (S.firsts.up18 ? 1 : 0), ozone: EvoSim.ozoneOf(S), flowA: S.flowA || 0, floor: EvoSim.floorRows(), achieved: achieved, stats: EvoSim.stats(S), fp: EvoSim.fingerprint(S) };
+    var msg = { type: 'frame', vtot: VT, ids: IDS, cells: P, census: S.census, hist: (Date.now() - (frame.lh || 0) > 1000) ? (frame.lh = Date.now(), S.hist.slice(-400)) : null, lstats: S.stats, seeded: S.lifeSeeded, t: S.t, step: S.step, A: A, T: T, light: Lt, sed: sed, mud: mud, bub: bub, mudL: EvoSim.MUD_LTH || null, atm: Array.from(S.atm), surge: S.surge, seed: S.seed, created: S.createdAt || null, vents: EvoSim.ventsNow(S.seed, S.t, S.firsts.ventRand), modes: S.flowModes || null, storm: EvoSim.stormAt(S.seed, S.t) * (S.firsts.up18 ? 1 : 0), ozone: EvoSim.ozoneOf(S), flowA: S.flowA || 0, floor: EvoSim.floorRows(), achieved: achieved, stats: EvoSim.stats(S), fp: EvoSim.fingerprint(S) };
     var now = Date.now(); if (now - lastCheck > 1000) { msg.check = EvoSim.check(S); lastCheck = now; }
     var lastE = S.events[S.events.length - 1];
     if (lastE !== sentEvents) { msg.events = S.events.slice(); sentEvents = lastE; }
@@ -2823,6 +2855,11 @@ var workerSrc = document.getElementById('simcode').textContent + '\n(' + functio
         var a1 = S.agents[q1]; postMessage({ type: 'inspect', req: m.req, data: EvoSim.describeAgent(S, a1), x: a1.x, y: a1.y, t: S.t }); return; }
     }
     else if (m.cmd === 'save') { if (S) wantSave = true; }
+    else if ((m.cmd === 'lineage' || m.cmd === 'ancestor') && S) {   // the cell view's ancestry slider
+      var an = null; for (var qa = 0; qa < S.agents.length; qa++) if (S.agents[qa].id === m.id) { an = S.agents[qa]; break; }
+      if (m.cmd === 'lineage') postMessage({ type: 'lineage', req: m.req, data: EvoSim.lineageOf(S, m.gid), t: S.t });
+      else postMessage({ type: 'ancestor', req: m.req, data: EvoSim.describeGeno(S, m.gid, an), t: S.t });
+    }
     else if (m.cmd === 'inspect' && S) {
       var best = -1, bd = m.r * m.r;
       if (m.id !== undefined) { for (var q0 = 0; q0 < S.agents.length; q0++) if (S.agents[q0].id === m.id) { best = q0; break; }
@@ -2851,6 +2888,7 @@ function handle(m, fromReplay) {
   if (m.type === 'save') { persist(m); return; }
   if (m.type === 'loaded') { onLoaded(m); return; }
   if (m.type === 'inspect') { onInspect(m); return; }
+  if (m.type === 'lineage' || m.type === 'ancestor') { cvAncestry(m); return; }
   if (m.type === 'kin') { if (follow && m.id === follow.id && kinOn) kinSet = new Set(m.ids); return; }
   if (m.type === 'rewind') { startReplay(m.meta, m.buf); return; }
   if (m.events) { events = m.events.slice(); if (!fromReplay) { liveEvents = events; onNewEvents(); } }
@@ -3273,6 +3311,12 @@ function updateText() {
   if (tnow - lastSpeedShown > 1000) { shownAch = ach; lastSpeedShown = tnow; }
   var speedTxt = (paused ? 'paused' : atMax ? 'max speed here: ' + speedLabel(shownAch) : SPEEDS[speedIdx][0]) + (coresInUse > 1 && !replaying ? ' · ' + coresInUse + ' cores' : '');
   document.getElementById('clockSub').textContent = cp.season + ' · ' + F.stats.meanT.toFixed(1) + ' °C · ' + speedTxt;
+  // when this world was started (wall clock), and for watchers when the snapshot they are seeing was taken on the PC
+  if (tnow - (window.lastRunInfo || 0) > 5000) { window.lastRunInfo = tnow;
+    var fmt = function (ms) { return new Date(ms).toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); }, ri = [];
+    if (F.created) ri.push('Started ' + fmt(F.created));
+    if (typeof LIVE !== 'undefined' && LIVE && LIVE.saved) ri.push('Updated ' + fmt(LIVE.saved) + ' (' + ago(LIVE.saved) + ')');
+    document.getElementById('runInfo').textContent = ri.join(' · '); }
   var cz = F.census;
   var nLive = (F.vents || []).filter(function (vn) { return vn.s > 0; }).length, sunPct = Math.round(E.climate(F.seed, F.t).sun * 100);
   document.getElementById('lifeLine').textContent = (!F.seeded ? 'No life yet — seeded at the vent on day 2' : cz ? 'Life: ' + cz.pop.toLocaleString() + ' colonies · ' + cz.genotypes.toLocaleString() + ' strains' + (cz.vir ? ' · ' + cz.vir + ' virus strain' + (cz.vir > 1 ? 's' : '') : '') : '') +
@@ -3644,17 +3688,18 @@ function cvSetMode(mode, r) {
   document.getElementById('cvBack').style.display = d.body && d.body.multi && d.regions && mode === 'cell' ? '' : 'none';
   cvTitle(); cvInfo(null);
 }
-function cvTitle() { var d = CV.base; document.getElementById('cvTitle').textContent = 'Strain #' + d.gid + (CV.mode === 'body' ? ' — whole body' : CV.region >= 0 ? ' — a cell on the ' + d.regions[CV.region].name : '') + (d.role ? ' · ' + d.role : ''); }
+function cvTitle() { var d = CV.base; document.getElementById('cvTitle').textContent = (CV.anc ? 'Ancestor ' : '') + 'Strain #' + d.gid + (CV.mode === 'body' ? ' — whole body' : CV.region >= 0 ? ' — a cell on the ' + d.regions[CV.region].name : '') + (d.role ? ' · ' + d.role : ''); }
 function cvOpen(d) {
   if (!d) return; cvWire();
+  if (ANC.on) { ANC.on = false; cvAncStop(); document.getElementById('cvAncBar').style.display = 'none'; } CV.anc = false;
   CV.on = true; CV.base = d; CV.t0 = performance.now(); CV.gone = false; CV.mols = [];
   var el = document.getElementById('cellView'); el.style.display = 'flex';
   cvSetMode(d.body && d.body.multi && d.regions ? 'body' : 'cell', d.body && d.body.multi && d.regions ? undefined : -1);
   if (!CV.loop) { CV.loop = true; requestAnimationFrame(cvTick); }
 }
 window.CV = CV; window.cvOpen = cvOpen; window.cvOpenLast = function () { cvOpen(howD); }; window.cvLastD = function () { return howD; }; window.cvFuncs = function () { return E.FUNCS; };
-function cvClose() { CV.on = false; document.getElementById('cellView').style.display = 'none'; }
-function cvUpdate(d) { if (!CV.on || !CV.base || d.id !== CV.base.id) return; var sel = CV.sel ? CV.sel : null; CV.base = d;
+function cvClose() { if (ANC.on) { ANC.on = false; cvAncStop(); document.getElementById('cvAncBar').style.display = 'none'; } CV.anc = false; CV.on = false; document.getElementById('cellView').style.display = 'none'; }
+function cvUpdate(d) { if (ANC.on && ANC.now && d.id === ANC.now.id) { ANC.now = d; if (CV.anc) return; } if (!CV.on || !CV.base || d.id !== CV.base.id) return; var sel = CV.sel ? CV.sel : null; CV.base = d;
   if (CV.region >= 0 && !(d.regions && d.regions[CV.region])) CV.region = -1;
   if (CV.mode === 'body' && !(d.body && d.body.multi && d.regions)) { cvSetMode('cell', -1); return; }   // it is no longer a many-celled body
   CV.d = CV.region >= 0 ? cvRegionD(d, CV.region) : d; CV.parts = cvBuild(CV.d);
@@ -3672,7 +3717,7 @@ function cvTick(now) {
   var g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
   var d = CV.d, t = (now - CV.t0) / 1000, FN = E.FUNCS, I = function (id) { var i = FN.findIndex(function (f) { return f.id === id; }); return i >= 0 ? d.F[i] : 0; };
   if (CV.auto && !CV.drag) CV.yaw += 0.0015;
-  if (now - CV.refresh > 3000 && !CV.gone) { CV.refresh = now; try { act().postMessage({ cmd: 'inspect', id: d.id, req: inspReq }); } catch (e) {} }
+  if (now - CV.refresh > 3000 && !CV.gone && !CV.anc) { CV.refresh = now; try { act().postMessage({ cmd: 'inspect', id: d.id, req: inspReq }); } catch (e) {} }
   if (CV.mode === 'body') { cvDrawBody(g, w, h, t); return; }
   var hue = d.hue, elong = d.body && d.body.elong > 0.3, cx = w / 2, cy = h / 2 + 6;
   var RY = Math.min(h * 0.34, w * 0.3), RX = Math.min(w * 0.44, RY * (elong ? 1.55 : 1.12)), rot = CV.yaw, pts = [], K = Math.max(0.85, Math.min(1.7, RY / 120));   // parts grow with the cell on big screens
@@ -3803,6 +3848,39 @@ function cvDrawBody(g, w, h, t) {
   g.textAlign = 'left';
   if (CV.gone) { g.fillStyle = '#ffb36b'; g.font = '13px system-ui'; g.textAlign = 'center'; g.fillText('This colony has died or been eaten — showing it as it last was.', w / 2, 60); g.textAlign = 'left'; }
 }
+// ---- Ancestry: drag back through the strains that led to this one, from the first ancestor; play it forward again ----
+var ANC = { on: false, req: 0, steps: null, i: -1, play: null, now: null };
+function cvAncOpen() {
+  if (ANC.on) { cvAncClose(); return; }
+  ANC.on = true; ANC.now = CV.base; document.getElementById('cvAncBar').style.display = 'block'; document.getElementById('cvAncTxt').textContent = 'Tracing its ancestors…';
+  act().postMessage({ cmd: 'lineage', gid: CV.base.gid, id: CV.base.id, req: ++ANC.req });
+}
+function cvAncClose() { ANC.on = false; cvAncStop(); document.getElementById('cvAncBar').style.display = 'none'; if (ANC.now) { CV.anc = false; CV.base = ANC.now; cvSetMode(CV.mode === 'body' && ANC.now.body && ANC.now.body.multi ? 'body' : 'cell', CV.region); } }
+function cvAncStop() { if (ANC.play) { clearInterval(ANC.play); ANC.play = null; document.getElementById('cvPlay').textContent = '▶ Play'; } }
+function cvAncGo(i) {
+  var S0 = ANC.steps; if (!S0) return; i = Math.max(0, Math.min(S0.steps.length - 1, i)); ANC.i = i; document.getElementById('cvSlider').value = i;
+  var st = S0.steps[i], cp = clockParts(st.t), last = i === S0.steps.length - 1;
+  if (S0.steps.length === 1) { document.getElementById('cvAncTxt').innerHTML = '<b>This colony is still the first ancestor\'s strain</b> — no mutations yet, so there is no ancestry to show.'; return; }
+  var h = '<b>' + (i === 0 ? 'The first ancestor' : last ? 'This strain (#' + st.gid + ')' : 'Ancestor #' + st.gid) + '</b> · ' + cp.main + ' · step ' + (i + 1) + ' of ' + S0.steps.length + ' changes (' + S0.depth.toLocaleString() + ' mutations in all)';
+  if (st.gained.length) h += '<br><span class="g">Gained: ' + esc(st.gained.join(', ')) + '</span>';
+  if (st.lost.length) h += '<br><span class="l">Lost: ' + esc(st.lost.join(', ')) + '</span>';
+  if (!st.gained.length && !st.lost.length && i > 0) h += '<br><span style="color:#9ab">No change in abilities at this step.</span>';
+  document.getElementById('cvAncTxt').innerHTML = h;
+  if (last) { CV.anc = false; CV.base = ANC.now; cvSetMode(ANC.now.body && ANC.now.body.multi && ANC.now.regions && CV.mode === 'body' ? 'body' : 'cell', -1); return; }
+  act().postMessage({ cmd: 'ancestor', gid: st.gid, id: ANC.now.id, req: ++ANC.req });
+}
+function cvAncestry(m) {
+  if (!ANC.on || m.req !== ANC.req || !CV.on) return;
+  if (m.type === 'lineage') { ANC.steps = m.data; var n = m.data.steps.length, sl = document.getElementById('cvSlider'); sl.max = n - 1; sl.value = n - 1; ANC.i = n - 1; cvAncTicks(); cvAncGo(n - 1); return; }
+  if (!m.data) return;
+  CV.anc = true; CV.base = m.data; CV.t0 = performance.now() - 2000;
+  cvSetMode(m.data.body && m.data.body.multi && m.data.regions ? 'body' : 'cell', -1);
+}
+function cvAncTicks() {   // a mark on the timeline for each change: green for gains, red for losses
+  var c = document.getElementById('cvTicks'), w = c.clientWidth; if (!w || !ANC.steps) return; c.width = Math.round(w * dpr); c.height = Math.round(14 * dpr);
+  var g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); var S0 = ANC.steps.steps, n = S0.length;
+  S0.forEach(function (st, i) { var x = n > 1 ? 8 + (w - 16) * i / (n - 1) : w / 2; g.fillStyle = st.gained.length ? '#7fe3c0' : st.lost.length ? '#ff9a8a' : '#55707a'; g.fillRect(x - 1, st.gained.length || st.lost.length ? 2 : 6, 2, st.gained.length || st.lost.length ? 10 : 4); });
+}
 function cvPick(cx, cy) {
   if (CV.mode === 'body') { var bq = null, bb = 26; (CV.bodyPts || []).forEach(function (q) { var dd = Math.hypot(q.x - cx, q.y - cy); if (dd < bb) { bb = dd; bq = q; } }); if (bq) cvSetMode('cell', bq.r); return; }
   var best = null, bd = 20; CV.pts.forEach(function (q) { var dd = Math.hypot(q.x - cx, q.y - cy); if (dd < bd) { bd = dd; best = q.p; } });
@@ -3846,7 +3924,7 @@ function cvLegend() {
   var h = '<div class="cvSub" style="margin-top:8px"><b>Measured flow</b> (µmol an hour)</div><div class="cvFlow">';
   io.forEach(function (x) { var kept = x[0] === 'organics made' && x[1] > 0, leak = x[0] === 'organics' && x[1] > 0; h += '<div><canvas class="molIcon" data-m="' + esc(x[0]) + '" width="44" height="28"></canvas><span>' + esc(kept ? 'organics' : x[0]) + (kept ? ' <small style="color:#9ab">(kept inside as food)</small>' : leak ? ' <small style="color:#9ab">(leaking out)</small>' : '') + '</span><span class="' + (x[1] < 0 ? 'in' : 'out') + '">' + (x[1] < 0 ? 'in ' : kept ? 'made ' : 'out ') + Math.abs(x[1]).toFixed(2) + '</span></div>'; });
   h += '<div class="cvSub">Stored food: ' + (d.D * 1000).toFixed(1) + ' µmol of organics, a little seeps out all the time, the rest is released when the cell dies or is eaten.</div>';
-  if (!io.length) h += '<div>Nothing measured yet — its enzymes have not run since it was born.</div>';
+  if (!io.length) h += d.ancestor ? '<div>This is an ancestor: its genes are shown as they were, placed where the colony you opened lives now. Flows were not recorded for past strains.</div>' : '<div>Nothing measured yet — its enzymes have not run since it was born.</div>';
   h += '</div><div class="cvSub" style="margin-top:8px"><b>Parts</b></div><div class="cvParts">';
   Object.keys(cnt).forEach(function (k) { h += '<span>' + esc(CV_NAMES[k] || k) + ' ×' + cnt[k] + '</span>'; });
   setTimeout(function () { document.querySelectorAll('#cvInfo canvas.molIcon').forEach(function (cv) { var gg = cv.getContext('2d'); MOL.draw(gg, cv.dataset.m, 22, 14, 7); }); }, 0);
@@ -3861,6 +3939,14 @@ function cvWire() {
   c.addEventListener('pointerup', function (e) { var r = c.getBoundingClientRect(); if (CV.drag && !CV.drag.moved) cvPick(e.clientX - r.left, e.clientY - r.top); else CV.auto = false; CV.drag = null; });
   document.getElementById('cvClose').onclick = cvClose;
   document.getElementById('cvBack').onclick = function () { cvSetMode('body'); };
+  document.getElementById('cvAnc').onclick = cvAncOpen;
+  document.getElementById('cvSlider').oninput = function (e) { cvAncStop(); cvAncGo(+e.target.value); };
+  document.getElementById('cvNow').onclick = function () { cvAncStop(); if (ANC.steps) cvAncGo(ANC.steps.steps.length - 1); };
+  document.getElementById('cvPlay').onclick = function () {
+    if (ANC.play) { cvAncStop(); return; } if (!ANC.steps) return;
+    if (ANC.i >= ANC.steps.steps.length - 1) cvAncGo(0);
+    document.getElementById('cvPlay').textContent = '❚❚ Pause';
+    ANC.play = setInterval(function () { if (ANC.i >= ANC.steps.steps.length - 1) { cvAncStop(); return; } cvAncGo(ANC.i + 1); }, 1600); };
   document.getElementById('cvSpin').onclick = function () { CV.auto = !CV.auto; };
   document.getElementById('cvLabels').onclick = function (e) { CV.labels = !CV.labels; e.target.textContent = CV.labels ? 'Hide labels' : 'Show labels'; };
   document.addEventListener('keydown', function (e) { if (CV.on && e.key === 'Escape') cvClose(); });
@@ -4427,6 +4513,6 @@ if (WATCH) { // ?watch: the live pond — the newest snapshot published from the
 requestAnimationFrame(draw);
 })();
 </script>
-<div id="cellView"><div class="cvMain"><canvas id="cvCanvas"></canvas><div id="cvTop"><b id="cvTitle"></b><button id="cvBack" style="display:none">← Whole body</button><button id="cvLabels">Hide labels</button><button id="cvSpin">Spin</button><button id="cvClose">✕ Close</button></div></div><div id="cvInfo"></div></div>
+<div id="cellView"><div class="cvMain"><canvas id="cvCanvas"></canvas><div id="cvAncBar" style="display:none"><div style="display:flex;gap:8px;align-items:center"><button id="cvPlay">▶ Play</button><input type="range" id="cvSlider" min="0" max="0" value="0" style="flex:1"><button id="cvNow">Now</button></div><div id="cvAncTxt"></div><canvas id="cvTicks" height="14"></canvas></div><div id="cvTop"><b id="cvTitle"></b><button id="cvBack" style="display:none">← Whole body</button><button id="cvAnc">Ancestry</button><button id="cvLabels">Hide labels</button><button id="cvSpin">Spin</button><button id="cvClose">✕ Close</button></div></div><div id="cvInfo"></div></div>
 </body>
 </html>
