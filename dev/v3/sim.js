@@ -2242,18 +2242,34 @@ var EvoSim = (function () {
       return { id: y, parent: par[y], t: G.t, desc: desc[y], own: own[y] || 0, hue: G.hue, gains: gainsOf(y, par[y]), F: Array.from(pheno(S, y).F) };
     });
   }
+  // Where a protein's working parts are, for the cell viewer: membrane helices, binding sites (and what they hold), catalytic
+  // residues beside them, the DNA-gripping helix, the coiled-coil rod and a channel filter. Positions are amino-acid indices.
+  var PSUM = new Map();
+  function physSummary(p) {
+    var hit = PSUM.get(p); if (hit) return hit;
+    var o = { tm: [], sites: [], cat: [], dna: null, filter: -1 }, W = 15, i = 0, j, B = physBind(p);
+    while (i + W <= p.length) { var m = 0; for (j = 0; j < W; j++) m += KD[p[i + j]] || 0; if (m / W >= 1.6) { var e = i + W; while (e < p.length && (KD[p[e]] || 0) > 0) e++; o.tm.push([i, e]); i = e + 3; } else i++; }
+    for (var b = 0; b < BIND_IDS.length; b++) { var D = B.act[b], best = 0, at = -1; for (j = 0; j < D.length; j++) if (D[j] > best) { best = D[j]; at = j; }
+      if (best > 0.15) { o.sites.push({ id: BIND_IDS[b], at: at, act: +best.toFixed(2) });
+        if (at > 0 && isCat(p[at - 1])) o.cat.push(at - 1); if (at + SITE < p.length && isCat(p[at + SITE])) o.cat.push(at + SITE); } }
+    var dh = dnaHelix(p); if (dh[0] > 0) o.dna = [dh[1] - 7, dh[1]];
+    var fm = /[TS].G[YF]G/.exec(p); if (fm) o.filter = fm.index;
+    if (PSUM.size > 5000) PSUM.clear(); PSUM.set(p, o); return o;
+  }
   function describeAgent(S, a) {
     var G = S.geno[a.g], P = pheno(S, a.g), depth = 0, g = a.g;
     while (g >= 0 && S.geno[g] && depth < 100000) { g = S.geno[g].parent; depth++; }
     return {
       role: roleText(roleOf(a.io)),
+      io: (function () { if (!a.io) return null; var hrs = Math.max(1, (S.t - a.born) / 3600), o = [];   // measured average flow, µmol per hour
+        for (var q = 0; q <= NS; q++) { var w = ROLE_WORD[q === NS ? 'DOM' : SPECIES[q].id]; if (w && a.io[q]) o.push([w, a.io[q] * 1000 / hrs]); } return o; })(),
       id: a.id, B: a.B, D: a.D, E: a.E, gen: a.gen, born: a.born, att: a.att, gid: a.g, hue: G.hue, symbiont: a.sym >= 0 && S.geno[a.sym] ? { gid: a.sym, hue: S.geno[a.sym].hue, abilities: FUNCS.filter(function (f, fi) { return pheno(S, a.sym).F[fi] > 0.3 && SYM_SET[fi]; }).map(function (f) { return f.name; }) } : null, lineageDepth: depth - 1, genomeLength: G.seq.length,
       seq: G.seq, relatives: G.n, F: Array.from(P.F),
       topt: toptOf(phx(S, a)) - 273.15, rec: recOf(phx(S, a)), immune: a.sp ? a.sp.length : 0,
       viruses: (function () { var Pa = phx(S, a), k0 = patchOf(a.x, a.y), o = []; for (var v = 0; v < S.vir.length; v++) { var mm = doorMatch(Pa, S.vir[v]); if (mm > 0.01 && S.vp[v][k0] >= 1) o.push({ id: S.vir[v].id, fit: mm, n: S.vp[v][k0], door: S.vir[v].door >= 0 ? DOOR_NAMES[S.vir[v].door] : 'pump', remembered: !!(a.sp && a.sp.indexOf(S.vir[v].id) >= 0) }); } return o; })(), sleeping: a.pro ? (a.pro[1] >= 0 ? DOOR_NAMES[a.pro[1]] : 'pump') : null,
       body: (function () { var Pb = phx(S, a), b = Pb.body || bodyOf(Pb); return { D: b.D, cells: b.cells, multi: b.multi, len: b.len, sf: b.sf, upright: b.upright, life: b.life, elong: Pb.F[FI.ELONG], wall: Pb.F[FI.WALL] }; })(),
       genes: P.genes.map(function (gn) { var best = null, bv = 0; for (var f in gn.acts) if (gn.acts[f] > bv) { bv = gn.acts[f]; best = +f; }
-        return { at: gn.at, len: gn.len, strength: gn.strength, func: best, act: bv, prot: gn.prot,
+        return { at: gn.at, len: gn.len, strength: gn.strength, func: best, act: bv, prot: gn.prot, ph: PHYS ? physSummary(gn.prot) : null, acts: gn.acts,
           reg: gn.reg ? { sw: gn.reg.sw, repress: gn.reg.repress } : null, enz: gn.enz ? { name: RXP[gn.enz.r].name || null, text: RXP[gn.enz.r].text } : null, neu: gn.neu ? neuText(gn.neu, gn.neuIdx) : null, ctl: gn.ctl.map(function (c) { return { sw: c.sw, repress: c.repress }; }) }; })
     };
   }
