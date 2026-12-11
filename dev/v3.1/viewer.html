@@ -1734,7 +1734,7 @@ async function splitOldMoments() {   // older versions kept every world's moment
 // Watching the live pond: the moments the PC recorded, published with the snapshot (the newest few playable, the rest as text)
 var liveMoments = [];
 function fetchLiveMoments(j) {
-  fetch('live/' + j.file.replace(/\.evo$/, '') + '-moments.json?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
+  fetch('live/' + (j.moments || j.file.replace(/\.evo$/, '') + '-moments.json') + '?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
     .then(function (d) { if (!d || !d.moments) return; liveMoments = d.moments.map(function (m) { m.live = true; return m; }); mergeLive(); }).catch(function () {});
 }
 function mergeLive() {
@@ -2124,6 +2124,12 @@ if (WATCH) { // ?watch: the live pond — the newest snapshot published from the
     LIVE = j; fetchLiveMoments(j);
     return fetch('live/' + j.file + '?' + j.saved, { cache: 'no-store' });
   }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(load).catch(function (e) { document.getElementById('startMsg').innerHTML = 'The live pond (' + LIVE_LABEL + ') is not available right now (' + e.message + '). The earlier world, Pond 2, can still be watched <a href="v1/?watch" style="color:#7fe0c8">here</a>.'; buildStartup(); });
+  setInterval(function () { if (!LIVE || !F || replaying) return;
+    fetch('live/' + LIVE_POND + '.json?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j || j.saved === LIVE.saved) return; fetchLiveMoments(j);
+      if (j.t > F.t + 3600) { var tb = document.getElementById('catchUp'); if (!tb) { tb = document.createElement('button'); tb.id = 'catchUp'; tb.style.cssText = 'position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:30;background:#7fe0c8;color:#04141a;border:0;border-radius:16px;padding:6px 14px;font-size:13px;cursor:pointer'; document.body.appendChild(tb); }
+        tb.textContent = 'The live pond has moved ahead to ' + clockParts(j.t).main + ' — catch up'; tb.onclick = function () { location.reload(); }; }
+      else LIVE = j; }).catch(function () {}); }, 600000);
 } else if (VIEW_ONLY) { // ?load=<url of an .evo file>: open that world to watch (nothing is saved)
   var lu = decodeURIComponent(location.search.match(/[?&]load=([^&]+)/)[1]);
   document.getElementById('startMsg').textContent = 'Loading ' + lu + '…';
