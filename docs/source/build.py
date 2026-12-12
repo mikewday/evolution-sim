@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 # Builds the Primordial Pond documentation (HTML -> PDF with Chromium).
 import json, html, datetime
+SITE = 'https://evolution-sim-c7g.pages.dev'   # the public site: change this one line when a custom domain is added
+BACKUP = 'https://mikewday.github.io/evolution-sim'
 
 F = json.load(open('funcs.json'))
 E = html.escape
@@ -97,23 +99,22 @@ SVG_COVER = """<svg class='bg' viewBox='0 0 850 1100' preserveAspectRatio='xMidY
 <path d='M0 560 Q 212 552 425 560 T 850 560' stroke='#7fe0c8' stroke-width='1.2' fill='none' opacity='.6'/>
 </svg>"""
 
-SVG_ARCH = """<svg viewBox='0 0 720 300' xmlns='http://www.w3.org/2000/svg' font-family='Inter' font-size='11'>
+SVG_ARCH = """<svg viewBox='0 0 720 310' xmlns='http://www.w3.org/2000/svg' font-family='Inter' font-size='11'>
 <defs><marker id='ar' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto'><path d='M0 0 L10 5 L0 10 z' fill='#2a9d8f'/></marker></defs>
-<rect x='10' y='20' width='210' height='250' rx='10' fill='#eef7f5' stroke='#2a9d8f'/>
+<rect x='10' y='20' width='220' height='270' rx='10' fill='#eef7f5' stroke='#2a9d8f'/>
 <text x='24' y='42' font-weight='700' fill='#0f3d3a' font-size='12'>Your PC (“tiny”), Chrome</text>
-<rect x='26' y='56' width='178' height='62' rx='7' fill='#fff' stroke='#9cc9c0'/><text x='36' y='76' font-weight='650' fill='#0f3d3a'>Pond 5 page (?pond=5)</text><text x='36' y='92' fill='#4e6266' font-size='10'>engine runs here, 4 CPU cores</text><text x='36' y='107' fill='#4e6266' font-size='10'>the one official world</text>
-<rect x='26' y='136' width='178' height='118' rx='7' fill='#fff' stroke='#9cc9c0'/><text x='36' y='156' font-weight='650' fill='#0f3d3a'>Documents\\evolution-sim\\</text><text x='36' y='172' fill='#4e6266' font-size='10'>saves-pond5\\latest.evo  (every 5 min)</text><text x='36' y='187' fill='#4e6266' font-size='10'>previous.evo, history-*.evo</text><text x='36' y='202' fill='#4e6266' font-size='10'>moments\\*.evoclip + moments.json</text><text x='36' y='222' fill='#4e6266' font-size='10'>evolution-sim-versions\\  (every</text><text x='36' y='236' fill='#4e6266' font-size='10'>engine version kept)</text>
-<line x1='115' y1='118' x2='115' y2='134' stroke='#2a9d8f' stroke-width='1.6' marker-end='url(#ar)'/>
-<rect x='265' y='92' width='170' height='100' rx='10' fill='#fdf6ea' stroke='#e9a23b'/>
-<text x='278' y='114' font-weight='700' fill='#7a4c0c' font-size='12'>Scheduled task</text><text x='278' y='132' fill='#6b5530' font-size='10'>every 6 hours (1:17, 7:17 …)</text><text x='278' y='148' fill='#6b5530' font-size='10'>reads the newest save + the</text><text x='278' y='162' fill='#6b5530' font-size='10'>8 newest clips, checks the</text><text x='278' y='176' fill='#6b5530' font-size='10'>ledger, publishes</text>
-<line x1='206' y1='190' x2='262' y2='160' stroke='#2a9d8f' stroke-width='1.6' marker-end='url(#ar)'/>
-<rect x='480' y='20' width='230' height='120' rx='10' fill='#eef3fb' stroke='#5b8fd6'/>
-<text x='494' y='42' font-weight='700' fill='#1d3f70' font-size='12'>GitHub: mikewday/evolution-sim</text><text x='494' y='60' fill='#3f5675' font-size='10'>index.html  (the app + engine)</text><text x='494' y='75' fill='#3f5675' font-size='10'>live/pond5.evo, pond5.json</text><text x='494' y='90' fill='#3f5675' font-size='10'>live/pond5-moments.json + clips</text><text x='494' y='105' fill='#3f5675' font-size='10'>v1/ v2.1/ v2.2/ v2.3/  (archives)</text><text x='494' y='120' fill='#3f5675' font-size='10'>docs/  LICENSE  README</text>
-<line x1='436' y1='130' x2='478' y2='100' stroke='#2a9d8f' stroke-width='1.6' marker-end='url(#ar)'/>
-<rect x='480' y='170' width='230' height='100' rx='10' fill='#f4f0fb' stroke='#8a6fd1'/>
-<text x='494' y='192' font-weight='700' fill='#3d2a73' font-size='12'>Visitors (phone / desktop)</text><text x='494' y='210' fill='#4f4470' font-size='10'>…/evolution-sim/?watch</text><text x='494' y='225' fill='#4f4470' font-size='10'>download the snapshot and play it</text><text x='494' y='240' fill='#4f4470' font-size='10'>forward in their own browser —</text><text x='494' y='255' fill='#4f4470' font-size='10'>identical to the PC (deterministic)</text>
-<line x1='595' y1='141' x2='595' y2='168' stroke='#2a9d8f' stroke-width='1.6' marker-end='url(#ar)'/>
-<text x='604' y='159' fill='#2a9d8f' font-size='9.5'>GitHub Pages</text>
+<rect x='26' y='56' width='188' height='62' rx='7' fill='#fff' stroke='#9cc9c0'/><text x='36' y='76' font-weight='650' fill='#0f3d3a'>Pond 6 tab (?pond=6), pinned</text><text x='36' y='92' fill='#4e6266' font-size='10'>engine v3.1 runs here, all cores</text><text x='36' y='107' fill='#4e6266' font-size='10'>resumes by itself after a restart</text>
+<rect x='26' y='136' width='188' height='62' rx='7' fill='#fff' stroke='#9cc9c0'/><text x='36' y='156' font-weight='650' fill='#0f3d3a'>Documents\\evolution-sim\\</text><text x='36' y='172' fill='#4e6266' font-size='10'>saves-pond6\\latest.evo (every 5 min)</text><text x='36' y='187' fill='#4e6266' font-size='10'>saves-pond6\\moments\\ (clips)</text>
+<rect x='26' y='214' width='188' height='62' rx='7' fill='#fdf6ea' stroke='#e9a23b'/><text x='36' y='234' font-weight='650' fill='#7a4c0c'>Windows scheduled task</text><text x='36' y='250' fill='#6b5530' font-size='10'>every 30 min: check, then publish</text><text x='36' y='265' fill='#6b5530' font-size='10'>alerts if saving has stopped</text>
+<line x1='120' y1='118' x2='120' y2='134' stroke='#2a9d8f' stroke-width='1.6' marker-end='url(#ar)'/><line x1='120' y1='198' x2='120' y2='212' stroke='#2a9d8f' stroke-width='1.6' marker-end='url(#ar)'/>
+<rect x='280' y='20' width='200' height='120' rx='10' fill='#fff4ea' stroke='#f38020'/>
+<text x='294' y='42' font-weight='700' fill='#8a3d05' font-size='12'>Cloudflare R2 (pond-live)</text><text x='294' y='60' fill='#6b4a30' font-size='10'>every 30 min: new snapshot under</text><text x='294' y='75' fill='#6b4a30' font-size='10'>its own name, then the pointer</text><text x='294' y='90' fill='#6b4a30' font-size='10'>pond6.json; old ones deleted</text><text x='294' y='110' fill='#6b4a30' font-size='10'>+ moments list and 8 clips</text>
+<rect x='280' y='170' width='200' height='120' rx='10' fill='#eef3fb' stroke='#5b8fd6'/>
+<text x='294' y='192' font-weight='700' fill='#1d3f70' font-size='12'>GitHub (mikewday/evolution-sim)</text><text x='294' y='210' fill='#3f5675' font-size='10'>the code; every change redeploys</text><text x='294' y='225' fill='#3f5675' font-size='10'>the Cloudflare site automatically</text><text x='294' y='245' fill='#3f5675' font-size='10'>backup copy of the pond every 6 h</text><text x='294' y='260' fill='#3f5675' font-size='10'>(mikewday.github.io/evolution-sim)</text>
+<line x1='214' y1='240' x2='278' y2='90' stroke='#2a9d8f' stroke-width='1.6' marker-end='url(#ar)'/><line x1='214' y1='250' x2='278' y2='240' stroke='#2a9d8f' stroke-width='1.6' stroke-dasharray='4 3' marker-end='url(#ar)'/>
+<rect x='520' y='90' width='190' height='130' rx='10' fill='#f4f0fb' stroke='#8a6fd1'/>
+<text x='534' y='112' font-weight='700' fill='#43307a' font-size='12'>Visitors (any device)</text><text x='534' y='130' fill='#544a6b' font-size='10'>evolution-sim-c7g.pages.dev</text><text x='534' y='148' fill='#544a6b' font-size='10'>download the snapshot and</text><text x='534' y='163' fill='#544a6b' font-size='10'>play it forward in their browser</text><text x='534' y='183' fill='#544a6b' font-size='10'>“catch up” when the real pond</text><text x='534' y='198' fill='#544a6b' font-size='10'>moves more than an hour ahead</text>
+<line x1='480' y1='80' x2='518' y2='120' stroke='#2a9d8f' stroke-width='1.6' marker-end='url(#ar)'/><line x1='480' y1='220' x2='518' y2='190' stroke='#2a9d8f' stroke-width='1.6' marker-end='url(#ar)'/>
 </svg>"""
 
 SVG_POND = """<svg viewBox='0 0 720 300' xmlns='http://www.w3.org/2000/svg' font-family='Inter' font-size='10.5'>
@@ -197,14 +198,14 @@ SVG_BODY = """<svg viewBox='0 0 720 120' xmlns='http://www.w3.org/2000/svg' font
 <text x='10' y='14' fill='#4e6266'>Bodies are built by genes (cell glue, axis growth, body size, edge / head / tail switches): from 1 cell up to 64 cells.</text>
 </svg>"""
 
-today = datetime.date(2026, 12, 9).strftime('%B %-d, %Y')
+today = datetime.date(2026, 12, 12).strftime('%B %-d, %Y')
 
 H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond — Documentation</title><style>{CSS}</style></head><body>
 
 <section class='cover'>{SVG_COVER}
-<div class='inner'><div class='tag'>Documentation · Engine v2.4 · v3.0 preview</div><h1>Primordial Pond</h1>
+<div class='inner'><div class='tag'>Documentation · Engine v3.1 · Pond 6</div><h1>Primordial Pond</h1>
 <div class='sub'>An open-ended artificial-life simulation: an early-Earth pond, a hydrothermal vent, and DNA-based life that evolves on its own — every atom and joule accounted for.</div></div>
-<div class='foot'><div><b>Michael Day</b><br>developed with Claude (Anthropic) as co-developer</div><div style='text-align:right'>{today}<br>mikewday.github.io/evolution-sim</div></div>
+<div class='foot'><div><b>Michael Day</b><br>developed with Claude (Anthropic) as co-developer</div><div style='text-align:right'>{today}<br>{SITE.split('//')[1]}</div></div>
 </section>
 
 <section>
@@ -218,14 +219,14 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
  ('10','Moments and the record','events, clips, life forms, family tree'),('11','How close to real life','scorecard, benchmarks, remaining differences, next steps'),
  ('12','Pond 5 so far','the official world’s story'),('13','Engine v3 and Pond 6','living mud, physical proteins, learning, the long run'),('14','Versions, files and reference','history, folders, glossary'),('15','License and credits','copyright and permissions')]) + """
 </div>
-<div class='callout' style='margin-top:18pt'><b>About this document.</b> Chapters 1–12 describe engine v2.4 and Pond 5; chapter 13 describes engine v3.1, which the main site has run since 11 December 2026, and the new official world, Pond 6. The live site may have moved on; the code in the repository is the final word on details.</div>
+<div class='callout' style='margin-top:18pt'><b>About this document.</b> The site runs engine v3.1 and the official world is Pond 6 (since 11 December 2026). Chapters 1–3 and the screenshots show the current site and Pond 6; chapters 4–11 explain the simulation’s foundations, first built for engine v2.4; chapter 12 is Pond 5’s story; chapter 13 covers everything new in v3 — living mud, physical proteins, the cell and body views, ancestry, learning brains, explanations of events and the fossil record. The live site may have moved on; the code in the repository is the final word on details.</div>
 </section>
 
 <section class='chapter'>
 <div class='kicker'>Chapter 1</div><h1>At a glance</h1>
 <p class='lede'>Primordial Pond is a slice of an early-Earth pond, simulated in a web browser. Nothing about the life in it is scripted: cells carry real-style DNA, mutate, compete and evolve, and the water around them follows real chemistry and physics.</p>
 <div class='stats'><div class='stat'><div class='n'>8 × 2.4 m</div><div class='l'>pond slice</div></div><div class='stat'><div class='n'>7,680</div><div class='l'>water patches</div></div><div class='stat'><div class='n'>21</div><div class='l'>chemical species</div></div><div class='stat'><div class='n'>38</div><div class='l'>evolvable abilities</div></div><div class='stat'><div class='n'>1 min</div><div class='l'>per step</div></div></div>
-<figure><img class='shot' src='img/desktop.jpg'><figcaption><b>Pond 5 at year 61</b> on a desktop screen: about 3,100 colonies, the sunlit shelf on the left, the vent glowing in the basin, the beach on the right. Magenta and lilac dots are colonies coloured by strain.</figcaption></figure>
+<figure><img class='shot' src='img/p6-desktop.jpg'><figcaption><b>The watch page, Pond 6 at year 64</b> (engine v3.1, 12 December 2026): about 4,000 colonies and 3,750 strains. The vent at the bottom right of the basin feeds the densest crowd; the dim shelf on the left is night-time shallows. The header shows the start and last-update times; the strip under it the latest news. Colours are strains.</figcaption></figure>
 <h3>What makes it different</h3>
 <ul>
 <li><b>Real DNA.</b> Genes start at a promoter, are read with the real genetic code, and a protein’s job comes from its amino-acid sequence. Every ability must evolve by mutation.</li>
@@ -235,9 +236,11 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 </ul>
 <h3>Links</h3>
 <table class='tbl'><tbody>
-<tr><td class='fn'>Watch the live pond</td><td class='mono'>https://mikewday.github.io/evolution-sim/?watch</td></tr>
-<tr><td class='fn'>Main site (start your own world)</td><td class='mono'>https://mikewday.github.io/evolution-sim/</td></tr>
-<tr><td class='fn'>Official world on the PC</td><td class='mono'>https://mikewday.github.io/evolution-sim/?pond=5</td></tr>
+<tr><td class='fn'>Watch the live pond</td><td class='mono'>{SITE}/?watch</td></tr>
+<tr><td class='fn'>Main site (start your own world)</td><td class='mono'>{SITE}/</td></tr>
+<tr><td class='fn'>Official world on the PC (Pond 6)</td><td class='mono'>{BACKUP}/index.html?pond=6</td></tr>
+<tr><td class='fn'>Backup copy of the site</td><td class='mono'>{BACKUP}/</td></tr>
+<tr><td class='fn'>Pond 5 and engine v2.4 (archive)</td><td class='mono'>{BACKUP}/v2.4/</td></tr>
 <tr><td class='fn'>Source code and this document</td><td class='mono'>https://github.com/mikewday/evolution-sim</td></tr>
 <tr><td class='fn'>Older versions</td><td class='mono'>…/evolution-sim/v2.3/  ·  /v2.2/  ·  /v2.1/  ·  /v1/</td></tr>
 </tbody></table>
@@ -269,9 +272,9 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <p><b>Magnifier.</b> Moving the pointer over the pond slows time briefly and shows a magnifying lens; the nearest colony is ringed. Clicking opens it. On a phone, slide a finger: the lens appears just above it, and resting on a colony for one second, then lifting, opens it (a ring fills to show the second). The lens stays a few seconds after lifting so you can also tap inside it.</p>
 <p><b>Colony panel.</b> Shows the strain, its ancestry (mutations since the first ancestor, generation), a live “How it works” diagram of what goes in and comes out, size, stored sugar, energy, age, where it lives, best temperature (set by its proteins), how viruses can infect it, its body plan and the strength of every ability. ◀ ▶ (or the arrow keys) step through all living colonies; <b>Show follow cam</b> keeps a zoomed window on it; <b>Show relatives</b> rings its kin.</p>
 <p><b>Event diamonds.</b> Diamonds mark where recent moments happened — gold for a first, red for a die-off, blue for other news. Click or tap one, or rest the magnifier on it, to replay it.</p>
-</div><figure style='flex:0.72'><img class='shot' src='img/colony-panel.jpg'><figcaption><b>Colony panel</b> with the “How it works” diagram: this strain takes in CO<sub>2</sub>, hydrogen and sunlight and releases organics.</figcaption></figure></div>
+</div><figure style='flex:0.55'><img class='shot' src='img/p6-colony.jpg'><figcaption><b>Colony panel</b> (Pond 6): this strain eats hydrogen and organics, gives off methane and CO<sub>2</sub>, and has an <b>eyespot</b> (the red patch) — it senses light, though with no tail or neurons it cannot act on it yet. “zz” marks a sleeping virus in its DNA.</figcaption></figure></div>
 <h2 style='page-break-before:always'>On a phone</h2>
-<div class='two keep'><figure style='flex:0.38'><img class='shot' src='img/phone.jpg' style='max-height:4.2in;width:auto;max-width:100%'><figcaption><b>Upright:</b> the pond is drawn wider than the screen. The strip at the top shows the whole pond; drag it to pan.</figcaption></figure>
+<div class='two keep'><figure style='flex:0.38'><img class='shot' src='img/p6-phone.jpg' style='max-height:4.2in;width:auto;max-width:100%'><figcaption><b>Upright:</b> the pond is drawn wider than the screen. The strip at the top shows the whole pond; drag it to pan.</figcaption></figure>
 <div>
 <ul>
 <li><b>Panning:</b> drag the strip at the top, or use <b>Shallows</b> and <b>Vent</b> (it becomes <b>Deep</b> once no vent is active). Opening a colony or replaying a moment pans there automatically.</li>
@@ -285,19 +288,19 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <section class='chapter'>
 <div class='kicker'>Chapter 3</div><h1>How the live pond reaches the web</h1>
 <p class='lede'>There is one official world. It runs on the creator’s Windows PC, and the website shows copies of it.</p>
-<figure>{SVG_ARCH}<figcaption><b>The publishing pipeline.</b> The PC runs and saves the world; every six hours a scheduled task publishes the newest snapshot and moments to GitHub; visitors download them and play the world forward themselves.</figcaption></figure>
+<figure>{SVG_ARCH}<figcaption><b>The publishing pipeline.</b> The PC runs and saves the world; every 30 minutes a scheduled task on the PC publishes the newest snapshot and moments to Cloudflare (with a backup copy on GitHub every 6 hours); visitors download them and play the world forward themselves.</figcaption></figure>
 <h2>On the PC</h2>
 <ul>
-<li>The official world, <b>Pond 5</b>, runs in a Chrome tab at <code>?pond=5</code>, using up to four CPU cores for the water and chemistry.</li>
-<li>It saves to <code>Documents\\evolution-sim\\saves-pond5\\</code>: <code>latest.evo</code> every 5 minutes, <code>previous.evo</code>, and <code>history-*.evo</code> copies about every 30 minutes. Saves are gzip-compressed (about 1–2 MB).</li>
-<li>Moments are saved in <code>saves-pond5\\moments\\</code> as <code>.evoclip</code> files plus a <code>moments.json</code> list. Each world keeps its own moments; other worlds’ moments are never mixed in.</li>
-<li>Every engine version is kept in <code>Documents\\evolution-sim-versions\\</code>, and on the site under <code>/v1/</code>, <code>/v2.1/</code>, <code>/v2.2/</code>, <code>/v2.3/</code>.</li>
+<li>The official world, <b>Pond 6</b> (engine v3.1, started 11 December 2026), runs in a pinned Chrome tab at <code>{BACKUP}/index.html?pond=6</code>, using all the PC’s cores. It resumes by itself after a restart or Windows update, refreshes itself once a day, keeps the speed it was last set to (Max), and asks before the tab is closed.</li>
+<li>It saves to <code>Documents\\evolution-sim\\saves-pond6\\</code>: <code>latest.evo</code> every 5 minutes, <code>previous.evo</code>, and <code>history-*.evo</code> copies about every 30 minutes (gzip-compressed, about 3 MB at year 64).</li>
+<li>Moments are saved in <code>saves-pond6\\moments\\</code> as <code>.evoclip</code> files plus a <code>moments.json</code> list with each moment’s explanation. Each world keeps its own moments.</li>
+<li>Every engine version is kept in <code>Documents\\evolution-sim-versions\\</code>, and on the backup site under <code>/v1/</code> to <code>/v2.4/</code>; Pond 5 is archived with v2.4.</li>
 </ul>
 <h2>Publishing</h2>
-<p>A scheduled Claude task runs every 6 hours (1:17, 7:17, 13:17 and 19:17 Eastern). It copies <code>latest.evo</code> and the eight newest moment clips from the PC, runs <code>tools/publish-live.js</code>, and commits <code>live/pond5.evo</code>, <code>live/pond5.json</code>, <code>live/pond5-moments.json</code> and <code>live/pond5-clips/</code> to GitHub. The tool refuses damaged saves and saves whose ledger no longer balances, and the task never changes code or data to make a check pass. If the newest save is more than two hours old, it reports that the pond seems to have stopped instead of publishing.</p>
+<p>A Windows scheduled task on the PC (“Primordial Pond - publish live pond”) runs every 30 minutes. It updates its own copy of the code from GitHub, runs <code>tools/publish-live.js</code> on <code>latest.evo</code> and the eight newest moment clips, then <code>tools/publish-r2.js</code> uploads them to the Cloudflare R2 bucket the site reads from: the snapshot under a new time-stamped name, then the small pointer <code>pond6.json</code> that names it, then older snapshots are deleted (the previous one is kept for anyone mid-download). Every 6 hours it also commits a copy to GitHub as a backup. The tool refuses damaged saves and saves whose ledger no longer balances, and nothing ever changes code or data to make a check pass. If the newest save is more than an hour old, it shows a Windows alert that the pond seems to have stopped instead of publishing; every run is logged in <code>Documents\\evolution-sim\\publish-log.txt</code>. The R2 upload key is kept only on the PC (<code>r2-key.json</code>).</p>
 <h2>Watching</h2>
-<p>A visitor at <code>?watch</code> downloads the snapshot (and the moments list) and runs the same engine in their own browser. Because the simulation is deterministic, their copy unfolds exactly as the PC’s did. The full moments list is shown as text; the eight newest are playable. Moments the visitor’s own copy catches while watching are kept on their device too.</p>
-<div class='callout'><b>Why not stream from the PC?</b> Playing a snapshot forward needs no server, costs nothing to host on GitHub Pages, works for any number of visitors and can never affect the real pond. The trade-off is that the watch page is up to six hours behind; publishing more often would use more Claude usage and grow the repository faster.</div>
+<p>A visitor at <code>{SITE}/?watch</code> downloads the snapshot (and the moments list) and runs the same engine in their own browser. Because the simulation is deterministic, their copy unfolds exactly as the PC’s did. The full moments list is shown with explanations; the eight newest are playable. If they leave the page open and the real pond gets more than an hour ahead, a “catch up” button appears.</p>
+<div class='callout'><b>Why not stream from the PC?</b> Playing a snapshot forward needs no server, costs nothing to host, works for any number of visitors and can never affect the real pond. Snapshots go to Cloudflare R2 rather than GitHub because storage there can be overwritten and deleted: GitHub keeps every version forever, so publishing to it every 30 minutes would grow the repository by about 70 MB a day.</div>
 <h2>Determinism and fingerprints</h2>
 <p>All randomness comes from a seeded generator, and the engine uses its own exact maths routines so every computer gives bit-identical results. Each save carries a fingerprint of the full world state, which is how resumes, replays and engine upgrades are checked: same state and same steps must give the same fingerprint.</p>
 </section>
@@ -414,7 +417,8 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <li><b>Life forms</b> groups colonies by what they can do (for example “light-catching, walled hydrogen carbon-fixer”), with share of life, first appearance and what each evolved from. Extinct forms stay on the record.</li>
 <li><b>Family tree</b> shows every strain with living descendants back to the first ancestor; branch thickness is the number of living colonies, and labels mark where abilities were gained.</li>
 </ul>
-<div class='two'><figure><img class='shot' src='img/lifeforms-crop.jpg'><figcaption><b>Life forms</b> in Pond 5 at year 61.</figcaption></figure><figure><img class='shot' src='img/tree-crop.jpg'><figcaption><b>Living family tree</b>; labels mark gained abilities.</figcaption></figure></div>
+<div class='two'><figure><img class='shot' src='img/p6-lifeforms.jpg'><figcaption><b>Life forms</b> in Pond 6 at year 64: the Living tab, each form with its abilities in plain words.</figcaption></figure><figure><img class='shot' src='img/tree-crop.jpg'><figcaption><b>Living family tree</b> (Pond 5); labels mark gained abilities.</figcaption></figure></div>
+<figure style='width:62%;margin-left:auto;margin-right:auto'><img class='shot' src='img/p6-fossils.jpg'><figcaption><b>The fossil record</b> (Pond 6): extinct forms, newest first, with what was happening in the pond when each died out.</figcaption></figure>
 </section>
 
 <section class='chapter'>
@@ -504,10 +508,14 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 </ul>
 <h2>Cell view</h2>
 <p>In the colony details, “How it works” shows real molecules (ball-and-stick: CO₂, hydrogen, methane, ammonia, phosphate, sugar rings) flowing in and out. <b>⤢ Open cell view</b> opens a full-screen cutaway of the cell, tinted in the strain’s colour, drawn only from what the colony really has: a membrane of two lipid layers (thicker with a toughening protein, with an outer coat if it has a wall); pumps in the membrane with their cargo passing through; pigments with light from the sun; sensors, sticky hairs, pili and tails; enzymes inside turning their own substrates into products; switches, repair and CRISPR proteins near the DNA; and the DNA itself as a twisted loop (a figure eight, as bacterial DNA is supercoiled) with one arc per gene, teal for genes with a job and grey for those without, brighter the more a gene is made. Molecules in the water drift toward or away from the cell at its measured rates. Organics a cell makes collect inside as its food store (shown as sugar rings, more as the store grows). A little seeps out all the time — about 0.7% of the store an hour, halved by a tough membrane — as real microbes release a few percent of the carbon they fix; that leaked organic matter feeds organic-eaters. The rest reaches the water when the cell dies, bursts or is eaten. Each enzyme’s starting molecules dock on their own sides of it, a small flash marks the reaction, and its products leave. The side panel lists every kind of molecule in the view: measured flows (including ammonia, phosphate and sulfide taken in for growth), plus anything else drawn inside the cell; a new kind is added the moment it first appears. Tap any molecule to see its name and what it is doing (for example “carbon dioxide — docking on the carbon-fixing enzyme”); iron atoms are brown, oxygen red. Drag to turn it; tap a part or a gene to see what it does, why it works, and its amino-acid chain with the membrane helix, binding sites, catalytic residues and DNA grip marked. Nothing is drawn that the simulation does not have — the inside looks sparser than a real cell because ribosomes and other housekeeping machinery are not simulated one by one.</p>
+<div class='two'><figure><img class='shot' src='img/p6-cell-protein.jpg'><figcaption><b>Cell view</b> of the strain above: pumps, sticky hairs and toughening proteins in the membrane, enzymes inside, the figure-eight DNA. A tapped enzyme (ringed) shows its protein — the amino-acid chain with its membrane, binding and catalytic parts coloured.</figcaption></figure>
+<figure><img class='shot' src='img/p6-cell-molecule.jpg'><figcaption><b>Tap a molecule</b> to name it: here a carbon dioxide docking on the hydrogen carbon-fixing enzyme. The side panel lists every molecule shown, with measured flows (µmol an hour).</figcaption></figure></div>
 <h2>Body view</h2>
 <p>For a many-celled organism, the cell view opens on the <b>whole body</b> first: its cells arranged by its real body plan (how many, round or long, upright on the floor, with a wall), drawn in the strain’s colour with each part of the body outlined in its own colour — front surface (amber), middle surface, back surface (violet) and core (grey). Swimming tails, pigments and sensors appear on the cells whose part of the body has them switched on. Beside it, each part lists its share of the cells and what it does there. Every cell carries the same DNA; gene switches that read a cell’s position decide what each part does, using the colony’s present surroundings. Tap a cell or a part to open the cell view for that kind of cell: only its switched-on proteins are drawn, and genes switched off there are dimmed on the DNA loop. <b>← Whole body</b> goes back. The engine knows a body’s cell count, shape and the job of each part, not where every cell sits, so the arrangement is drawn from those rules; for very large bodies each dot stands for several cells.</p>
+<figure style='width:80%;margin-left:auto;margin-right:auto'><img class='shot' src='img/p6-body.jpg'><figcaption><b>Body view</b> of a 32-cell colony in Pond 6: cells coloured by region (front, middle and back surface, core). Every cell carries the same DNA; its region decides which genes are switched on.</figcaption></figure>
 <h2>Ancestry</h2>
 <p><b>Ancestry</b> in the cell view traces the chain of strains from the first ancestor to the one you opened, keeping only the steps where its abilities changed. Drag the slider to any step to see that ancestor drawn the same way — its own genes and parts, placed where the colony you opened lives now — with what it gained (green) and lost (red) and when. <b>▶ Play</b> runs forward from the first ancestor, a step every 1.6 seconds; <b>Now</b> returns to the present strain. Marks under the slider show where gains and losses happened.</p>
+<figure style='width:80%;margin-left:auto;margin-right:auto'><img class='shot' src='img/p6-ancestry.jpg'><figcaption><b>Ancestry slider</b> under the cell view: drag (or press Play) to step back through the 24 genetic changes that led to this strain over 3,056 mutations; the cell redraws as it was at each step.</figcaption></figure>
 <h2>Start and update times</h2>
 <p>Under the clock, the header shows when the world was started (date and time on the PC that created it) and, for people watching the live pond, when the snapshot they are watching was taken. Worlds started before this was added show no start time.</p>
 <h2>Tour and ancestry shortcuts</h2>
@@ -529,6 +537,8 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <h2>Why it happened, and the fossil record</h2>
 <p><b>What was happening.</b> Every notable event — a first, a new form, a die-off, an ability fading out, a vent surge — now carries a short explanation built from the pond’s hourly records of the day before: how the population changed, which forms grew or shrank, what ran out or built up in the water (hydrogen, CO₂, oxygen, organics, ammonia, phosphate, methane, sulfide, iron, nitrate, sulfate), how many colonies died and from what (starvation, being eaten, viruses, oxygen, ultraviolet or everyday hazards), and any change in temperature or viruses. It also explains the causes it can measure: for each big change in the water it says who used the substance up or made it (which forms, and what share), how that compared with what the vents supplied, and whether the mud, the air or chemical reactions took some; for forms that crashed it says what they lived on, how far they had boomed, whether all colonies together were using up the vents’ whole supply, and whether a vent surge that fed the boom had just ended. A new form also says what it gained or lost compared with the form it came from. Unnamed metabolisms now get readable names (for example “cell making methane from hydrogen and organics”). In <b>Moments</b>, tap <b>What was happening</b> under any moment; during a replay the caption adds it when the moment arrives. Watchers of the live pond see the same text.</p>
 <p><b>Fossil record.</b> Life forms has two tabs. <b>Living</b> lists the forms alive now. <b>Fossil record</b> lists every form that has died out, newest first, with when it was last seen, its peak, and what was happening in the pond when it vanished. Each extinct form’s genes are kept, so <b>Open its cell</b> and <b>How did it evolve?</b> still work. Rare oddities are kept too: a form is normally recorded once 5 colonies share it, but a form with an ability no recorded form has is kept as soon as it appears, marked <i>rare</i>, so a one-off experiment that dies quickly is not lost.</p>
+<div class='two'><figure style='flex:0.5'><img class='shot' src='img/p6-moments.jpg'><figcaption><b>Moments</b> with “What was happening” opened under a mass die-off: who bloomed, what ran out, and why most of the dead starved.</figcaption></figure>
+<figure><img class='shot' src='img/p6-tour.jpg'><figcaption><b>The tour</b> walks a first-time visitor through the pond, the colony panel and the controls.</figcaption></figure></div>
 <h2>Pond 6: the long run</h2>
 <p>Pond 6 is the official v3.1 world, started on 11 December 2026 at 9:40 AM (seed 20261217) in a pinned Chrome tab on the PC. It saves to <b>Documents\\evolution-sim\\saves-pond6</b> every 5 minutes, and its snapshot and moments are published to the watch page every 6 hours. It is meant to run for months or years, so v3.1 adds:</p>
 <ul>
@@ -540,7 +550,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <p><b>Sensing, honestly labelled:</b> a membrane protein that holds organics, oxygen or light is a sensor — often the same protein as a pump, as some real pumps double as sensors. The cell view marks such proteins with a small receptor and the label “(also senses)”, and tapping one explains what it senses. A colony can only act on what it senses if it has a swimming tail (it steers toward light if it has pigment, otherwise toward oxygen, hydrogen or food, whichever it lives on) or neurons that read it; without either, the inspector says so. An <b>eyespot</b> — the first step toward an eye — is a light sensor with pigment beside it, drawn as a red pigment patch; only that is called an eye.</p>
 <p><b>Speed is remembered:</b> each pond (<code>?pond=N</code>) remembers the speed it was last set to, so the daily refresh, an auto-resume after a restart or a reload keeps it running at that speed — for the official pond, leave it on Max.</p>
 <p><b>Slow speeds:</b> at 1 min/s each simulated minute arrives about once a second; colonies now glide smoothly from one minute's position to the next instead of jumping. (Before this fix, 1 min/s did not advance the world at all — only the drawn bubbles moved.)</p>
-<p><b>Where it lives:</b> the site is served by Cloudflare Pages at <b>evolution-sim-c7g.pages.dev</b> (rebuilt automatically from the GitHub repository) and still by GitHub Pages at mikewday.github.io/evolution-sim as a backup. The PC publishes Pond 6 every 30 minutes to Cloudflare R2: each snapshot is uploaded under its own time-stamped name, then the small pointer file is switched to it, and older snapshots are deleted (the previous one is kept for anyone mid-download), so watchers never see a half-updated pond and no history piles up. GitHub gets a copy every 6 hours. Watchers who leave the page open are offered a “catch up” button when the live pond moves more than an hour ahead of them.</p>
+<p><b>Where it lives:</b> the site is served by Cloudflare Pages at <b>{SITE.split('//')[1]}</b> (rebuilt automatically from the GitHub repository) and still by GitHub Pages at mikewday.github.io/evolution-sim as a backup. The PC publishes Pond 6 every 30 minutes to Cloudflare R2: each snapshot is uploaded under its own time-stamped name, then the small pointer file is switched to it, and older snapshots are deleted (the previous one is kept for anyone mid-download), so watchers never see a half-updated pond and no history piles up. GitHub gets a copy every 6 hours. Watchers who leave the page open are offered a “catch up” button when the live pond moves more than an hour ahead of them.</p>
 <p><b>Site layout:</b> the root of the site is v3.1 (Pond 6 and the watch page); <b>/v2.4/</b> is the archive with Pond 5 (stopped at about year 134, saves kept); <b>/v3-preview/</b> and <b>/v3.1-preview/</b> are the test builds.</p>
 <h2>Still to come</h2>
 <p>The wiring code for the non-chemical senses and the actions is still fixed. Each colony costs about three times as much as in v2.4, and brains with learning another 15%, so a v3.1 world with thousands of colonies runs slower than Pond 5 did.</p>
@@ -599,5 +609,6 @@ for k, v in {'{SVG_ARCH}': SVG_ARCH, '{SVG_POND}': SVG_POND, '{SVG_DNA}': SVG_DN
              '{species_rows}': species_rows, '{func_tables}': func_tables, '{senses}': senses, '{actions}': actions, '{today}': today}.items():
     H = H.replace(k, v)
 assert '{SVG' not in H and '{func' not in H, 'unfilled placeholder'
+H = H.replace('{SITE}', SITE).replace('{BACKUP}', BACKUP)   # sections that are not f-strings
 open('doc.html', 'w').write(H)
 print('ok', len(H))
