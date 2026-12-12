@@ -7,6 +7,8 @@ Runs entirely in the browser (Chrome or Edge). The official world runs on one PC
 folder on that PC (Choose saves folder); visitors who open the page start their own world.
 
 ## Documentation
+**[Visitor’s guide (PDF)](docs/Primordial-Pond-Visitors-Guide.pdf)**: watching the live pond, exploring life, how it works, and starting your own pond.
+
 **[Primordial Pond — Documentation (PDF)](docs/Primordial-Pond-Documentation.pdf)**: how to use the site, how the live pond is
 published, the world, chemistry, DNA and evolution, everything that can evolve, viruses, how close it is to real life, versions,
 files and the license. Its source is in `docs/source/` and it is kept up to date with each change.
