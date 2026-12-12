@@ -1,5 +1,7 @@
 # Evolution Sim — Primordial Pond
 
+**Live site: https://primordialpond.com** — watch the pond at https://primordialpond.com/?watch
+
 An open-ended artificial-life simulation: an early-Earth sea with a hydrothermal vent,
 and DNA-based life evolving in it. Live page: https://mikewday.github.io/evolution-sim/
 
