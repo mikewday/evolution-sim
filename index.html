@@ -4236,6 +4236,8 @@ function cvWire() {
 }
 
 // ---- A quick tour for first-time visitors (also under "Tour") ----
+// share of all life: whole numbers from 1%, up to two decimals below that, and '<0.01%' for the very rarest
+function pctLife(p) { if (p >= 1) return Math.round(p) + '%'; if (p >= 0.01) return (+p.toFixed(p >= 0.1 ? 1 : 2)) + '%'; return p > 0 ? '<0.01%' : '0%'; }
 var TOUR = [   // [target, text, optional action run first, wait (ms) after it]
   [null, '<b>Welcome to Primordial Pond.</b> This is a slice of sea on the early Earth, about 4 billion years ago: no oxygen, no plants, no animals. Everything you will see evolves on its own from one simple microbe. This tour walks through every part of the site — <b>Skip</b> any time.'],
   ['#stage', '<b>The pond.</b> Sunlit shallows on one side, a deep basin with a hot vent on the other. The vent pours out hydrogen and minerals — the first food. Colours in the water show its chemistry and warmth. Drag to move around; pinch or scroll to zoom.'],
@@ -4781,7 +4783,7 @@ function renderForms(d) {
     var h = document.createElement('h4'); h.textContent = f.name; if (f.rare) { var rb = document.createElement('span'); rb.className = 'rare'; rb.textContent = 'rare'; rb.title = 'Never more than a few colonies, kept because it had an ability no other form had'; h.appendChild(rb); } body.appendChild(h);
     var meta = document.createElement('div'); meta.className = 'meta';
     meta.textContent = f.extinct ? 'Extinct — last seen ' + clockParts(f.last).main + ' · peak ' + f.peak.toLocaleString() + ' colonies'
-      : f.n.toLocaleString() + ' colonies · ' + Math.round(f.n / Math.max(1, d.pop) * 100) + '% of all life · ' + f.strains.toLocaleString() + ' strains';
+      : f.n.toLocaleString() + ' colonies · ' + pctLife(f.n / Math.max(1, d.pop) * 100) + ' of all life · ' + f.strains.toLocaleString() + ' strains';
     body.appendChild(meta);
     if (!f.extinct) { var bar = document.createElement('div'); bar.className = 'share'; bar.innerHTML = '<i style="width:' + Math.min(100, f.n / Math.max(1, d.pop) * 100).toFixed(1) + '%"></i>'; body.appendChild(bar); }
     var origin = document.createElement('div'); origin.className = 'meta';
