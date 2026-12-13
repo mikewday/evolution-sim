@@ -3941,7 +3941,7 @@ function cvOpen(d) {
   if (!CV.loop) { CV.loop = true; requestAnimationFrame(cvTick); }
 }
 window.CV = CV; window.cvOpen = cvOpen; window.cvOpenLast = function () { cvOpen(howD); }; window.cvLastD = function () { return howD; }; window.cvFuncs = function () { return E.FUNCS; };
-function cvClose() { if (ANC.on) { ANC.on = false; cvAncStop(); document.getElementById('cvAncBar').style.display = 'none'; } CV.anc = false; CV.on = false; document.getElementById('cellView').style.display = 'none'; }
+function cvClose() { document.getElementById('cvAnc').textContent = 'Ancestry'; if (ANC.on) { ANC.on = false; cvAncStop(); document.getElementById('cvAncBar').style.display = 'none'; } CV.anc = false; CV.on = false; document.getElementById('cellView').style.display = 'none'; }
 function cvUpdate(d) { if (ANC.on && ANC.now && d.id === ANC.now.id) { ANC.now = d; if (CV.anc) return; } if (!CV.on || !CV.base || d.id !== CV.base.id) return; var sel = CV.sel ? CV.sel : null; CV.base = d;
   if (CV.region >= 0 && !(d.regions && d.regions[CV.region])) CV.region = -1;
   if (CV.mode === 'body' && !(d.body && d.body.multi && d.regions)) { cvSetMode('cell', -1); return; }   // it is no longer a many-celled body
@@ -4106,10 +4106,10 @@ function cvDrawBody(g, w, h, t) {
 var ANC = { on: false, req: 0, steps: null, i: -1, play: null, now: null };
 function cvAncOpen() {
   if (ANC.on) { cvAncClose(); return; }
-  ANC.on = true; ANC.now = CV.base; document.getElementById('cvAncBar').style.display = 'block'; document.getElementById('cvAncTxt').textContent = 'Tracing its ancestors…';
+  ANC.on = true; ANC.now = CV.base; document.getElementById('cvAnc').textContent = '✕ End ancestry'; document.getElementById('cvAncBar').style.display = 'block'; document.getElementById('cvAncTxt').textContent = 'Tracing its ancestors…';
   act().postMessage({ cmd: 'lineage', gid: CV.base.gid, id: CV.base.id, req: ++ANC.req });
 }
-function cvAncClose() { ANC.on = false; cvAncStop(); document.getElementById('cvAncBar').style.display = 'none'; if (ANC.now) { CV.anc = false; CV.base = ANC.now; cvSetMode(CV.mode === 'body' && ANC.now.body && ANC.now.body.multi ? 'body' : 'cell', CV.region); } }
+function cvAncClose() { document.getElementById('cvAnc').textContent = 'Ancestry'; ANC.on = false; cvAncStop(); document.getElementById('cvAncBar').style.display = 'none'; if (ANC.now) { CV.anc = false; CV.base = ANC.now; cvSetMode(CV.mode === 'body' && ANC.now.body && ANC.now.body.multi ? 'body' : 'cell', CV.region); } }
 function cvAncStop() { if (ANC.play) { clearInterval(ANC.play); ANC.play = null; document.getElementById('cvPlay').textContent = '▶ Play'; } }
 function cvAncGo(i) {
   var S0 = ANC.steps; if (!S0) return; i = Math.max(0, Math.min(S0.steps.length - 1, i)); ANC.i = i; document.getElementById('cvSlider').value = i;
