@@ -3537,9 +3537,9 @@ function updateText() {
   document.getElementById('clockSub').textContent = cp.season + ' · ' + F.stats.meanT.toFixed(1) + ' °C · ' + speedTxt;
   // when this world was started (wall clock), and for watchers when the snapshot they are seeing was taken on the PC
   if (tnow - (window.lastRunInfo || 0) > 5000) { window.lastRunInfo = tnow;
-    var fmt = function (ms) { return new Date(ms).toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); }, ri = [];
-    if (F.created) ri.push('Started ' + fmt(F.created));
-    if (typeof LIVE !== 'undefined' && LIVE && LIVE.saved) ri.push('Updated ' + fmt(LIVE.saved) + ' (' + ago(LIVE.saved) + ')');
+    var fmtD = function (ms) { return new Date(ms).toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); }, ri = [];
+    if (F.created) ri.push('Started ' + fmtD(F.created));
+    if (typeof LIVE !== 'undefined' && LIVE && LIVE.saved) ri.push('Updated ' + fmtD(LIVE.saved) + ' (' + ago(LIVE.saved) + ')');
     document.getElementById('runInfo').textContent = ri.join(' · '); }
   var cz = F.census;
   var nLive = (F.vents || []).filter(function (vn) { return vn.s > 0; }).length, sunPct = Math.round(E.climate(F.seed, F.t).sun * 100);
@@ -4227,29 +4227,45 @@ function cvWire() {
 }
 
 // ---- A quick tour for first-time visitors (also under "Tour") ----
-var TOUR = [
-  [null, '<b>Welcome to Primordial Pond.</b> This is a slice of sea on the early Earth, about 4 billion years ago: no oxygen, no plants, no animals. Everything you will see evolves on its own from one simple microbe.'],
-  ['#stage', '<b>The pond.</b> Sunlit shallows on one side, a deep basin with a hot vent on the other. The vent pours out hydrogen and minerals — the first food. Colours in the water show its chemistry and warmth.'],
+var TOUR = [   // [target, text, optional action run first, wait (ms) after it]
+  [null, '<b>Welcome to Primordial Pond.</b> This is a slice of sea on the early Earth, about 4 billion years ago: no oxygen, no plants, no animals. Everything you will see evolves on its own from one simple microbe. This tour walks through every part of the site — <b>Skip</b> any time.'],
+  ['#stage', '<b>The pond.</b> Sunlit shallows on one side, a deep basin with a hot vent on the other. The vent pours out hydrogen and minerals — the first food. Colours in the water show its chemistry and warmth. Drag to move around; pinch or scroll to zoom.'],
+  ['#mini', '<b>The map</b> shows the whole pond and the part you are looking at. Tap it to jump there, or use <b>Shallows</b> and <b>Vent</b> to fly to either end.'],
+  ['#clock', '<b>The clock</b> shows pond time (a year here is 36 days of pond life). Underneath: when this world was started and when this snapshot was last updated. Evolution is slow — check back in a day or a week.'],
+  ['#ticker', '<b>The news line</b> shows the latest thing that happened. Tap it to open Moments.'],
   ['#stage', '<b>Each dot is a colony</b> of millions of microbes. Tap or click one to look at it — here is one picked for you.'],
-  ['#cell', '<b>A colony up close.</b> What it takes in and gives off (measured, not guessed), what it is made of, and its genes. <b>◀ ▶</b> steps through other colonies.', function () { tourPick(); }, 1200],
-  ['#cvTop', '<b>The cell view.</b> One of its cells, cut open: the DNA loop, the proteins in the membrane and inside, and molecules moving in and out. Drag to turn it; tap any part or molecule to see what it is.', function () { if (howD) cvOpen(howD); }, 1500],
-  ['#cvAnc', '<b>Ancestry</b> replays how this cell’s line evolved from the first microbe, one mutation at a time. <b>✕ Close</b> takes you back to the pond.'],
-  ['#formsBtn', '<b>Life forms</b> lists every kind of life that has evolved, what it measurably does, and <b>How did it evolve?</b> — a replay of its ancestry, one invention at a time.'],
-  ['#momBtn', '<b>Moments</b> are key events caught automatically — the first of a new metabolism, a die-off, a new kind of body — each with a short replay.'],
-  ['#clock', '<b>The clock</b> shows simulated time (a year here is 36 days of pond life) and when this world was started. Evolution is slow: check back in a day or a week to see what has changed.']
+  ['#cell', '<b>A colony up close.</b> What it takes in and gives off (measured, not guessed), what it is made of, how strongly each gene is switched on, and its DNA. <b>◀ ▶</b> steps through other colonies; <b>How it works</b> animates what flows in and out.', function () { tourPick(); }, 1200],
+  ['#cvTop', '<b>The cell view</b> (from <b>Open cell view</b>): one of its cells, cut open — the DNA loop, the proteins in the membrane and inside, and molecules moving in and out. Drag to turn it.', function () { if (howD) cvOpen(howD); }, 1500],
+  ['#cvInfo', '<b>Tap any part</b> to see the protein behind it: what it does, the amino-acid chain it is built from, and which bits matter (the colour key explains them). Here one is tapped for you.', function () { tourTap('part'); }, 900],
+  ['#cvInfo', '<b>Tap a molecule</b> to name it and see where it is going — food coming in, waste going out, or a molecule docking on an enzyme to be changed.', function () { tourTap('mol'); }, 900],
+  ['#cvAncBar', '<b>Ancestry</b> replays how this cell’s line evolved from the first microbe. <b>▶ Play</b> runs it, the slider moves through time, the ticks mark inventions, and <b>Now</b> jumps back to today.', function () { if (CV.on) cvAncOpen(); }, 1800],
+  ['#cvTop', '<b>Spin</b> turns the cell by itself, <b>Hide labels</b> clears the names, and for many-celled bodies <b>← Whole body</b> shows all its cells together. <b>✕ Close</b> goes back to the pond.'],
+  ['#formsBox', '<b>Life forms</b> lists every kind of life that has evolved: how many colonies, what it measurably does, where it came from. <b>Inspect a member</b> finds one in the pond; <b>How did it evolve?</b> replays its ancestry.', function () { tourTidy(); tourOpen('formsBtn'); }, 1300],
+  ['#ftFossil', '<b>Fossil record</b>: every life form that has died out, with when it lived and why it disappeared. Fossils can be opened in the cell view too.'],
+  ['#moments', '<b>Moments</b> are key events caught automatically — the first of a new metabolism, a takeover, a die-off. <b>Play</b> replays one; <b>What was happening</b> explains its causes. “On PC” clips are kept on the computer running the pond.', function () { tourTidy(); tourOpen('momBtn'); }, 1300],
+  ['#views', '<b>View</b> recolours the water to show one thing at a time: temperature, light, oxygen, hydrogen, other chemicals, viruses and more.', function () { tourTidy(); tourOpen('viewBtn'); }, 700],
+  ['#rewBtn', '<b>⟲ Rewind</b> replays the last few pond-hours exactly as they happened — handy when you just missed something.', function () { tourTidy(); }, 300],
+  ['#treeBtn', '<b>Family tree</b> shows how the living strains are related, branching from the first ancestor.'],
+  ['#side', '<b>Ledger &amp; events</b>: the numbers behind the pond — life, air, water averages, the mud, checks that no matter or energy is created from nothing, and a log of every event.', function () { tourTidy(); tourOpen('info'); }, 900],
+  ['#play', '<b>Pause / play</b>, and <b>Speed</b> next to it, control how fast pond time runs on your screen.', function () { tourTidy(); }, 300],
+  ['#tourBtn', '<b>That’s everything.</b> Run this tour again any time from <b>Tour</b>. Enjoy watching life find its way.']
 ];
 var tourI = -1, tourRan = {}, tourOpened = false;
 // pick a colony for the tour: a typical one (middle of the pack by size), not a random speck
 function tourPick() { if (!F || !F.ids || !F.ids.length) return; var n = F.ids.length, o = []; for (var q = 0; q < n; q++) o.push(q);
   o.sort(function (a, b) { return F.cells[a * 19] - F.cells[b * 19]; }); var q2 = o[Math.floor(n * 0.6)]; tourOpened = true;
   act().postMessage({ cmd: 'inspect', id: F.ids[q2], req: ++inspReq }); }
-function tourTidy() { if (!tourOpened) return; tourOpened = false; if (CV.on) cvClose(); closeCell(); }
+function tourTidy() { if (CV.on) cvClose(); if (tourOpened) { tourOpened = false; closeCell(); }
+  ['formsBox', 'moments', 'treeBox', 'side', 'views'].forEach(function (id) { var e = document.getElementById(id); if (e) e.classList.remove('open'); });
+  var f = document.querySelector('footer'); if (f && f.classList.contains('open')) document.getElementById('moreBtn').onclick(); }
+function tourOpen(id) { var b = document.getElementById(id); if (!b) return; if (b.offsetParent === null) { var f = document.querySelector('footer'); if (f && !f.classList.contains('open')) document.getElementById('moreBtn').onclick(); } setTimeout(function () { b.click(); }, 0); }
+function tourTap(kind) { if (!CV.on) return; var q = kind === 'mol' ? (CV.mpts || []).filter(function (z) { return /dock/.test(z.role || ''); })[0] || (CV.mpts || [])[0] : CV.pts.filter(function (z) { return z.p.k === 'enzyme'; })[0] || CV.pts[0]; if (q) cvPick(q.x, q.y); }
 function tourShow(i) {
   tourWire(); var el = document.getElementById('tour'), box = el.querySelector('.tbox'), ring = el.querySelector('.ring');
   if (i < 0 || i >= TOUR.length) { el.style.display = 'none'; tourI = -1; tourRan = {}; tourTidy(); try { localStorage.setItem('pp-tour3', '1'); } catch (e) {} return; }
   if (TOUR[i][2] && !tourRan[i]) { tourRan[i] = 1; tourI = i; el.style.display = 'none'; TOUR[i][2](); setTimeout(function () { if (tourI === i) tourShow(i); }, TOUR[i][3] || 900); return; }
-  if (TOUR[i][0] === '#formsBtn' || TOUR[i][0] === '#momBtn' || TOUR[i][0] === '#clock') tourTidy();
-  if ((TOUR[i][0] === '#cvTop' || TOUR[i][0] === '#cvAnc') && !CV.on) return tourShow(i + 1);
+  if (/^#cv/.test(TOUR[i][0] || '') && !CV.on) return tourShow(i + 1);
+  if (TOUR[i][0]) { var tg0 = document.querySelector(TOUR[i][0]); if (tg0 && tg0.offsetParent === null && tg0.closest('footer')) { var f0 = document.querySelector('footer'); if (!f0.classList.contains('open')) document.getElementById('moreBtn').onclick(); } }
   tourI = i; el.style.display = 'block'; var step = TOUR[i], tgt = step[0] ? document.querySelector(step[0]) : null, r = tgt && tgt.offsetParent !== null ? tgt.getBoundingClientRect() : null;
   if (tgt && tgt.id === 'formsBtn' || tgt && tgt.id === 'momBtn') { if (r && (!r.width)) r = null; }
   box.querySelector('.ttxt').innerHTML = step[1]; box.querySelector('.tnext').textContent = i === TOUR.length - 1 ? 'Done' : 'Next';
