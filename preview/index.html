@@ -165,7 +165,7 @@
 #cvCanvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 #cvTop{position:absolute;left:12px;top:10px;right:12px;display:flex;gap:8px;align-items:center;pointer-events:none}
 #cvTop b{font-size:15px;flex:1;text-shadow:0 1px 3px #000}
-#cvTop button{pointer-events:auto}#cvTop{flex-wrap:wrap;row-gap:6px}#cvClose{order:-1}#cvTop b{order:-2}
+#cvTop button{pointer-events:auto}#cvTop{flex-wrap:wrap;row-gap:6px;z-index:5}#cvTop button{position:relative;z-index:6;touch-action:manipulation}#cvClose{order:-1}#cvTop b{order:-2}
 @media (max-width:760px){#cvTop b{flex:1 1 calc(100% - 100px)}#cvTop button{padding:5px 8px}}
 #closeMoments,#closeForms,#refreshForms{position:sticky;top:0;z-index:5;background:#10222a}
 #cell .cellbar{position:sticky;top:-12px;margin-top:-12px;padding-top:12px;padding-bottom:4px;background:#0a1216;z-index:5}
@@ -4211,7 +4211,7 @@ function cvWire() {
   c.addEventListener('pointermove', function (e) { if (!CV.drag) return; var dx = e.clientX - CV.drag.x, dy = e.clientY - CV.drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) CV.drag.moved = true;
     CV.yaw = CV.drag.yaw + (dx - dy * 0.3) * 0.008; });
   c.addEventListener('pointerup', function (e) { var r = c.getBoundingClientRect(); if (CV.drag && !CV.drag.moved) cvPick(e.clientX - r.left, e.clientY - r.top); else CV.auto = false; CV.drag = null; });
-  document.getElementById('cvClose').onclick = cvClose;
+  document.getElementById('cvClose').onclick = cvClose; ['cvClose', 'cvAnc'].forEach(function (id) { var b0 = document.getElementById(id); b0.addEventListener('touchend', function (e) { e.preventDefault(); e.stopPropagation(); b0.onclick ? b0.onclick(e) : b0.click(); }, { passive: false }); });
   document.getElementById('cvBack').onclick = function () { cvSetMode('body'); };
   document.getElementById('cvAnc').onclick = cvAncOpen;
   document.getElementById('cvSlider').oninput = function (e) { cvAncStop(); cvAncGo(+e.target.value); };
