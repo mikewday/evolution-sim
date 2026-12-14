@@ -36,6 +36,7 @@ Every change goes to the test address (primordialpond.com/preview/) first and go
 - Art exhibit: exhibit mode (full screen, no buttons, slow camera, captions), signed print editions of family trees and timelines, commissioned ponds; artist statement and image page.
 
 ## 6. Housekeeping
+- Many-celled colonies: draw the cell cluster at the same overall size as any colony with the same amount of life, cells packed like one body; explain "dot size = how much life the colony holds" in the tour and colony panel.
 - Big numbers read naturally: "21.4 trillion" instead of "21444.4 billion" (virus count and similar).
 - History-save cleanup on the PC (keep recent copies plus one a day).
 - Expose curated "on PC" moment clips (firsts, takeovers, big die-offs; about 300 clips).
