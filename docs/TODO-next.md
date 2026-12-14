@@ -4,7 +4,7 @@ Every change goes to the test address (primordialpond.com/preview/) first and go
 
 ## ORDER OF WORK (each step: test address → review → approve → live, one at a time)
 1. Quick fixes: big numbers as "21.4 trillion"; "Feeds on the remains of the dead" → "Feeds on dead organisms"; "1 colonies / 1 strains" → "1 colony / 1 strain"; many-celled colonies sized like any colony with the same amount of life; "dot size = how much life" note.
-2. Species names saved by the engine (used everywhere) + colour by species as the default view, abilities drawn as features (green specks = photosynthesis, purple rim = pigment, tail = swimming, red eyespot = sensing, jagged edge = predator, shown when zoomed in), legend strip with tap-to-highlight; colours must be clearly different from each other yet work well together (artistic, colour-blind friendly; see the year-63 mock-up); user chose palette A "Reef" (#3fb6c4 #f28f6b #f2c14e #8fd16a #c77dda #5b8def #f06c9b #e8e3a1 #7ad1b4), kept as bright as today's colours, with some pop for newcomers; final look judged on the test build; View options "Light use" (today's colouring) and "Family line".
+2. Species names saved by the engine (used everywhere) + colour by species as the default view, abilities drawn as features (green specks = photosynthesis, purple rim = pigment, tail = swimming, red eyespot = sensing, jagged edge = predator, shown when zoomed in), legend strip with tap-to-highlight; colours must be clearly different from each other yet work well together (artistic, colour-blind friendly; see the year-63 mock-up); user chose palette A "Reef" (#3fb6c4 #f28f6b #f2c14e #8fd16a #c77dda #5b8def #f06c9b #e8e3a1 #7ad1b4), kept as bright as today's colours, with some pop for newcomers; final look judged on the test build; View options "Light use" (today's colouring) and "Family line". View menu gets two sections: "Water" (Natural, temperature, light, oxygen…) and "Life — colour by" (Species [default], Light use, Family line); each remembered separately.
 3. Population booms as moments; die-off replays circle colonies as they die.
 4. History view inside the app (preview 2 design), replacing the Moments button; "Now: era · year" line.
 5. Family tree rework as a History tab.
@@ -50,6 +50,7 @@ Every change goes to the test address (primordialpond.com/preview/) first and go
 - Art exhibit: exhibit mode (full screen, no buttons, slow camera, captions), signed print editions of family trees and timelines, commissioned ponds; artist statement and image page.
 
 ## 6. Housekeeping
+- Cloudflare: turn on "Always Use HTTPS" (user's dashboard). New domain may be blocked by work-network filters until categorised.
 - Many-celled colonies: draw the cell cluster at the same overall size as any colony with the same amount of life, cells packed like one body; explain "dot size = how much life the colony holds" in the tour and colony panel.
 - Big numbers read naturally: "21.4 trillion" instead of "21444.4 billion" (virus count and similar).
 - History-save cleanup on the PC (keep recent copies plus one a day).
