@@ -4,7 +4,7 @@ Every change goes to the test address (primordialpond.com/preview/) first and go
 
 ## ORDER OF WORK (each step: test address → review → approve → live, one at a time)
 1. Quick fixes: big numbers as "21.4 trillion"; many-celled colonies sized like any colony with the same amount of life; "dot size = how much life" note.
-2. Species names saved by the engine (used everywhere) + colour by species as the default view, abilities drawn as features (green specks = photosynthesis, purple rim = pigment, tail = swimming, red eyespot = sensing, jagged edge = predator, shown when zoomed in), legend strip with tap-to-highlight; View options "Light use" (today's colouring) and "Family line".
+2. Species names saved by the engine (used everywhere) + colour by species as the default view, abilities drawn as features (green specks = photosynthesis, purple rim = pigment, tail = swimming, red eyespot = sensing, jagged edge = predator, shown when zoomed in), legend strip with tap-to-highlight; colours must be clearly different from each other yet work well together (artistic, colour-blind friendly; see the year-63 mock-up); View options "Light use" (today's colouring) and "Family line".
 3. Population booms as moments; die-off replays circle colonies as they die.
 4. History view inside the app (preview 2 design), replacing the Moments button; "Now: era · year" line.
 5. Family tree rework as a History tab.
