@@ -1561,7 +1561,7 @@ var EvoSim = (function () {
   var WHYN = { H2: 'hydrogen', CO2: 'CO₂', O2: 'oxygen', DOM: 'dissolved organics', NH3: 'ammonia', PO4: 'phosphate', CH4: 'methane', H2S: 'hydrogen sulfide', Fe: 'dissolved iron', NO3: 'nitrate', SO4: 'sulfate' };
   var WHY_MIN = { H2: 1e-6, CO2: 1e-5, O2: 1e-7, DOM: 1e-6, NH3: 1e-6, PO4: 1e-7, CH4: 1e-6, H2S: 1e-6, Fe: 1e-7, NO3: 1e-7, SO4: 1e-6 };
   function formPlural(nm) { var l = nm.charAt(0).toLowerCase() + nm.slice(1); return /→|[^a-z]$|s$| from /.test(l) ? 'colonies of “' + l + '”' : l + 's'; }
-  function formLabel(S, sg) { var f = S.forms[sg]; return f ? formPlural(f.name) : 'other forms'; }
+  function formLabel(S, sg) { var f = S.forms[sg]; return f ? (f.sp || formPlural(f.name)) : 'other forms'; }
   function whyText(S) {
     var D = S.dcs; if (!D || D.length < 2) return null;
     var now = D[D.length - 1], old = D[0];
@@ -2279,7 +2279,7 @@ var EvoSim = (function () {
       }
       if (f) { var rt = roleText(roleOf(c2.io)); if (rt) f.role = rt; f.n = c2.n; f.strains = Object.keys(c2.strains).length; f.B = c2.B; f.last = S.t; f.ex = c2.ex; if (c2.n > f.peak) f.peak = c2.n; if (f.extinct) { f.extinct = false; } if (f.said && f.n >= 20) f.said = false; }   // a real comeback: its next end is news again
     }
-    for (var k in reg) if (!cur[k] || cur[k].n === 0) { if (!reg[k].extinct && reg[k].n > 0) { reg[k].extinct = true; reg[k].n = 0; reg[k].strains = 0; reg[k].died = whyText(S) || null; if (reg[k].peak >= 20 && !reg[k].said) { reg[k].said = true; log(S, formPlural(reg[k].name).replace(/^./, function (x) { return x.toUpperCase(); }) + ' have died out.', 'event'); } } }   // once — not each time a few stragglers blink in and out
+    for (var k in reg) if (!cur[k] || cur[k].n === 0) { if (!reg[k].extinct && reg[k].n > 0) { reg[k].extinct = true; reg[k].n = 0; reg[k].strains = 0; reg[k].died = whyText(S) || null; if (reg[k].peak >= 20 && !reg[k].said) { reg[k].said = true; log(S, (reg[k].sp ? reg[k].sp + ' (' + reg[k].spd + ') has died out' : formPlural(reg[k].name).replace(/^./, function (x) { return x.toUpperCase(); }) + ' have died out') + '.', 'event'); } } }   // once — not each time a few stragglers blink in and out
   }
 
   // ---------- Species names: a permanent scientific-style name for every life form, given once ----------
@@ -2425,6 +2425,15 @@ var EvoSim = (function () {
     // a die-off: population down 40% from its level a day ago
     var dayAgo = null; for (i = S.hist.length - 1; i >= 0; i--) if (S.t - S.hist[i][0] >= DAY) { dayAgo = S.hist[i]; break; }
     if (dayAgo && dayAgo[1] > 200 && n < dayAgo[1] * 0.4 && S.t - (S.lastDieOff || -1e12) > 3 * DAY) { S.lastDieOff = S.t; dieOffNews(S, n, dayAgo[1]); }
+    // a population boom: the whole pond at least doubles in a day (news only — it changes nothing)
+    if (dayAgo && dayAgo[1] >= 100 && n >= dayAgo[1] * 2 && S.t - (S.lastBoom || -1e12) > 3 * DAY) { S.lastBoom = S.t;
+      log(S, 'Population boom: colonies more than doubled in a day, from ' + dayAgo[1].toLocaleString() + ' to ' + n.toLocaleString() + '.', 'event'); var eb = S.events[S.events.length - 1]; if (eb) eb.why = whyText(S) || null; }
+    // a species boom: one species at least doubles in a day and gains 30+ colonies (one a day at most, each species once in 10 days)
+    if (S.dcs && S.t - (S.lastSpBoom || -1e12) > DAY) { var fcOld = null; for (i = S.dcs.length - 1; i >= 0; i--) if (S.t - S.dcs[i][0] >= DAY - 1) { fcOld = S.dcs[i][3]; break; }
+      if (fcOld) { var bestB = null, bestG = 0; for (var fkb in S.forms) { var fb = S.forms[fkb], o0 = fcOld[fkb] || 0;
+          if (!fb.extinct && o0 >= 10 && fb.n >= 2 * o0 && fb.n - o0 >= 30 && fb.n - o0 > bestG && S.t - (fb.boomT || -1e12) > 10 * DAY) { bestG = fb.n - o0; bestB = [fb, o0]; } }
+        if (bestB) { S.lastSpBoom = S.t; bestB[0].boomT = S.t;
+          log(S, 'Species boom: ' + (bestB[0].sp || formPlural(bestB[0].name)) + ' spread from ' + bestB[1] + ' to ' + bestB[0].n + ' colonies in a day.', 'event'); var es = S.events[S.events.length - 1]; if (es) es.why = whyText(S) || null; } } }
     if (S.atm[IDX.O2] / AIR_MMOL > 1e-5 && !S.firsts.o2air) { S.firsts.o2air = 1; log(S, 'Oxygen is building up in the air for the first time.', 'first'); }
     // forget lineage records that no living cell descends from (keeps saves small)
     if (S.step % 1440 === 0) pruneGeno(S);
@@ -2638,7 +2647,7 @@ var EvoSim = (function () {
       chemv: CHEMV, storming: S.storming || 0, ldrift: S.ldrift || null, clT: S.clT ? Array.from(S.clT.entries()).map(function (e) { return [e[0]].concat(e[1]); }) : [], glow: (function () { var o = []; for (var q = 0; q < N; q++) if (S.glow[q]) o.push(q, S.glow[q]); return o; })(), rs: S.rs.a, gs: S.gs === undefined ? null : S.gs, base: S.base, ocean: Array.from(S.ocean), crustC: Array.from(S.crustC), atmC: Array.from(S.atmC), oceanC: Array.from(S.oceanC), flowA: S.flowA || 0, fp: fingerprint(S), saved: Date.now(),
       grid: [NX, NY, NS],
       life: {
-        seeded: S.lifeSeeded, createdAt: S.createdAt || null, dc: S.dc || null, dcs: S.dcs || null, daily: S.daily || null, formK: S.formK || 0, dayRec: S._dayRec === undefined ? null : S._dayRec, nextVir: S.nextVir || 0, vmutT: S.vmutT || null, vir: (S.vir || []).map(function (v) { return [v.id, v.rec, v.parent, v.t, v.n || 0, v.door, v.temp || 0, v.cargo || null]; }), vp: (S.vp || []).map(function (arr) { var o = []; for (var q = 0; q < N; q++) if (arr[q]) o.push(q, arr[q]); return o; }), hasPred: !!S.hasPred, hasConj: !!S.hasConj, hasComp: !!S.hasComp, hasBrain: !!S.hasBrain, edna: (S.edna || []).map(function (f) { return [f.k, f.t, packSeq(f.seq)]; }), nextGeno: S.nextGeno, nextAgent: S.nextAgent, nextCluster: S.nextCluster, forms: S.forms, hist: S.hist, stats: S.stats, lastDieOff: S.lastDieOff || null,
+        seeded: S.lifeSeeded, createdAt: S.createdAt || null, dc: S.dc || null, dcs: S.dcs || null, daily: S.daily || null, formK: S.formK || 0, dayRec: S._dayRec === undefined ? null : S._dayRec, nextVir: S.nextVir || 0, vmutT: S.vmutT || null, vir: (S.vir || []).map(function (v) { return [v.id, v.rec, v.parent, v.t, v.n || 0, v.door, v.temp || 0, v.cargo || null]; }), vp: (S.vp || []).map(function (arr) { var o = []; for (var q = 0; q < N; q++) if (arr[q]) o.push(q, arr[q]); return o; }), hasPred: !!S.hasPred, hasConj: !!S.hasConj, hasComp: !!S.hasComp, hasBrain: !!S.hasBrain, edna: (S.edna || []).map(function (f) { return [f.k, f.t, packSeq(f.seq)]; }), nextGeno: S.nextGeno, nextAgent: S.nextAgent, nextCluster: S.nextCluster, forms: S.forms, hist: S.hist, stats: S.stats, lastDieOff: S.lastDieOff || null, lastBoom: S.lastBoom || null, lastSpBoom: S.lastSpBoom || null,
         agents: S.agents.map(function (a) { var q = [a.x, a.y, a.B, a.D, a.E, a.g, a.gen, a.born, a.att, a.dir, a.id, a.cl || 0]; var x = a.sp || a.pro;
           if (a.lw || a.pe !== undefined) { q.push(a.nm || 0, a.sym, a.sp || 0, a.pro || 0, a.lw || 0, a.pe === undefined ? null : a.pe); return q; }   // v3.1: learned connections and last energy
           if (a.nm || a.sym >= 0 || x) q.push(a.nm || 0); if (a.sym >= 0 || x) q.push(a.sym); if (x) q.push(a.sp || 0); if (a.pro) q.push(a.pro); return q; }),
@@ -2682,7 +2691,7 @@ var EvoSim = (function () {
     // The current field is rebuilt every 10 steps; saves are only made on those boundaries, so rebuild it now.
     if (S.step % 10 === 0) { buildFlow(S); }
     if (h.life) {
-      var lf = h.life; S.lifeSeeded = lf.seeded; S.createdAt = lf.createdAt || null; S.nextGeno = lf.nextGeno; S.hist = lf.hist; S.stats = lf.stats; S.lastDieOff = lf.lastDieOff || undefined;
+      var lf = h.life; S.lifeSeeded = lf.seeded; S.createdAt = lf.createdAt || null; S.nextGeno = lf.nextGeno; S.hist = lf.hist; S.stats = lf.stats; S.lastDieOff = lf.lastDieOff || undefined; S.lastBoom = lf.lastBoom || undefined; S.lastSpBoom = lf.lastSpBoom || undefined;
       S.geno = {}; lf.geno.forEach(function (g) { S.geno[g[0]] = { seq: unpackSeq(g[1]), parent: g[2], t: g[3], n: g[4], hue: g[5] }; });
       S.nextAgent = lf.nextAgent || 0; S.hasPred = !!lf.hasPred; S.hasConj = !!lf.hasConj; S.hasComp = !!lf.hasComp; S.hasBrain = !!lf.hasBrain; S.edna = (lf.edna || []).map(function (f) { return { k: f[0], t: f[1], seq: unpackSeq(f[2]) }; }); S.nextCluster = lf.nextCluster || 0; S.forms = lf.forms || {};
       S.agents = lf.agents.map(function (q) { var a = mkAgent(q[10] !== undefined ? q[10] : S.nextAgent++, q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7], q[8], q[9], q[11] || 0); if (q[12]) a.nm = q[12]; if (q[13] !== undefined) a.sym = q[13]; if (q[14]) a.sp = q[14]; if (q[15]) a.pro = q[15]; if (q[16]) a.lw = q[16]; if (q[17] !== undefined && q[17] !== null) a.pe = q[17]; return a; });

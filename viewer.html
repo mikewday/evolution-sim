@@ -317,7 +317,7 @@ var workerSrc = document.getElementById('simcode').textContent + '\n(' + functio
     EvoSim.pack(buf).then(function (z) { meta.type = 'save'; meta.buf = z; postMessage(meta, [z]); saving = false; });
   }
   function snapshot() { ring.push({ step: S.step, t: S.t, buf: EvoSim.serialize(S) }); if (ring.length > RING_KEEP) ring.shift(); }
-  function isMoment(e) { return e.kind === 'first' || e.kind === 'ledger' || (e.kind === 'earth' && !/starting to fade|planet is cooling|Land is rising/.test(e.msg)) || (e.kind === 'event' && /die-off|extinct|Fading out|Comeback/.test(e.msg)); }
+  function isMoment(e) { return e.kind === 'first' || e.kind === 'ledger' || (e.kind === 'earth' && !/starting to fade|planet is cooling|Land is rising/.test(e.msg)) || (e.kind === 'event' && /die-off|extinct|Fading out|Comeback|boom/.test(e.msg)); }
   function checkMoments() {
     var ev = S.events, i = lastEv ? ev.lastIndexOf(lastEv) : -1;
     for (var q = i + 1; q < ev.length; q++) if (isMoment(ev[q])) makeClip(ev[q]);
@@ -437,6 +437,7 @@ function handle(m, fromReplay) {
   if (!m.check && F && F.check) m.check = F.check;
   if (!m.hist && F && F.hist) m.hist = F.hist;
   if (looking) { pendingF = m; if (!fromReplay) liveF = m; return; }   // the picture holds still while you look; the pond keeps running
+  if (fromReplay && replaying && F && F.ids && m.ids) trackMarks(F, m); else if (!replaying) lifeMarks.length = 0;
   glideSetup(m, F);
   F = m; if (!fromReplay) liveF = m;
 }
@@ -1025,7 +1026,7 @@ function drawReadout(force) {
   if (!F || !showReadings || CV.on) { el.style.display = 'none'; return; }
   var now = Date.now(); if (!force && now - rdLast < 400) return; rdLast = now;
   var narrow = VIEWW < 700 || layout.wh < 430, h = '';
-  var here = hereK >= 0 && now - hereAt < 2500;
+  var here = hereK >= 0 && now - hereAt < 30000;   // stays until the pointer leaves the water or the pond
   if (here) { var k = hereK, j = Math.floor(k / NX);
     h += '<div class="sec"><h6>Here · ' + ((j + 0.5) * E.DX * 100).toFixed(0) + ' cm deep</h6><div class="grid2">';
     h += '<div>' + (F.T[k] - 273.15).toFixed(1) + ' °C</div><div>Light ' + F.light[k].toFixed(0) + ' W/m²</div><div>pH ' + (-Math.log10(Math.max(1e-14, F.A[IDX.Hp * N + k] / VOL * 1e-3))).toFixed(1) + '</div>';
@@ -1191,9 +1192,9 @@ document.addEventListener('keydown', function (ev) {
 cv.addEventListener('mousemove', function (ev) {
   var r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
   if (y >= layout.wy && y <= layout.wy + layout.wh) { looking = true; lookUntil = performance.now() + LOOK_MS; lookMouse = { x: x, y: y }; }
-  if (hl) probe.style.display = 'none'; else showProbe(ev);
+  showProbe(ev);   // the readings panel follows the pointer over water, even while the lens is on a colony
 });
-cv.addEventListener('mouseleave', function () { probe.style.display = 'none'; lookUntil = 0; lookMouse = null; });
+cv.addEventListener('mouseleave', function () { probe.style.display = 'none'; hereK = -1; lookUntil = 0; lookMouse = null; });
 var inspReq = 0;
 cv.addEventListener('click', function (ev) {
   if (!F) return;
@@ -2003,7 +2004,23 @@ function startReplay(meta, buf) {
   showReplayBar(false);
 }
 // During a replay: a caption counting down to the moment, then explaining it, and a ring pulsing where it happens
+// During a replay: colonies that vanish get a fading red ring (they died, or were eaten or merged);
+// in a boom replay, newborn colonies get a fading green ring. Display only.
+var lifeMarks = [];
+function trackMarks(a, b) {
+  var now = Date.now(), boom = replayMeta && /boom/i.test(replayMeta.title || ''), keep = new Set(b.ids), had = new Set(a.ids);
+  for (var q = 0; q < a.ids.length; q++) if (!keep.has(a.ids[q])) lifeMarks.push({ x: a.cells[q * 19], y: a.cells[q * 19 + 1], t: now, k: 0 });
+  if (boom) for (var q2 = 0; q2 < b.ids.length; q2++) if (!had.has(b.ids[q2])) lifeMarks.push({ x: b.cells[q2 * 19], y: b.cells[q2 * 19 + 1], t: now, k: 1 });
+  if (lifeMarks.length > 800) lifeMarks.splice(0, lifeMarks.length - 800); }
+function drawLifeMarks(sx, wy, now) {
+  var now2 = Date.now(), base = Math.max(1.6, Math.min(W, Hh) / 260), keep = [];
+  ctx.save(); ctx.lineWidth = 1.6;
+  for (var i = 0; i < lifeMarks.length; i++) { var mk = lifeMarks[i], age = (now2 - mk.t) / 1800; if (age >= 1) continue; keep.push(mk);
+    ctx.strokeStyle = mk.k ? 'rgba(120,240,150,' + (0.9 * (1 - age)).toFixed(2) + ')' : 'rgba(255,90,80,' + (0.95 * (1 - age)).toFixed(2) + ')';
+    ctx.beginPath(); ctx.arc(mk.x * sx, wy + mk.y * (layout.wh / E.H), base * (2.2 + 3 * age), 0, 6.283); ctx.stroke(); }
+  ctx.restore(); lifeMarks = keep; }
 function replayMarks(sx, wy, sy, now) {
+  drawLifeMarks(sx, wy, now);
   var m = replayMeta, dt = m.tEvent - F.t, cap = document.getElementById('replayCap');
   if (!cap) { cap = document.createElement('div'); cap.id = 'replayCap'; cap.style.cssText = 'position:absolute;left:50%;bottom:64px;transform:translateX(-50%);max-width:min(720px,92vw);background:rgba(8,14,20,.88);border:1px solid #7fe0c8;color:#e8fff8;border-radius:10px;padding:8px 12px;font-size:14px;line-height:1.35;pointer-events:none;z-index:5'; document.body.appendChild(cap); }
   cap.style.display = 'block';
@@ -2085,7 +2102,7 @@ function awayCheck() {
   var plural = function (n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); };
   var box = document.getElementById('away'), h = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3>While you were away</h3><button id="awayOk">Back to the pond</button></div><div class="note">' + (wall > 36e5 ? plural(Math.round(wall / 36e5), 'hour') : plural(Math.max(1, Math.round(wall / 6e4)), 'minute')) + ' of real time · ' + (yrs >= 1 ? yrs.toFixed(1) + ' sim-years' : Math.round(dt / E.DAY) + ' sim-days') + ' passed</div>';
   h += '<div class="big"><div>Colonies<b>' + last.pop.toLocaleString() + ' → ' + F.census.pop.toLocaleString() + '</b></div><div>Strains<b>' + last.ng.toLocaleString() + ' → ' + F.census.genotypes.toLocaleString() + '</b></div><div>New abilities<b>' + evs.filter(function (e) { return e.kind === 'first'; }).length + '</b></div></div>';
-  var pri = function (e) { return e.kind === 'first' ? 3 : /die-off|Fading out|Comeback|extinct/.test(e.msg) || e.kind === 'earth' ? 2 : /have died out/.test(e.msg) ? 0 : 1; };
+  var pri = function (e) { return e.kind === 'first' ? 3 : /die-off|Fading out|Comeback|extinct/.test(e.msg) || e.kind === 'earth' ? 2 : /have died out|has died out/.test(e.msg) ? 0 : 1; };
   var shown = evs.map(function (e, i) { return [e, i]; }).sort(function (a, b) { return pri(b[0]) - pri(a[0]) || b[1] - a[1]; }).slice(0, 8).map(function (x) { return x[0]; }).sort(function (a, b) { return b.t - a.t; });
   if (!shown.length) h += '<div class="note">A quiet stretch: no big events.</div>';
   box.innerHTML = h; document.getElementById('awayOk').onclick = function () { box.style.display = 'none'; };
