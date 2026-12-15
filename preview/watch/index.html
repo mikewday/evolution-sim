@@ -297,7 +297,7 @@
   <p>An early-Earth sea with a hydrothermal vent. Pick up where the world left off, or start a new one.</p>
   <div id="startOpts"></div>
   <div class="msg" id="startMsg"></div>
-  <div style="margin-top:10px;font-size:11px;color:#7a8f99">© 2026 Michael Day · built with Claude (Anthropic) · all rights reserved · <a href="/docs/Primordial-Pond-Visitors-Guide.pdf" target="_blank" style="color:#7fe0c8">Visitor’s guide (PDF)</a></div>
+  <div style="margin-top:10px;font-size:11px;color:#7a8f99">© 2026 Michael Day · built with Claude (Anthropic) · all rights reserved · <a href="../../docs/Primordial-Pond-Visitors-Guide.pdf" target="_blank" style="color:#7fe0c8">Visitor’s guide (PDF)</a></div>
   <div class="foot" id="startFoot"></div>
 </div></div>
 <input type="file" id="fileIn" accept=".evo" hidden>
@@ -3316,7 +3316,10 @@ function syncButtons() {
 }
 syncButtons();
 var side = document.getElementById('side');
-document.getElementById('info').onclick = function () { side.classList.toggle('open'); };
+// footer panels: opening one closes the others, so they never stack
+function onlyPanel(keep) { ['histBox', 'formsBox', 'moments', 'side', 'treeBox'].forEach(function (id) { var e = document.getElementById(id); if (e && id !== keep) e.classList.remove('open'); });
+  if (keep !== 'histBox') { var hs = document.getElementById('histSheet'); if (hs) hs.classList.remove('on'); } }
+document.getElementById('info').onclick = function () { var o = !side.classList.contains('open'); onlyPanel('side'); side.classList.toggle('open', o); };
 document.getElementById('closeSide').onclick = function () { side.classList.remove('open'); };
 
 // ---------- Colour maps ----------
@@ -4735,7 +4738,7 @@ async function splitOldMoments() {   // older versions kept every world's moment
 // Watching the live pond: the moments the PC recorded, published with the snapshot (the newest few playable, the rest as text)
 var liveMoments = [];
 function fetchLiveMoments(j) {
-  fetch('/live/' + (j.moments || j.file.replace(/\.evo$/, '') + '-moments.json') + '?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
+  fetch('../../live/' + (j.moments || j.file.replace(/\.evo$/, '') + '-moments.json') + '?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
     .then(function (d) { if (!d || !d.moments) return; liveMoments = d.moments.map(function (m) { m.live = true; return m; }); mergeLive(); }).catch(function () {});
 }
 function mergeLive() {
@@ -4784,7 +4787,7 @@ function drawNowLine() { var el = document.getElementById('nowLine'); if (!el ||
 setInterval(drawNowLine, 5000);
 var HIST_HUES = [175, 28, 200, 95, 320, 45, 260, 150, 5, 215, 60, 290, 125, 340, 190, 80];
 document.getElementById('nowLine').onclick = function () { document.getElementById('histBtn').click(); };
-document.getElementById('histBtn').onclick = function () { document.getElementById('histBox').classList.add('open'); act().postMessage({ cmd: 'forms' }); };
+document.getElementById('histBtn').onclick = function () { onlyPanel('histBox'); document.getElementById('histBox').classList.add('open'); act().postMessage({ cmd: 'forms' }); };
 document.getElementById('closeHist').onclick = function () { document.getElementById('histBox').classList.remove('open'); document.getElementById('histSheet').classList.remove('on'); };
 document.getElementById('histSheetX').onclick = function () { document.getElementById('histSheet').classList.remove('on'); };
 function renderHistory(D) {
@@ -4883,7 +4886,7 @@ var replayMeta = null, liveSpeedIdx = 1, livePaused = false;
 async function playMoment(meta) {
   var bytes = await idb.get('clip:' + meta.file);
   if (!bytes) { var md = await momentsDir(); if (md) { try { bytes = await (await (await md.getFileHandle(meta.file)).getFile()).arrayBuffer(); } catch (e) {} } }
-  if (!bytes && meta.clip) { toast('Loading the clip…'); try { var rr = await fetch('/live/' + meta.clip, { cache: 'force-cache' }); if (rr.ok) bytes = await rr.arrayBuffer(); } catch (e) {} }
+  if (!bytes && meta.clip) { toast('Loading the clip…'); try { var rr = await fetch('../../live/' + meta.clip, { cache: 'force-cache' }); if (rr.ok) bytes = await rr.arrayBuffer(); } catch (e) {} }
   if (!bytes) { toast(meta.live ? 'Only the newest few moments can be replayed here; the full clips stay on the PC.' : 'That clip’s file isn’t available here.'); return; }
   var c; try { c = clipParse(bytes); } catch (e) { toast('That clip file is damaged.'); return; }
   startReplay(c.meta, c.buf);
@@ -4970,7 +4973,7 @@ function tickerUpdate() {
     if (tickLast !== e) { tickLast = e; var el = document.getElementById('ticker'); document.getElementById('tickTxt').textContent = clockParts(e.t).main + ' — ' + e.msg; el.classList.remove('fresh'); void el.offsetWidth; el.classList.add('fresh'); }
     return; } }
 }
-document.getElementById('ticker').onclick = function () { document.getElementById('moments').classList.add('open'); };   // the latest news → its moment
+document.getElementById('ticker').onclick = function () { onlyPanel('moments'); document.getElementById('moments').classList.add('open'); };   // the latest news → its moment
 // ---------- Vital signs: four numbers with a week-long trend line each ----------
 var vit = { t: [], pop: [], ng: [], o2: [], vir: [] }, vitLastT = -1, vitDrawn = 0;
 function vitalsUpdate() {
@@ -5045,13 +5048,13 @@ cv.addEventListener('touchend', function (ev) {
     else lookUntil = performance.now() + 3500; }   // otherwise the magnifier stays a few seconds so you can tap something in it
 }, { passive: false });
 document.getElementById('rewBtn').onclick = function () { if (replaying) { toast('Already replaying — press Back to live first.'); return; } worker.postMessage({ cmd: 'rewind' }); };
-document.getElementById('momBtn').onclick = function () { document.getElementById('moments').classList.toggle('open'); };
+document.getElementById('momBtn').onclick = function () { var o = !document.getElementById('moments').classList.contains('open'); onlyPanel('moments'); document.getElementById('moments').classList.toggle('open', o); };
 document.getElementById('momToHist').onclick = function () { document.getElementById('moments').classList.remove('open'); document.getElementById('histBtn').click(); };
 document.getElementById('closeMoments').onclick = function () { document.getElementById('moments').classList.remove('open'); };
 
 // ---------- Family tree ----------
 var treeData = null, treeHit = [];
-document.getElementById('treeBtn').onclick = function () { document.getElementById('treeBox').classList.add('open'); act().postMessage({ cmd: 'tree' }); };
+document.getElementById('treeBtn').onclick = function () { onlyPanel('treeBox'); document.getElementById('treeBox').classList.add('open'); act().postMessage({ cmd: 'tree' }); };
 document.getElementById('refreshTree').onclick = function () { act().postMessage({ cmd: 'tree' }); };
 document.getElementById('closeTree').onclick = function () { document.getElementById('treeBox').classList.remove('open'); };
 var SHORT = { T_DOM: 'organic eater', T_NH3: 'ammonia pump', T_PO4: 'phosphate pump', E_CHEMO: 'H₂ fixer', E_METH: 'methane', E_FERM: 'fermenter', E_RESP: 'O₂ breather', E_PHOTO: 'photosynthesis', PIG: 'pigment', FLAG: 'swimming', ADH: 'sticky', SENSE: 'sensing', PRED: 'predator', DIGEST: 'scavenger', MEMB: 'membrane', OXPROT: 'O₂ shield', REPAIR: 'DNA repair', ENZ: 'enzyme', COMP: 'DNA uptake', SW_EDGE: 'position switch', NEUR: 'neuron', LUX: 'light maker', HOST: 'partner keeper', SW_FRONT: 'head switch', SW_BACK: 'tail switch', ELONG: 'axis growth', WALL: 'cell wall', FIX: 'N₂ fixer', CRISPR: 'CRISPR' };
@@ -5111,7 +5114,7 @@ document.getElementById('treeCv').addEventListener('click', function (ev) {
 });
 
 // ---------- Life forms ----------
-document.getElementById('formsBtn').onclick = function () { document.getElementById('formsBox').classList.add('open'); act().postMessage({ cmd: 'forms' }); };
+document.getElementById('formsBtn').onclick = function () { onlyPanel('formsBox'); document.getElementById('formsBox').classList.add('open'); act().postMessage({ cmd: 'forms' }); };
 document.getElementById('refreshForms').onclick = function () { act().postMessage({ cmd: 'forms' }); };
 document.getElementById('closeForms').onclick = function () { document.getElementById('formsBox').classList.remove('open'); };
 function drawColony(c, F, hue) {
@@ -5222,7 +5225,7 @@ async function buildStartup() {
       load(pick);
     });
   }
-  fetch('/live/' + LIVE_POND + '.json?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+  fetch('../../live/' + LIVE_POND + '.json?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
     if (!j || WATCH) return; var b = document.createElement('button'); b.className = 'opt' + (!dirHandle && !localH ? ' primary' : ''); b.innerHTML = '<b></b><small></small>';
     b.firstChild.textContent = 'Watch the live pond'; b.lastChild.textContent = (j.name || 'The pond') + ' running on the creator\u2019s PC · Year ' + j.year + ' · ' + j.pop.toLocaleString() + ' colonies · updated ' + ago(j.saved);
     b.onclick = function () { location.href = location.pathname + '?watch'; }; opts.insertBefore(b, opts.firstChild);
@@ -5259,12 +5262,12 @@ async function buildStartup() {
 document.getElementById('fileIn').onchange = async function () { var f = this.files[0]; if (f) load(await f.arrayBuffer()); this.value = ''; };
 if (WATCH) { // ?watch: the live pond — the newest snapshot published from the PC, played forward in this browser
   document.getElementById('startMsg').textContent = 'Fetching the live pond…';
-  fetch('/live/' + LIVE_POND + '.json?' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
+  fetch('../../live/' + LIVE_POND + '.json?' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
     LIVE = j; fetchLiveMoments(j);
-    return fetch('/live/' + j.file + '?' + j.saved, { cache: 'no-store' });
-  }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(load).catch(function (e) { document.getElementById('startMsg').innerHTML = 'The live pond (' + LIVE_LABEL + ') is not available right now (' + e.message + '). The earlier world, Pond 2, can still be watched <a href="v1/?watch" style="color:#7fe0c8">here</a>.'; buildStartup(); });
+    return fetch('../../live/' + j.file + '?' + j.saved, { cache: 'no-store' });
+  }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(load).catch(function (e) { document.getElementById('startMsg').innerHTML = 'The live pond (' + LIVE_LABEL + ') is not available right now (' + e.message + '). The earlier world, Pond 2, can still be watched <a href="../../v1/?watch" style="color:#7fe0c8">here</a>.'; buildStartup(); });
   setInterval(function () { if (!LIVE || !F || replaying) return;
-    fetch('/live/' + LIVE_POND + '.json?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    fetch('../../live/' + LIVE_POND + '.json?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       if (!j || j.saved === LIVE.saved) return; fetchLiveMoments(j);
       if (j.t > F.t + 3600) { var tb = document.getElementById('catchUp'); if (!tb) { tb = document.createElement('button'); tb.id = 'catchUp'; tb.style.cssText = 'position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:30;background:#7fe0c8;color:#04141a;border:0;border-radius:16px;padding:6px 14px;font-size:13px;cursor:pointer'; document.body.appendChild(tb); }
         tb.textContent = 'The live pond has moved ahead to ' + clockParts(j.t).main + ' — catch up'; tb.onclick = function () { location.reload(); }; }
