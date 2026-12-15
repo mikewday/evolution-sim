@@ -3643,10 +3643,15 @@ function drawCells(sx, wy, sy, now) {
     }
     var D = P[o + 10];
     if (D >= 1 && D < 6) { // a small colony: a few cells held together in a ball or a little sheet
-      var nc = Math.min(7, 1 + Math.round(D * 1.3)), cr = Math.max(base * 0.75, r / 2.5), rot = (hue * 0.13 + q) % 6.283;
+      var nc = Math.min(7, 1 + Math.round(D * 1.3)), cr = Math.max(base * 0.7, r / 2.2), rot = (hue * 0.13 + q) % 6.283;
       if (flag > 0.2) rot += Math.sin(now * 0.002 + q) * 0.4;
-      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, cr, 0, 6.283); ctx.fill();
-      for (var cc = 1; cc < nc; cc++) { var aa = rot + cc * 6.283 / (nc - 1); ctx.beginPath(); ctx.arc(x + Math.cos(aa) * cr * 1.55, y + Math.sin(aa) * cr * 1.55, cr * 0.95, 0, 6.283); ctx.fill(); }
+      // the colony's footprint: a faint disc and light rim the same size as a single-celled colony holding as much life
+      ctx.save(); ctx.globalAlpha = 0.22 * baseA; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill(); ctx.restore();
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.stroke();
+      // the cells of one organism, packed together, each with its own membrane
+      ctx.fillStyle = col; ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 0.6;
+      ctx.beginPath(); ctx.arc(x, y, cr, 0, 6.283); ctx.fill(); ctx.stroke();
+      for (var cc = 1; cc < nc; cc++) { var aa = rot + cc * 6.283 / (nc - 1); ctx.beginPath(); ctx.arc(x + Math.cos(aa) * cr * 1.25, y + Math.sin(aa) * cr * 1.25, cr * 0.95, 0, 6.283); ctx.fill(); ctx.stroke(); }
       if (P[o + 12] > 0) { ctx.fillStyle = 'rgba(150,255,220,0.35)'; ctx.beginPath(); ctx.arc(x, y, cr * 3.2, 0, 6.283); ctx.fill(); }
       continue;
     }
