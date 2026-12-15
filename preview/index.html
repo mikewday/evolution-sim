@@ -3637,6 +3637,14 @@ function drawCells(sx, wy, sy, now) {
     if (P[o + 13] >= 0) { ctx.fillStyle = 'hsl(' + P[o + 13] + ',75%,45%)'; ctx.beginPath(); ctx.arc(x + r * 0.3, y - r * 0.2, Math.max(0.9, r * 0.42), 0, 6.283); ctx.fill(); } // a captured partner inside
     if (P[o + 11] > 0) { ctx.fillStyle = '#ffd27a'; ctx.beginPath(); ctx.arc(x, y, Math.max(0.8, r * (0.25 + 0.08 * Math.min(4, P[o + 11]))), 0, 6.283); ctx.fill(); }
     if (memb > 0.3 || pred > 0.15) { ctx.lineWidth = pred > 0.15 ? 1.6 : 0.5 + memb; ctx.strokeStyle = pred > 0.15 ? '#ff5a4a' : 'rgba(255,255,255,0.45)'; ctx.stroke(); }
+    // What it can do, drawn on the cell once it is big enough on screen to see (close up, or under the magnifier)
+    if (r * DRAWZ >= 4.5) {
+      var fa = (hue * 0.07 + q) % 6.283;   // the front of the cell: opposite its tail
+      if (pig > 0.3 && !(photo > 0.3)) { ctx.strokeStyle = 'rgba(196,96,236,0.7)'; ctx.lineWidth = Math.max(0.4, r * 0.12); ctx.beginPath(); ctx.arc(x, y, r * 0.88, 0, 6.283); ctx.stroke(); }   // light-catching pigment: a purple rim
+      if (photo > 0.3 && pig > 0.3) { ctx.fillStyle = '#5fe07a'; for (var gk = 0; gk < 3; gk++) { var gaa = fa + 2.1 + gk * 1.1; ctx.beginPath(); ctx.arc(x + Math.cos(gaa) * r * 0.45, y + Math.sin(gaa) * r * 0.45, Math.max(0.5, r * 0.17), 0, 6.283); ctx.fill(); } }   // photosynthesis: green specks
+      if (P[o + 17] > 0.3) { ctx.fillStyle = '#ff4d4d'; ctx.beginPath(); ctx.arc(x + Math.cos(fa) * r * 0.62, y + Math.sin(fa) * r * 0.62, Math.max(0.45, r * 0.15), 0, 6.283); ctx.fill(); }   // sensing: a red eyespot at the front
+      if (pred > 0.15) { ctx.fillStyle = '#ff5a4a'; for (var pk = -1; pk <= 1; pk++) { var pa = fa + pk * 0.35, ex = x + Math.cos(pa) * r, ey = y + Math.sin(pa) * r; ctx.beginPath(); ctx.moveTo(ex + Math.cos(pa) * r * 0.32, ey + Math.sin(pa) * r * 0.32); ctx.lineTo(ex + Math.cos(pa + 1.57) * r * 0.12, ey + Math.sin(pa + 1.57) * r * 0.12); ctx.lineTo(ex - Math.cos(pa + 1.57) * r * 0.12, ey - Math.sin(pa + 1.57) * r * 0.12); ctx.fill(); } }   // predator: small barbs at its mouth end
+    }
   }
   if (follow) { var fp = cellPos(follow.id) || { x: follow.x * sx, y: wy + follow.y * sy }; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5 / DRAWZ; ctx.beginPath(); ctx.arc(fp.x, fp.y, base * 5 / Math.sqrt(DRAWZ), 0, 6.283); ctx.stroke(); }
   ctx.restore();
