@@ -2259,6 +2259,7 @@ var EvoSim = (function () {
     if (S._flowReady) { var LF = {}; for (var sgf in cur) if (cur[sgf].dl) LF[sgf] = cur[sgf].dl; S._lifeFlow = LF; } else S._lifeFlow = null;
     S._flowReady = true;   // after a resume the first hour only sets the starting point
     var reg = S.forms, bootstrap = Object.keys(reg).length === 0, tok = {}, nRare = 0;
+    if (!S._spNamed) { nameAllSpecies(S); S._spNamed = true; }
     for (var rk0 in reg) { reg[rk0].sig.split('+').forEach(function (x) { tok[x] = 1; }); if (reg[rk0].rare) nRare++; }
     function depth(g) { var d = 0; while (g >= 0 && S.geno[g] && d < 100000) { g = S.geno[g].parent; d++; } return d; }
     for (var sg2 in cur) {
@@ -2270,15 +2271,57 @@ var EvoSim = (function () {
         gs.forEach(function (x) { var d = depth(x); if (d < bd) { bd = d; g = x; } });
         while (g >= 0 && S.geno[g] && hops++ < 100000) { var ps = signature(pheno(S, g)); if (ps !== sg2) { from = ps; break; } g = S.geno[g].parent; }
         var wasRare = f && f.rare;
-        if (!f) f = reg[sg2] = { sig: sg2, name: formName(sg2), first: S.t, from: from, peak: 0, last: S.t, n: 0, extinct: false };
+        if (!f) { f = reg[sg2] = { sig: sg2, name: formName(sg2), first: S.t, from: from, peak: 0, last: S.t, n: 0, extinct: false }; nameAllSpecies(S); }
         if (c2.n < 5) { f.rare = 1; nRare++; sg2.split('+').forEach(function (x) { tok[x] = 1; }); }
         else { if (wasRare) delete f.rare;
-          if (S.lifeSeeded && f.from && !bootstrap) { log(S, 'A new form of life: ' + f.name.toLowerCase() + ', evolved from ' + (reg[f.from] ? reg[f.from].name.toLowerCase() : 'an earlier form') + '.', 'form');
+          if (S.lifeSeeded && f.from && !bootstrap) { log(S, 'A new species: ' + (f.sp ? f.sp + ' — ' + f.spd : f.name.toLowerCase()) + ', evolved from ' + (reg[f.from] ? (reg[f.from].sp || reg[f.from].name.toLowerCase()) : 'an earlier form') + '.', 'form');
             var dif = sigDiff(f.from, sg2), ev = S.events[S.events.length - 1]; if (dif && ev) ev.why = 'Compared with ' + (reg[f.from] ? formPlural(reg[f.from].name) : 'its parent form') + ', it ' + dif + '.' + (ev.why ? ' ' + ev.why : ''); } }
       }
       if (f) { var rt = roleText(roleOf(c2.io)); if (rt) f.role = rt; f.n = c2.n; f.strains = Object.keys(c2.strains).length; f.B = c2.B; f.last = S.t; f.ex = c2.ex; if (c2.n > f.peak) f.peak = c2.n; if (f.extinct) { f.extinct = false; } if (f.said && f.n >= 20) f.said = false; }   // a real comeback: its next end is news again
     }
     for (var k in reg) if (!cur[k] || cur[k].n === 0) { if (!reg[k].extinct && reg[k].n > 0) { reg[k].extinct = true; reg[k].n = 0; reg[k].strains = 0; reg[k].died = whyText(S) || null; if (reg[k].peak >= 20 && !reg[k].said) { reg[k].said = true; log(S, formPlural(reg[k].name).replace(/^./, function (x) { return x.toUpperCase(); }) + ' have died out.', 'event'); } } }   // once — not each time a few stragglers blink in and out
+  }
+
+  // ---------- Species names: a permanent scientific-style name for every life form, given once ----------
+  // Genus = its way of life; species word = its most distinctive trait (the rarest among recorded forms when it is named).
+  // Display only: names never feed back into the world.
+  var SP_GENUS = [['PRED', 'Phagovorax', 'predator'], ['PHOTO', 'Photocystis', 'photosynthesizer'],
+    [['R50', 'R48', 'R51', 'R47', 'R49'], 'Oxygenia', 'oxygen maker'], [['R36', 'R34', 'R24', 'R26', 'R20'], 'Methanovora', 'methane eater'],
+    [['R23', 'R19', 'E_METH'], 'Methanogena', 'methane maker'], [['R16', 'R21', 'R18'], 'Ferrovora', 'iron user'],
+    [['R22', 'R7'], 'Sulfovora', 'sulfur user'], [['R1'], 'Nitrovora', 'nitrate breather'], [['R5', 'R12', 'R8', 'R11'], 'Aerovora', 'oxygen breather']];
+  var SP_EP = { FLAG: ['natans', 'swimming'], GLUE: ['colonialis', 'clustering'], NEUR: ['nervosa', 'nerve-wired'], ELONG: ['longa', 'long-bodied'],
+    SYM: ['symbiotica', 'partnered'], SYMLIGHT: ['viridis', 'algae-carrying'], CONJ: ['conjugans', 'gene-swapping'], COMP: ['avida', 'DNA-scavenging'],
+    SIG_MAKE: ['loquax', 'signalling'], SW_BACK: ['caudata', 'head-and-tail'], SW_EDGE: ['corporata', 'body-building'], PRED: ['vorax', 'hunting'],
+    E_PHOTO: ['lucifera', 'sunlight-using'], PIG: ['rubra', 'light-catching'], ADH: ['stratosa', 'mat-forming'], CRISPR: ['immunis', 'virus-proof'],
+    SENSE: ['sentiens', 'sensing'], T_DOM: ['saprophila', 'organic-eating'], DIGEST: ['necrophaga', 'scavenging'], E_FERM: ['fermentans', 'fermenting'],
+    E_METH: ['methanica', 'methane-making'], OXPROT: ['aerotolerans', 'oxygen-proof'], FIX: ['azotica', 'nitrogen-fixing'], LUX: ['lucens', 'glowing'], WALL: ['murata', 'walled'],
+    R16: ['ferruginea', 'iron-using'], R21: ['ferruginea', 'iron-using'], R18: ['ferruginea', 'iron-using'], R20: ['ferruginea', 'iron-using'],
+    R22: ['sulfurea', 'sulfur-using'], R24: ['sulfurea', 'sulfur-using'], R26: ['sulfurea', 'sulfur-using'], R7: ['sulfurea', 'sulfur-using'], R1: ['nitrica', 'nitrate-breathing'],
+    R19: ['methanogenes', 'methane-making'], R23: ['methanogenes', 'methane-making'], R34: ['methanophaga', 'methane-eating'], R36: ['methanophaga', 'methane-eating'],
+    R50: ['oxygenifera', 'oxygen-making'], R48: ['oxygenifera', 'oxygen-making'], R51: ['oxygenifera', 'oxygen-making'], R47: ['oxygenifera', 'oxygen-making'], R49: ['oxygenifera', 'oxygen-making'],
+    R5: ['aerobia', 'oxygen-breathing'], R12: ['aerobia', 'oxygen-breathing'], R8: ['aerobia', 'oxygen-breathing'], R11: ['aerobia', 'oxygen-breathing'] };
+  var SP_ROMAN = ['II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+  function nameSpecies(S, f, cnt, used) {
+    var t = f.sig.split('+'), has = {}; t.forEach(function (x) { has[x] = 1; }); if (has.E_PHOTO && has.PIG) has.PHOTO = 1;
+    var g = 'Hydrogenovora', core = 'hydrogen eater', gtok = {};
+    for (var i = 0; i < SP_GENUS.length; i++) { var k = SP_GENUS[i][0], ks = typeof k === 'string' ? [k] : k;
+      if (ks.some(function (x) { return has[x]; })) { g = SP_GENUS[i][1]; core = SP_GENUS[i][2]; ks.forEach(function (x) { gtok[x] = 1; }); break; } }
+    var tr = Object.keys(has).filter(function (x) { return SP_EP[x] && !gtok[x] && SP_EP[x][1] !== core && !(g === 'Methanogena' && x === 'E_METH'); })
+      .sort(function (a, b) { return (cnt[a] || 0) - (cnt[b] || 0) || (a < b ? -1 : a > b ? 1 : 0); });
+    var eps = [], seen = {}; tr.forEach(function (x) { if (!seen[SP_EP[x][0]]) { seen[SP_EP[x][0]] = 1; eps.push(x); } });
+    var nm = null, lead = eps.slice(0, 2);
+    for (var a = 0; a < eps.length && !nm; a++) { var c = g + ' ' + SP_EP[eps[a]][0]; if (!used[c]) { nm = c; lead = [eps[a]].concat(eps.filter(function (x) { return x !== eps[a]; }).slice(0, 1)); } }
+    for (var a2 = 0; a2 < eps.length && !nm; a2++) for (var b2 = a2 + 1; b2 < eps.length && !nm; b2++) { var c3 = g + ' ' + SP_EP[eps[a2]][0] + ' ' + SP_EP[eps[b2]][0]; if (!used[c3]) { nm = c3; lead = [eps[a2], eps[b2]]; } }
+    if (!nm) { var base = g + ' ' + (eps.length ? SP_EP[eps[0]][0] : Object.keys(used).length ? 'simplex' : 'primigenia'); nm = base; for (var r = 0; used[nm] && r < SP_ROMAN.length; r++) nm = base + ' ' + SP_ROMAN[r]; if (used[nm]) nm = base + ' ' + f.first; }
+    used[nm] = 1;
+    var adj = []; lead.forEach(function (x) { if (adj.indexOf(SP_EP[x][1]) < 0) adj.push(SP_EP[x][1]); });
+    var d = adj.length ? 'a ' + adj.join(', ') + ' ' + core : 'a plain ' + core; d = d.replace(/^a ([aeiou])/, 'an $1');
+    f.sp = nm; f.spd = d;
+  }
+  function nameAllSpecies(S) {
+    var reg = S.forms, cnt = {}, used = {}, todo = [];
+    for (var k in reg) { var f = reg[k]; f.sig.split('+').forEach(function (x) { cnt[x] = (cnt[x] || 0) + 1; }); if (f.sp) used[f.sp] = 1; else todo.push(f); }
+    todo.sort(function (a, b) { return a.first - b.first || (a.sig < b.sig ? -1 : 1); }).forEach(function (f) { nameSpecies(S, f, cnt, used); });
   }
   // Every hour, check that no matter or energy has appeared or vanished since the last hour. If any has, record it as a
   // 'ledger' event: the viewer keeps a replayable clip from before it, so the exact step can be found and fixed.
@@ -2511,7 +2554,7 @@ var EvoSim = (function () {
       role: roleText(roleOf(a.io)),
       io: (function () { if (!a.io) return null; var hrs = Math.max(1, (S.t - a.born) / 3600), o = [];   // measured average flow, µmol per hour
         for (var q = 0; q <= NS; q++) { var w = q === NS ? 'organics made' : ROLE_WORD[SPECIES[q].id]; if (w && a.io[q]) o.push([w, a.io[q] * 1000 / hrs]); } return o; })(),
-      id: a.id, B: a.B, D: a.D, E: a.E, gen: a.gen, born: a.born, att: a.att, gid: a.g, hue: G.hue, symbiont: a.sym >= 0 && S.geno[a.sym] ? { gid: a.sym, hue: S.geno[a.sym].hue, abilities: FUNCS.filter(function (f, fi) { return pheno(S, a.sym).F[fi] > 0.3 && SYM_SET[fi]; }).map(function (f) { return f.name; }) } : null, lineageDepth: depth - 1, genomeLength: G.seq.length,
+      id: a.id, sp: (function () { var fo = S.forms[signature(phx(S, a))]; return fo && fo.sp ? { name: fo.sp, desc: fo.spd, full: fo.name } : null; })(), B: a.B, D: a.D, E: a.E, gen: a.gen, born: a.born, att: a.att, gid: a.g, hue: G.hue, symbiont: a.sym >= 0 && S.geno[a.sym] ? { gid: a.sym, hue: S.geno[a.sym].hue, abilities: FUNCS.filter(function (f, fi) { return pheno(S, a.sym).F[fi] > 0.3 && SYM_SET[fi]; }).map(function (f) { return f.name; }) } : null, lineageDepth: depth - 1, genomeLength: G.seq.length,
       seq: G.seq, relatives: G.n, F: Array.from(P.F),
       topt: toptOf(phx(S, a)) - 273.15, rec: recOf(phx(S, a)), immune: a.sp ? a.sp.length : 0,
       viruses: (function () { var Pa = phx(S, a), k0 = patchOf(a.x, a.y), o = []; for (var v = 0; v < S.vir.length; v++) { var mm = doorMatch(Pa, S.vir[v]); if (mm > 0.01 && S.vp[v][k0] >= 1) o.push({ id: S.vir[v].id, fit: mm, n: S.vp[v][k0], door: S.vir[v].door >= 0 ? DOOR_NAMES[S.vir[v].door] : 'pump', remembered: !!(a.sp && a.sp.indexOf(S.vir[v].id) >= 0) }); } return o; })(), sleeping: a.pro ? (a.pro[1] >= 0 ? DOOR_NAMES[a.pro[1]] : 'pump') : null,
@@ -2673,7 +2716,7 @@ var EvoSim = (function () {
     _doShare: doShare, _setCur: function (A, T) { CUR_A = A; CUR_T = T; },
     formsGallery: function (S) {
       var out = []; for (var k in S.forms) { var f = S.forms[k], ex = f.ex !== undefined && S.geno[f.ex] ? f.ex : null;
-        out.push({ sig: f.sig, name: f.name, role: f.role || null, first: f.first, from: f.from, fromName: f.from && S.forms[f.from] ? S.forms[f.from].name : null, n: f.n, strains: f.strains || 0, peak: f.peak, last: f.last, extinct: f.extinct, rare: !!f.rare, died: f.died || null,
+        out.push({ sig: f.sig, name: f.name, sp: f.sp || null, spd: f.spd || null, fromSp: f.from && S.forms[f.from] ? S.forms[f.from].sp || null : null, role: f.role || null, first: f.first, from: f.from, fromName: f.from && S.forms[f.from] ? S.forms[f.from].name : null, n: f.n, strains: f.strains || 0, peak: f.peak, last: f.last, extinct: f.extinct, rare: !!f.rare, died: f.died || null,
           F: ex !== null ? Array.from(pheno(S, ex).F) : null, hue: ex !== null ? S.geno[ex].hue : 150, ex: ex, rx: f.sig.split('+').filter(function (t) { if (!/^R\d+$/.test(t)) return false; var R = RXP[+t.slice(1)], lab = RX_LABEL[R.name] || (R.rev >= 0 ? RX_LABEL[RXP[R.rev].name] : null); return !(lab && f.sig.split('+').indexOf(lab) >= 0); }).map(function (t) { var R = RXP[+t.slice(1)]; return (R.name ? R.name.charAt(0).toUpperCase() + R.name.slice(1) + ': ' : 'Runs ') + R.text; }) }); }
       return { forms: out, pop: S.agents.length, t: S.t };
     },
