@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /preview/
+Disallow: /dev/
+Disallow: /demo/
+Disallow: /v2.4-preview/
+Disallow: /v3-preview/
+Disallow: /v3.1-preview/
+Sitemap: https://primordialpond.com/sitemap.xml
