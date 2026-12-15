@@ -40,6 +40,16 @@ fs.mkdirSync(outDir, { recursive: true });
 fs.writeFileSync(path.join(outDir, slug + '.evo'), out);
 const info = { name: name, file: slug + '.evo', seed: S.seed, saved: h.saved, published: Date.now(), t: S.t,
   year: Math.floor(dayN / E.YEAR_DAYS) + 1, day: dayN % E.YEAR_DAYS + 1, pop: S.agents.length, strains: strains, fp: E.fingerprint(S) };
+// for the home page: how many species are alive, the biggest one, and the era the pond is in (named after its latest takeover)
+try {
+  const live = Object.values(S.forms || {}).filter(f => !f.extinct && f.n > 0); info.species = live.length;
+  const top = live.filter(f => f.sp).sort((a, b) => b.n - a.n)[0]; if (top) { info.topSp = top.sp; info.topSpd = top.spd || null; info.topShare = Math.round(100 * top.n / Math.max(1, S.agents.length)); }
+  const tk = (S.events || []).filter(e => / take over/.test(e.msg));
+  if (tk.length) { const e = tk[tk.length - 1], s0 = e.msg.split(' take over')[0];
+    let nm = s0.toLowerCase(); if (/^Cells running/.test(s0)) { const lr = s0.replace('Cells running ', '').split('→'); nm = /O₂/.test(lr[1] || '') ? 'oxygen-making cells' : /CH₄/.test(lr[1] || '') ? 'methane-making cells' : /CH₄/.test(lr[0]) ? 'cells living on methane' : 'a new metabolism'; }
+    else { const w = nm.split(', '); if (w.length > 2) nm = w[w.length - 1].replace(/^.* (\S+ \S+)$/, '$1'); }
+    info.era = 'The age of ' + nm; info.eraSince = Math.floor(e.t / E.YEAR) + 1; }
+} catch (err) { console.error('home-page details skipped: ' + err.message); }
 fs.writeFileSync(path.join(outDir, infoFile), JSON.stringify(info, null, 1) + '\n');
 console.log(JSON.stringify(info));
 if (momDir) publishMoments(); // after the save itself is written: a problem with moments never stops the pond being published
