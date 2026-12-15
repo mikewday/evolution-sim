@@ -158,6 +158,24 @@
   @media (max-height:520px) { #replayBar { flex-wrap:nowrap; padding:5px 10px; } #replayBar span { flex:1 1 auto; -webkit-line-clamp:1; } #replayBar button { flex:none; min-height:32px; } }
   #moments, #treeBox { position:absolute; right:0; top:0; bottom:0; width:min(420px,100%); background:var(--panel); border-left:1px solid var(--line); transform:translateX(105%); transition:transform .25s; overflow-y:auto; padding:12px 14px 24px; backdrop-filter:blur(6px); z-index:4; }
   #moments.open, #treeBox.open, #formsBox.open { transform:none; }
+
+  #histBox { position:absolute; right:0; top:0; bottom:0; width:min(720px,100%); background:#081317; border-left:1px solid var(--line); transform:translateX(105%); transition:transform .25s; overflow-y:auto; padding:12px 14px 60px; z-index:30; }
+  #histBox.open { transform:none; } #closeHist { position:sticky; top:0; z-index:6; background:#10222a; }
+  #histBox h1 { font-size:24px; line-height:1.15; margin:4px 0 4px; } #histBox .hk { display:flex; gap:18px; margin:8px 0 2px; } #histBox .hk b { display:block; font-size:20px; } #histBox .hk span { font-size:11px; color:var(--dim); }
+  #histBox .hchart { margin:12px 0 2px; background:#0d2227; border:1px solid var(--line); border-radius:10px; padding:8px 6px 2px; } #histBox .hchart svg { display:block; width:100%; height:auto; }
+  #histBox .era { background:#0d2227; border:1px solid var(--line); border-left:5px solid var(--c); border-radius:10px; padding:12px 14px; margin:10px 0; }
+  #histBox .era h3 { margin:0; font-size:17px; } #histBox .yrs { font-size:12px; color:var(--dim); margin:2px 0 6px; }
+  #histBox .chips { display:flex; flex-wrap:wrap; gap:5px; margin:7px 0; } #histBox .chip { border:1px solid var(--line); border-radius:14px; padding:3px 9px; font-size:13px; background:transparent; }
+  #histBox .chip small { color:var(--dim); } #histBox .row { display:flex; gap:6px; flex-wrap:wrap; }
+  #histBox .hb { border-radius:8px; padding:6px 10px; font-size:13px; } #histBox .hb.play { background:var(--c); color:#fff; border:0; }
+  #histBox .detail { border-top:1px solid var(--line); margin-top:10px; padding-top:4px; font-size:13px; } #histBox .detail h4 { margin:10px 0 3px; font-size:13px; }
+  #histBox .hm { padding:6px 0; border-top:1px solid var(--line); } #histBox .hm .y { font-size:11px; color:var(--dim); font-weight:600; } #histBox .hm.d .y { color:#ff7b6b; }
+  #histBox .lnk { background:none; border:0; padding:0; color:#7fe0c8; font-size:12px; } #histBox .hw { color:#9fb8b4; margin:3px 0 0; font-size:12.5px; }
+  #histSheet { position:sticky; bottom:-60px; margin:0 -14px; background:#0f2328; border-top:1px solid var(--line); border-radius:14px 14px 0 0; padding:14px 16px 20px; box-shadow:0 -8px 24px rgba(0,0,0,.4); display:none; max-height:70vh; overflow:auto; }
+  #histSheet.on { display:block; } #histSheetX { position:absolute; right:8px; top:6px; border:0; background:none; font-size:22px; }
+  #histBox .life { position:relative; height:14px; border-radius:5px; overflow:hidden; background:var(--line); margin:8px 0 2px; } #histBox .life span { position:absolute; top:0; bottom:0; }
+  #histBox .lifeax { display:flex; justify-content:space-between; font-size:11px; color:var(--dim); }
+  #histBox .sprow { display:flex; justify-content:space-between; gap:8px; width:100%; border:0; border-top:1px solid var(--line); background:none; padding:7px 2px; text-align:left; font-size:13px; }
   #formsBox { position:absolute; right:0; top:0; bottom:0; width:min(760px,100%); background:var(--panel); border-left:1px solid var(--line); transform:translateX(105%); transition:transform .25s; overflow-y:auto; padding:12px 14px 24px; backdrop-filter:blur(6px); z-index:4; }
   #formsList { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr)); gap:10px; margin-top:10px; }
   .form { border:1px solid var(--line); border-radius:10px; padding:10px; display:flex; gap:10px; }
@@ -227,6 +245,7 @@
     <div id="pausedBanner">Paused — press <b>▶</b> to continue</div>
     <aside id="moments"><button class="closeX" id="closeMoments" style="float:right">Close</button><h2 style="font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:4px 0 6px">Moments</h2>
       <div class="note">Key events are caught automatically. Each clip starts about half a day before the event and replays it exactly — the same world, the same cells, the same mutations. The diamonds on the pond mark where the last few days’ moments happened (gold: a first, red: a die-off, blue: other news). Click or tap one, or rest the magnifier on it, to replay it.</div><div id="momList"></div></aside>
+    <aside id="histBox"><button id="closeHist" style="float:right">Close</button><div id="histBody"><div class="note">Gathering the pond's history…</div></div><div id="histSheet"><button id="histSheetX" aria-label="Close">×</button><div id="histSheetC"></div></div></aside>
     <aside id="formsBox"><button id="closeForms" style="float:right">Close</button><button id="refreshForms" style="float:right;margin-right:6px">Refresh</button>
       <h2 style="font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:4px 0 6px">Life forms</h2>
       <div class="note">Each species is a group of colonies with the same set of abilities. It gets a permanent scientific-style name when it is first recorded — the first word says how it lives (<i>Methanovora</i> = methane eater, <i>Photocystis</i> = sunlight cell), the second its most unusual trait (<i>natans</i> = swims, <i>immunis</i> = virus-proof). A species is recorded once 5 colonies share its abilities, or as soon as one has an ability nothing else has (a rare oddity). Extinct species move to the fossil record with their genes kept, so you can still open them.</div>
@@ -254,7 +273,7 @@
   </div>
   <footer>
     <div class="group"><button id="play" title="Pause / play">❚❚</button><button id="exitRep" class="exitRep" style="display:none">✕ Exit replay</button></div>
-    <button id="formsBtn">Life forms</button><button id="momBtn">Moments</button>
+    <button id="histBtn">History</button><button id="formsBtn">Life forms</button><button id="momBtn">Moments</button>
     <div class="group" id="speedWrap" style="position:relative"><button id="speedBtn" title="How fast pond time runs on your screen">Speed ▾</button><div id="speeds" class="viewMenu" style="width:170px;grid-template-columns:1fr"></div></div>
     <div class="group" id="viewWrap"><button id="viewBtn" title="Colour the water by temperature, light, a chemical, viruses…">Water: Natural ▾</button>
       <div id="views" class="viewMenu"></div></div>
@@ -3006,7 +3025,7 @@ var EvoSim = (function () {
       var out = []; for (var k in S.forms) { var f = S.forms[k], ex = f.ex !== undefined && S.geno[f.ex] ? f.ex : null;
         out.push({ sig: f.sig, name: f.name, sp: f.sp || null, spd: f.spd || null, fromSp: f.from && S.forms[f.from] ? S.forms[f.from].sp || null : null, role: f.role || null, first: f.first, from: f.from, fromName: f.from && S.forms[f.from] ? S.forms[f.from].name : null, n: f.n, strains: f.strains || 0, peak: f.peak, last: f.last, extinct: f.extinct, rare: !!f.rare, died: f.died || null,
           F: ex !== null ? Array.from(pheno(S, ex).F) : null, hue: ex !== null ? S.geno[ex].hue : 150, ex: ex, rx: f.sig.split('+').filter(function (t) { if (!/^R\d+$/.test(t)) return false; var R = RXP[+t.slice(1)], lab = RX_LABEL[R.name] || (R.rev >= 0 ? RX_LABEL[RXP[R.rev].name] : null); return !(lab && f.sig.split('+').indexOf(lab) >= 0); }).map(function (t) { var R = RXP[+t.slice(1)]; return (R.name ? R.name.charAt(0).toUpperCase() + R.name.slice(1) + ': ' : 'Runs ') + R.text; }) }); }
-      return { forms: out, pop: S.agents.length, t: S.t };
+      return { forms: out, pop: S.agents.length, t: S.t, daily: (S.daily || []).map(function (r) { return [r[0], r[1]]; }), hist: S.hist.filter(function (h, i) { return i % 6 === 0; }).map(function (h) { return [h[0], h[1]]; }) };
     },
     pack: function (buf) { return new Response(new Blob([buf]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(); },
     unpack: function (buf) { var u = new Uint8Array(buf, 0, 2); if (u[0] !== 0x1f || u[1] !== 0x8b) return Promise.resolve(buf); return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); },
@@ -3167,7 +3186,7 @@ worker.onmessage = function (e) { handle(e.data, false); };
 function handle(m, fromReplay) {
   if (m.type === 'moment') { if (!fromReplay) persistMoment(m); return; }
   if (m.type === 'tree') { if (fromReplay === replaying) drawTree(m); return; }
-  if (m.type === 'forms') { if (fromReplay === replaying) renderForms(m.data); return; }
+  if (m.type === 'forms') { if (fromReplay === replaying) { renderForms(m.data); if (document.getElementById('histBox').classList.contains('open')) renderHistory(m.data); } return; }
   if (m.type === 'fossil') { if (fromReplay === replaying) { cvOpen(m.data); if (m.anc) { cvAncOpen(); ANC.autoplay = true; } } return; }
   if (m.type === 'replayEnd') { if (fromReplay) replayFinished(); return; }
   if (m.type === 'loaded' && fromReplay) { if (!m.ok) { toast('Could not replay: ' + m.err); backToLive(); } return; }
@@ -4726,6 +4745,79 @@ function renderMoments() {
     d.children[2].onclick = function () { playMoment(m); };
     box.appendChild(d);
   });
+}
+
+// ---------- History: how this pond changed, era by era (newest first) ----------
+var HIST_HUES = [175, 28, 200, 95, 320, 45, 260, 150, 5, 215, 60, 290, 125, 340, 190, 80];
+document.getElementById('histBtn').onclick = function () { document.getElementById('histBox').classList.add('open'); act().postMessage({ cmd: 'forms' }); };
+document.getElementById('closeHist').onclick = function () { document.getElementById('histBox').classList.remove('open'); document.getElementById('histSheet').classList.remove('on'); };
+document.getElementById('histSheetX').onclick = function () { document.getElementById('histSheet').classList.remove('on'); };
+function renderHistory(D) {
+  var Y = E.YEAR, END = F ? F.t : D.t, fy = function (t) { return Math.floor(t / Y); }, dd = function (t) { return 'Year ' + fy(t) + ', day ' + (Math.floor((t % Y) / 86400) + 1); };
+  var MS = mine().map(function (m) { return { t: m.tEvent, title: m.title, why: momentWhy(m), m: m, kind: /^Mass die-off/.test(m.title) ? 'd' : /take over/.test(m.title) ? 'o' : /boom/i.test(m.title) ? 'b' : 'f' }; }).sort(function (a, b) { return a.t - b.t; });
+  // takeovers also come from the event log, for moments this device never saw
+  (liveEvents || events || []).forEach(function (e) { if (/take over/.test(e.msg) && !MS.some(function (x) { return Math.abs(x.t - e.t) < 3600; })) MS.push({ t: e.t, title: e.msg, why: e.why || '', kind: 'o' }); });
+  MS.sort(function (a, b) { return a.t - b.t; });
+  var FS = D.forms.filter(function (f) { return f.peak >= 8 && f.sp; }).map(function (f) { return { sp: f.sp, desc: f.spd || '', full: f.name, first: f.first, last: f.extinct ? f.last : END, peak: f.peak, n: f.n, ext: f.extinct, died: f.died, role: f.role }; });
+  // population over time: daily rows, hourly history, and figures quoted in moments
+  var P = {}; (D.daily || []).forEach(function (r) { P[r[0]] = r[1]; }); (D.hist || []).forEach(function (r) { P[r[0]] = r[1]; });
+  MS.forEach(function (m) { var mm = /went from ([\d,]+) to ([\d,]+) colonies/.exec(m.why || ''); if (mm) P[m.t] = +mm[2].replace(/,/g, ''); });
+  P[END] = D.pop; var PS = Object.keys(P).map(Number).sort(function (a, b) { return a - b; }).map(function (t) { return [t, P[t]]; });
+  var popMax = function (a, b) { var m = 0; PS.forEach(function (p) { if (p[0] >= a && p[0] <= b && p[1] > m) m = p[1]; }); return m || D.pop; };
+  FS.forEach(function (f) { f.share = Math.min(100, Math.round(100 * f.peak / Math.max(f.peak, popMax(f.first, f.last)))); });
+  // eras: each starts when a new way of life passes half of all colonies (takeovers within half a year merge)
+  var st = []; MS.filter(function (m) { return m.kind === 'o'; }).forEach(function (m) { var l = st[st.length - 1]; if (l && (m.t - l.t) / Y < 0.5) l.more.push(m); else st.push({ t: m.t, more: [m] }); });
+  var nameOf = function (s0) { var s = s0.split(' take over')[0]; if (/^Cells running/.test(s)) { var lr = s.replace('Cells running ', '').split('→'); return /O₂/.test(lr[1] || '') ? 'oxygen makers' : /CH₄/.test(lr[1] || '') ? 'methane makers' : /CH₄/.test(lr[0]) ? 'methane eaters' : 'a new metabolism'; }
+    s = s.toLowerCase(); var w = s.split(', '); return w.length > 2 ? w[w.length - 1].replace(/^.* (\S+ \S+)$/, '$1') : s; };
+  var ER = [{ t0: 0, name: 'The first colonies', start: null }].concat(st.map(function (x) { var nm = []; x.more.forEach(function (m) { var k = nameOf(m.title); if (nm.indexOf(k) < 0) nm.push(k); }); return { t0: x.t, name: 'The age of ' + nm.join(' and '), start: x.more }; }));
+  ER.forEach(function (e, i) { e.i = i; e.t1 = i + 1 < ER.length ? ER[i + 1].t0 : END; e.c = 'hsl(' + HIST_HUES[i % 16] + ' 50% 42%)';
+    e.mom = MS.filter(function (m) { return m.t >= e.t0 && m.t < e.t1; });
+    // the era's main species: big, and living mostly inside this era (not just passing through)
+    var ov = function (f) { var o = Math.min(f.last, e.t1) - Math.max(f.first, e.t0); return o > 0 ? f.peak * Math.min(1, o / Math.max(1, Math.min(f.last - f.first, e.t1 - e.t0))) : 0; };
+    e.top = FS.filter(function (f) { return f.first < e.t1 && f.last > e.t0; }).sort(function (a, b) { return ov(b) - ov(a); }).slice(0, 4);
+    e.born = FS.filter(function (f) { return f.first >= e.t0 && f.first < e.t1; }); e.gone = FS.filter(function (f) { return f.ext && f.last >= e.t0 && f.last < e.t1; });
+    var mid = (e.t0 + e.t1) / 2, calm = e.mom.filter(function (m) { return m.kind !== 'd' && m.m; }); e.clip = calm.slice().sort(function (a, b) { return Math.abs(a.t - mid) - Math.abs(b.t - mid); })[0] || null; });
+  var WHY = function (w) { if (!w) return ''; w = w.replace(/^Over the past (day|\d+ hours?) /, '').replace(/^the population/, 'The population'); var p = w.split(/(?<=\.)\s+(?=[A-Z0-9])/), a = p.slice(0, 2).join(' '), b = p.slice(2).join(' ');
+    return '<p class="hw">' + esc(a) + (b ? '<span hidden> ' + esc(b) + '</span> <button class="lnk" data-hx>more ▾</button>' : '') + '</p>'; };
+  var chip = function (f) { return '<button class="chip" data-hf="' + FS.indexOf(f) + '"><i>' + esc(f.sp) + '</i> <small>· ' + f.share + '%</small></button>'; };
+  // chart
+  var W0 = 680, H0 = 140, pad = 26, x = function (t) { return pad + (W0 - pad - 6) * t / END; }, pm = Math.max.apply(null, PS.map(function (p) { return p[1]; }).concat([1])), y = function (p) { return H0 - 18 - (H0 - 30) * p / pm; };
+  var svg = '<svg viewBox="0 0 ' + W0 + ' ' + H0 + '">'; ER.forEach(function (e) { svg += '<rect data-he="' + e.i + '" x="' + x(e.t0) + '" y="4" width="' + Math.max(1, x(e.t1) - x(e.t0)) + '" height="' + (H0 - 22) + '" fill="' + e.c + '" opacity="' + (e.i % 2 ? 0.24 : 0.14) + '" style="cursor:pointer"><title>' + esc(e.name) + '</title></rect>'; });
+  svg += '<polyline fill="none" stroke="#e3f1ef" stroke-width="1.5" points="' + PS.map(function (p) { return x(p[0]).toFixed(1) + ',' + y(p[1]).toFixed(1); }).join(' ') + '"/>';
+  var stepY = END / Y > 150 ? 50 : 20; for (var k = 0; k <= END / Y; k += stepY) svg += '<text x="' + x(k * Y) + '" y="' + (H0 - 3) + '" font-size="11" fill="#8fb0b3" text-anchor="middle">' + (k ? 'yr ' + k : 'start') + '</text>';
+  svg += '<text x="' + (pad - 4) + '" y="' + (y(pm) + 4) + '" font-size="10" fill="#8fb0b3" text-anchor="end">' + (pm >= 1000 ? (pm / 1000).toFixed(1) + 'k' : pm) + '</text></svg>';
+  var h = '<h1>How life in this pond changed over ' + fy(END) + ' years</h1><div class="hk">' + [[ER.length, 'eras'], [FS.length, 'species'], [FS.filter(function (f) { return f.ext; }).length, 'extinct'], [MS.filter(function (m) { return m.kind === 'd'; }).length, 'die-offs']].map(function (a) { return '<div><b>' + a[0] + '</b><span>' + a[1] + '</span></div>'; }).join('') + '</div>';
+  h += '<div class="hchart">' + svg + '</div><div class="note" style="margin:2px 2px 0">Colonies over time; shaded bands are eras. Tap a band to jump to it. ' + ((D.daily || []).length < 30 ? 'The chart sharpens as daily records build up.' : '') + '</div>';
+  h += ER.slice().reverse().map(function (e) { var dn = e.mom.filter(function (m) { return m.kind === 'd'; }).length;
+    return '<div class="era" id="hera' + e.i + '" style="--c:' + e.c + '"><h3>' + esc(e.name) + '</h3><div class="yrs">Years ' + fy(e.t0) + '–' + (e.i === ER.length - 1 ? 'now' : fy(e.t1)) + ' · ' + e.born.length + ' new species · ' + e.gone.length + ' died out · ' + dn + ' die-off' + (dn === 1 ? '' : 's') + '</div>'
+      + '<div>' + (e.start ? 'Began ' + dd(e.t0).replace('Year', 'in year') + ', when ' + esc(e.name.replace('The age of ', '')) + ' passed half of all colonies.' : 'Life starts at the warm vent; everything later descends from these first colonies.') + (e.top[0] ? ' Most common: <i>' + esc(e.top[0].sp) + '</i>, ' + esc(e.top[0].desc) + '.' : '') + '</div>'
+      + '<div class="chips">' + e.top.map(chip).join('') + '</div><div class="row"><button class="hb play" data-hp="' + e.i + '">▶ Watch a moment from this era</button><button class="hb" data-hm="' + e.i + '">More detail ▾</button></div><div class="detail" hidden></div></div>'; }).join('');
+  h += '<button class="hb" id="hAllB" style="margin-top:14px">All species ▾</button><div id="hAll" hidden></div>';
+  var body = document.getElementById('histBody'); body.innerHTML = h;
+  var momH = function (m) { return '<div class="hm ' + m.kind + '"><div class="y">' + dd(m.t) + (m.kind === 'd' ? ' · die-off' : m.kind === 'b' ? ' · boom' : '') + '</div>' + esc(m.title) + (m.why ? '<div><button class="lnk" data-hw>What was happening ▾</button><div hidden>' + WHY(m.why) + '</div></div>' : '') + (m.m ? ' <button class="lnk" data-hpm="' + MS.indexOf(m) + '">▶ Play</button>' : '') + '</div>'; };
+  var detail = function (e) { var nx = ER[e.i + 1], bw = e.start && e.start.map(function (m) { return m.why; }).filter(Boolean)[0], ew = nx && nx.start && nx.start.map(function (m) { return m.why; }).filter(Boolean)[0];
+    return (bw ? '<h4>How it began · ' + dd(e.t0) + '</h4><div class="note">The pond day before the takeover:</div>' + WHY(bw) : '') + (ew ? '<h4>How it ended · ' + dd(nx.t0) + '</h4><div class="note">' + esc(nx.start[0].title) + '</div>' + WHY(ew) : '')
+      + (e.born.length ? '<h4>New species (' + e.born.length + ')</h4><div class="chips">' + e.born.slice().sort(function (a, b) { return b.peak - a.peak; }).slice(0, 8).map(chip).join('') + '</div>' : '')
+      + (e.gone.length ? '<h4>Died out (' + e.gone.length + ')</h4><div class="chips">' + e.gone.slice().sort(function (a, b) { return b.peak - a.peak; }).slice(0, 8).map(chip).join('') + '</div>' : '')
+      + '<h4>Moments (' + e.mom.length + ', newest first)</h4>' + e.mom.slice().reverse().map(momH).join('') + '<p class="note" style="margin-top:8px">The full event log and the matter-and-energy books are under <b>Ledger &amp; events</b>.</p>'; };
+  var sheet = document.getElementById('histSheet'), sc = document.getElementById('histSheetC'), open = function (x2) { sc.innerHTML = x2; sheet.classList.add('on'); sheet.scrollIntoView({ block: 'end' }); };
+  var spCard = function (f) { var L = function (t) { return 100 * t / END; };
+    return '<h3 style="margin:0 28px 2px 0"><i>' + esc(f.sp) + '</i></h3><div class="spd">' + esc(f.desc.charAt(0).toUpperCase() + f.desc.slice(1)) + '</div>'
+      + '<p style="margin:8px 0 0"><b>' + (f.ext ? 'Lived year ' + fy(f.first) + '–' + fy(f.last) : 'Alive since year ' + fy(f.first)) + '</b> · peak ' + f.peak.toLocaleString() + ' colonies (≈' + f.share + '% of the pond)' + (f.ext ? '' : ' · ' + f.n.toLocaleString() + ' now') + '</p>'
+      + '<div class="life">' + ER.map(function (e) { return '<span style="left:' + L(e.t0) + '%;width:' + (L(e.t1) - L(e.t0)) + '%;background:' + e.c + ';opacity:.3"></span>'; }).join('') + '<span style="left:' + L(f.first) + '%;width:' + Math.max(0.8, L(f.last) - L(f.first)) + '%;background:#e3f1ef"></span></div><div class="lifeax"><span>start</span><span>year ' + fy(END) + '</span></div>'
+      + (f.role ? '<p style="margin:8px 0 0"><b>Lives by:</b> ' + esc(f.role) + '</p>' : '') + (f.ext && f.died ? '<p style="margin:8px 0 0"><b>Died out · ' + dd(f.last) + '</b></p>' + WHY(f.died) : '')
+      + '<p style="margin:8px 0 0"><button class="lnk" data-hw>All its traits ▾</button></p><div hidden><p class="hw">' + esc(f.full) + '</p></div>'; };
+  body.onclick = sheet.onclick = function (ev) { var b = ev.target.closest('button, rect'); if (!b) return; var dsb = b.dataset;
+    if (dsb.he !== undefined) { var t = document.getElementById('hera' + dsb.he); if (t) t.scrollIntoView({ behavior: 'smooth' }); }
+    else if (dsb.hf !== undefined) open(spCard(FS[+dsb.hf]));
+    else if (dsb.hx !== undefined) { var sp0 = b.previousElementSibling; sp0.hidden = !sp0.hidden; b.textContent = sp0.hidden ? 'more ▾' : 'less ▴'; }
+    else if (dsb.hw !== undefined) { var w0 = b.parentElement.nextElementSibling; w0.hidden = !w0.hidden; b.textContent = b.textContent.replace(/[▾▴]/, w0.hidden ? '▾' : '▴'); }
+    else if (dsb.hm !== undefined) { var e0 = ER[+dsb.hm], dv = b.closest('.era').querySelector('.detail'); if (!dv.innerHTML) dv.innerHTML = detail(e0); dv.hidden = !dv.hidden; b.textContent = 'More detail ' + (dv.hidden ? '▾' : '▴'); }
+    else if (dsb.hpm !== undefined) { var mm = MS[+dsb.hpm]; document.getElementById('histBox').classList.remove('open'); playMoment(mm.m); }
+    else if (dsb.hp !== undefined) { var e1 = ER[+dsb.hp], c1 = e1.clip;
+      if (c1 && (!c1.m.live || c1.m.clip)) { document.getElementById('histBox').classList.remove('open'); playMoment(c1.m); }
+      else open('<h3 style="margin:0 28px 4px 0">' + esc(e1.name) + '</h3><p>' + (c1 ? 'The closest saved moment from this era (' + dd(c1.t) + ': ' + esc(c1.title) + ') is kept on the computer running the pond and can’t be replayed here yet.' : 'No replay was saved from this era.') + ' From the next update on, each era keeps a typical day you can watch.</p><p><b>Who you’d see:</b></p><div class="chips">' + e1.top.map(chip).join('') + '</div>'); }
+    else if (b.id === 'hAllB') { var l = document.getElementById('hAll'); if (!l.innerHTML) l.innerHTML = FS.slice().sort(function (a, c) { return c.first - a.first; }).map(function (f) { return '<button class="sprow" data-hf="' + FS.indexOf(f) + '"><span><i>' + esc(f.sp) + '</i>' + (f.ext ? ' †' : '') + '<br><span class="note">' + esc(f.desc) + '</span></span><span class="note" style="white-space:nowrap">yr ' + fy(f.first) + (f.ext ? '–' + fy(f.last) : '–now') + '</span></button>'; }).join(''); l.hidden = !l.hidden; b.textContent = 'All species ' + (l.hidden ? '▾' : '▴'); } };
 }
 var replayMeta = null, liveSpeedIdx = 1, livePaused = false;
 async function playMoment(meta) {
