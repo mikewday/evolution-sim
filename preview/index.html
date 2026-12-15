@@ -3772,7 +3772,7 @@ function drawReadout(force) {
   if (!F || !showReadings || CV.on) { el.style.display = 'none'; return; }
   var now = Date.now(); if (!force && now - rdLast < 400) return; rdLast = now;
   var narrow = VIEWW < 700 || layout.wh < 430, h = '';
-  var here = hereK >= 0 && now - hereAt < 2500;
+  var here = hereK >= 0 && now - hereAt < 30000;   // stays until the pointer leaves the water or the pond
   if (here) { var k = hereK, j = Math.floor(k / NX);
     h += '<div class="sec"><h6>Here · ' + ((j + 0.5) * E.DX * 100).toFixed(0) + ' cm deep</h6><div class="grid2">';
     h += '<div>' + (F.T[k] - 273.15).toFixed(1) + ' °C</div><div>Light ' + F.light[k].toFixed(0) + ' W/m²</div><div>pH ' + (-Math.log10(Math.max(1e-14, F.A[IDX.Hp * N + k] / VOL * 1e-3))).toFixed(1) + '</div>';
@@ -3938,9 +3938,9 @@ document.addEventListener('keydown', function (ev) {
 cv.addEventListener('mousemove', function (ev) {
   var r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
   if (y >= layout.wy && y <= layout.wy + layout.wh) { looking = true; lookUntil = performance.now() + LOOK_MS; lookMouse = { x: x, y: y }; }
-  if (hl) probe.style.display = 'none'; else showProbe(ev);
+  showProbe(ev);   // the readings panel follows the pointer over water, even while the lens is on a colony
 });
-cv.addEventListener('mouseleave', function () { probe.style.display = 'none'; lookUntil = 0; lookMouse = null; });
+cv.addEventListener('mouseleave', function () { probe.style.display = 'none'; hereK = -1; lookUntil = 0; lookMouse = null; });
 var inspReq = 0;
 cv.addEventListener('click', function (ev) {
   if (!F) return;
