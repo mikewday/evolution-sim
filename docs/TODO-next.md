@@ -50,6 +50,7 @@ Every change goes to the test address (primordialpond.com/preview/) first and go
 - Art exhibit: exhibit mode (full screen, no buttons, slow camera, captions), signed print editions of family trees and timelines, commissioned ponds; artist statement and image page.
 
 ## 6. Housekeeping
+- Vents: when a vent dies, its mound slowly erodes/flattens over pond years; the readings panel lists every vent on screen, including inactive ones ("Vent 1 · inactive since year 188"), and switches between them (step through or show the nearest two).
 - Cloudflare: turn on "Always Use HTTPS" (user's dashboard). New domain may be blocked by work-network filters until categorised.
 - Many-celled colonies: draw the cell cluster at the same overall size as any colony with the same amount of life, cells packed like one body; explain "dot size = how much life the colony holds" in the tour and colony panel.
 - Big numbers read naturally: "21.4 trillion" instead of "21444.4 billion" (virus count and similar).
