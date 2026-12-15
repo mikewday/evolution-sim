@@ -2432,10 +2432,10 @@ var EvoSim = (function () {
     // a population boom: the whole pond at least doubles in a day (news only — it changes nothing)
     if (dayAgo && dayAgo[1] >= 100 && n >= dayAgo[1] * 2 && S.t - (S.lastBoom || -1e12) > 3 * DAY) { S.lastBoom = S.t;
       log(S, 'Population boom: colonies more than doubled in a day, from ' + dayAgo[1].toLocaleString() + ' to ' + n.toLocaleString() + '.', 'event'); var eb = S.events[S.events.length - 1]; if (eb) eb.why = whyText(S) || null; }
-    // a species boom: one species at least doubles in a day and gains 30+ colonies (one a day at most, each species once in 10 days)
+    // a species boom: one species at least doubles in a day and gains 100+ colonies (one a day at most, each species once in 10 days)
     if (S.dcs && S.t - (S.lastSpBoom || -1e12) > DAY) { var fcOld = null; for (i = S.dcs.length - 1; i >= 0; i--) if (S.t - S.dcs[i][0] >= DAY - 1) { fcOld = S.dcs[i][3]; break; }
       if (fcOld) { var bestB = null, bestG = 0; for (var fkb in S.forms) { var fb = S.forms[fkb], o0 = fcOld[fkb] || 0;
-          if (!fb.extinct && o0 >= 10 && fb.n >= 2 * o0 && fb.n - o0 >= 30 && fb.n - o0 > bestG && S.t - (fb.boomT || -1e12) > 10 * DAY) { bestG = fb.n - o0; bestB = [fb, o0]; } }
+          if (!fb.extinct && o0 >= 10 && fb.n >= 2 * o0 && fb.n - o0 >= 100 && fb.n - o0 > bestG && S.t - (fb.boomT || -1e12) > 10 * DAY) { bestG = fb.n - o0; bestB = [fb, o0]; } }
         if (bestB) { S.lastSpBoom = S.t; bestB[0].boomT = S.t;
           log(S, 'Species boom: ' + (bestB[0].sp || formPlural(bestB[0].name)) + ' spread from ' + bestB[1] + ' to ' + bestB[0].n + ' colonies in a day.', 'event'); var es = S.events[S.events.length - 1]; if (es) es.why = whyText(S) || null; } } }
     if (S.atm[IDX.O2] / AIR_MMOL > 1e-5 && !S.firsts.o2air) { S.firsts.o2air = 1; log(S, 'Oxygen is building up in the air for the first time.', 'first'); }
