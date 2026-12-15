@@ -60,6 +60,8 @@ async function list(prefix) {
   let sent = 0; for (const c of clips) { const k = 'live/' + slug + '-clips/' + c; if (!have.has(k)) { await put(k, path.join(clipDir, c), 'application/octet-stream'); sent++; } }
   const momFile = path.join(LIVE, slug + '-moments.json'), hasMom = fs.existsSync(momFile);
   if (hasMom) await put('live/' + slug + '-moments.json', momFile, 'application/json');
+  const storyFile = path.join(LIVE, slug + '-story.json');   // the pond's story for the /ponds/ pages
+  if (fs.existsSync(storyFile)) { try { await put('live/' + slug + '-story.json', storyFile, 'application/json'); } catch (e) { console.error('story upload failed: ' + e.message); } }
   // 2. the pointer, now that everything it names is in place
   const ptr = Object.assign({}, info, { file: snap, moments: hasMom ? slug + '-moments.json' : null, host: 'r2' });
   const tmp = path.join(require('os').tmpdir(), slug + '-pointer.json'); fs.writeFileSync(tmp, JSON.stringify(ptr) + '\n');

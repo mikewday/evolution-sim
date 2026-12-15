@@ -47,13 +47,20 @@ try {
   let tk = (S.events || []).filter(e => / take over/.test(e.msg)).map(e => ({ t: e.t, msg: e.msg }));
   if (!tk.length && momDir) { try { const ml = JSON.parse(fs.readFileSync(path.join(momDir, 'moments.json'), 'utf8')); tk = ml.filter(m => m && m.seed === S.seed && / take over/.test(m.title || '')).map(m => ({ t: m.tEvent, msg: m.title })).sort((a, b) => a.t - b.t); } catch (err) {} }   // older takeovers have left the event log but are kept as moments
   if (tk.length) { const e = tk[tk.length - 1], s0 = e.msg.split(' take over')[0];
-    let nm = s0.toLowerCase(); if (/^Cells running/.test(s0)) { const lr = s0.replace('Cells running ', '').split('→'); nm = /O₂/.test(lr[1] || '') ? 'oxygen-making cells' : /CH₄/.test(lr[1] || '') ? 'methane-making cells' : /CH₄/.test(lr[0]) ? 'cells living on methane' : 'a new metabolism'; }
+    let nm = s0.toLowerCase(); if (/^Cells running/.test(s0)) { const lr = s0.replace('Cells running ', '').split('→'); nm = /(^|[^C])O₂/.test(lr[1] || '') ? 'oxygen-making cells' : /CH₄/.test(lr[1] || '') ? 'methane-making cells' : /CH₄/.test(lr[0]) ? 'cells living on methane' : 'a new metabolism'; }
     else { const w = nm.split(', '); if (w.length > 2) nm = w[w.length - 1].replace(/^.* (\S+ \S+)$/, '$1'); }
     info.era = 'The age of ' + nm; info.eraSince = Math.floor(e.t / E.YEAR) + 1; }
 } catch (err) { console.error('home-page details skipped: ' + err.message); }
 fs.writeFileSync(path.join(outDir, infoFile), JSON.stringify(info, null, 1) + '\n');
 console.log(JSON.stringify(info));
 if (momDir) publishMoments(); // after the save itself is written: a problem with moments never stops the pond being published
+if (E.formsGallery) { // the pond's story for the public pages at /ponds/N/ (eras, species, moments); a problem here never stops publishing
+  try { let ml = []; if (momDir) { try { ml = JSON.parse(fs.readFileSync(path.join(momDir, 'moments.json'), 'utf8')); } catch (err) {} }
+    const st = require('./pond-story.js').build(E, S, { name: name, slug: slug, published: info.published }, ml);
+    fs.writeFileSync(path.join(outDir, slug + '-story.json'), JSON.stringify(st) + '\n');
+    console.log('story: ' + st.eras.length + ' eras, ' + st.species.length + ' species, ' + st.moments.length + ' moments');
+  } catch (err) { console.error('story skipped: ' + err.message); }
+}
 function publishMoments() {
   let list;
   try { list = JSON.parse(fs.readFileSync(path.join(momDir, 'moments.json'), 'utf8')); } catch (e) { console.error('moments: no readable moments.json in ' + momDir + ' — skipped'); return; }
