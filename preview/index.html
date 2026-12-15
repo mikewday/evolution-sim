@@ -22,6 +22,16 @@
   #legend { position:absolute; left:12px; top:10px; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:6px 9px; font-size:12px; display:none; }
   #legend .bar { width:160px; height:8px; border-radius:4px; margin:4px 0 2px; }
   #legend .ends { display:flex; justify-content:space-between; color:var(--dim); font-size:11px; }
+  #readout { position:absolute; z-index:4; pointer-events:none; font-size:12px; line-height:1.35; color:#d8ece8; background:rgba(6,14,18,.55); border:1px solid rgba(127,224,200,.18); border-radius:10px; padding:8px 10px; width:256px; display:none; }
+  #readout .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:0 10px; }
+  #readout h6 { margin:0 0 3px; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:#7fe0c8; font-weight:600; }
+  #readout .sec + .sec { margin-top:8px; padding-top:6px; border-top:1px solid rgba(127,224,200,.15); }
+  #readout .rw { display:grid; grid-template-columns:66px 1fr auto; gap:6px; align-items:center; }
+  #readout .rw i { display:block; height:5px; border-radius:3px; background:rgba(127,224,200,.15); overflow:hidden; } #readout .rw i b { display:block; height:100%; background:#7fe0c8; border-radius:3px; }
+  #readout .nt { color:#9fb8b4; font-size:11px; } #readout .up { color:#ffb36b; } #readout .dn { color:#9fd0ff; }
+  #readout.bar { left:6px !important; right:6px; width:auto; top:auto !important; bottom:64px; padding:5px 8px; font-size:11px; } #readout.bar .sec + .sec { display:none; }
+  #readout.bar .grid2 { display:grid; grid-template-columns:repeat(3, 1fr); gap:0 10px; }
+  .viewMenu h5 { grid-column:1 / -1; margin:6px 4px 2px; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:#7fe0c8; }
   #probe { position:absolute; pointer-events:none; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:7px 9px; font-size:12px; display:none; min-width:170px; }
   #probe table { border-collapse:collapse; } #probe td { padding:0 4px; } #probe td:last-child { text-align:right; font-variant-numeric:tabular-nums; }
   #toast { position:absolute; left:50%; top:12px; transform:translateX(-50%); background:var(--panel); border:1px solid var(--acc); border-radius:20px; padding:6px 14px; font-size:13px; opacity:0; transition:opacity .4s; pointer-events:none; max-width:90%; text-align:center; }
@@ -203,6 +213,7 @@
     <div id="turnTip">Turn your phone sideways to see the whole pond <button id="turnX">OK</button></div>
     <div id="legend"><div id="legName"></div><div class="bar" id="legBar"></div><div class="ends"><span id="legLo"></span><span id="legHi"></span></div></div>
     <div id="probe"></div>
+    <div id="readout"></div>
     <div id="cell"></div>
     <div id="replayBar"></div>
     <div id="pausedBanner">Paused — press <b>▶</b> to continue</div>
@@ -3146,17 +3157,30 @@ var VIEWS = [
   { id: 'vir', name: 'Viruses', fn: function (k) { return F.vtot ? F.vtot[k] / 125 : 0; }, unit: 'per mL', map: 'violet', log: true }
 ];
 var view = VIEWS[0], vBox = document.getElementById('views');
+// Life colouring and the readings panel are remembered on this device
+var LIFE_MODES = [{ id: 'light', name: 'Light use' }, { id: 'family', name: 'Family line' }], lifeMode = 'light', showReadings = true;
+try { lifeMode = localStorage.getItem('pp-life') || 'light'; showReadings = localStorage.getItem('pp-readings') !== '0'; } catch (e) {}
+if (!LIFE_MODES.some(function (m) { return m.id === lifeMode; })) lifeMode = 'light';
+function vHead(t) { var h = document.createElement('h5'); h.textContent = t; vBox.appendChild(h); }
+vHead('Water');
 VIEWS.forEach(function (v) {
   var b = document.createElement('button'); b.textContent = v.name; b.dataset.v = v.id;
   b.onclick = function () { view = v; syncButtons(); vBox.classList.remove('open'); };
   vBox.appendChild(b);
 });
+vHead('Life — colour by');
+LIFE_MODES.forEach(function (m) { var b = document.createElement('button'); b.textContent = m.name; b.dataset.life = m.id;
+  b.onclick = function () { lifeMode = m.id; try { localStorage.setItem('pp-life', m.id); } catch (e) {} syncButtons(); vBox.classList.remove('open'); }; vBox.appendChild(b); });
+vHead('Show');
+(function () { var b = document.createElement('button'); b.id = 'rdBtn'; b.onclick = function () { showReadings = !showReadings; try { localStorage.setItem('pp-readings', showReadings ? '1' : '0'); } catch (e) {} syncButtons(); }; vBox.appendChild(b); })();
 (function () { var vb = document.getElementById('viewBtn');   // all the colour views live in one pop-out menu
   vb.onclick = function (ev) { ev.stopPropagation(); vBox.classList.toggle('open'); };
   document.addEventListener('click', function (ev) { if (!vBox.contains(ev.target) && ev.target !== vb) vBox.classList.remove('open'); }); })();
 function syncButtons() {
   [].forEach.call(spBox.querySelectorAll('button'), function (b, i) { b.classList.toggle('on', i === speedIdx); });
-  [].forEach.call(vBox.querySelectorAll('button'), function (b) { b.classList.toggle('on', b.dataset.v === view.id); });
+  [].forEach.call(vBox.querySelectorAll('button[data-v]'), function (b) { b.classList.toggle('on', b.dataset.v === view.id); });
+  [].forEach.call(vBox.querySelectorAll('button[data-life]'), function (b) { b.classList.toggle('on', b.dataset.life === lifeMode); });
+  var rb = document.getElementById('rdBtn'); if (rb) { rb.textContent = showReadings ? 'Readings panel: on' : 'Readings panel: off'; rb.classList.toggle('on', showReadings); }
   var vbt = document.getElementById('viewBtn'); if (vbt) { vbt.textContent = 'View: ' + view.name + ' ▾'; vbt.classList.toggle('on', view.id !== VIEWS[0].id); }
 }
 syncButtons();
@@ -3387,7 +3411,7 @@ function draw() {
   ctx.restore();
 
   drawTerrain(wy, wh, layout.floorH); drawMats(sx, wy, sy);
-  drawCells(sx, wy, sy, now); drawBubbles(wy, wh, now);
+  drawCells(sx, wy, sy, now); drawBubbles(wy, wh, now); drawReadout(false);
   // Floor: rock + sediment, and the vent chimney
   var fy = wy + wh, fh = layout.floorH;
   if (!(F.floor && F.mud)) { ctx.fillStyle = '#1b1612'; ctx.fillRect(0, fy, W, fh); }   // v3: the rock and mud bands are already drawn
@@ -3477,7 +3501,7 @@ function drawCells(sx, wy, sy, now) {
   for (var q = 0; q < n; q++) {
     var o = q * ST, x = P[o] * sx, y = wy + P[o + 1] * sy, B = P[o + 2], hue = P[o + 3], pig = P[o + 4], flag = P[o + 5], pred = P[o + 6], att = P[o + 7], memb = P[o + 8], photo = P[o + 9];
     var r = base * (0.8 + Math.sqrt(Math.min(B, 0.015) / 0.005) * 0.55 + 0.3 * Math.log2(Math.max(1, B / 0.015)));   // big merged colonies grow slowly on screen
-    var col = photo > 0.3 && pig > 0.3 ? 'hsl(' + (110 + (hue % 30)) + ',70%,48%)' : pig > 0.3 ? 'hsl(' + (290 + (hue % 30)) + ',55%,55%)' : 'hsl(' + hue + ',70%,62%)';
+    var col = lifeMode === 'family' ? 'hsl(' + hue + ',70%,62%)' : photo > 0.3 && pig > 0.3 ? 'hsl(' + (110 + (hue % 30)) + ',70%,48%)' : pig > 0.3 ? 'hsl(' + (290 + (hue % 30)) + ',55%,55%)' : 'hsl(' + hue + ',70%,62%)';
     if (flag > 0.2 && P[o + 10] < 3) { // a wavy tail
       ctx.strokeStyle = col; ctx.globalAlpha = 0.7; ctx.lineWidth = Math.max(0.6, r * 0.18); ctx.beginPath();
       var ang = (hue * 0.07 + q) % 6.283, wob = now * 0.012 + q;
@@ -3620,13 +3644,62 @@ function onNewEvents() {
   }
 }
 
+// ---------- Readings panel: docked on the rock, never beside the cursor ----------
+var hereK = -1, hereAt = 0, rdHist = [], rdLast = 0;
+// canvas coordinates → is this a patch of water (not sky, not rock or mud)?
+function isWater(x, y) { if (!F || y < layout.wy || y > layout.wy + layout.wh) return false; var i = Math.max(0, Math.min(NX - 1, Math.floor(x / W * NX))), j = Math.floor((y - layout.wy) / layout.wh * NY);
+  return !F.floor || j <= F.floor[i]; }
+function rockShare(x0, y0, w, h) { var n = 0, r = 0; for (var a = 0; a < 5; a++) for (var b = 0; b < 6; b++) { var x = panX + x0 + w * (a + 0.5) / 5, y = y0 + h * (b + 0.5) / 6; n++; if (y > layout.wy && !isWater(x, y)) r++; } return r / n; }
+var VFLUX = { H2: 4e-4, CO2: 4e-4, H2S: 3e-4, Fe: 3e-4, PO4: 1e-5 }, VNAME = { NH3: 'Ammonia', H2: 'Hydrogen', CO2: 'CO₂', H2S: 'Sulfide', Fe: 'Iron', PO4: 'Phosphate', O2: 'Oxygen', CH4: 'Methane', DOM: 'Organics' };
+function rdF(v) { return v > 0 && v < 1e-6 ? 'trace' : fmt(v, 'mM'); }   // below a nanomolar it is effectively none
+function rdRow(lbl, frac, val, cls) { return '<div class="rw"><span>' + lbl + '</span><i><b style="width:' + Math.max(2, Math.min(100, frac * 100)).toFixed(0) + '%"></b></i><span class="' + (cls || '') + '">' + val + '</span></div>'; }
+function drawReadout(force) {
+  var el = document.getElementById('readout'); if (!el) return;
+  if (!F || !showReadings || CV.on) { el.style.display = 'none'; return; }
+  var now = Date.now(); if (!force && now - rdLast < 400) return; rdLast = now;
+  var narrow = VIEWW < 700 || layout.wh < 430, h = '';
+  var here = hereK >= 0 && now - hereAt < 2500;
+  if (here) { var k = hereK, j = Math.floor(k / NX);
+    h += '<div class="sec"><h6>Here · ' + ((j + 0.5) * E.DX * 100).toFixed(0) + ' cm deep</h6><div class="grid2">';
+    h += '<div>' + (F.T[k] - 273.15).toFixed(1) + ' °C</div><div>Light ' + F.light[k].toFixed(0) + ' W/m²</div><div>pH ' + (-Math.log10(Math.max(1e-14, F.A[IDX.Hp * N + k] / VOL * 1e-3))).toFixed(1) + '</div>';
+    ['H2', 'O2', 'CO2', 'CH4', 'H2S', 'Fe', 'NH3', 'PO4', 'DOM'].forEach(function (id) { if (IDX[id] === undefined) return; h += '<div>' + (VNAME[id] || id) + ' ' + rdF(F.A[IDX[id] * N + k] / VOL) + '</div>'; });
+    h += '</div></div>'; }
+  if (!narrow || !here) {
+    // the vent nearest the middle of the view
+    var vs = (F.vents || []).filter(function (v) { return v.s > 0; }), mid = (panX + VIEWW / 2) / W * NX, best = null;
+    vs.forEach(function (v) { if (!best || Math.abs((v.x0 + v.x1) / 2 - mid) < Math.abs((best.x0 + best.x1) / 2 - mid)) best = v; });
+    if (best && !narrow) { var surge = F.surge || 1, mx = 0, out = {};
+      for (var id in VFLUX) { out[id] = VFLUX[id] * best.s * surge * 3600; mx = Math.max(mx, out[id]); }
+      h += '<div class="sec"><h6>Vent ' + (best.i + 1) + ' output</h6>' + rdRow('Strength', best.s, Math.round(best.s * 100) + '%');
+      for (var id2 in out) h += rdRow(VNAME[id2], Math.sqrt(out[id2] / (VFLUX.H2 * 3600 * 1.5)), (out[id2] >= 0.1 ? out[id2].toFixed(2) : out[id2].toPrecision(2)) + ' mmol/h');
+      h += '<div class="nt">' + (surge > 1 ? 'Surging ×' + surge.toFixed(1) : best.s < 0.98 && best.s > 0 ? 'Fading' : 'Steady') + (vs.length > 1 ? ' · ' + vs.length + ' vents active' : '') + '</div></div>'; }
+    // whole-pond averages, with which way each is heading over the last pond day
+    var ids = ['H2', 'O2', 'CH4', 'DOM', 'CO2'], av = {}, cnt = 0;
+    ids.forEach(function (id) { av[id] = 0; });
+    for (var kk = 0; kk < N; kk += 3) { var ii = kk % NX, jj = (kk / NX) | 0; if (F.floor && jj > F.floor[ii]) continue; cnt++; ids.forEach(function (id) { av[id] += F.A[IDX[id] * N + kk]; }); }
+    ids.forEach(function (id) { av[id] = av[id] / Math.max(1, cnt) / VOL; });
+    if (!rdHist.length || F.t - rdHist[rdHist.length - 1].t > 3600) { rdHist.push({ t: F.t, v: av }); if (rdHist.length > 60) rdHist.shift(); }
+    var ref = null; for (var q = rdHist.length - 1; q >= 0; q--) if (F.t - rdHist[q].t >= 86400 * 0.9) { ref = rdHist[q]; break; } if (!ref && rdHist.length > 1) ref = rdHist[0];
+    if (narrow) { h += '<div class="sec"><div class="grid2">'; } else h += '<div class="sec"><h6>Whole pond</h6>';
+    var mxv = 0; ids.forEach(function (id) { mxv = Math.max(mxv, av[id]); });
+    ids.forEach(function (id) { var tr = '', c = ''; if (ref && ref.t < F.t) { var a = ref.v[id], b2 = av[id]; if (b2 > a * 1.05 + 1e-12) { tr = ' ↑'; c = 'up'; } else if (b2 < a * 0.95 - 1e-12) { tr = ' ↓'; c = 'dn'; } }
+      h += narrow ? '<div>' + VNAME[id] + ' <span class="' + c + '">' + rdF(av[id]) + tr + '</span></div>' : rdRow(VNAME[id], Math.sqrt(av[id] / Math.max(1e-12, mxv)), rdF(av[id]) + tr, c); });
+    h += narrow ? '</div></div>' : '</div>'; }
+  el.innerHTML = h; el.style.display = h ? 'block' : 'none';
+  if (narrow) { el.className = 'bar'; return; } el.className = '';
+  // sit on rock: whichever side of the view has rock behind the panel
+  var bw = 256, bh = el.offsetHeight || 220, y0 = layout.wy + Math.max(10, (layout.wh - bh) * 0.55);
+  var L = rockShare(10, y0, bw, bh), R = rockShare(VIEWW - bw - 10, y0, bw, bh);
+  el.style.left = (R > L + 0.15 ? VIEWW - bw - 10 : 10) + 'px'; el.style.top = y0 + 'px'; el.style.opacity = Math.max(L, R) > 0.7 ? '1' : '0.92';
+}
 // ---------- Tap / hover a patch to read its chemistry ----------
 var probe = document.getElementById('probe');
 function showProbe(ev) {
   if (!F) return;
   var r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
-  if (y < layout.wy || y > layout.wy + layout.wh) { probe.style.display = 'none'; return; }
+  if (!isWater(x, y)) { probe.style.display = 'none'; hereK = -1; return; }
   var i = Math.floor(x / W * NX), j = Math.floor((y - layout.wy) / layout.wh * NY), k = j * NX + i;
+  hereK = k; hereAt = Date.now(); probe.style.display = 'none'; drawReadout(true); return;
   var depth = ((j + 0.5) * E.DX * 100).toFixed(0);
   var h = '<b>Depth ' + depth + ' cm</b><table>';
   h += '<tr><td>Temp</td><td>' + (F.T[k] - 273.15).toFixed(2) + ' °C</td></tr>';
@@ -3665,6 +3738,7 @@ function lens(mx, my, sx, wy, sy, now, ring, tip, tipCol) {
 function lookLens(sx, wy, sy, now) {
   var mx = lookMouse.x, my = lookMouse.y;
   var prevId = hl ? hl.id : null; hl = nearestCell(mx, my, 34);
+  if (!hl && !isWater(mx, my) && !pinAt(mx, my, touchLook ? 20 : 14)) { hereK = -1; return; }   // no lens over rock, mud or sky
   if (hl && hl.id !== prevId) hlSince = now;   // when the ring settled on this colony
   if (hl && touchLook) {   // on touch: a ring that fills over one second — lift after it's full to pick this colony
     var fr = Math.min(1, (now - hlSince) / DWELL_MS); ctx.save(); ctx.strokeStyle = fr >= 1 ? '#7fe0c8' : 'rgba(255,224,130,.95)'; ctx.lineWidth = 3;
