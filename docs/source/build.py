@@ -2,6 +2,7 @@
 # Builds the Primordial Pond documentation (HTML -> PDF with Chromium).
 import json, html, datetime
 SITE = 'https://primordialpond.com'   # the public site: change this one line when a custom domain is added
+S = SITE.split('//')[1]
 BACKUP = 'https://mikewday.github.io/evolution-sim'
 
 F = json.load(open('funcs.json'))
@@ -249,8 +250,15 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <section class='chapter'>
 <div class='kicker'>Chapter 2</div><h1>Using the site</h1>
 <p class='lede'>The same features work on a desktop and on a phone; the phone layout rearranges them to fit, it never removes them.</p>
+<h2>The site</h2>
+<table class='tbl'><tbody>
+<tr><td class='fn mono'>{S}</td><td>The home page: what the pond is, the live pond’s current year, era and latest moments, how it works, and how to run and keep your own pond.</td></tr>
+<tr><td class='fn mono'>{S}/watch</td><td>The pond itself (the app). Old links with <code>?watch</code>, <code>?pond=</code>, <code>?load=</code> or <code>?seed=</code> on the home page are sent here.</td></tr>
+<tr><td class='fn mono'>{S}/ponds/6</td><td>Pond 6’s story pages: an overview, a page per era and a page per species, drawn automatically from the pond’s records (chapter 10).</td></tr>
+<tr><td class='fn mono'>{S}/contact</td><td>How to get in touch: <b>hello@primordialpond.com</b>.</td></tr>
+</tbody></table>
 <h2>Starting</h2>
-<p>Opening the main site shows a start screen with up to five choices:</p>
+<p>Opening the pond page shows a start screen with up to five choices:</p>
 <table class='tbl'><tbody>
 <tr><td class='fn'>Watch the live pond</td><td>Loads the newest published snapshot of the official world and plays it forward in your browser. Nothing you do changes the real pond.</td></tr>
 <tr><td class='fn'>Resume from saves folder</td><td>On the PC that runs the official world: reloads <code>latest.evo</code> from the chosen folder.</td></tr>
@@ -260,17 +268,20 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 </tbody></table>
 <h2>The main screen</h2>
 <ul>
-<li><b>Header:</b> date (year · day · time), season and water temperature, speed, CPU cores in use, and a life summary (colonies, strains, virus strains, vents, sunlight, ozone). <b>Save now</b> and <b>Folder…</b> manage saving.</li>
-<li><b>News ticker:</b> the latest event, such as a new ability or a die-off.</li>
-<li><b>Vital signs:</b> tiles for colonies, strains, oxygen in the air and viruses, each with a small trend line.</li>
-<li><b>Speed:</b> 1 min/s, 10 min/s, 1 hr/s, 6 hr/s, 1 day/s or Max (as fast as the computer allows). ❚❚ pauses.</li>
-<li><b>View menu:</b> one button (“View: Natural ▾”) opens a pop-out with Natural or a colour map of Temperature, Light, Oxygen, CO<sub>2</sub>, Sulfide, Iron, Iron sulfide, Hydrogen, pH, Organics, Nitrate, Ammonia, Phosphate, Iron phosphate or Viruses.</li>
-<li><b>Panels:</b> Life forms and Moments sit first in the bottom bar (on phones too); then Family tree, Rewind (step back to any of the last several sim-hours), and Ledger &amp; events (the element and energy check plus the full event log).</li>
+<li><b>Header:</b> date (year · day · time), season and water temperature, speed, CPU cores in use, and a life summary (colonies, strains, virus strains, vents, sunlight, ozone). <b>Save now</b> and <b>Folder…</b> manage saving; <b>Download a backup</b> saves the world as one file.</li>
+<li><b>News ticker:</b> the latest event, such as a new ability, a boom or a die-off. Under it, the <b>Now</b> line names the current era and the year it began; tapping it opens History.</li>
+<li><b>Readings panel:</b> on the rock beside the water, the nearest vent’s output (strength, hydrogen, CO<sub>2</sub>, sulfide, iron, phosphate, surging or fading) and the whole pond’s hydrogen, oxygen, methane, organics and CO<sub>2</sub> with rising/falling arrows; values below 10<sup>−6</sup> mM read “trace”. It moves out of the way of open panels and becomes a slim bar on phones and short screens. The magnifier stays the tool for reading one spot of water, and it only appears over water.</li>
+<li><b>Vital signs:</b> tiles for colonies, strains, oxygen in the air and viruses, each with a small trend line. Large numbers are written out (“13.6 trillion”).</li>
+<li><b>Speed ▾:</b> 1 min/s, 10 min/s, 1 hr/s, 6 hr/s, 1 day/s or Max (as fast as the computer allows). ❚❚ pauses.</li>
+<li><b>Water ▾:</b> Natural or a colour map of Temperature, Light, Oxygen, CO<sub>2</sub>, Sulfide, Iron, Iron sulfide, Hydrogen, pH, Organics, Nitrate, Ammonia, Phosphate, Iron phosphate or Viruses; also turns the readings panel on or off.</li>
+<li><b>Life ▾:</b> the species key (the nine biggest species with their share; tap one to highlight it while everything else fades), colour colonies by <b>Species</b> (default), <b>Light use</b> or <b>Family line</b>, and a <b>Bright</b>, <b>Soft</b> or <b>Earthy</b> palette. Each choice is remembered on that device.</li>
+<li><b>Panels:</b> History (eras, family tree and lab data; chapter 10), Life forms, Rewind (step back to any of the last several sim-hours) and Tour. Opening one bottom-bar panel closes the others.</li>
 </ul>
 <h2>Looking closely</h2>
 <div class='two'><div>
 <p><b>Magnifier.</b> Moving the pointer over the pond slows time briefly and shows a magnifying lens; the nearest colony is ringed. Clicking opens it. On a phone, slide a finger: the lens appears just above it, and resting on a colony for one second, then lifting, opens it (a ring fills to show the second). The lens stays a few seconds after lifting so you can also tap inside it.</p>
-<p><b>Colony panel.</b> Shows the strain, its ancestry (mutations since the first ancestor, generation), a live “How it works” diagram of what goes in and comes out, size, stored sugar, energy, age, where it lives, best temperature (set by its proteins), how viruses can infect it, its body plan and the strength of every ability. ◀ ▶ (or the arrow keys) step through all living colonies; <b>Show follow cam</b> keeps a zoomed window on it; <b>Show relatives</b> rings its kin.</p>
+<p><b>Colony panel.</b> Shows the species (with its colour swatch), the strain, its ancestry (mutations since the first ancestor, generation), a live “How it works” diagram of what goes in and comes out, size, stored sugar, energy, age, where it lives, best temperature (set by its proteins), how viruses can infect it, its body plan and the strength of every ability. ◀ ▶ (or the arrow keys) step through all living colonies; <b>Show follow cam</b> keeps a zoomed window on it; <b>Show relatives</b> rings its kin.</p>
+<p><b>How colonies are drawn.</b> Each dot is a colony; its size is how much life it holds, so a many-celled colony is the same size as any colony with the same amount of life, drawn as a faint disc packed with outlined cells. Zoomed in, abilities appear as features: a purple rim for pigment, green specks for photosynthesis, a red eyespot for sensing, red barbs for predators, and a tail for swimmers.</p>
 <p><b>Event diamonds.</b> Diamonds mark where recent moments happened — gold for a first, red for a die-off, blue for other news. Click or tap one, or rest the magnifier on it, to replay it.</p>
 </div><figure style='flex:0.55'><img class='shot' src='img/p6-colony.jpg'><figcaption><b>Colony panel</b> (Pond 6): this strain eats hydrogen and organics, gives off methane and CO<sub>2</sub>, and has an <b>eyespot</b> (the red patch) — it senses light, though with no tail or neurons it cannot act on it yet. “zz” marks a sleeping virus in its DNA.</figcaption></figure></div>
 <h2 style='page-break-before:always'>On a phone</h2>
@@ -299,8 +310,10 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <h2>Publishing</h2>
 <p>A Windows scheduled task on the PC (“Primordial Pond - publish live pond”) runs every 30 minutes. It updates its own copy of the code from GitHub, runs <code>tools/publish-live.js</code> on <code>latest.evo</code> and the eight newest moment clips, then <code>tools/publish-r2.js</code> uploads them to the Cloudflare R2 bucket the site reads from: the snapshot under a new time-stamped name, then the small pointer <code>pond6.json</code> that names it, then older snapshots are deleted (the previous one is kept for anyone mid-download). Every 6 hours it also commits a copy to GitHub as a backup. The tool refuses damaged saves and saves whose ledger no longer balances, and nothing ever changes code or data to make a check pass. If the newest save is more than an hour old, it shows a Windows alert that the pond seems to have stopped instead of publishing; every run is logged in <code>Documents\\evolution-sim\\publish-log.txt</code>. The R2 upload key is kept only on the PC (<code>r2-key.json</code>).</p>
 <h2>Watching</h2>
-<p>A visitor at <code>{SITE}/?watch</code> downloads the snapshot (and the moments list) and runs the same engine in their own browser. Because the simulation is deterministic, their copy unfolds exactly as the PC’s did. The full moments list is shown with explanations; the eight newest are playable. If they leave the page open and the real pond gets more than an hour ahead, a “catch up” button appears.</p>
+<p>A visitor at <code>{SITE}/watch/</code> downloads the snapshot (and the moments list) and runs the same engine in their own browser. Because the simulation is deterministic, their copy unfolds exactly as the PC’s did. The full moments list is shown with explanations; the eight newest are playable. If they leave the page open and the real pond gets more than an hour ahead, a “catch up” button appears.</p>
 <div class='callout'><b>Why not stream from the PC?</b> Playing a snapshot forward needs no server, costs nothing to host, works for any number of visitors and can never affect the real pond. Snapshots go to Cloudflare R2 rather than GitHub because storage there can be overwritten and deleted: GitHub keeps every version forever, so publishing to it every 30 minutes would grow the repository by about 70 MB a day.</div>
+<h2>Story pages</h2>
+<p>Each publish also writes <code>pond6-story.json</code> (built by <code>tools/pond-story.js</code> from the save and the moment list): the eras, every species that reached 8 colonies, and the moments, counted exactly as the History panel counts them. A Cloudflare Pages Function (<code>functions/ponds/</code>, drawing with <code>lib/ponds-pages.js</code>) turns it into web pages on request, so nothing is stored and the pages always match the latest snapshot; <code>/ponds/sitemap.xml</code> lists them for search engines. When a pond is restarted, the new one gets its own pages (<code>/ponds/7/</code>); the old pond’s pages stay as an archive for as long as its story file is kept.</p>
 <h2>Determinism and fingerprints</h2>
 <p>All randomness comes from a seeded generator, and the engine uses its own exact maths routines so every computer gives bit-identical results. Each save carries a fingerprint of the full world state, which is how resumes, replays and engine upgrades are checked: same state and same steps must give the same fingerprint.</p>
 </section>
@@ -412,13 +425,20 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <div class='callout warn'><b>Seen in the ponds:</b> viruses drove colonies to drop their ammonia and phosphate pumps (the doors), which helped them escape but left them short of phosphate — the main cause of Pond 5’s crash around year 4, before it recovered.</div>
 
 <div class='kicker' style='margin-top:22pt'>Chapter 10</div><h1>Moments and the record</h1>
+<h2>Species names</h2>
+<p>Each species (a group of colonies with the same set of abilities and reactions) is named once, when it first appears, and the name is saved with the world. The first word says how it lives — <i>Phagovorax</i> (predator), <i>Photocystis</i> (photosynthesizer), <i>Oxygenia</i> (oxygen maker), <i>Methanovora</i> (methane eater), <i>Methanogena</i> (methane maker), <i>Ferrovora</i>, <i>Sulfovora</i>, <i>Nitrovora</i>, <i>Aerovora</i> (oxygen breather) or <i>Hydrogenovora</i> (hydrogen eater). The second is its rarest trait — <i>natans</i> (swims), <i>colonialis</i> (clusters), <i>immunis</i> (virus-proof), <i>rubra</i> (pigmented) and so on. If a name is taken, a second trait or a Roman numeral is added. Names are never reused.</p>
+<h2>History</h2>
+<div class='two'><div>
+<p>The <b>History</b> panel tells the pond’s story. A chart shows colonies over time with the <b>eras</b> shaded; an era begins when a new way of living passes half of all colonies (takeovers less than half a year apart count as one era), and the first era, <i>The first colonies</i>, runs from the start to the first takeover. Eras are listed newest first, each with its years, new species, species that died out, die-offs, the species that led it and an explanation of how it began. Tapping a species opens its <b>card</b>, with a lifetime bar shaded by era, its peak share of the pond and all its traits. <b>Watch a typical day</b> replays the “typical day” saved five pond days into each era; for eras before that feature, <b>Watch a moment from this era</b> replays the nearest saved moment. History counts species that reached at least 8 colonies.</p>
+<p>The <b>Family tree</b> tab draws every species as a line from its first to its last record (grey with † when extinct, green when alive), thickness by peak size, branching from its ancestor. The <b>Lab data</b> tab holds what used to be <i>Ledger &amp; events</i>: life, the air, water and mud, the element and energy checks, and the full event log (routine entries hidden by default).</p>
+</div><figure style='flex:0.8'><img class='shot' src='img/p6-history.jpg'><figcaption><b>History</b> (Pond 6, year 170).</figcaption></figure></div>
+<h2>Moments</h2>
 <ul>
-<li><b>Moments</b> are caught automatically: a new ability, a takeover (over 50% of colonies), a die-off, a form dying out, an ability fading out or coming back, oxygen milestones, ledger alarms. Each clip is a save from about half a day before the event; playing it re-runs the world exactly, with captions pointing at the spot.</li>
-<li><b>Life forms</b> groups colonies by what they can do (for example “light-catching, walled hydrogen carbon-fixer”), with share of life, first appearance and what each evolved from. Extinct forms stay on the record.</li>
-<li><b>Family tree</b> shows every strain with living descendants back to the first ancestor; branch thickness is the number of living colonies, and labels mark where abilities were gained.</li>
+<li><b>Moments</b> are caught automatically: a new ability, a takeover (over 50% of colonies), a <b>population boom</b> (the pond at least doubles in a day; at most one every 3 days), a <b>species boom</b> (a species at least doubles and gains 100 or more colonies in a day; each species at most once in 10 days), a die-off, a form dying out, an ability fading out or coming back, oxygen milestones, ledger alarms, and a <b>typical day</b> five pond days into each new era. Each clip is a save from about half a day before the event; playing it re-runs the world exactly, with captions pointing at the spot.</li>
+<li><b>Replays</b> ring colonies in red as they die and newborns in green during booms, and a <b>Happening now</b> list shows events within five pond days of the moment.</li>
+<li><b>Life forms</b> groups colonies by what they can do (for example “light-catching, walled hydrogen carbon-fixer”), with share of life, first appearance and what each evolved from. Extinct forms stay on the record in the <b>Fossil record</b> tab.</li>
 </ul>
-<div class='two'><figure><img class='shot' src='img/p6-lifeforms.jpg'><figcaption><b>Life forms</b> in Pond 6 at year 64: the Living tab, each form with its abilities in plain words.</figcaption></figure><figure><img class='shot' src='img/tree-crop.jpg'><figcaption><b>Living family tree</b> (Pond 5); labels mark gained abilities.</figcaption></figure></div>
-<figure style='width:62%;margin-left:auto;margin-right:auto'><img class='shot' src='img/p6-fossils.jpg'><figcaption><b>The fossil record</b> (Pond 6): extinct forms, newest first, with what was happening in the pond when each died out.</figcaption></figure>
+<div class='two'><figure><img class='shot' src='img/p6-tree.jpg'><figcaption><b>Family tree</b> tab (Pond 6).</figcaption></figure><figure><img class='shot' src='img/p6-fossils.jpg'><figcaption><b>The fossil record</b> (Pond 6): extinct forms, newest first, with what was happening in the pond when each died out.</figcaption></figure></div>
 </section>
 
 <section class='chapter'>
@@ -566,6 +586,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <tr><td>v2.3</td><td>Viewer: magnifier, colony stepping, follow cam, how-it-works diagrams, event pins, phone layout and touch controls, while-you-were-away card.</td></tr>
 <tr><td>v2.4</td><td>Shaped pond floor (shelf, slope, basin, beach), mud and mat drawing, phone panning, per-world moments published to watchers, selectable event diamonds; view menu. Pond 5.</td></tr>
 <tr><td>v3.1</td><td>Freer neuron wiring (up to 6 inputs, 3 outputs, 6 links, any of 64 neurons); learning through transmitter receptors; light from four directions with sight set by where pigment sits; background vents that never stop; auto-resume, tab guard, daily refresh and stop alert. Main site from 11 Dec 2026. Pond 6.</td></tr>
+<tr><td>v3.1, Dec 13–15</td><td>Species names saved with the world; colour by species with a species key and three palettes; abilities drawn as features; readings panel; population and species booms; typical-day moments; History panel with eras, species cards, family tree and lab data; home page at /, app at /watch/, contact page, and story pages at /ponds/6/. Engine dynamics unchanged (resume checked exact).</td></tr>
 <tr><td>v3.0 (preview)</td><td>Living mud in four layers; abilities from protein physics instead of keyword motifs; reversible enzymes for any reaction in the library; ancestor grown in a nursery; measured roles. At /v3-preview/.</td></tr>
 </tbody></table>
 <h2>Files</h2>

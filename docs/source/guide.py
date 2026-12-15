@@ -15,11 +15,12 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <div class='kicker'>Welcome</div><h1>What this is</h1>
 <p class='lede'>Primordial Pond is a slice of an early-Earth pond, about the size of a garden pond, simulated in your web browser. Nothing about the life in it is scripted. Cells carry real-style DNA; their proteins do whatever their chemistry allows; they mutate, compete, eat each other, share genes, catch viruses — and over simulated years, new ways of living appear that nobody designed.</p>
 <div class='stats'><div class='stat'><div class='n'>8 × 2.4 m</div><div class='l'>pond slice</div></div><div class='stat'><div class='n'>1 cell</div><div class='l'>to start</div></div><div class='stat'><div class='n'>0</div><div class='l'>scripted outcomes</div></div><div class='stat'><div class='n'>7</div><div class='l'>elements tracked</div></div><div class='stat'><div class='n'>Free</div><div class='l'>in your browser</div></div></div>
-<figure style='width:86%;margin-left:auto;margin-right:auto'><img class='shot' src='img/p6-desktop.jpg'><figcaption><b>The official world, Pond 6, at year 64</b> — about 4,000 colonies of thousands of strains, all descended from one ancestor. It runs day and night on the creator’s PC; you watch a copy.</figcaption></figure>
-<h2>Three ways to enjoy it</h2>
-<ul><li><b>Watch the live pond</b> at <code>{SITE}/?watch</code>. You get the newest snapshot of the official world (updated every 30 minutes) and your browser plays it forward from there.</li>
-<li><b>Explore any organism</b>: tap a colony to see what it eats and makes, open its cell to see the proteins inside, and step back through the mutations that made it.</li>
-<li><b>Start your own pond</b> at <code>{SITE}</code>: a brand-new world, running in your browser, saved on your own computer if you like (chapter 4).</li></ul>
+<figure style='width:72%;margin-left:auto;margin-right:auto'><img class='shot' src='img/p6-desktop.jpg'><figcaption><b>The official world, Pond 6, at year 170</b> — 4,000 colonies of thousands of strains, all descended from one ancestor, coloured by species. It runs day and night on the creator’s PC; you watch a copy.</figcaption></figure>
+<h2>Four ways to enjoy it</h2>
+<ul><li><b>Watch the live pond</b> at <code>{S}/watch</code> (or press <b>Watch the live pond</b> on the home page, <code>{S}</code>). You get the newest snapshot of the official world (updated every 30 minutes) and your browser plays it forward from there.</li>
+<li><b>Explore any organism</b>: tap a colony to see its species and what it eats and makes, open its cell to see the proteins inside, and step back through the mutations that made it.</li>
+<li><b>Read the pond’s story</b> at <code>{S}/ponds/6</code>: a page for every era and every species, written automatically from the pond’s own records (chapter 3).</li>
+<li><b>Start your own pond</b> at <code>{S}/watch</code>: a brand-new world, running in your browser, saved on your own computer if you like (chapter 5).</li></ul>
 </section>
 
 <section class='chapter'>
@@ -29,23 +30,35 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <ul><li><b>The water</b>: sunlit at the top, dark at the bottom. Night falls and seasons turn. A shallow shelf on the left, a deep basin, a beach on the right.</li>
 <li><b>The vent</b>: the glowing spot in the basin. Hot water rich in hydrogen, sulfide and iron seeps out — food for the first life, just as scientists think it was on Earth. Vents surge, fade and new ones open; a gentle background of venting never stops.</li>
 <li><b>The mud</b>: alive too — dead matter settles, rots and slowly releases gas and nutrients back into the water.</li>
-<li><b>Dots</b> are colonies of single cells (or, later, many-celled bodies), coloured by strain: close relatives share similar colours.</li>
+<li><b>Dots</b> are colonies of single cells (or, later, many-celled bodies), <b>coloured by species</b>. A dot’s size shows how much life it holds. Zoomed in, abilities show as features: green specks for photosynthesis, a purple rim for pigment, a tail for swimming, a red eyespot for sensing, red barbs for a predator. Many-celled colonies are drawn as packed clusters of cells.</li>
 <li><b>The header</b> shows the world’s date and time, when it was started and when the snapshot was last updated.</li>
-<li><b>The news strip</b> shows the latest event; <b>diamonds</b> mark where recent moments happened — gold for a first, red for a die-off.</li>
+<li><b>The news strip</b> shows the latest event; the <b>Now</b> line under it names the current era (tap it to open History); <b>diamonds</b> mark where recent moments happened — gold for a first, red for a die-off.</li>
+<li><b>The readings panel</b>, on the rock at the side, shows what the nearest vent is putting out and the whole pond’s chemistry, with arrows for rising and falling. On a phone it is a slim bar above the tiles.</li>
 <li><b>The tiles</b> count colonies, strains, oxygen in the air and viruses.</li></ul>
-<p><b>New here?</b> Press <b>Tour</b> at the bottom for a one-minute walk-through.</p>
+<p><b>New here?</b> Press <b>Tour</b> at the bottom for a walk-through of every button and panel.</p>
 </div><figure style='flex:0.62'><img class='shot' src='img/p6-phone.jpg' style='max-height:4.6in;width:auto;max-width:100%'><figcaption><b>On a phone</b>: the pond is wider than the screen — drag the strip at the top to pan, or turn the phone sideways.</figcaption></figure></div>
-<h2>Speed</h2>
-<p>The buttons at the bottom set how fast simulated time runs: from <b>1 min/s</b> (one simulated minute per real second — watch individual colonies drift and swim) up to <b>Max</b> (as fast as your device can go). Life’s big changes take simulated weeks and years, so the faster speeds are where evolution happens.</p>
+<h2>The buttons along the bottom</h2>
+<ul><li><b>History</b> — the pond’s story: eras, species, the family tree and the numbers behind it (chapter 3).</li>
+<li><b>Life forms</b> — colonies grouped by what they can do, and the fossil record.</li>
+<li><b>Speed ▾</b> — how fast simulated time runs: from <b>1 min/s</b> (one simulated minute per real second — watch colonies drift and swim) up to <b>Max</b> (as fast as your device can go). Life’s big changes take simulated weeks and years, so the faster speeds are where evolution happens.</li>
+<li><b>Water ▾</b> — recolour the water to show one thing at a time: temperature, light, oxygen, food and more. It also turns the readings panel on or off.</li>
+<li><b>Life ▾</b> — the species key and how colonies are coloured (below).</li>
+<li><b>Rewind</b> steps back through the last few simulated hours; <b>Tour</b> walks you through everything. On a phone, the less-used buttons are under <b>More</b>.</li></ul>
+<p>Opening one of these panels closes the others, so the pond stays in view.</p>
+<h2>Species and colours</h2>
+<div class='two'><div>
+<p>Every species gets a permanent, scientific-style name the moment it appears. The first word says how it lives — <i>Methanovora</i>, a methane eater; <i>Photocystis</i>, a photosynthesizer; <i>Phagovorax</i>, a predator — and the second names its most unusual trait — <i>natans</i>, it swims; <i>colonialis</i>, it forms clusters; <i>immunis</i>, it resists viruses. A name is never reused, even after the species dies out.</p>
+<p>The <b>Life</b> menu lists the biggest species with their share of the pond. Tap one to highlight it: everything else fades. You can also colour colonies by <b>light use</b> or by <b>family line</b>, and choose a <b>Bright</b>, <b>Soft</b> or <b>Earthy</b> palette. Your choices are remembered.</p>
+</div><figure style='flex:0.5'><img class='shot' src='img/p6-lifemenu.jpg'><figcaption>The Life menu: species key, colouring and palette.</figcaption></figure></div>
 </section>
 
 <section class='chapter'>
 <div class='kicker'>Chapter 2</div><h1>Exploring life</h1>
 <div class='two'><div>
-<p><b>Tap any colony</b> to open its panel: its strain, how many mutations separate it from the first ancestor, what it measurably takes in and gives off, its age, where it lives, its best temperature, how viruses can get in, and a bar for everything its proteins can do. The <b>How it works</b> diagram animates the molecules going in and out.</p>
+<p><b>Tap any colony</b> to open its panel: its species and strain, how many mutations separate it from the first ancestor, what it measurably takes in and gives off, its age, where it lives, its best temperature, how viruses can get in, and a bar for everything its proteins can do. The <b>How it works</b> diagram animates the molecules going in and out.</p>
 <p>Use ◀ ▶ (or the arrow keys) to step through colonies, <b>Show follow cam</b> to keep it in view, and <b>Show relatives</b> to light up its kin.</p>
 <p><b>Is that an eye?</b> Only if the panel says <i>eyespot</i>: a light-sensing protein with pigment beside it — the first step toward an eye, and it evolved on its own. The one shown here senses light but has no tail or nerves to act on it yet. Evolution often builds a part before anything uses it.</p>
-</div><figure style='flex:0.58'><img class='shot' src='img/p6-colony.jpg'><figcaption><b>A colony panel.</b> “zz” means a virus is asleep in its DNA.</figcaption></figure></div>
+</div><figure style='flex:0.58'><img class='shot' src='img/p6-colony.jpg'><figcaption><b>A colony panel</b> for <i>Methanovora natans</i>. “zz” means a virus is asleep in its DNA.</figcaption></figure></div>
 <h2>The cell view</h2>
 <p>Press <b>Open cell view</b> for a full-screen cutaway of one cell. Only parts the colony really has are drawn: pumps and sensors in the membrane, enzymes inside, the DNA as a figure-eight loop with one arc per gene. Molecules move in and out at the colony’s measured rates. Drag to turn the cell; <b>tap a part or a gene</b> to see the protein behind it — its chain of amino acids, coloured by what each stretch does; <b>tap a molecule</b> to name it and see what it is doing.</p>
 <div class='two'><figure><img class='shot' src='img/p6-cell-protein.jpg'><figcaption>A tapped enzyme and its protein.</figcaption></figure><figure><img class='shot' src='img/p6-cell-molecule.jpg'><figcaption>A tapped molecule: carbon dioxide docking on an enzyme.</figcaption></figure></div>
@@ -58,17 +71,37 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <div class='two'><div>
 <p><b>Life forms</b> groups colonies by what they can do — “hydrogen eater”, “light-catching mat-former” — with how many are alive, their peak, and <b>How did it evolve?</b></p>
 <p>The <b>Fossil record</b> tab keeps every form that has died out, with its genes, so you can still open its cell and trace its history, and a note on <i>what was happening when it died out</i>. Rare one-off experiments are kept too, marked <i>rare</i>.</p>
-<p><b>Family tree</b> draws the living tree of strains; <b>Rewind</b> steps back through the last few simulated hours.</p>
+<p>The family tree of every species is in <b>History</b> (chapter 3).</p>
 </div><figure style='flex:0.8'><img class='shot' src='img/p6-fossils.jpg'><figcaption>The fossil record.</figcaption></figure></div>
-<h2>Moments — and why they happened</h2>
-<div class='two'><div>
-<p>The pond records its big moments by itself: a new metabolism, a takeover, a mass die-off, a volcanic eruption. <b>Moments</b> lists them; the newest can be replayed from about half a day before.</p>
-<p>Tap <b>What was happening</b> under any moment for an explanation built from the pond’s own measurements: who bloomed, what ran out, who used it up, whether the vents kept up, and what the dead died of. For example: <i>“A vent surge had ended 30 hours earlier… all colonies together were using 99% of what the vents supplied, so colonies away from the vents went hungry. 613 colonies died, mostly from starvation.”</i></p>
-</div><figure style='flex:0.62'><img class='shot' src='img/p6-moments.jpg'><figcaption>Moments, with an explanation opened.</figcaption></figure></div>
 </section>
 
 <section class='chapter'>
-<div class='kicker'>Chapter 3</div><h1>How it works — the cool parts</h1>
+<div class='kicker'>Chapter 3</div><h1>The pond’s story</h1>
+<p class='lede'>The pond keeps its own history: every era, every species and every big moment, recorded as it happens.</p>
+<div class='two'><div>
+<h2>History</h2>
+<p>Press <b>History</b> for the story so far. A chart shows the number of colonies over time, with the <b>eras</b> shaded. A new era begins when a new way of living — swimming, photosynthesis, eating methane — spreads to more than half of all colonies. The eras are listed newest first, each with the years it covers, how many species appeared and died out, and the species that led it.</p>
+<p>Tap a species to open its <b>card</b>: what it is, when it lived, its peak size, a bar showing its lifetime against the pond’s eras, and all its traits.</p>
+<p><b>Watch a typical day</b> replays an ordinary day from that era, five pond days after it began, with notes on what is happening. Where no typical day was recorded, <b>Watch a moment from this era</b> replays the nearest saved moment instead.</p>
+</div><figure style='flex:0.85'><img class='shot' src='img/p6-history.jpg'><figcaption>History: the eras of Pond 6, newest first.</figcaption></figure></div>
+<figure style='width:78%;margin-left:auto;margin-right:auto'><img class='shot' src='img/p6-species-card.jpg'><figcaption>A species card. The bar runs from the start of the pond to now, shaded by era.</figcaption></figure>
+<div class='two'><figure><img class='shot' src='img/p6-tree.jpg'><figcaption><b>Family tree</b>: each line is a species, branching off the one it evolved from.</figcaption></figure><figure><img class='shot' src='img/p6-lab.jpg'><figcaption><b>Lab data</b>: the numbers behind the pond.</figcaption></figure></div>
+<h2>Family tree and Lab data</h2>
+<p>The <b>Family tree</b> tab draws every species as a line from when it appeared to when it died out (grey) or now (green); thicker lines had more colonies at their peak. The <b>Lab data</b> tab holds the numbers behind the pond — life, the air, the water and the mud, the checks that no matter or energy is ever created from nothing, and the full event log.</p>
+<h2>Moments — and why they happened</h2>
+<div class='two'><div>
+<p>The pond records its big moments by itself: a new metabolism, a takeover, a <b>population boom</b> (the pond doubling in a day, or one species doubling and gaining at least 100 colonies), a mass die-off, a volcanic eruption. <b>All moments</b> in History lists them; saved ones can be replayed from about half a day before.</p>
+<p>During a replay, <b>red rings</b> mark colonies as they die and <b>green rings</b> mark newborns in a boom, and a <b>Happening now</b> list shows events as they come up.</p>
+<p>Tap <b>What was happening</b> under any moment for an explanation built from the pond’s own measurements: who bloomed, what ran out, who used it up, whether the vents kept up, and what the dead died of.</p>
+</div><figure style='flex:0.62'><img class='shot' src='img/p6-moments.jpg'><figcaption>Moments, with an explanation opened.</figcaption></figure></div>
+<h2>The story on the web</h2>
+<div class='two'><div>
+<p>The same story is published as ordinary web pages at <code>{S}/ponds/6</code>: an overview with a chart of species alive over time, a page for every era, and a page for every species — how it lives, what it evolved from, what evolved from it, and the moments it took part in. The pages are written automatically from the live pond’s records every 30 minutes, so they are always current, and they can be shared or found through a search engine.</p>
+</div><figure style='flex:0.8'><img class='shot' src='img/site-story.jpg'><figcaption>Pond 6’s story pages.</figcaption></figure></div>
+</section>
+
+<section class='chapter'>
+<div class='kicker'>Chapter 4</div><h1>How it works — the cool parts</h1>
 <p class='lede'>Most “evolution games” give creatures a menu of abilities. Here there is no menu: abilities come out of chemistry and genetics, the way they do in real cells.</p>
 <h2>Real DNA, real genetic code</h2>
 <p>Each cell has a genome made of the four DNA letters. Genes start at a promoter and are read with the real genetic code, three letters to an amino acid, into proteins. Mutations change letters, delete or duplicate stretches, and copy whole genes — the raw material evolution works with on Earth.</p>
@@ -80,7 +113,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <figure style='width:82%;margin-left:auto;margin-right:auto'>{SVG_CYCLES}<figcaption>The pond’s chemistry: what the vent supplies, what life does with it.</figcaption></figure>
 <h2>Things that have evolved on their own</h2>
 <ul><li><b>Eating the vent:</b> hydrogen eaters that build sugar from CO<sub>2</sub>, methane makers, fermenters.</li>
-<li><b>Light:</b> pigments that catch sunlight; in earlier ponds, water-splitting photosynthesis that put oxygen into the air.</li>
+<li><b>Light:</b> pigments that catch sunlight, and water-splitting photosynthesis that makes oxygen.</li>
 <li><b>Predators, scavengers and virus wars:</b> cells that eat cells; viruses that slip in through a pump, sleep in the DNA, and wake under stress; immunity that remembers them.</li>
 <li><b>Gene sharing:</b> cells picking up DNA from the dead, or passing it to neighbours.</li>
 <li><b>Bodies, nerves and eyespots:</b> stuck-together colonies with regions, nerve cells that <b>learn</b> from reward, and light sensors that can tell which way the light comes from.</li></ul>
@@ -91,10 +124,10 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 </section>
 
 <section class='chapter'>
-<div class='kicker'>Chapter 4</div><h1>Start your own pond</h1>
+<div class='kicker'>Chapter 5</div><h1>Start your own pond</h1>
 <p class='lede'>Your own world runs entirely in your browser. Nothing is uploaded; it’s yours.</p>
 <h2>Starting</h2>
-<ol><li>Open <code>{SITE}</code> on a computer (a phone works, but is slower and stops when the screen sleeps).</li>
+<ol><li>Open <code>{S}/watch</code> on a computer (a phone works, but is slower and stops when the screen sleeps).</li>
 <li>Choose <b>Start a new world</b>. You can type a seed number — the same seed always grows the same world, so you can compare with a friend — or keep the one offered. Click again to confirm.</li>
 <li>On Chrome or Edge on a computer you’ll be offered a <b>saves folder</b>: make or pick a folder (for example <code>Documents\\My pond</code>) and choose <b>Allow</b> (“on every visit” lets it resume by itself next time). Other browsers save inside the browser instead.</li>
 <li>Press <b>Max</b> and leave the tab open. Life is seeded at the vent on the first day; give it time.</li></ol>
@@ -103,24 +136,31 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <li>Next time, the start screen offers <b>Resume from saves folder</b> or <b>Resume save in this browser</b>.</li>
 <li><b>Open a save file…</b> loads any <code>.evo</code> file — an older history copy, or a world a friend sent you.</li>
 <li>Your world’s <b>moments</b> are saved too, in a <code>moments</code> folder beside the saves, so you can replay them later.</li>
+<li><b>Download a backup</b> (top of the screen) saves a copy of the world as a single file you can keep anywhere.</li>
 <li>Browser storage can be cleared by the browser (for example when clearing site data), so a folder is the safer choice for a long run.</li></ul>
 <h2>Keeping it running</h2>
 <ul><li>The world only runs while its tab is open and the computer is awake. Set the computer not to sleep for a long run, and pin the tab so it isn’t closed by accident (the page asks before closing).</li>
 <li>Speed depends on your computer: it uses several CPU cores when it can (the header shows how many). A world with thousands of colonies runs slower than a young one.</li>
 <li>Expect a quiet start: the first cells cling to the vent; within simulated days they spread and the first die-offs and new metabolisms appear; big changes — new ways of living, bodies, eyespots — take simulated years, which at Max is hours to days of real time.</li></ul>
-<div class='callout'><b>Tip:</b> to run more than one world, open the site with <code>?pond=</code> and a name, for example <code>{SITE}/?pond=mine</code> — each name keeps its own saves, moments and speed.</div>
+<h2>The files in your saves folder</h2>
+<table class='tbl'><tr><td><code>latest.evo</code></td><td>The world as it is now. This is the one file you need to keep your pond.</td></tr>
+<tr><td><code>history-….evo</code></td><td>Older copies, kept automatically. Useful if something goes wrong; safe to delete when space is short.</td></tr>
+<tr><td><code>moments/</code></td><td>The moment list and replay clips. Without it the pond still runs, but old moments can no longer be replayed.</td></tr></table>
+<p>To move a pond to another computer, copy the whole folder, then choose <b>Resume from saves folder</b> there. The home page’s <i>Keeping your pond going</i> section covers the same ground.</p>
+<div class='callout'><b>Tip:</b> to run more than one world, open the site with <code>?pond=</code> and a name, for example <code>{S}/watch/?pond=mine</code> — each name keeps its own saves, moments and speed.</div>
 </section>
 
 <section class='chapter'>
-<div class='kicker'>Chapter 5</div><h1>Questions</h1>
+<div class='kicker'>Chapter 6</div><h1>Questions</h1>
 <p><b>Why does nothing move at the slowest speed?</b> At 1 min/s a simulated minute passes each second; colonies drift a few centimetres, so look closely — swimmers move most.</p>
 <p><b>Is the live pond really live?</b> It is a copy, refreshed from the creator’s PC every 30 minutes. If you leave the page open and the real pond gets more than an hour ahead, a <b>catch up</b> button appears.</p>
 <p><b>Can I change the live pond?</b> No — anything you do while watching happens only in your copy. Start your own pond to experiment.</p>
 <p><b>Why did everything die?</b> Open the moment and tap <b>What was happening</b>. Usually a boom used up the vent’s supply, or a vent surge ended. Sometimes almost everything dies — and the survivors are often the most interesting.</p>
 <p><b>Does it work offline?</b> Once the page has loaded, your own pond runs without the internet.</p>
-<p><b>Where can I read everything?</b> The full technical documentation, linked from the site, describes every ability, reaction, rule and version.</p>
+<p><b>Where can I read everything?</b> The full technical documentation describes every ability, reaction, rule and version.</p>
+<p><b>How do I get in touch?</b> Email <b>hello@primordialpond.com</b> — questions, problem reports and ideas are all welcome. For a problem, say which device and browser you used, whether you were watching the live pond or your own, and the pond year on screen. The contact page, <code>{S}/contact</code>, has the details.</p>
 <h2>Credits and licence</h2>
-<p>Primordial Pond is created by <b>Michael Day</b>, developed with Claude (Anthropic) as co-developer. © 2026 Michael Day. All rights reserved. The site is published so that people can watch the pond, explore it and run their own ponds on it; the code, engine and documents may not be copied, modified or republished without written permission from Michael Day (ask by opening an issue on the GitHub repository).</p>
+<p>Primordial Pond is created by <b>Michael Day</b>, developed with Claude (Anthropic) as co-developer. © 2026 Michael Day. All rights reserved. The site is published so that people can watch the pond, explore it and run their own ponds on it; the code, engine and documents may not be copied, modified or republished without written permission from Michael Day (ask at hello@primordialpond.com).</p>
 <p class='small'>Site: {SITE} · Visitor’s guide, {today}.</p>
 </section>
 </body></html>"""
