@@ -50,6 +50,7 @@ Every change goes to the test address (primordialpond.com/preview/) first and go
 - Art exhibit: exhibit mode (full screen, no buttons, slow camera, captions), signed print editions of family trees and timelines, commissioned ponds; artist statement and image page.
 
 ## 6. Housekeeping
+- Backlog: moment replay doesn't move on the user's Windows work PC ("Methane makers evolve" moment; video 20261215_191620.MOV); works on iPhone and in testing. Investigate later (slow machine / clip load / browser). Also make replay end clearer (dim + "Replay finished — paused here").
 - Vents (user chose looks-only): when a vent dies, its mound darkens and slowly settles into rubble on screen — no change to the pond floor; the readings panel lists every vent on screen, including inactive ones ("Vent 1 · inactive since year 188"), and switches between them (step through or show the nearest two).
 - Cloudflare: turn on "Always Use HTTPS" (user's dashboard). New domain may be blocked by work-network filters until categorised.
 - Many-celled colonies: draw the cell cluster at the same overall size as any colony with the same amount of life, cells packed like one body; explain "dot size = how much life the colony holds" in the tour and colony panel.
