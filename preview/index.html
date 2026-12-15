@@ -3690,7 +3690,12 @@ function drawReadout(force) {
   // sit on rock: whichever side of the view has rock behind the panel
   var bw = 256, bh = el.offsetHeight || 220, y0 = layout.wy + Math.max(10, (layout.wh - bh) * 0.55);
   var L = rockShare(10, y0, bw, bh), R = rockShare(VIEWW - bw - 10, y0, bw, bh);
-  el.style.left = (R > L + 0.15 ? VIEWW - bw - 10 : 10) + 'px'; el.style.top = y0 + 'px'; el.style.opacity = Math.max(L, R) > 0.7 ? '1' : '0.92';
+  // never cover an open window (colony panel, life forms, moments, ledger, tree, legend): use the free side, or step aside
+  var sr = stageEl.getBoundingClientRect(), busy = ['cell', 'formsBox', 'moments', 'side', 'treeBox', 'legend', 'views', 'vitals', 'mini'].map(function (id) { var e = document.getElementById(id); if (!e || !e.offsetParent) return null; var q = e.getBoundingClientRect(); return q.width && q.height ? q : null; }).filter(Boolean);
+  var hits = function (x) { var a0 = sr.left + x, a1 = a0 + bw, b0 = sr.top + y0, b1 = b0 + bh; return busy.some(function (q) { return a0 < q.right && a1 > q.left && b0 < q.bottom && b1 > q.top; }); };
+  var xs = R > L + 0.15 ? [VIEWW - bw - 10, 10] : [10, VIEWW - bw - 10], px = null; for (var xi = 0; xi < 2; xi++) if (!hits(xs[xi])) { px = xs[xi]; break; }
+  if (px === null) { el.style.display = 'none'; return; }
+  el.style.left = px + 'px'; el.style.top = y0 + 'px'; el.style.opacity = Math.max(L, R) > 0.7 ? '1' : '0.92';
 }
 // ---------- Tap / hover a patch to read its chemistry ----------
 var probe = document.getElementById('probe');
