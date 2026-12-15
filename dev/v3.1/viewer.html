@@ -792,15 +792,15 @@ function drawCells(sx, wy, sy, now) {
     }
     var D = P[o + 10];
     if (D >= 1 && D < 6) { // a small colony: a few cells held together in a ball or a little sheet
-      var nc = Math.min(7, 1 + Math.round(D * 1.3)), cr = base * 0.75, rot = (hue * 0.13 + q) % 6.283;
+      var nc = Math.min(7, 1 + Math.round(D * 1.3)), cr = Math.max(base * 0.75, r / 2.5), rot = (hue * 0.13 + q) % 6.283;
       if (flag > 0.2) rot += Math.sin(now * 0.002 + q) * 0.4;
       ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, cr, 0, 6.283); ctx.fill();
-      for (var cc = 1; cc < nc; cc++) { var aa = rot + cc * 6.283 / (nc - 1); ctx.beginPath(); ctx.arc(x + Math.cos(aa) * cr * 1.7, y + Math.sin(aa) * cr * 1.7, cr * 0.9, 0, 6.283); ctx.fill(); }
+      for (var cc = 1; cc < nc; cc++) { var aa = rot + cc * 6.283 / (nc - 1); ctx.beginPath(); ctx.arc(x + Math.cos(aa) * cr * 1.55, y + Math.sin(aa) * cr * 1.55, cr * 0.95, 0, 6.283); ctx.fill(); }
       if (P[o + 12] > 0) { ctx.fillStyle = 'rgba(150,255,220,0.35)'; ctx.beginPath(); ctx.arc(x, y, cr * 3.2, 0, 6.283); ctx.fill(); }
       continue;
     }
     if (D >= 6) { // a many-celled organism: drawn at a size that grows with its number of cells
-      var Lp = base * (0.5 + D * 0.6), el = P[o + 14], up = P[o + 15], dir = P[o + 18], wdt = Lp / (1.6 + 2.5 * el);
+      var Lp = Math.max(base * (0.5 + D * 0.6), r * 2), el = P[o + 14], up = P[o + 15], dir = P[o + 18], wdt = Lp / (1.6 + 2.5 * el);
       if (up && att) { // an upright frond: a stalk from the floor with a crown of leaves
         var hpx = Math.max(Lp * 1.6, P[o + 16] * sy * 2), sway = Math.sin(now * 0.0012 + q) * hpx * 0.08;
         ctx.strokeStyle = 'hsl(' + (100 + hue % 40) + ',45%,38%)'; ctx.lineWidth = Math.max(1, wdt * 0.25); ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + sway * 0.5, y - hpx * 0.5, x + sway, y - hpx); ctx.stroke();
@@ -1550,7 +1550,7 @@ var TOUR = [   // [target, text, optional action run first, wait (ms) after it]
   ['#mini', '<b>The map</b> shows the whole pond and the part you are looking at. Tap it to jump there, or use <b>Shallows</b> and <b>Vent</b> to fly to either end.'],
   ['#clock', '<b>The clock</b> shows pond time (a year here is 36 days of pond life). Underneath: when this world was started and when this snapshot was last updated. Evolution is slow — check back in a day or a week.'],
   ['#ticker', '<b>The news line</b> shows the latest thing that happened. Tap it to open Moments.'],
-  ['#stage', '<b>Each dot is a colony</b> of millions of microbes. Tap or click one to look at it — here is one picked for you.'],
+  ['#stage', '<b>Each dot is a colony</b> of millions of microbes; its size shows how much life it holds. Tap or click one to look at it — here is one picked for you.'],
   ['#cell', '<b>A colony up close.</b> What it takes in and gives off (measured, not guessed), what it is made of, how strongly each gene is switched on, and its DNA. <b>◀ ▶</b> steps through other colonies; <b>How it works</b> animates what flows in and out.', function () { tourPick(); }, 1200],
   ['#cvTop', '<b>The cell view</b> (from <b>Open cell view</b>): one of its cells, cut open — the DNA loop, the proteins in the membrane and inside, and molecules moving in and out. Drag to turn it.', function () { if (howD) cvOpen(howD); }, 1500],
   ['#cvInfo', '<b>Tap any part</b> to see the protein behind it: what it does, the amino-acid chain it is built from, and which bits matter (the colour key explains them). Here one is tapped for you.', function () { tourTap('part'); }, 900],
@@ -1924,7 +1924,7 @@ function vitalsUpdate() {
   document.getElementById('v_pop').textContent = F.census.pop.toLocaleString();
   document.getElementById('v_ng').textContent = F.census.genotypes.toLocaleString();
   document.getElementById('v_o2').textContent = o2now < 0.001 ? 'none yet' : (o2now < 1 ? o2now.toPrecision(2) : o2now.toFixed(1)) + '%';
-  document.getElementById('v_vir').textContent = vn < 1 ? 'none' : vn < 1e6 ? Math.round(vn).toLocaleString() : (vn / 1e9 >= 1 ? (vn / 1e9).toFixed(1) + ' billion' : (vn / 1e6).toFixed(1) + ' million');
+  document.getElementById('v_vir').textContent = vn < 1 ? 'none' : vn < 1e6 ? Math.round(vn).toLocaleString() : (vn >= 1e12 ? (vn / 1e12).toFixed(1) + ' trillion' : vn / 1e9 >= 1 ? (vn / 1e9).toFixed(1) + ' billion' : (vn / 1e6).toFixed(1) + ' million');
   ['pop', 'ng', 'o2', 'vir'].forEach(function (k) {
     var c = document.getElementById('vc_' + k), w = c.clientWidth, h = c.clientHeight; if (!w) return;
     c.width = w * dpr; c.height = h * dpr; var g = c.getContext('2d'); g.scale(dpr, dpr);
@@ -2066,7 +2066,7 @@ function drawColony(c, F, hue) {
 }
 var HOW = { E_CHEMO: 'makes its own food from CO₂ and vent hydrogen', E_METH: 'gets energy by turning hydrogen and CO₂ into methane', E_FERM: 'can ferment stored sugar when energy runs low',
   E_RESP: 'burns food with oxygen', E_PHOTO: 'makes food from sunlight, releasing oxygen', PIG: 'catches sunlight with a pigment (a small light-powered energy pump)', T_DOM: 'eats dissolved organic matter',
-  DIGEST: 'feeds on the remains of the dead', PRED: 'hunts and swallows other cells', FLAG: 'swims with a tail', SENSE: 'can sense food, oxygen or light (it steers by it only if it can swim)', ADH: 'sticks to the floor in mats', OXPROT: 'survives oxygen',
+  DIGEST: 'feeds on dead organisms', PRED: 'hunts and swallows other cells', FLAG: 'swims with a tail', SENSE: 'can sense food, oxygen or light (it steers by it only if it can swim)', ADH: 'sticks to the floor in mats', OXPROT: 'survives oxygen',
   MEMB: 'has a tough membrane', T_NH3: 'pumps in ammonia', T_PO4: 'pumps in phosphate', REPAIR: 'repairs its DNA',
   SW_LIGHT: 'switches some genes on or off with daylight', SW_FOOD: 'switches some genes on or off when food is near', SW_O2: 'switches some genes on or off with oxygen',
   SW_HUNGER: 'switches some genes on or off when hungry', SW_SIGNAL: 'listens for neighbours’ chemical signals', SW_NERVE: 'lets its neurons switch genes on and off', SIG_MAKE: 'releases chemical signals',
@@ -2089,7 +2089,7 @@ function renderForms(d) {
     var h = document.createElement('h4'); h.textContent = f.name; if (f.rare) { var rb = document.createElement('span'); rb.className = 'rare'; rb.textContent = 'rare'; rb.title = 'Never more than a few colonies, kept because it had an ability no other form had'; h.appendChild(rb); } body.appendChild(h);
     var meta = document.createElement('div'); meta.className = 'meta';
     meta.textContent = f.extinct ? 'Extinct — last seen ' + clockParts(f.last).main + ' · peak ' + f.peak.toLocaleString() + ' colonies'
-      : f.n.toLocaleString() + ' colonies · ' + pctLife(f.n / Math.max(1, d.pop) * 100) + ' of all life · ' + f.strains.toLocaleString() + ' strains';
+      : f.n.toLocaleString() + (f.n === 1 ? ' colony · ' : ' colonies · ') + pctLife(f.n / Math.max(1, d.pop) * 100) + ' of all life · ' + f.strains.toLocaleString() + (f.strains === 1 ? ' strain' : ' strains');
     body.appendChild(meta);
     if (!f.extinct) { var bar = document.createElement('div'); bar.className = 'share'; bar.innerHTML = '<i style="width:' + Math.min(100, f.n / Math.max(1, d.pop) * 100).toFixed(1) + '%"></i>'; body.appendChild(bar); }
     var origin = document.createElement('div'); origin.className = 'meta';

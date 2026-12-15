@@ -2166,7 +2166,7 @@ var EvoSim = (function () {
     E_METH: 'Methane makers evolve — a new way to live off vent hydrogen, releasing methane into the water and air.',
     E_FERM: 'Fermenters evolve — cells that live by splitting sugar without any oxygen.',
     T_DOM: 'Organic eaters evolve — cells that feed on dissolved organic matter instead of making their own food.',
-    DIGEST: 'Scavengers evolve — cells that feed on the remains of the dead.',
+    DIGEST: 'Scavengers evolve — cells that feed on dead organisms.',
     PRED: 'The first predator — a cell that swallows other cells.',
     PIG: 'Light-catching pigment evolves — the first cells to harvest sunlight.',
     E_PHOTO: 'Water-splitting photosynthesis evolves — sunlight now turns CO₂ and water into food, releasing oxygen.',
