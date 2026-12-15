@@ -251,7 +251,7 @@
     <div id="pausedBanner">Paused — press <b>▶</b> to continue</div>
     <aside id="moments"><button class="closeX" id="closeMoments" style="float:right">Close</button><button id="momToHist" style="float:right;margin-right:6px">← History</button><h2 style="font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:4px 0 6px">Moments</h2>
       <div class="note">Key events are caught automatically. Each clip starts about half a day before the event and replays it exactly — the same world, the same cells, the same mutations. The diamonds on the pond mark where the last few days’ moments happened (gold: a first, red: a die-off, blue: other news). Click or tap one, or rest the magnifier on it, to replay it.</div><div id="momList"></div></aside>
-    <aside id="histBox"><button id="closeHist" style="float:right">Close</button><div id="histBody"><div class="note">Gathering the pond's history…</div></div><div id="histSheet"><button id="histSheetX" aria-label="Close">×</button><div id="histSheetC"></div></div></aside>
+    <aside id="histBox"><button id="closeHist" style="float:right">Close</button><div id="histBody"><div class="note">Gathering the pond's history…</div></div><div id="labWrap" hidden></div><div id="histSheet"><button id="histSheetX" aria-label="Close">×</button><div id="histSheetC"></div></div></aside>
     <aside id="formsBox"><button id="closeForms" style="float:right">Close</button><button id="refreshForms" style="float:right;margin-right:6px">Refresh</button>
       <h2 style="font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:4px 0 6px">Life forms</h2>
       <div class="note">Each species is a group of colonies with the same set of abilities. It gets a permanent scientific-style name when it is first recorded — the first word says how it lives (<i>Methanovora</i> = methane eater, <i>Photocystis</i> = sunlight cell), the second its most unusual trait (<i>natans</i> = swims, <i>immunis</i> = virus-proof). A species is recorded once 5 colonies share its abilities, or as soon as one has an ability nothing else has (a rare oddity). Extinct species move to the fossil record with their genes kept, so you can still open them.</div>
@@ -274,7 +274,7 @@
       <h2>Pond averages</h2><div id="pond"></div>
       <h2>Sediment on the floor</h2><div id="sedi"></div>
       <h2>World</h2><div id="world"></div>
-      <h2>Events</h2><div id="events"></div>
+      <details id="evDetails"><summary id="evSum">Full event log</summary><label class="note" style="display:block;margin:4px 0"><input type="checkbox" id="evRoutine"> include routine entries (vent surges, storms, year marks)</label><div id="events"></div></details>
     </aside>
   </div>
   <footer>
@@ -285,7 +285,7 @@
       <div id="views" class="viewMenu"></div></div>
     <div class="group" id="lifeWrap" style="position:relative"><button id="lifeBtn" title="Colour the colonies by how they use light or by family line">Life: Light use ▾</button><div id="lifeMenu" class="viewMenu"></div></div>
     <button id="rewBtn" title="Replay the last few sim-hours exactly as they happened">⟲ Rewind</button><button id="treeBtn" hidden>Family tree</button>
-    <button id="info">Ledger &amp; events</button>
+    <button id="info" hidden>Ledger &amp; events</button>
     <button id="tourBtn" title="A quick tour of what you are looking at">Tour</button>
     <button id="moreBtn">More ▴</button>
   </footer>
@@ -3315,7 +3315,8 @@ function syncButtons() {
   var vbt = document.getElementById('viewBtn'); if (vbt) { vbt.textContent = 'Water: ' + view.name + ' ▾'; vbt.classList.toggle('on', view.id !== VIEWS[0].id); }
 }
 syncButtons();
-var side = document.getElementById('side');
+var side = document.getElementById('side'), labOn = false;
+document.addEventListener('change', function (ev) { if (ev.target && ev.target.id === 'evRoutine') renderEvents(); });
 // footer panels: opening one closes the others, so they never stack
 function onlyPanel(keep) { ['histBox', 'formsBox', 'moments', 'side', 'treeBox'].forEach(function (id) { var e = document.getElementById(id); if (e && id !== keep) e.classList.remove('open'); });
   if (keep !== 'histBox') { var hs = document.getElementById('histSheet'); if (hs) hs.classList.remove('on'); } }
@@ -3736,7 +3737,7 @@ function updateText() {
     document.getElementById('legLo').textContent = view.log ? '0' : fmt(range.lo, view.unit);
     document.getElementById('legHi').textContent = fmt(range.hi, view.unit);
   }
-  var now = performance.now(); if (now - lastPanel < 500 || !side.classList.contains('open')) return; lastPanel = now;
+  var now = performance.now(); if (now - lastPanel < 500 || !(side.classList.contains('open') || (labOn && document.getElementById('histBox').classList.contains('open')))) return; lastPanel = now;
   var ck = F.check, h = '';
   if (ck) {
     Object.keys(ck.elements).forEach(function (e) { var r = ck.elements[e]; h += row(e === 'Fe' ? 'Iron' : e, (r < 1e-6 ? '<span class="ok">✓ balanced</span>' : '<span class="bad">off by ' + r.toExponential(1) + '</span>') + ' <small style="color:var(--dim)">' + r.toExponential(0) + '</small>'); });
@@ -3777,7 +3778,10 @@ function pct(x) { x *= 100; return (x === 0 ? '0' : x >= 0.01 ? x.toFixed(3) : x
 function speedLabel(s) { if (s >= 86400) return (s / 86400).toFixed(1) + ' days/s'; if (s >= 3600) return (s / 3600).toFixed(1) + ' hr/s'; return (s / 60).toFixed(0) + ' min/s'; }
 var shownEvents = 0;
 function renderEvents() {
-  document.getElementById('events').innerHTML = events.slice().reverse().map(function (e) {
+  var rt = document.getElementById('evRoutine'), all = rt && rt.checked, ROUT = /^(Vent surge|Year \d+ complete|A storm|The storm passes)/;
+  var list = events.filter(function (e) { return all || !ROUT.test(e.msg); });
+  var sm = document.getElementById('evSum'); if (sm) sm.textContent = 'Full event log (' + list.length.toLocaleString() + (all ? '' : ' notable') + ' events)';
+  document.getElementById('events').innerHTML = list.slice().reverse().map(function (e) {
     return '<div class="' + e.kind + '"><small>' + clockParts(e.t).main + '</small>' + e.msg + '</div>';
   }).join('');
 }
@@ -4486,7 +4490,7 @@ var TOUR = [   // [target, text, optional action run first, wait (ms) after it]
   ['#histBox', '<b>History</b> tells the pond’s story era by era, newest first: who lived when, how each era began and ended, and every key moment — firsts, takeovers, booms and die-offs. <b>Play</b> replays a moment; <b>All moments</b> lists them all; the <b>Family tree</b> tab shows which species evolved from which. “On PC” clips are kept on the computer running the pond.', function () { tourTidy(); tourOpen('histBtn'); }, 1300],
   ['#views', '<b>Water</b> recolours the water to show one thing at a time: temperature, light, oxygen, hydrogen, other chemicals, viruses and more — and turns the readings panel on or off. <b>Life</b>, next to it, changes how colonies are coloured.', function () { tourTidy(); tourOpen('viewBtn'); }, 700],
   ['#rewBtn', '<b>⟲ Rewind</b> replays the last few pond-hours exactly as they happened — handy when you just missed something.', function () { tourTidy(); }, 300],
-  ['#side', '<b>Ledger &amp; events</b>: the numbers behind the pond — life, air, water averages, the mud, checks that no matter or energy is created from nothing, and a log of every event.', function () { tourTidy(); tourOpen('info'); }, 900],
+  ['#histBox', '<b>Lab data</b>, the third tab in History: the numbers behind the pond — life, the air, the water, the mud, checks that no matter or energy is created from nothing, and the full event log.', function () { tourTidy(); tourOpen('histBtn'); setTimeout(function () { var lb = document.querySelector('#histBox [data-ht=lab]'); if (lb) lb.click(); }, 1200); }, 1700],
   ['#play', '<b>Pause / play</b>, and <b>Speed</b> next to it, control how fast pond time runs on your screen.', function () { tourTidy(); }, 300],
   ['#tourBtn', '<b>That’s everything.</b> Run this tour again any time from <b>Tour</b>. Enjoy watching life find its way.']
 ];
@@ -4826,7 +4830,7 @@ function renderHistory(D) {
   var stepY = END / Y > 150 ? 50 : 20; for (var k = 0; k <= END / Y; k += stepY) svg += '<text x="' + x(k * Y) + '" y="' + (H0 - 3) + '" font-size="11" fill="#8fb0b3" text-anchor="middle">' + (k ? 'yr ' + k : 'start') + '</text>';
   svg += '<text x="' + (pad - 4) + '" y="' + (y(pm) + 4) + '" font-size="10" fill="#8fb0b3" text-anchor="end">' + (pm >= 1000 ? (pm / 1000).toFixed(1) + 'k' : pm) + '</text></svg>';
   var h = '<button class="hb" id="hMoms" style="float:right;margin:2px 8px 0 0">All moments (' + mine().length + ') →</button><h1>How life in this pond changed over ' + Math.floor(END / Y) + ' years</h1><div class="hk">' + [[ER.length, 'eras'], [FS.length, 'species'], [FS.filter(function (f) { return f.ext; }).length, 'extinct'], [MS.filter(function (m) { return m.kind === 'd'; }).length, 'die-offs']].map(function (a) { return '<div><b>' + a[0] + '</b><span>' + a[1] + '</span></div>'; }).join('') + '</div>';
-  h += '<div class="htabs"><button class="hb on" data-ht="eras">Eras</button><button class="hb" data-ht="tree">Family tree</button></div><div id="hTree" hidden></div><div id="hEras">';
+  h += '<div class="htabs"><button class="hb on" data-ht="eras">Eras</button><button class="hb" data-ht="tree">Family tree</button><button class="hb" data-ht="lab">Lab data</button></div><div id="hTree" hidden></div><div id="hEras">';
   h += '<div class="hchart">' + svg + '</div><div class="note" style="margin:2px 2px 0">Colonies over time; shaded bands are eras. Tap a band to jump to it. ' + ((D.daily || []).length < 30 ? 'The chart sharpens as daily records build up.' : '') + '</div>';
   h += ER.slice().reverse().map(function (e) { var dn = e.mom.filter(function (m) { return m.kind === 'd'; }).length;
     return '<div class="era" id="hera' + e.i + '" style="--c:' + e.c + '"><h3>' + esc(e.name) + '</h3><div class="yrs">Years ' + fy(e.t0) + '–' + (e.i === ER.length - 1 ? 'now' : fy(e.t1)) + ' · ' + e.born.length + ' new species · ' + e.gone.length + ' died out · ' + dn + ' die-off' + (dn === 1 ? '' : 's') + '</div>'
@@ -4854,7 +4858,7 @@ function renderHistory(D) {
       var inside = x1 + 4 > W1 - 150, lx = inside ? x0 + 4 : x1 + 4, ly = inside ? y0 - 4 : y0 + 3.5, anc = 'start';   // long-lived lines carry their name just above
       sv += '<text x="' + lx + '" y="' + ly + '" font-size="10" font-style="italic" fill="' + (f.ext ? '#8a9a9d' : '#d8ece8') + '" text-anchor="' + anc + '">' + esc(f.sp) + (f.ext ? ' †' : '') + '</text></g>'; });
     return '<div class="note" style="margin:8px 2px">Each line is a species, from when it appeared to when it died out (grey, †) or now (green). Thicker = more colonies at its peak. A species branches off the one it evolved from. Tap a line for its card.</div><div class="hchart" style="padding:4px">' + sv + '</svg></div>'; };
-  var body = document.getElementById('histBody'); body.innerHTML = h;
+  var body = document.getElementById('histBody'); body.innerHTML = h; document.getElementById('labWrap').hidden = true; labOn = false;
   var momH = function (m) { return '<div class="hm ' + m.kind + '"><div class="y">' + dd(m.t) + (m.kind === 'd' ? ' · die-off' : m.kind === 'b' ? ' · boom' : '') + '</div>' + esc(m.title) + (m.why ? '<div><button class="lnk" data-hw>What was happening ▾</button><div hidden>' + WHY(m.why) + '</div></div>' : '') + (m.m ? ' <button class="lnk" data-hpm="' + MS.indexOf(m) + '">▶ Play</button>' : '') + '</div>'; };
   var detail = function (e) { var nx = ER[e.i + 1], bw = e.start && e.start.map(function (m) { return m.why; }).filter(Boolean)[0], ew = nx && nx.start && nx.start.map(function (m) { return m.why; }).filter(Boolean)[0];
     return (bw ? '<h4>How it began · ' + dd(e.t0) + '</h4><div class="note">The pond day before the takeover:</div>' + WHY(bw) : '') + (ew ? '<h4>How it ended · ' + dd(nx.t0) + '</h4><div class="note">' + esc(nx.start[0].title) + '</div>' + WHY(ew) : '')
@@ -4869,7 +4873,8 @@ function renderHistory(D) {
       + (f.role ? '<p style="margin:8px 0 0"><b>Lives by:</b> ' + esc(f.role) + '</p>' : '') + (f.ext && f.died ? '<p style="margin:8px 0 0"><b>Died out · ' + dd(f.last) + '</b></p>' + WHY(f.died) : '')
       + '<p style="margin:8px 0 0"><button class="lnk" data-hw>All its traits ▾</button></p><div hidden><p class="hw">' + esc(f.full) + '</p></div>'; };
   body.onclick = sheet.onclick = function (ev) { var b = ev.target.closest('[data-hf], [data-he], [data-ht], button'); if (!b) return; var dsb = b.dataset;
-    if (dsb.ht !== undefined) { var tr = document.getElementById('hTree'), er = document.getElementById('hEras'); if (dsb.ht === 'tree' && !tr.innerHTML) tr.innerHTML = treeSVG(); tr.hidden = dsb.ht !== 'tree'; er.hidden = dsb.ht === 'tree'; [].forEach.call(body.querySelectorAll('[data-ht]'), function (x2) { x2.classList.toggle('on', x2 === b); }); return; }
+    if (dsb.ht !== undefined) { var tr = document.getElementById('hTree'), er = document.getElementById('hEras'), lw = document.getElementById('labWrap'); if (dsb.ht === 'tree' && !tr.innerHTML) tr.innerHTML = treeSVG(); tr.hidden = dsb.ht !== 'tree'; er.hidden = dsb.ht !== 'eras';
+      if (dsb.ht === 'lab') { if (!lw.childNodes.length) { lw.innerHTML = '<p class="note" style="margin:8px 2px">The numbers behind the pond, updated live: life, the matter-and-energy books, the air, the water, the mud and the world. The full event log is at the bottom.</p>'; [].slice.call(side.childNodes).forEach(function (nd) { if (nd.id !== 'closeSide') lw.appendChild(nd); }); } lw.hidden = false; labOn = true; renderEvents(); lastPanel = 0; } else { lw.hidden = true; labOn = false; } [].forEach.call(body.querySelectorAll('[data-ht]'), function (x2) { x2.classList.toggle('on', x2 === b); }); return; }
     if (dsb.he !== undefined) { var t = document.getElementById('hera' + dsb.he); if (t) t.scrollIntoView({ behavior: 'smooth' }); }
     else if (dsb.hf !== undefined) open(spCard(FS[+dsb.hf]));
     else if (dsb.hx !== undefined) { var sp0 = b.previousElementSibling; sp0.hidden = !sp0.hidden; b.textContent = sp0.hidden ? 'more ▾' : 'less ▴'; }
