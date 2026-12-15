@@ -4782,7 +4782,7 @@ function renderMoments() {
 
 // ---------- History: how this pond changed, era by era (newest first) ----------
 // the era the pond is in now: named after the latest takeover (takeovers within half a year count as one)
-function eraNameOf(s0) { var s = s0.split(' take over')[0]; if (/^Cells running/.test(s)) { var lr = s.replace('Cells running ', '').split('→'); return /O₂/.test(lr[1] || '') ? 'oxygen-making cells' : /CH₄/.test(lr[1] || '') ? 'methane-making cells' : /CH₄/.test(lr[0]) ? 'cells living on methane' : 'a new metabolism'; }
+function eraNameOf(s0) { var s = s0.split(' take over')[0]; if (/^Cells running/.test(s)) { var lr = s.replace('Cells running ', '').split('→'); return /(^|[^C])O₂/.test(lr[1] || '') ? 'oxygen-making cells' : /CH₄/.test(lr[1] || '') ? 'methane-making cells' : /CH₄/.test(lr[0]) ? 'cells living on methane' : 'a new metabolism'; }
     s = s.toLowerCase(); var w = s.split(', '); return w.length > 2 ? w[w.length - 1].replace(/^.* (\S+ \S+)$/, '$1') : s; }
 function nowEra() { var Y = E.YEAR, tk = [];
   mine().forEach(function (m) { if (/take over/.test(m.title)) tk.push({ t: m.tEvent, title: m.title }); });

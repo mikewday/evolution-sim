@@ -7,3 +7,4 @@ Disallow: /v2.4-preview/
 Disallow: /v3-preview/
 Disallow: /v3.1-preview/
 Sitemap: https://primordialpond.com/sitemap.xml
+Sitemap: https://primordialpond.com/ponds/sitemap.xml
