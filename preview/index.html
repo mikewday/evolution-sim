@@ -32,6 +32,8 @@
   #readout.bar { left:6px !important; right:6px; width:auto; top:auto !important; bottom:64px; padding:5px 8px; font-size:11px; } #readout.bar .sec + .sec { display:none; }
   #readout.bar .grid2 { display:grid; grid-template-columns:repeat(3, 1fr); gap:0 10px; }
   .viewMenu h5 { grid-column:1 / -1; margin:6px 4px 2px; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:#7fe0c8; }
+  .spk { display:grid !important; grid-template-columns:14px 1fr auto; gap:6px; align-items:center; text-align:left; font-size:12px; } .spk b { width:10px; height:10px; border-radius:50%; display:inline-block; } .spk span { color:#8fb0b3; } .spk.oth { padding:4px 10px; color:#9fb8b4; }
+  #lifeMenu { width:300px; }
   #spLeg { position:absolute; left:10px; bottom:10px; z-index:3; display:none; flex-wrap:wrap; gap:4px; max-width:min(62%, 760px); }
   #spLeg button { display:flex; align-items:center; gap:5px; font-size:11px; padding:3px 8px; border-radius:14px; background:rgba(6,14,18,.72); border:1px solid rgba(127,224,200,.18); color:#d8ece8; }
   #spLeg button b { width:10px; height:10px; border-radius:50%; display:inline-block; } #spLeg button.dim { opacity:.45; } #spLeg button.on { border-color:#7fe0c8; }
@@ -116,10 +118,10 @@
     #clock { cursor:pointer; } #clockMain::after { content:' ▾'; color:#8ab; font-size:11px; }
     #ticker { padding:4px 10px; font-size:12px; }
     footer { flex-wrap:nowrap; overflow-x:auto; }
-    footer #speeds, footer #viewWrap, footer #lifeWrap, footer #treeBtn, footer #info, footer #rewBtn { display:none; }
+    footer #speedWrap, footer #viewWrap, footer #lifeWrap, footer #treeBtn, footer #info, footer #rewBtn { display:none; }
     #moreBtn { display:inline-block; margin-left:auto; }
     footer.open { position:fixed; left:0; right:0; bottom:0; flex-wrap:wrap; max-height:72vh; overflow-y:auto; background:#0b1519; z-index:20; box-shadow:0 -10px 30px rgba(0,0,0,.5); border-radius:14px 14px 0 0; }
-    footer.open #speeds, footer.open #viewWrap, footer.open #lifeWrap, footer.open #treeBtn, footer.open #info, footer.open #rewBtn { display:flex; }
+    footer.open #speedWrap, footer.open #viewWrap, footer.open #lifeWrap, footer.open #treeBtn, footer.open #info, footer.open #rewBtn { display:flex; }
     .viewMenu { position:fixed; left:10px; right:10px; bottom:auto; top:20vh; width:auto; grid-template-columns:repeat(2, 1fr); }
     footer.open #moreBtn { order:-1; width:100%; }
     #cell { left:0; right:0; bottom:0; width:auto; max-height:62%; border-radius:14px 14px 0 0; background:rgba(8,16,20,.66); backdrop-filter:none; -webkit-backdrop-filter:none; z-index:6; }
@@ -253,7 +255,7 @@
   <footer>
     <div class="group"><button id="play" title="Pause / play">❚❚</button><button id="exitRep" class="exitRep" style="display:none">✕ Exit replay</button></div>
     <button id="formsBtn">Life forms</button><button id="momBtn">Moments</button>
-    <div class="group" id="speeds"><label>Speed</label></div>
+    <div class="group" id="speedWrap" style="position:relative"><button id="speedBtn" title="How fast pond time runs on your screen">Speed ▾</button><div id="speeds" class="viewMenu" style="width:170px;grid-template-columns:1fr"></div></div>
     <div class="group" id="viewWrap"><button id="viewBtn" title="Colour the water by temperature, light, a chemical, viruses…">Water: Natural ▾</button>
       <div id="views" class="viewMenu"></div></div>
     <div class="group" id="lifeWrap" style="position:relative"><button id="lifeBtn" title="Colour the colonies by how they use light or by family line">Life: Light use ▾</button><div id="lifeMenu" class="viewMenu"></div></div>
@@ -3187,7 +3189,7 @@ try { if (SPEED_KEY) { var sv = +localStorage.getItem(SPEED_KEY); if (sv >= 0 &&
 var spBox = document.getElementById('speeds');
 SPEEDS.forEach(function (s, i) {
   var b = document.createElement('button'); b.textContent = s[0];
-  b.onclick = function () { speedIdx = i; act().postMessage({ cmd: 'speed', v: s[1] }); syncButtons(); try { if (SPEED_KEY && !replaying) localStorage.setItem(SPEED_KEY, String(i)); } catch (e) {} };
+  b.onclick = function () { speedIdx = i; act().postMessage({ cmd: 'speed', v: s[1] }); syncButtons(); spBox.classList.remove('open'); try { if (SPEED_KEY && !replaying) localStorage.setItem(SPEED_KEY, String(i)); } catch (e) {} };
   spBox.appendChild(b);
 });
 worker.postMessage({ cmd: 'speed', v: SPEEDS[speedIdx][1] });
@@ -3233,11 +3235,11 @@ function spRank() { if (!F || !F.spi) return; var now = Date.now(); if (now - sp
 function spFocused(q) { return spFocus && F.spl && F.spl[F.spi[q]] === spFocus; }
 function spColour(q) { var nm = F.spl ? F.spl[F.spi[q]] : ''; 
   var k = spTop.indexOf(nm) >= 0 ? spSlot[nm] : undefined; return k !== undefined ? PAL().c[k] : SP_OTHER; }
-function drawSpLegend() { var el = document.getElementById('spLeg'); if (!el) return;
-  if (lifeMode !== 'species' || !spTop.length || CV.on) { el.style.display = 'none'; return; }
-  var h = spTop.map(function (nm) { return '<button data-sp="' + esc(nm) + '" class="' + (spFocus === nm ? 'on' : spFocus ? 'dim' : '') + '"><b style="background:' + PAL().c[spSlot[nm]] + '"></b><i>' + esc(nm) + '</i> ' + pctLife(spShare[nm] * 100) + '</button>'; }).join('');
-  h += '<button data-sp="" class="' + (spFocus ? 'dim' : '') + '"><b style="background:' + SP_OTHER + '"></b>others ' + pctLife(Math.max(0, spShare._other) * 100) + '</button>';
-  el.innerHTML = h; el.style.display = 'flex'; }
+function drawSpLegend() { var el = document.getElementById('spLeg'), key = document.getElementById('spKey'); if (!el || !key) return;
+  if (lifeMode !== 'species' || !spTop.length) { key.innerHTML = ''; el.style.display = 'none'; return; }
+  var h = '<h5>Species key — tap one to highlight it</h5>' + spTop.map(function (nm) { return '<button data-sp="' + esc(nm) + '" class="spk' + (spFocus === nm ? ' on' : '') + '"><b style="background:' + PAL().c[spSlot[nm]] + '"></b><i>' + esc(nm) + '</i><span>' + pctLife(spShare[nm] * 100) + '</span></button>'; }).join('');
+  key.innerHTML = h + '<div class="spk oth"><b style="background:' + SP_OTHER + '"></b>All other species<span>' + pctLife(Math.max(0, spShare._other) * 100) + '</span></div>';
+  if (spFocus && !CV.on) { el.innerHTML = '<button data-sp=""><b style="background:' + (spSlot[spFocus] !== undefined ? PAL().c[spSlot[spFocus]] : SP_OTHER) + '"></b>Highlighting <i>' + esc(spFocus) + '</i> ✕</button>'; el.style.display = 'flex'; } else el.style.display = 'none'; }
 try { lifeMode = localStorage.getItem('pp-life2') || 'species'; showReadings = localStorage.getItem('pp-readings') !== '0'; } catch (e) {}
 if (!LIFE_MODES.some(function (m) { return m.id === lifeMode; })) lifeMode = 'species';
 function vHead(t) { var h = document.createElement('h5'); h.textContent = t; vBox.appendChild(h); }
@@ -3247,6 +3249,7 @@ VIEWS.forEach(function (v) {
   vBox.appendChild(b);
 });
 var lBox = document.getElementById('lifeMenu');
+(function () { var k = document.createElement('div'); k.id = 'spKey'; k.style.gridColumn = '1 / -1'; lBox.appendChild(k); })();
 (function () { var h = document.createElement('h5'); h.textContent = 'Colour colonies by'; lBox.appendChild(h); })();
 LIFE_MODES.forEach(function (m) { var b = document.createElement('button'); b.textContent = m.name; b.dataset.life = m.id;
   b.onclick = function () { lifeMode = m.id; spFocus = null; try { localStorage.setItem('pp-life2', m.id); } catch (e) {} syncButtons(); drawSpLegend(); lBox.classList.remove('open'); }; lBox.appendChild(b); });
@@ -3258,10 +3261,13 @@ vHead('Also show');
 (function () { var vb = document.getElementById('viewBtn');   // all the colour views live in one pop-out menu
   var lb = document.getElementById('lifeBtn'), lB = document.getElementById('lifeMenu');
   vb.onclick = function (ev) { ev.stopPropagation(); lB.classList.remove('open'); vBox.classList.toggle('open'); };
-  lb.onclick = function (ev) { ev.stopPropagation(); vBox.classList.remove('open'); lB.classList.toggle('open'); };
+  lb.onclick = function (ev) { ev.stopPropagation(); vBox.classList.remove('open'); spBox.classList.remove('open'); lB.classList.toggle('open'); spLast = 0; spRank(); };
+  var sb = document.getElementById('speedBtn'); sb.onclick = function (ev) { ev.stopPropagation(); vBox.classList.remove('open'); lB.classList.remove('open'); spBox.classList.toggle('open'); };
+  document.addEventListener('click', function (ev) { if (!spBox.contains(ev.target) && ev.target !== sb) spBox.classList.remove('open'); });
   document.addEventListener('click', function (ev) { if (!vBox.contains(ev.target) && ev.target !== vb) vBox.classList.remove('open'); if (!lB.contains(ev.target) && ev.target !== lb) lB.classList.remove('open'); }); })();
 function syncButtons() {
   [].forEach.call(spBox.querySelectorAll('button'), function (b, i) { b.classList.toggle('on', i === speedIdx); });
+  var sbt = document.getElementById('speedBtn'); if (sbt) sbt.textContent = 'Speed: ' + SPEEDS[speedIdx][0] + ' ▾';
   [].forEach.call(vBox.querySelectorAll('button[data-v]'), function (b) { b.classList.toggle('on', b.dataset.v === view.id); });
   [].forEach.call(document.getElementById('lifeMenu').querySelectorAll('button[data-life]'), function (b) { b.classList.toggle('on', b.dataset.life === lifeMode); });
   [].forEach.call(document.getElementById('lifeMenu').querySelectorAll('button[data-pal]'), function (b) { b.classList.toggle('on', b.dataset.pal === palId); });
@@ -3587,14 +3593,14 @@ function drawCells(sx, wy, sy, now) {
   for (var q = 0; q < n; q++) {
     var o = q * ST, x = P[o] * sx, y = wy + P[o + 1] * sy, B = P[o + 2], hue = P[o + 3], pig = P[o + 4], flag = P[o + 5], pred = P[o + 6], att = P[o + 7], memb = P[o + 8], photo = P[o + 9];
     var r = base * (0.8 + Math.sqrt(Math.min(B, 0.015) / 0.005) * 0.55 + 0.3 * Math.log2(Math.max(1, B / 0.015)));   // big merged colonies grow slowly on screen
-    ctx.globalAlpha = spFocus && lifeMode === 'species' && !spFocused(q) ? 0.16 : 1;   // other species fade back while one is highlighted
+    var baseA = spFocus && lifeMode === 'species' && !spFocused(q) ? 0.16 : 1; ctx.globalAlpha = baseA;   // other species fade back while one is highlighted
     var col = lifeMode === 'species' && F.spi ? spColour(q) : lifeMode === 'family' ? 'hsl(' + hue + ',' + PAL().fs + '%,' + PAL().fl + '%)' : photo > 0.3 && pig > 0.3 ? 'hsl(' + (110 + (hue % 30)) + ',70%,48%)' : pig > 0.3 ? 'hsl(' + (290 + (hue % 30)) + ',55%,55%)' : 'hsl(' + hue + ',70%,62%)';
     if (spFocus && lifeMode === 'species' && spFocused(q)) { ctx.fillStyle = 'rgba(255,255,255,0.16)'; ctx.beginPath(); ctx.arc(x, y, Math.max(6, r * 1.9), 0, 6.283); ctx.fill(); }   // the highlighted species glows
     if (flag > 0.2 && P[o + 10] < 3) { // a wavy tail
-      ctx.strokeStyle = col; ctx.globalAlpha = 0.7; ctx.lineWidth = Math.max(0.6, r * 0.18); ctx.beginPath();
+      ctx.strokeStyle = col; ctx.globalAlpha = 0.7 * baseA; ctx.lineWidth = Math.max(0.6, r * 0.18); ctx.beginPath();
       var ang = (hue * 0.07 + q) % 6.283, wob = now * 0.012 + q;
       for (var s = 0; s <= 6; s++) { var d = r + s * r * 0.35, px = x - Math.cos(ang) * d + Math.sin(wob + s) * r * 0.18 * -Math.sin(ang), py = y - Math.sin(ang) * d + Math.sin(wob + s) * r * 0.18 * Math.cos(ang); s ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
-      ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.stroke(); ctx.globalAlpha = baseA;
     }
     var D = P[o + 10];
     if (D >= 1 && D < 6) { // a small colony: a few cells held together in a ball or a little sheet
@@ -3735,7 +3741,7 @@ function onNewEvents() {
 
 // ---------- Readings panel: docked on the rock, never beside the cursor ----------
 var hereK = -1, hereAt = 0, rdHist = [], rdLast = 0;
-document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('#spLeg button'); if (!b) return; var nm = b.dataset.sp; spFocus = !nm || spFocus === nm ? null : nm; drawSpLegend(); });
+document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('#spLeg button, #spKey button'); if (!b) return; ev.stopPropagation(); var nm = b.dataset.sp; spFocus = !nm || spFocus === nm ? null : nm; drawSpLegend(); });
 // canvas coordinates → is this a patch of water (not sky, not rock or mud)?
 function isWater(x, y) { if (!F || y < layout.wy || y > layout.wy + layout.wh) return false; var i = Math.max(0, Math.min(NX - 1, Math.floor(x / W * NX))), j = Math.floor((y - layout.wy) / layout.wh * NY);
   return !F.floor || j <= F.floor[i]; }
