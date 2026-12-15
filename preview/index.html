@@ -99,7 +99,7 @@ footer { padding:26px 0 40px; border-top:1px solid var(--line); color:var(--dim)
     <li>The pond is two-dimensional and much smaller than a real sea; time runs thousands of times faster than real life.</li>
     <li>The chemistry is simplified to a few dozen substances and reactions, and proteins are modelled by their main properties rather than atom by atom.</li>
   </ul>
-  <p class="muted">More detail is in the <a href="/docs/Primordial-Pond-Visitors-Guide.pdf" target="_blank">visitor's guide (PDF)</a>.</p>
+  <p class="muted">More detail is in the <a href="../docs/Primordial-Pond-Visitors-Guide.pdf" target="_blank">visitor's guide (PDF)</a>.</p>
 </section>
 
 <section id="own">
@@ -126,7 +126,7 @@ footer { padding:26px 0 40px; border-top:1px solid var(--line); color:var(--dim)
 </section>
 
 <footer>
-  <p><a href="/docs/Primordial-Pond-Visitors-Guide.pdf" target="_blank">Visitor's guide (PDF)</a> · <a href="watch/?watch">Watch the live pond</a> · <a href="watch/">Run your own pond</a></p>
+  <p><a href="../docs/Primordial-Pond-Visitors-Guide.pdf" target="_blank">Visitor's guide (PDF)</a> · <a href="watch/?watch">Watch the live pond</a> · <a href="watch/">Run your own pond</a></p>
   <p>© 2026 Michael Day · built with Claude (Anthropic) · all rights reserved</p>
 </footer>
 </div>
@@ -135,12 +135,12 @@ footer { padding:26px 0 40px; border-top:1px solid var(--line); color:var(--dim)
   var YEAR = 3110400, esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var dd = function (t) { return 'Year ' + (Math.floor(t / YEAR) + 1) + ', day ' + (Math.floor((t % YEAR) / 86400) + 1); };
   var ago = function (ms) { var m = Math.round((Date.now() - ms) / 60000); return m < 2 ? 'just now' : m < 90 ? m + ' minutes ago' : Math.round(m / 60) + ' hours ago'; };
-  fetch('/live/pond6.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (p) {
+  fetch('../live/pond6.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (p) {
     var st = document.getElementById('nowStats').children;
     st[0].firstChild.textContent = p.year; st[1].firstChild.textContent = (p.pop || 0).toLocaleString(); st[2].firstChild.textContent = p.species != null ? p.species : '—'; st[3].firstChild.textContent = (p.strains || 0).toLocaleString();
     document.getElementById('nowEra').innerHTML = p.era ? '<b>' + esc(p.era) + '</b>, since year ' + p.eraSince + '.' + (p.topSp ? ' The most common species is <i>' + esc(p.topSp) + '</i>' + (p.topSpd ? ', ' + esc(p.topSpd) : '') + ' (' + p.topShare + '% of colonies).' : '') : 'The live pond is running.';
     document.getElementById('nowUpd').textContent = 'Snapshot from the computer running the pond, taken ' + ago(p.saved || p.published) + '. This pond started on December 11, 2026.';
-    if (p.moments) return fetch('/live/' + p.moments, { cache: 'no-store' }).then(function (r) { return r.json(); });
+    if (p.moments) return fetch('../live/' + p.moments, { cache: 'no-store' }).then(function (r) { return r.json(); });
   }).then(function (m) {
     if (!m || !m.moments) return; var list = m.moments.slice(-4).reverse();
     document.getElementById('nowMoms').innerHTML = list.map(function (x) { return '<li>' + esc(x.title) + '<small>' + dd(x.tEvent) + '</small></li>'; }).join('');
