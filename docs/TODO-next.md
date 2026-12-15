@@ -10,9 +10,9 @@ Every change goes to the test address (primordialpond.com/preview/) first and go
 5. Family tree rework as a History tab.
 6. "Watch a typical day" per era, with live gauges and notes while it plays.
 7. Home page at /, app moves to /watch; "Keeping your pond going" section; Download a backup button; reminder after starting a pond.
-8. Search basics + Cloudflare Web Analytics (user signs in to Google/Bing).
-9. Contact page with Cloudflare Email Routing (user sets up the address).
-10. Era, species and moment pages.
+8. DONE Dec 15: Search basics (robots.txt, sitemap, page descriptions), Google Search Console + Bing (imported), Cloudflare Web Analytics on.
+9. DONE Dec 15: /contact/ with hello@primordialpond.com (Cloudflare Email Routing → Gmail; Gmail filter 'never spam' advised).
+10. DONE Dec 15: /ponds/6/ story pages (overview, eras, species) drawn on request by functions/ponds/[[path]].js + lib/ponds-pages.js from live/pond6-story.json (written each publish by tools/pond-story.js); /ponds/sitemap.xml lists them. On a restart: Pond 7 gets /ponds/7/ automatically; keep or delete pond6-story.json (R2 + repo) to archive or remove Pond 6's pages; update the home-page 'Story' links (ponds/6/). Idea: era names for 'Cells running X' without an arrow read 'a new metabolism' — could be clearer.
 11. Update documentation and visitor's guide, new screenshots, new tour video from the PC for smoother motion.
 12. Later: sponsor page, art exhibit mode, prints, curated on-PC clips, history-save cleanup on the PC.
 
