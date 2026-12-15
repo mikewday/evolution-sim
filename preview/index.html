@@ -176,6 +176,7 @@
   #histSheet { position:sticky; bottom:-60px; margin:0 -14px; background:#0f2328; border-top:1px solid var(--line); border-radius:14px 14px 0 0; padding:14px 16px 20px; box-shadow:0 -8px 24px rgba(0,0,0,.4); display:none; max-height:70vh; overflow:auto; }
   #histSheet.on { display:block; } #histSheetX { position:absolute; right:8px; top:6px; border:0; background:none; font-size:22px; }
   #histBox .life { position:relative; height:14px; border-radius:5px; overflow:hidden; background:var(--line); margin:8px 0 2px; } #histBox .life span { position:absolute; top:0; bottom:0; }
+  #histBox .htabs { display:flex; gap:6px; margin:12px 0 4px; } #histBox .htabs .on { background:#7fe0c8; color:#06161a; border-color:#7fe0c8; }
   #histBox .lifeax { display:flex; justify-content:space-between; font-size:11px; color:var(--dim); }
   #histBox .sprow { display:flex; justify-content:space-between; gap:8px; width:100%; border:0; border-top:1px solid var(--line); background:none; padding:7px 2px; text-align:left; font-size:13px; }
   #formsBox { position:absolute; right:0; top:0; bottom:0; width:min(760px,100%); background:var(--panel); border-left:1px solid var(--line); transform:translateX(105%); transition:transform .25s; overflow-y:auto; padding:12px 14px 24px; backdrop-filter:blur(6px); z-index:4; }
@@ -281,7 +282,7 @@
     <div class="group" id="viewWrap"><button id="viewBtn" title="Colour the water by temperature, light, a chemical, viruses…">Water: Natural ▾</button>
       <div id="views" class="viewMenu"></div></div>
     <div class="group" id="lifeWrap" style="position:relative"><button id="lifeBtn" title="Colour the colonies by how they use light or by family line">Life: Light use ▾</button><div id="lifeMenu" class="viewMenu"></div></div>
-    <button id="rewBtn" title="Replay the last few sim-hours exactly as they happened">⟲ Rewind</button><button id="treeBtn">Family tree</button>
+    <button id="rewBtn" title="Replay the last few sim-hours exactly as they happened">⟲ Rewind</button><button id="treeBtn" hidden>Family tree</button>
     <button id="info">Ledger &amp; events</button>
     <button id="tourBtn" title="A quick tour of what you are looking at">Tour</button>
     <button id="moreBtn">More ▴</button>
@@ -4468,10 +4469,9 @@ var TOUR = [   // [target, text, optional action run first, wait (ms) after it]
   ['#cvTop', '<b>Spin</b> turns the cell by itself, <b>Hide labels</b> clears the names, and for many-celled bodies <b>← Whole body</b> shows all its cells together. <b>✕ Close</b> goes back to the pond.'],
   ['#formsBox', '<b>Life forms</b> lists every kind of life that has evolved: how many colonies, what it measurably does, where it came from. <b>Inspect a member</b> finds one in the pond; <b>How did it evolve?</b> replays its ancestry.', function () { tourTidy(); tourOpen('formsBtn'); }, 1300],
   ['#ftFossil', '<b>Fossil record</b>: every life form that has died out, with when it lived and why it disappeared. Fossils can be opened in the cell view too.'],
-  ['#histBox', '<b>History</b> tells the pond’s story era by era, newest first: who lived when, how each era began and ended, and every key moment — firsts, takeovers, booms and die-offs. <b>Play</b> replays a moment; <b>All moments</b> lists them all. “On PC” clips are kept on the computer running the pond.', function () { tourTidy(); tourOpen('histBtn'); }, 1300],
+  ['#histBox', '<b>History</b> tells the pond’s story era by era, newest first: who lived when, how each era began and ended, and every key moment — firsts, takeovers, booms and die-offs. <b>Play</b> replays a moment; <b>All moments</b> lists them all; the <b>Family tree</b> tab shows which species evolved from which. “On PC” clips are kept on the computer running the pond.', function () { tourTidy(); tourOpen('histBtn'); }, 1300],
   ['#views', '<b>Water</b> recolours the water to show one thing at a time: temperature, light, oxygen, hydrogen, other chemicals, viruses and more — and turns the readings panel on or off. <b>Life</b>, next to it, changes how colonies are coloured.', function () { tourTidy(); tourOpen('viewBtn'); }, 700],
   ['#rewBtn', '<b>⟲ Rewind</b> replays the last few pond-hours exactly as they happened — handy when you just missed something.', function () { tourTidy(); }, 300],
-  ['#treeBtn', '<b>Family tree</b> shows how the living strains are related, branching from the first ancestor.'],
   ['#side', '<b>Ledger &amp; events</b>: the numbers behind the pond — life, air, water averages, the mud, checks that no matter or energy is created from nothing, and a log of every event.', function () { tourTidy(); tourOpen('info'); }, 900],
   ['#play', '<b>Pause / play</b>, and <b>Speed</b> next to it, control how fast pond time runs on your screen.', function () { tourTidy(); }, 300],
   ['#tourBtn', '<b>That’s everything.</b> Run this tour again any time from <b>Tour</b>. Enjoy watching life find its way.']
@@ -4776,7 +4776,7 @@ function renderHistory(D) {
   // takeovers also come from the event log, for moments this device never saw
   (liveEvents || events || []).forEach(function (e) { if (/take over/.test(e.msg) && !MS.some(function (x) { return Math.abs(x.t - e.t) < 3600; })) MS.push({ t: e.t, title: e.msg, why: e.why || '', kind: 'o' }); });
   MS.sort(function (a, b) { return a.t - b.t; });
-  var FS = D.forms.filter(function (f) { return f.peak >= 8 && f.sp; }).map(function (f) { return { sp: f.sp, desc: f.spd || '', full: f.name, first: f.first, last: f.extinct ? f.last : END, peak: f.peak, n: f.n, ext: f.extinct, died: f.died, role: f.role }; });
+  var FS = D.forms.filter(function (f) { return f.peak >= 8 && f.sp; }).map(function (f) { return { sig: f.sig, from: f.from, sp: f.sp, desc: f.spd || '', full: f.name, first: f.first, last: f.extinct ? f.last : END, peak: f.peak, n: f.n, ext: f.extinct, died: f.died, role: f.role }; });
   // population over time: daily rows, hourly history, and figures quoted in moments
   var P = {}; (D.daily || []).forEach(function (r) { P[r[0]] = r[1]; }); (D.hist || []).forEach(function (r) { P[r[0]] = r[1]; });
   MS.forEach(function (m) { var mm = /went from ([\d,]+) to ([\d,]+) colonies/.exec(m.why || ''); if (mm) P[m.t] = +mm[2].replace(/,/g, ''); });
@@ -4804,12 +4804,34 @@ function renderHistory(D) {
   var stepY = END / Y > 150 ? 50 : 20; for (var k = 0; k <= END / Y; k += stepY) svg += '<text x="' + x(k * Y) + '" y="' + (H0 - 3) + '" font-size="11" fill="#8fb0b3" text-anchor="middle">' + (k ? 'yr ' + k : 'start') + '</text>';
   svg += '<text x="' + (pad - 4) + '" y="' + (y(pm) + 4) + '" font-size="10" fill="#8fb0b3" text-anchor="end">' + (pm >= 1000 ? (pm / 1000).toFixed(1) + 'k' : pm) + '</text></svg>';
   var h = '<button class="hb" id="hMoms" style="float:right;margin:2px 8px 0 0">All moments (' + mine().length + ') →</button><h1>How life in this pond changed over ' + fy(END) + ' years</h1><div class="hk">' + [[ER.length, 'eras'], [FS.length, 'species'], [FS.filter(function (f) { return f.ext; }).length, 'extinct'], [MS.filter(function (m) { return m.kind === 'd'; }).length, 'die-offs']].map(function (a) { return '<div><b>' + a[0] + '</b><span>' + a[1] + '</span></div>'; }).join('') + '</div>';
+  h += '<div class="htabs"><button class="hb on" data-ht="eras">Eras</button><button class="hb" data-ht="tree">Family tree</button></div><div id="hTree" hidden></div><div id="hEras">';
   h += '<div class="hchart">' + svg + '</div><div class="note" style="margin:2px 2px 0">Colonies over time; shaded bands are eras. Tap a band to jump to it. ' + ((D.daily || []).length < 30 ? 'The chart sharpens as daily records build up.' : '') + '</div>';
   h += ER.slice().reverse().map(function (e) { var dn = e.mom.filter(function (m) { return m.kind === 'd'; }).length;
     return '<div class="era" id="hera' + e.i + '" style="--c:' + e.c + '"><h3>' + esc(e.name) + '</h3><div class="yrs">Years ' + fy(e.t0) + '–' + (e.i === ER.length - 1 ? 'now' : fy(e.t1)) + ' · ' + e.born.length + ' new species · ' + e.gone.length + ' died out · ' + dn + ' die-off' + (dn === 1 ? '' : 's') + '</div>'
       + '<div>' + (e.start ? 'Began ' + dd(e.t0).replace('Year', 'in year') + ', when ' + esc(e.name.replace('The age of ', '')) + ' passed half of all colonies.' : 'Life starts at the warm vent; everything later descends from these first colonies.') + (e.top[0] ? ' Led by <i>' + esc(e.top[0].sp) + '</i>, ' + esc(e.top[0].desc) + '.' : '') + '</div>'
       + '<div class="chips">' + e.top.map(chip).join('') + '</div><div class="row"><button class="hb play" data-hp="' + e.i + '">▶ Watch a moment from this era</button><button class="hb" data-hm="' + e.i + '">More detail ▾</button></div><div class="detail" hidden></div></div>'; }).join('');
-  h += '<button class="hb" id="hAllB" style="margin-top:14px">All species ▾</button><div id="hAll" hidden></div>';
+  h += '<button class="hb" id="hAllB" style="margin-top:14px">All species ▾</button><div id="hAll" hidden></div></div>';
+
+  // Family tree: one branch per species, placed in time; a child branches off its parent where it first appeared
+  var treeSVG = function () {
+    var bySig = {}; D.forms.forEach(function (f) { bySig[f.sig] = f; }); var keep = {}; FS.forEach(function (f, i) { keep[f.sig] = i; });
+    var parentOf = function (f) { var p = f.from, hops = 0; while (p && keep[p] === undefined && bySig[p] && hops++ < 200) p = bySig[p].from; return p && keep[p] !== undefined ? keep[p] : -1; };
+    var kids = FS.map(function () { return []; }), roots = [];
+    FS.forEach(function (f, i) { var pi = parentOf(f); if (pi >= 0 && pi !== i) kids[pi].push(i); else roots.push(i); });
+    var order = [], seen = {}; var walk = function (i) { if (seen[i]) return; seen[i] = 1; order.push(i); kids[i].sort(function (a, b) { return FS[a].first - FS[b].first; }).forEach(walk); };
+    roots.sort(function (a, b) { return FS[a].first - FS[b].first; }).forEach(walk);
+    var lane = {}; order.forEach(function (i, k) { lane[i] = k; });
+    var W1 = 680, LH = 18, top = 24, H1 = top + order.length * LH + 10, x = function (t) { return 8 + (W1 - 16) * t / END; }, yy = function (i) { return top + lane[i] * LH; };
+    var sv = '<svg viewBox="0 0 ' + W1 + ' ' + H1 + '" style="display:block;width:100%;height:auto">';
+    ER.forEach(function (e) { sv += '<rect x="' + x(e.t0) + '" y="0" width="' + Math.max(1, x(e.t1) - x(e.t0)) + '" height="' + H1 + '" fill="' + e.c + '" opacity="' + (e.i % 2 ? 0.16 : 0.08) + '"/>'; });
+    for (var k = 0; k <= END / Y; k += (END / Y > 150 ? 50 : 20)) sv += '<text x="' + x(k * Y) + '" y="12" font-size="10" fill="#8fb0b3" text-anchor="middle">' + (k ? 'yr ' + k : 'start') + '</text>';
+    order.forEach(function (i) { var f = FS[i], y0 = yy(i), pi = parentOf(f);
+      if (pi >= 0 && lane[pi] !== undefined) sv += '<path d="M' + x(f.first) + ' ' + yy(pi) + ' V' + y0 + '" stroke="#5d6f73" stroke-width="1" fill="none"/>'; });
+    order.forEach(function (i) { var f = FS[i], y0 = yy(i), w = 1.5 + 5 * Math.sqrt(f.peak / 4000), col = f.ext ? '#5d6f73' : '#7fe0c8', x0 = x(f.first), x1 = Math.max(x0 + 3, x(f.last));
+      sv += '<g data-hf="' + i + '" style="cursor:pointer"><rect x="' + x0 + '" y="' + (y0 - 8) + '" width="' + Math.max(40, x1 - x0) + '" height="16" fill="transparent"/><line x1="' + x0 + '" y1="' + y0 + '" x2="' + x1 + '" y2="' + y0 + '" stroke="' + col + '" stroke-width="' + w.toFixed(1) + '" stroke-linecap="round"/>';
+      var inside = x1 + 4 > W1 - 150, lx = inside ? x0 + 4 : x1 + 4, ly = inside ? y0 - 4 : y0 + 3.5, anc = 'start';   // long-lived lines carry their name just above
+      sv += '<text x="' + lx + '" y="' + ly + '" font-size="10" font-style="italic" fill="' + (f.ext ? '#8a9a9d' : '#d8ece8') + '" text-anchor="' + anc + '">' + esc(f.sp) + (f.ext ? ' †' : '') + '</text></g>'; });
+    return '<div class="note" style="margin:8px 2px">Each line is a species, from when it appeared to when it died out (grey, †) or now (green). Thicker = more colonies at its peak. A species branches off the one it evolved from. Tap a line for its card.</div><div class="hchart" style="padding:4px">' + sv + '</svg></div>'; };
   var body = document.getElementById('histBody'); body.innerHTML = h;
   var momH = function (m) { return '<div class="hm ' + m.kind + '"><div class="y">' + dd(m.t) + (m.kind === 'd' ? ' · die-off' : m.kind === 'b' ? ' · boom' : '') + '</div>' + esc(m.title) + (m.why ? '<div><button class="lnk" data-hw>What was happening ▾</button><div hidden>' + WHY(m.why) + '</div></div>' : '') + (m.m ? ' <button class="lnk" data-hpm="' + MS.indexOf(m) + '">▶ Play</button>' : '') + '</div>'; };
   var detail = function (e) { var nx = ER[e.i + 1], bw = e.start && e.start.map(function (m) { return m.why; }).filter(Boolean)[0], ew = nx && nx.start && nx.start.map(function (m) { return m.why; }).filter(Boolean)[0];
@@ -4824,7 +4846,8 @@ function renderHistory(D) {
       + '<div class="life">' + ER.map(function (e) { return '<span style="left:' + L(e.t0) + '%;width:' + (L(e.t1) - L(e.t0)) + '%;background:' + e.c + ';opacity:.3"></span>'; }).join('') + '<span style="left:' + L(f.first) + '%;width:' + Math.max(0.8, L(f.last) - L(f.first)) + '%;background:#e3f1ef"></span></div><div class="lifeax"><span>start</span><span>year ' + fy(END) + '</span></div>'
       + (f.role ? '<p style="margin:8px 0 0"><b>Lives by:</b> ' + esc(f.role) + '</p>' : '') + (f.ext && f.died ? '<p style="margin:8px 0 0"><b>Died out · ' + dd(f.last) + '</b></p>' + WHY(f.died) : '')
       + '<p style="margin:8px 0 0"><button class="lnk" data-hw>All its traits ▾</button></p><div hidden><p class="hw">' + esc(f.full) + '</p></div>'; };
-  body.onclick = sheet.onclick = function (ev) { var b = ev.target.closest('button, rect'); if (!b) return; var dsb = b.dataset;
+  body.onclick = sheet.onclick = function (ev) { var b = ev.target.closest('[data-hf], [data-he], [data-ht], button'); if (!b) return; var dsb = b.dataset;
+    if (dsb.ht !== undefined) { var tr = document.getElementById('hTree'), er = document.getElementById('hEras'); if (dsb.ht === 'tree' && !tr.innerHTML) tr.innerHTML = treeSVG(); tr.hidden = dsb.ht !== 'tree'; er.hidden = dsb.ht === 'tree'; [].forEach.call(body.querySelectorAll('[data-ht]'), function (x2) { x2.classList.toggle('on', x2 === b); }); return; }
     if (dsb.he !== undefined) { var t = document.getElementById('hera' + dsb.he); if (t) t.scrollIntoView({ behavior: 'smooth' }); }
     else if (dsb.hf !== undefined) open(spCard(FS[+dsb.hf]));
     else if (dsb.hx !== undefined) { var sp0 = b.previousElementSibling; sp0.hidden = !sp0.hidden; b.textContent = sp0.hidden ? 'more ▾' : 'less ▴'; }
