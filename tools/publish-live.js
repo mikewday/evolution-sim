@@ -44,7 +44,8 @@ const info = { name: name, file: slug + '.evo', seed: S.seed, saved: h.saved, pu
 try {
   const live = Object.values(S.forms || {}).filter(f => !f.extinct && f.n > 0); info.species = live.length;
   const top = live.filter(f => f.sp).sort((a, b) => b.n - a.n)[0]; if (top) { info.topSp = top.sp; info.topSpd = top.spd || null; info.topShare = Math.round(100 * top.n / Math.max(1, S.agents.length)); }
-  const tk = (S.events || []).filter(e => / take over/.test(e.msg));
+  let tk = (S.events || []).filter(e => / take over/.test(e.msg)).map(e => ({ t: e.t, msg: e.msg }));
+  if (!tk.length && momDir) { try { const ml = JSON.parse(fs.readFileSync(path.join(momDir, 'moments.json'), 'utf8')); tk = ml.filter(m => m && m.seed === S.seed && / take over/.test(m.title || '')).map(m => ({ t: m.tEvent, msg: m.title })).sort((a, b) => a.t - b.t); } catch (err) {} }   // older takeovers have left the event log but are kept as moments
   if (tk.length) { const e = tk[tk.length - 1], s0 = e.msg.split(' take over')[0];
     let nm = s0.toLowerCase(); if (/^Cells running/.test(s0)) { const lr = s0.replace('Cells running ', '').split('→'); nm = /O₂/.test(lr[1] || '') ? 'oxygen-making cells' : /CH₄/.test(lr[1] || '') ? 'methane-making cells' : /CH₄/.test(lr[0]) ? 'cells living on methane' : 'a new metabolism'; }
     else { const w = nm.split(', '); if (w.length > 2) nm = w[w.length - 1].replace(/^.* (\S+ \S+)$/, '$1'); }
