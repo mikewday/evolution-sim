@@ -111,10 +111,10 @@
     #clock { cursor:pointer; } #clockMain::after { content:' ▾'; color:#8ab; font-size:11px; }
     #ticker { padding:4px 10px; font-size:12px; }
     footer { flex-wrap:nowrap; overflow-x:auto; }
-    footer #speeds, footer #viewWrap, footer #treeBtn, footer #info, footer #rewBtn { display:none; }
+    footer #speeds, footer #viewWrap, footer #lifeWrap, footer #treeBtn, footer #info, footer #rewBtn { display:none; }
     #moreBtn { display:inline-block; margin-left:auto; }
     footer.open { position:fixed; left:0; right:0; bottom:0; flex-wrap:wrap; max-height:72vh; overflow-y:auto; background:#0b1519; z-index:20; box-shadow:0 -10px 30px rgba(0,0,0,.5); border-radius:14px 14px 0 0; }
-    footer.open #speeds, footer.open #viewWrap, footer.open #treeBtn, footer.open #info, footer.open #rewBtn { display:flex; }
+    footer.open #speeds, footer.open #viewWrap, footer.open #lifeWrap, footer.open #treeBtn, footer.open #info, footer.open #rewBtn { display:flex; }
     .viewMenu { position:fixed; left:10px; right:10px; bottom:auto; top:20vh; width:auto; grid-template-columns:repeat(2, 1fr); }
     footer.open #moreBtn { order:-1; width:100%; }
     #cell { left:0; right:0; bottom:0; width:auto; max-height:62%; border-radius:14px 14px 0 0; background:rgba(8,16,20,.66); backdrop-filter:none; -webkit-backdrop-filter:none; z-index:6; }
@@ -248,8 +248,9 @@
     <div class="group"><button id="play" title="Pause / play">❚❚</button><button id="exitRep" class="exitRep" style="display:none">✕ Exit replay</button></div>
     <button id="formsBtn">Life forms</button><button id="momBtn">Moments</button>
     <div class="group" id="speeds"><label>Speed</label></div>
-    <div class="group" id="viewWrap"><button id="viewBtn" title="Colour the water by temperature, light, a chemical, viruses…">View: Natural ▾</button>
+    <div class="group" id="viewWrap"><button id="viewBtn" title="Colour the water by temperature, light, a chemical, viruses…">Water: Natural ▾</button>
       <div id="views" class="viewMenu"></div></div>
+    <div class="group" id="lifeWrap" style="position:relative"><button id="lifeBtn" title="Colour the colonies by how they use light or by family line">Life: Light use ▾</button><div id="lifeMenu" class="viewMenu"></div></div>
     <button id="rewBtn" title="Replay the last few sim-hours exactly as they happened">⟲ Rewind</button><button id="treeBtn">Family tree</button>
     <button id="info">Ledger &amp; events</button>
     <button id="tourBtn" title="A quick tour of what you are looking at">Tour</button>
@@ -3162,26 +3163,29 @@ var LIFE_MODES = [{ id: 'light', name: 'Light use' }, { id: 'family', name: 'Fam
 try { lifeMode = localStorage.getItem('pp-life') || 'light'; showReadings = localStorage.getItem('pp-readings') !== '0'; } catch (e) {}
 if (!LIFE_MODES.some(function (m) { return m.id === lifeMode; })) lifeMode = 'light';
 function vHead(t) { var h = document.createElement('h5'); h.textContent = t; vBox.appendChild(h); }
-vHead('Water');
 VIEWS.forEach(function (v) {
   var b = document.createElement('button'); b.textContent = v.name; b.dataset.v = v.id;
   b.onclick = function () { view = v; syncButtons(); vBox.classList.remove('open'); };
   vBox.appendChild(b);
 });
-vHead('Life — colour by');
+var lBox = document.getElementById('lifeMenu');
+(function () { var h = document.createElement('h5'); h.textContent = 'Colour colonies by'; lBox.appendChild(h); })();
 LIFE_MODES.forEach(function (m) { var b = document.createElement('button'); b.textContent = m.name; b.dataset.life = m.id;
-  b.onclick = function () { lifeMode = m.id; try { localStorage.setItem('pp-life', m.id); } catch (e) {} syncButtons(); vBox.classList.remove('open'); }; vBox.appendChild(b); });
-vHead('Show');
+  b.onclick = function () { lifeMode = m.id; try { localStorage.setItem('pp-life', m.id); } catch (e) {} syncButtons(); lBox.classList.remove('open'); }; lBox.appendChild(b); });
+vHead('Also show');
 (function () { var b = document.createElement('button'); b.id = 'rdBtn'; b.onclick = function () { showReadings = !showReadings; try { localStorage.setItem('pp-readings', showReadings ? '1' : '0'); } catch (e) {} syncButtons(); }; vBox.appendChild(b); })();
 (function () { var vb = document.getElementById('viewBtn');   // all the colour views live in one pop-out menu
-  vb.onclick = function (ev) { ev.stopPropagation(); vBox.classList.toggle('open'); };
-  document.addEventListener('click', function (ev) { if (!vBox.contains(ev.target) && ev.target !== vb) vBox.classList.remove('open'); }); })();
+  var lb = document.getElementById('lifeBtn'), lB = document.getElementById('lifeMenu');
+  vb.onclick = function (ev) { ev.stopPropagation(); lB.classList.remove('open'); vBox.classList.toggle('open'); };
+  lb.onclick = function (ev) { ev.stopPropagation(); vBox.classList.remove('open'); lB.classList.toggle('open'); };
+  document.addEventListener('click', function (ev) { if (!vBox.contains(ev.target) && ev.target !== vb) vBox.classList.remove('open'); if (!lB.contains(ev.target) && ev.target !== lb) lB.classList.remove('open'); }); })();
 function syncButtons() {
   [].forEach.call(spBox.querySelectorAll('button'), function (b, i) { b.classList.toggle('on', i === speedIdx); });
   [].forEach.call(vBox.querySelectorAll('button[data-v]'), function (b) { b.classList.toggle('on', b.dataset.v === view.id); });
-  [].forEach.call(vBox.querySelectorAll('button[data-life]'), function (b) { b.classList.toggle('on', b.dataset.life === lifeMode); });
+  [].forEach.call(document.getElementById('lifeMenu').querySelectorAll('button[data-life]'), function (b) { b.classList.toggle('on', b.dataset.life === lifeMode); });
+  var lbt = document.getElementById('lifeBtn'); if (lbt) { var lm = LIFE_MODES.filter(function (m) { return m.id === lifeMode; })[0]; lbt.textContent = 'Life: ' + (lm ? lm.name : '') + ' ▾'; lbt.classList.toggle('on', lifeMode !== 'light'); }
   var rb = document.getElementById('rdBtn'); if (rb) { rb.textContent = showReadings ? 'Readings panel: on' : 'Readings panel: off'; rb.classList.toggle('on', showReadings); }
-  var vbt = document.getElementById('viewBtn'); if (vbt) { vbt.textContent = 'View: ' + view.name + ' ▾'; vbt.classList.toggle('on', view.id !== VIEWS[0].id); }
+  var vbt = document.getElementById('viewBtn'); if (vbt) { vbt.textContent = 'Water: ' + view.name + ' ▾'; vbt.classList.toggle('on', view.id !== VIEWS[0].id); }
 }
 syncButtons();
 var side = document.getElementById('side');
@@ -3691,7 +3695,7 @@ function drawReadout(force) {
   var bw = 256, bh = el.offsetHeight || 220, y0 = layout.wy + Math.max(10, (layout.wh - bh) * 0.55);
   var L = rockShare(10, y0, bw, bh), R = rockShare(VIEWW - bw - 10, y0, bw, bh);
   // never cover an open window (colony panel, life forms, moments, ledger, tree, legend): use the free side, or step aside
-  var sr = stageEl.getBoundingClientRect(), busy = ['cell', 'formsBox', 'moments', 'side', 'treeBox', 'legend', 'views', 'vitals', 'mini'].map(function (id) { var e = document.getElementById(id); if (!e || !e.offsetParent) return null; var q = e.getBoundingClientRect(); return q.width && q.height ? q : null; }).filter(Boolean);
+  var sr = stageEl.getBoundingClientRect(), busy = ['cell', 'formsBox', 'moments', 'side', 'treeBox', 'legend', 'views', 'lifeMenu', 'vitals', 'mini'].map(function (id) { var e = document.getElementById(id); if (!e || !e.offsetParent) return null; var q = e.getBoundingClientRect(); return q.width && q.height ? q : null; }).filter(Boolean);
   var hits = function (x) { var a0 = sr.left + x, a1 = a0 + bw, b0 = sr.top + y0, b1 = b0 + bh; return busy.some(function (q) { return a0 < q.right && a1 > q.left && b0 < q.bottom && b1 > q.top; }); };
   var xs = R > L + 0.15 ? [VIEWW - bw - 10, 10] : [10, VIEWW - bw - 10], px = null; for (var xi = 0; xi < 2; xi++) if (!hits(xs[xi])) { px = xs[xi]; break; }
   if (px === null) { el.style.display = 'none'; return; }
@@ -4333,7 +4337,7 @@ var TOUR = [   // [target, text, optional action run first, wait (ms) after it]
   ['#formsBox', '<b>Life forms</b> lists every kind of life that has evolved: how many colonies, what it measurably does, where it came from. <b>Inspect a member</b> finds one in the pond; <b>How did it evolve?</b> replays its ancestry.', function () { tourTidy(); tourOpen('formsBtn'); }, 1300],
   ['#ftFossil', '<b>Fossil record</b>: every life form that has died out, with when it lived and why it disappeared. Fossils can be opened in the cell view too.'],
   ['#moments', '<b>Moments</b> are key events caught automatically — the first of a new metabolism, a takeover, a die-off. <b>Play</b> replays one; <b>What was happening</b> explains its causes. “On PC” clips are kept on the computer running the pond.', function () { tourTidy(); tourOpen('momBtn'); }, 1300],
-  ['#views', '<b>View</b> recolours the water to show one thing at a time: temperature, light, oxygen, hydrogen, other chemicals, viruses and more.', function () { tourTidy(); tourOpen('viewBtn'); }, 700],
+  ['#views', '<b>Water</b> recolours the water to show one thing at a time: temperature, light, oxygen, hydrogen, other chemicals, viruses and more — and turns the readings panel on or off. <b>Life</b>, next to it, changes how colonies are coloured.', function () { tourTidy(); tourOpen('viewBtn'); }, 700],
   ['#rewBtn', '<b>⟲ Rewind</b> replays the last few pond-hours exactly as they happened — handy when you just missed something.', function () { tourTidy(); }, 300],
   ['#treeBtn', '<b>Family tree</b> shows how the living strains are related, branching from the first ancestor.'],
   ['#side', '<b>Ledger &amp; events</b>: the numbers behind the pond — life, air, water averages, the mud, checks that no matter or energy is created from nothing, and a log of every event.', function () { tourTidy(); tourOpen('info'); }, 900],
@@ -4346,7 +4350,7 @@ function tourPick() { if (!F || !F.ids || !F.ids.length) return; var n = F.ids.l
   o.sort(function (a, b) { return F.cells[a * 19] - F.cells[b * 19]; }); var q2 = o[Math.floor(n * 0.6)]; tourOpened = true;
   act().postMessage({ cmd: 'inspect', id: F.ids[q2], req: ++inspReq }); }
 function tourTidy() { if (CV.on) cvClose(); if (tourOpened) { tourOpened = false; closeCell(); }
-  ['formsBox', 'moments', 'treeBox', 'side', 'views'].forEach(function (id) { var e = document.getElementById(id); if (e) e.classList.remove('open'); });
+  ['formsBox', 'moments', 'treeBox', 'side', 'views', 'lifeMenu'].forEach(function (id) { var e = document.getElementById(id); if (e) e.classList.remove('open'); });
   var f = document.querySelector('footer'); if (f && f.classList.contains('open')) document.getElementById('moreBtn').onclick(); }
 function tourOpen(id) { var b = document.getElementById(id); if (!b) return; if (b.offsetParent === null) { var f = document.querySelector('footer'); if (f && !f.classList.contains('open')) document.getElementById('moreBtn').onclick(); } setTimeout(function () { b.click(); }, 0); }
 function tourTap(kind) { if (!CV.on) return; var q = kind === 'mol' ? (CV.mpts || []).filter(function (z) { return /dock/.test(z.role || ''); })[0] || (CV.mpts || [])[0] : CV.pts.filter(function (z) { return z.p.k === 'enzyme'; })[0] || CV.pts[0]; if (q) cvPick(q.x, q.y); }
