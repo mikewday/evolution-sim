@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Primordial Pond — an open-ended evolution simulation</title>
-<meta name="description" content="Primordial Pond is an open-ended evolution simulation. One simple microbe in an early-Earth pond; everything since has evolved on its own from chemistry and physics. Watch Pond 6 live or run your own pond in your browser.">
+<meta name="description" content="Primordial Pond is an open-ended evolution simulation. One simple microbe in an early-Earth pond; everything since has evolved on its own from chemistry and physics. Watch the live pond or run your own pond in your browser.">
 <meta property="og:title" content="Primordial Pond — an open-ended evolution simulation">
 <meta property="og:description" content="One simple microbe in an early-Earth pond. Everything since has evolved on its own. Watch it live, or run your own pond in your browser.">
 <meta property="og:image" content="img/pond.jpg">
@@ -47,17 +47,18 @@ footer { padding:26px 0 40px; border-top:1px solid var(--line); color:var(--dim)
 </head>
 <body>
 <div class="wrap">
-<header class="top"><b>Primordial Pond</b><nav><a href="#now">Pond 6 now</a><a href="#how">How it works</a><a href="#own">Run your own</a><a class="keep" href="watch/?watch">Watch</a></nav></header>
+<header class="top"><b>Primordial Pond</b><nav><a href="#now">The live pond</a><a href="#how">How it works</a><a href="#own">Run your own</a><a class="keep" href="watch/?watch">Watch</a></nav></header>
 
 <div class="hero">
   <h1>Primordial Pond: an open-ended evolution simulation</h1>
   <p class="lead">One simple microbe in an early-Earth pond. Everything since has evolved on its own, following chemistry and physics — new ways to eat, swimming, senses, predators, bodies made of many cells. Nothing is scripted, and no two ponds turn out the same.</p>
-  <div class="btns"><a class="btn main" href="watch/?watch">Watch Pond 6</a><a class="btn alt" href="watch/">Run your own pond</a></div>
-  <figure><img src="img/pond.jpg" alt="Pond 6: thousands of colonies in a sloped pond, coloured by species, with a warm vent at the bottom"><figcaption>Pond 6. Each dot is a colony of microbes, coloured by species; the glow at the bottom is a hydrothermal vent.</figcaption></figure>
+  <div class="btns"><a class="btn main" href="watch/?watch">Watch the live pond</a><a class="btn alt" href="watch/">Run your own pond</a></div>
+  <figure><img src="img/pond.jpg" alt="The live pond: thousands of colonies in a sloped pond, coloured by species, with a warm vent at the bottom"><figcaption>The live pond. Each dot is a colony of microbes, coloured by species; the glow at the bottom is a hydrothermal vent.</figcaption></figure>
 </div>
 
 <section id="now">
-  <h2>Pond 6 now</h2>
+  <h2>The live pond now</h2>
+  <p class="muted" style="margin:-6px 0 12px">Currently Pond 6 — the sixth pond started. Each restart came with a major improvement to the simulation; the earlier ponds are kept as an archive.</p>
   <div class="now" id="nowStats"><div><b>—</b><span>Year</span></div><div><b>—</b><span>Colonies</span></div><div><b>—</b><span>Species alive</span></div><div><b>—</b><span>Strains</span></div></div>
   <div class="era" id="nowEra">Loading the latest snapshot…</div>
   <h3>Latest moments</h3>
@@ -103,7 +104,7 @@ footer { padding:26px 0 40px; border-top:1px solid var(--line); color:var(--dim)
 
 <section id="own">
   <h2>Run your own pond</h2>
-  <p>Your pond runs entirely in your web browser, on your own computer. It starts from the same first microbe as Pond 6 but evolves its own way.</p>
+  <p>Your pond runs entirely in your web browser, on your own computer. It starts from the same first microbe as the live pond but evolves its own way.</p>
   <ol class="steps">
     <li><b>Use Chrome or Edge on a computer.</b> They can save straight to a folder on your computer, which is the safest way to keep a pond. Other browsers and phones work too (see below).</li>
     <li>Open <a href="watch/">the pond page</a> and choose <b>Start a new world</b>.</li>
@@ -125,7 +126,7 @@ footer { padding:26px 0 40px; border-top:1px solid var(--line); color:var(--dim)
 </section>
 
 <footer>
-  <p><a href="/docs/Primordial-Pond-Visitors-Guide.pdf" target="_blank">Visitor's guide (PDF)</a> · <a href="watch/?watch">Watch Pond 6</a> · <a href="watch/">Run your own pond</a></p>
+  <p><a href="/docs/Primordial-Pond-Visitors-Guide.pdf" target="_blank">Visitor's guide (PDF)</a> · <a href="watch/?watch">Watch the live pond</a> · <a href="watch/">Run your own pond</a></p>
   <p>© 2026 Michael Day · built with Claude (Anthropic) · all rights reserved</p>
 </footer>
 </div>
@@ -137,8 +138,8 @@ footer { padding:26px 0 40px; border-top:1px solid var(--line); color:var(--dim)
   fetch('/live/pond6.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (p) {
     var st = document.getElementById('nowStats').children;
     st[0].firstChild.textContent = p.year; st[1].firstChild.textContent = (p.pop || 0).toLocaleString(); st[2].firstChild.textContent = p.species != null ? p.species : '—'; st[3].firstChild.textContent = (p.strains || 0).toLocaleString();
-    document.getElementById('nowEra').innerHTML = p.era ? '<b>' + esc(p.era) + '</b>, since year ' + p.eraSince + '.' + (p.topSp ? ' The most common species is <i>' + esc(p.topSp) + '</i>' + (p.topSpd ? ', ' + esc(p.topSpd) : '') + ' (' + p.topShare + '% of colonies).' : '') : 'Pond 6 is running.';
-    document.getElementById('nowUpd').textContent = 'Snapshot from the computer running Pond 6, taken ' + ago(p.saved || p.published) + '. Pond 6 started on December 11, 2026.';
+    document.getElementById('nowEra').innerHTML = p.era ? '<b>' + esc(p.era) + '</b>, since year ' + p.eraSince + '.' + (p.topSp ? ' The most common species is <i>' + esc(p.topSp) + '</i>' + (p.topSpd ? ', ' + esc(p.topSpd) : '') + ' (' + p.topShare + '% of colonies).' : '') : 'The live pond is running.';
+    document.getElementById('nowUpd').textContent = 'Snapshot from the computer running the pond, taken ' + ago(p.saved || p.published) + '. This pond started on December 11, 2026.';
     if (p.moments) return fetch('/live/' + p.moments, { cache: 'no-store' }).then(function (r) { return r.json(); });
   }).then(function (m) {
     if (!m || !m.moments) return; var list = m.moments.slice(-4).reverse();
