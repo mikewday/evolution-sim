@@ -5199,23 +5199,36 @@ var SHORT = { E_CHEMO: 'Makes food from CO₂ + hydrogen', E_METH: 'Makes methan
   NEUR: 'Neurons', LUX: 'Glows', HOST: 'Hosts partners', SW_FRONT: 'Front–back body', SW_BACK: 'Front–back body', ELONG: 'Long body', WALL: 'Cell wall', FIX: 'Fixes nitrogen', CRISPR: 'Remembers viruses' };
 function traitsOf(f) {   // ability names (as the cards list them) plus its reactions
   var t = {}; if (f.F) E.FUNCS.forEach(function (fn, i) { if (f.F[i] > 0.3 && HOW[fn.id]) t[SHORT[fn.id] || HOW[fn.id]] = 1; });
-  (f.rx || []).forEach(function (r) { t[r.replace(/^Runs /, '')] = 1; }); return t;
+  (f.rx || []).forEach(function (r) { t[rxName(r)] = 1; }); return t;
+}
+function rxName(r) {   // a reaction in plain words, by what it uses and what it makes
+  r = r.replace(/^Runs /, ''); var lr = r.split('→'), L = lr[0] || '', R = lr[1] || '', has = function (s, x) { return s.indexOf(x) >= 0; };
+  var o2 = function (s) { return /(^|[^C])O₂/.test(s); };
+  if (has(L, 'CH₄') && o2(L)) return 'Burns methane with oxygen';
+  if (has(L, 'CH₄')) return 'Eats methane';
+  if (has(R, 'CH₄')) return 'Makes methane';
+  if (o2(R)) return 'Makes oxygen';
+  if (o2(L)) return 'Uses oxygen (' + r.trim() + ')';
+  if (has(L, 'S')) return 'Uses sulfur (' + r.trim() + ')';
+  if (has(L, 'Fe')) return 'Uses iron (' + r.trim() + ')';
+  if (has(L, 'NO') || has(L, 'NH')) return 'Uses nitrogen (' + r.trim() + ')';
+  return 'Runs ' + r.trim();
 }
 function renderCompare(list, fs, pop) {
-  list.innerHTML = '';
+  list.innerHTML = ''; list.style.display = 'block';
   if (fs.length < 2) { list.innerHTML = '<div class="note">Comparison needs at least two living species.</div>'; return; }
   var T = fs.map(traitsOf), names = {}; T.forEach(function (t) { for (var k in t) names[k] = (names[k] || 0) + 1; });
   var shared = Object.keys(names).filter(function (k) { return names[k] === fs.length; }), vary = Object.keys(names).filter(function (k) { return names[k] < fs.length; });
   vary.sort(function (a, b) { return (names[b] - names[a]) || (a < b ? -1 : 1); });   // the commonest differences first
   var intro = document.createElement('div'); intro.className = 'cmpShared';
   intro.innerHTML = 'How the ' + fs.length + ' living species differ. <b>✓</b> = has it; <b style="color:#f2c14e">★</b> = the only living species with it. Biggest species first; scroll sideways for more.' +
-    (shared.length ? '<br><b>All of them:</b> ' + shared.map(function (k) { return k.charAt(0).toLowerCase() + k.slice(1); }).join(' · ') + '.' : '');
+    (shared.length ? '<br><b>All of them:</b> ' + shared.map(function (k) { return /^[A-Z][a-z]/.test(k) ? k.charAt(0).toLowerCase() + k.slice(1) : k; }).join(' · ') + '.' : '');
   list.appendChild(intro);
   var wrap = document.createElement('div'); wrap.className = 'cmpWrap'; var tb = document.createElement('table'); tb.className = 'cmp';
   var hr = '<tr><th class="sp">Species</th><th class="apart">What sets it apart</th><th class="io">Measured: in → out</th>';
   vary.forEach(function (k) { hr += '<th title="' + k.replace(/"/g, '&quot;') + '">' + k + '</th>'; }); tb.innerHTML = hr + '</tr>';
   var esc = function (x) { return String(x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  var low = function (k) { return k.charAt(0).toLowerCase() + k.slice(1); };
+  var low = function (k) { return /^[A-Z][a-z]/.test(k) ? k.charAt(0).toLowerCase() + k.slice(1) : k; };
   fs.forEach(function (f, r) {
     var t = T[r], only = vary.filter(function (k) { return t[k] && names[k] === 1; });
     var best = -1, bd = 1e9;   // its closest living relative by abilities: the fewest differences (the bigger one on a tie)
@@ -5238,6 +5251,7 @@ function renderForms(d) {
   document.getElementById('ftLive').className = FORMS_TAB === 'live' ? 'on' : ''; document.getElementById('ftFossil').className = FORMS_TAB === 'fossil' ? 'on' : ''; document.getElementById('ftCmp').className = FORMS_TAB === 'cmp' ? 'on' : '';
   document.getElementById('ftLive').textContent = 'Living (' + (all.length - nF) + ')'; document.getElementById('ftFossil').textContent = 'Fossil record (' + nF + ')';
   var fs = all.filter(function (f) { return FORMS_TAB === 'fossil' ? f.extinct : !f.extinct; });
+  list.style.display = '';
   if (FORMS_TAB === 'cmp') { renderCompare(list, fs.sort(function (a, b) { return b.n - a.n; }), d.pop); return; }
   fs.sort(FORMS_TAB === 'fossil' ? function (a, b) { return b.last - a.last; } : function (a, b) { return (b.n - a.n) || (b.last - a.last); });
   list.innerHTML = '';
