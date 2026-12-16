@@ -130,7 +130,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <p class='lede'>Your own world runs entirely in your browser. Nothing is uploaded; it’s yours.</p>
 <h2>Starting</h2>
 <ol><li>Open <code>{S}/watch</code> on a computer (a phone works, but is slower and stops when the screen sleeps).</li>
-<li>Choose <b>Start a new world</b>. You can type a seed number — the same seed always grows the same world, so you can compare with a friend — or keep the one offered. Click again to confirm.</li>
+<li>Choose <b>Start a new world</b>. A random seed number is filled in for you. Keep it, press <b>New number</b>, or type any whole number up to 4,294,967,295 — the same seed always grows the same world, so note it down to share or compare with a friend. Click again to confirm.</li>
 <li>On Chrome or Edge on a computer you’ll be offered a <b>saves folder</b>: make or pick a folder (for example <code>Documents\\My pond</code>) and choose <b>Allow</b> (“on every visit” lets it resume by itself next time). Other browsers save inside the browser instead.</li>
 <li>Press <b>Max</b> and leave the tab open. Life is seeded at the vent on the first day; give it time.</li></ol>
 <h2>Saving and coming back</h2>

@@ -264,7 +264,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <tr><td class='fn'>Resume from saves folder</td><td>On the PC that runs the official world: reloads <code>latest.evo</code> from the chosen folder.</td></tr>
 <tr><td class='fn'>Resume save in this browser</td><td>Continues a world kept in this browser’s own storage.</td></tr>
 <tr><td class='fn'>Open a save file…</td><td>Loads any <code>.evo</code> file, for example one of the history saves.</td></tr>
-<tr><td class='fn'>Start a new world</td><td>Creates a fresh world from a seed number (click twice to confirm). Life is seeded at the vent on day 2.</td></tr>
+<tr><td class='fn'>Start a new world</td><td>Creates a fresh world from a seed number. A random seed is filled in; change it to any whole number up to 4,294,967,295, or press New number for another (click twice to confirm). Life is seeded at the vent on day 2.</td></tr>
 </tbody></table>
 <h2>The main screen</h2>
 <ul>
