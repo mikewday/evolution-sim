@@ -3275,7 +3275,7 @@ var view = VIEWS[0], vBox = document.getElementById('views');
 // Life colouring and the readings panel are remembered on this device
 var LIFE_MODES = [{ id: 'species', name: 'Species' }, { id: 'light', name: 'Light use' }, { id: 'family', name: 'Family line' }], lifeMode = 'species', showReadings = true;
 var PALETTES = [{ id: 'bright', name: 'Bright', c: ['#3fb6c4', '#f28f6b', '#f2c14e', '#8fd16a', '#c77dda', '#5b8def', '#f06c9b', '#e8e3a1', '#7ad1b4'], fs: 60, fl: 60 },
-  { id: 'soft', name: 'Soft', c: ['#8fd3dc', '#f5b8a3', '#f3d98f', '#b5dca0', '#d7b0e6', '#9db8f0', '#f2a7c1', '#ece9c6', '#a9e0cd'], fs: 42, fl: 70 },
+  { id: 'soft', name: 'Soft', c: ['#8fd3dc', '#f5b8a3', '#f3d98f', '#b5dca0', '#d7b0e6', '#9db8f0', '#f2a7c1', '#ece9c6', '#a9e0cd'], fs: 42, fl: 70, a: 0.42 },
   { id: 'earthy', name: 'Earthy', c: ['#4f9da6', '#c8553d', '#d9a441', '#8cb369', '#a06cd5', '#e0b1cb', '#5c80bc', '#f4e285', '#6cc3a0'], fs: 34, fl: 54 }], palId = 'bright';
 var SP_OTHER = '#5d6f73', spSlot = {}, spTop = [], spShare = {}, spFocus = null, spLast = 0;
 try { palId = localStorage.getItem('pp-pal') || 'bright'; spSlot = JSON.parse(localStorage.getItem('pp-spslot') || '{}'); } catch (e) {}
@@ -3666,12 +3666,12 @@ function drawMats(sx, wy, sy) {
 }
 function drawCells(sx, wy, sy, now) {
   var P = F.cells; if (!P || !P.length) return;
-  var ST = 19, n = P.length / ST, base = Math.max(1.6, Math.min(W, Hh) / 260);
+  var ST = 19, n = P.length / ST, base = Math.max(1.6, Math.min(W, Hh) / 260), palA = PAL().a || 1;
   ctx.save(); ctx.beginPath(); ctx.rect(0, wy, W, layout.wh + layout.floorH); ctx.clip();
   for (var q = 0; q < n; q++) {
     var o = q * ST, x = P[o] * sx, y = wy + P[o + 1] * sy, B = P[o + 2], hue = P[o + 3], pig = P[o + 4], flag = P[o + 5], pred = P[o + 6], att = P[o + 7], memb = P[o + 8], photo = P[o + 9];
     var r = base * (0.8 + Math.sqrt(Math.min(B, 0.015) / 0.005) * 0.55 + 0.3 * Math.log2(Math.max(1, B / 0.015)));   // big merged colonies grow slowly on screen
-    var baseA = spFocus && lifeMode === 'species' && !spFocused(q) ? 0.16 : 1; ctx.globalAlpha = baseA;   // other species fade back while one is highlighted
+    var baseA = spFocus && lifeMode === 'species' ? (spFocused(q) ? 1 : 0.16) : palA; ctx.globalAlpha = baseA;   // other species fade back while one is highlighted; the Soft palette draws see-through, cloudy colonies
     var col = lifeMode === 'species' && F.spi ? spColour(q) : lifeMode === 'family' ? 'hsl(' + hue + ',' + PAL().fs + '%,' + PAL().fl + '%)' : photo > 0.3 && pig > 0.3 ? 'hsl(' + (110 + (hue % 30)) + ',70%,48%)' : pig > 0.3 ? 'hsl(' + (290 + (hue % 30)) + ',55%,55%)' : 'hsl(' + hue + ',70%,62%)';
     if (spFocus && lifeMode === 'species' && spFocused(q)) { ctx.fillStyle = 'rgba(255,255,255,0.16)'; ctx.beginPath(); ctx.arc(x, y, Math.max(6, r * 1.9), 0, 6.283); ctx.fill(); }   // the highlighted species glows
     if (flag > 0.2 && P[o + 10] < 3) { // a wavy tail
