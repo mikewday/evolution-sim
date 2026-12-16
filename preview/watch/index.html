@@ -194,6 +194,18 @@
   #treeBox { width:min(980px,100%); }
   .mom { border-bottom:1px solid var(--line); padding:9px 0; display:flex; gap:10px; align-items:flex-start; }
   .mom .why { color:#cfe3ea; font-size:12.5px; line-height:1.4; margin-top:5px; display:none; } .mom .why.open { display:block; } .mom .whyBtn { background:none; border:0; color:#7fe0c8; padding:0; font-size:12px; cursor:pointer; margin-top:3px; }
+  .cmpWrap { overflow-x:auto; margin:6px 0 10px; border:1px solid var(--line); border-radius:8px; }
+  table.cmp { border-collapse:collapse; font-size:12px; min-width:100%; }
+  table.cmp th, table.cmp td { padding:6px 7px; border-bottom:1px solid var(--line); text-align:center; vertical-align:top; }
+  table.cmp th { font-weight:600; color:var(--dim); font-size:11px; line-height:1.25; min-width:58px; max-width:76px; background:rgba(255,255,255,.02); }
+  table.cmp td.sp, table.cmp th.sp { text-align:left; position:sticky; left:0; background:var(--panel); z-index:1; min-width:150px; max-width:190px; }
+  table.cmp td.sp i { font-weight:600; } table.cmp td.sp small { display:block; color:var(--dim); font-size:11px; }
+  table.cmp td.apart, table.cmp th.apart { text-align:left; min-width:210px; max-width:260px; color:#d8ece8; }
+  table.cmp td.apart b { color:#f2c14e; font-weight:600; } table.cmp td.apart span { color:var(--dim); }
+  table.cmp td.io, table.cmp th.io { text-align:left; min-width:150px; color:#9fd0ff; }
+  table.cmp td.y { color:var(--acc); font-weight:700; } table.cmp td.y.only { color:#f2c14e; }
+  table.cmp tr:hover td { background:rgba(127,224,200,.05); }
+  .cmpShared { font-size:12.5px; color:var(--dim); margin:4px 0 8px; line-height:1.45; } .cmpShared b { color:#d8ece8; font-weight:600; }
   .ftabs { display:flex; gap:6px; margin:8px 0; } .ftabs button.on { background:var(--acc); color:#04141a; }
   .form .died { color:#ffcf9a; font-size:12px; margin:4px 0; line-height:1.4; } .form .rare { display:inline-block; font-size:11px; color:#04141a; background:#d9b8ff; border-radius:8px; padding:0 6px; margin-left:6px; vertical-align:middle; }
   .mom div { flex:1; } .mom small { color:var(--dim); display:block; font-size:11.5px; margin-top:2px; }
@@ -258,7 +270,7 @@
     <aside id="formsBox"><button id="closeForms" style="float:right">Close</button><button id="refreshForms" style="float:right;margin-right:6px">Refresh</button>
       <h2 style="font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:4px 0 6px">Life forms</h2>
       <div class="note">Each species is a group of colonies with the same set of abilities. It gets a permanent scientific-style name when it is first recorded — the first word says how it lives (<i>Methanovora</i> = methane eater, <i>Photocystis</i> = sunlight cell), the second its most unusual trait (<i>natans</i> = swims, <i>immunis</i> = virus-proof). A species is recorded once 5 colonies share its abilities, or as soon as one has an ability nothing else has (a rare oddity). Extinct species move to the fossil record with their genes kept, so you can still open them.</div>
-      <div class="ftabs"><button id="ftLive" class="on">Living</button><button id="ftFossil">Fossil record</button></div>
+      <div class="ftabs"><button id="ftLive" class="on">Living</button><button id="ftFossil">Fossil record</button><button id="ftCmp" title="How the living species differ">Compare</button></div>
       <div id="formsList"></div></aside>
     <aside id="treeBox"><button id="closeTree" style="float:right">Close</button><button id="refreshTree" style="float:right;margin-right:6px">Refresh</button>
       <h2 style="font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:4px 0 6px">Living family tree</h2>
@@ -5178,12 +5190,55 @@ var HOW = { E_CHEMO: 'makes its own food from CO₂ and vent hydrogen', E_METH: 
 var FORMS_TAB = 'live', lastFormsD = null;
 document.getElementById('ftLive').onclick = function () { FORMS_TAB = 'live'; if (lastFormsD) renderForms(lastFormsD); };
 document.getElementById('ftFossil').onclick = function () { FORMS_TAB = 'fossil'; if (lastFormsD) renderForms(lastFormsD); };
+document.getElementById('ftCmp').onclick = function () { FORMS_TAB = 'cmp'; if (lastFormsD) renderForms(lastFormsD); };
+// Compare tab: short names for abilities, and the table that sets the living species side by side
+var SHORT = { E_CHEMO: 'Makes food from CO₂ + hydrogen', E_METH: 'Makes methane', E_FERM: 'Ferments', E_RESP: 'Breathes oxygen', E_PHOTO: 'Photosynthesis (makes O₂)', PIG: 'Light-catching pigment',
+  T_DOM: 'Eats dissolved organics', DIGEST: 'Eats the dead', PRED: 'Hunts other cells', FLAG: 'Swims', SENSE: 'Senses', ADH: 'Forms floor mats', OXPROT: 'Survives oxygen', MEMB: 'Tough membrane',
+  T_NH3: 'Pumps ammonia', T_PO4: 'Pumps phosphate', REPAIR: 'Repairs DNA', SW_LIGHT: 'Genes follow daylight', SW_FOOD: 'Genes follow food', SW_O2: 'Genes follow oxygen', SW_HUNGER: 'Genes follow hunger',
+  SW_SIGNAL: 'Hears signals', SW_NERVE: 'Neurons switch genes', SIG_MAKE: 'Sends signals', CONJ: 'Swaps DNA', GLUE: 'Clusters of cells', COMP: 'Takes up stray DNA', SW_EDGE: 'Body cells specialise',
+  NEUR: 'Neurons', LUX: 'Glows', HOST: 'Hosts partners', SW_FRONT: 'Front–back body', SW_BACK: 'Front–back body', ELONG: 'Long body', WALL: 'Cell wall', FIX: 'Fixes nitrogen', CRISPR: 'Remembers viruses' };
+function traitsOf(f) {   // ability names (as the cards list them) plus its reactions
+  var t = {}; if (f.F) E.FUNCS.forEach(function (fn, i) { if (f.F[i] > 0.3 && HOW[fn.id]) t[SHORT[fn.id] || HOW[fn.id]] = 1; });
+  (f.rx || []).forEach(function (r) { t[r.replace(/^Runs /, '')] = 1; }); return t;
+}
+function renderCompare(list, fs, pop) {
+  list.innerHTML = '';
+  if (fs.length < 2) { list.innerHTML = '<div class="note">Comparison needs at least two living species.</div>'; return; }
+  var T = fs.map(traitsOf), names = {}; T.forEach(function (t) { for (var k in t) names[k] = (names[k] || 0) + 1; });
+  var shared = Object.keys(names).filter(function (k) { return names[k] === fs.length; }), vary = Object.keys(names).filter(function (k) { return names[k] < fs.length; });
+  vary.sort(function (a, b) { return (names[b] - names[a]) || (a < b ? -1 : 1); });   // the commonest differences first
+  var intro = document.createElement('div'); intro.className = 'cmpShared';
+  intro.innerHTML = 'How the ' + fs.length + ' living species differ. <b>✓</b> = has it; <b style="color:#f2c14e">★</b> = the only living species with it. Biggest species first; scroll sideways for more.' +
+    (shared.length ? '<br><b>All of them:</b> ' + shared.map(function (k) { return k.charAt(0).toLowerCase() + k.slice(1); }).join(' · ') + '.' : '');
+  list.appendChild(intro);
+  var wrap = document.createElement('div'); wrap.className = 'cmpWrap'; var tb = document.createElement('table'); tb.className = 'cmp';
+  var hr = '<tr><th class="sp">Species</th><th class="apart">What sets it apart</th><th class="io">Measured: in → out</th>';
+  vary.forEach(function (k) { hr += '<th title="' + k.replace(/"/g, '&quot;') + '">' + k + '</th>'; }); tb.innerHTML = hr + '</tr>';
+  var esc = function (x) { return String(x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var low = function (k) { return k.charAt(0).toLowerCase() + k.slice(1); };
+  fs.forEach(function (f, r) {
+    var t = T[r], only = vary.filter(function (k) { return t[k] && names[k] === 1; });
+    var best = -1, bd = 1e9;   // its closest living relative by abilities: the fewest differences (the bigger one on a tie)
+    fs.forEach(function (g, j) { if (j === r) return; var d = 0; for (var k in names) if (!!t[k] !== !!T[j][k]) d++; if (d < bd) { bd = d; best = j; } });
+    var ap = '';
+    if (only.length) ap += '<b>Only one with: ' + only.map(low).map(esc).join(', ') + '.</b> ';
+    if (best >= 0) { var g = fs[best], plus = vary.filter(function (k) { return t[k] && !T[best][k]; }), minus = vary.filter(function (k) { return !t[k] && T[best][k]; });
+      ap += bd === 0 ? '<span>Same abilities as ' + esc(g.sp || g.name) + ' — they differ in how well, not what.</span>'
+        : '<span>Closest: <i>' + esc(g.sp || g.name) + '</i>' + (plus.length ? ' — plus ' + plus.map(low).map(esc).join(', ') : '') + (minus.length ? (plus.length ? '; ' : ' — ') + 'without ' + minus.map(low).map(esc).join(', ') : '') + '.</span>'; }
+    var row = '<tr><td class="sp"><i style="color:hsl(' + Math.round(f.hue || 0) + ',60%,68%)">' + esc(f.sp || f.name) + '</i><small>' + esc(f.spd || '') + '</small><small>' + f.n.toLocaleString() + ' colonies · ' + pctLife(f.n / Math.max(1, pop) * 100) + '</small></td>';
+    row += '<td class="apart">' + ap + '</td><td class="io">' + esc((f.role || '—').replace(/^takes in /, '').replace(/, gives off /, ' → ')) + '</td>';
+    vary.forEach(function (k) { row += t[k] ? '<td class="y' + (names[k] === 1 ? ' only' : '') + '">' + (names[k] === 1 ? '★' : '✓') + '</td>' : '<td></td>'; });
+    tb.innerHTML += row + '</tr>';
+  });
+  wrap.appendChild(tb); list.appendChild(wrap);
+}
 function renderForms(d) {
   lastFormsD = d;
   var list = document.getElementById('formsList'), all = d.forms.slice(), nF = all.filter(function (f) { return f.extinct; }).length;
-  document.getElementById('ftLive').className = FORMS_TAB === 'live' ? 'on' : ''; document.getElementById('ftFossil').className = FORMS_TAB === 'fossil' ? 'on' : '';
+  document.getElementById('ftLive').className = FORMS_TAB === 'live' ? 'on' : ''; document.getElementById('ftFossil').className = FORMS_TAB === 'fossil' ? 'on' : ''; document.getElementById('ftCmp').className = FORMS_TAB === 'cmp' ? 'on' : '';
   document.getElementById('ftLive').textContent = 'Living (' + (all.length - nF) + ')'; document.getElementById('ftFossil').textContent = 'Fossil record (' + nF + ')';
   var fs = all.filter(function (f) { return FORMS_TAB === 'fossil' ? f.extinct : !f.extinct; });
+  if (FORMS_TAB === 'cmp') { renderCompare(list, fs.sort(function (a, b) { return b.n - a.n; }), d.pop); return; }
   fs.sort(FORMS_TAB === 'fossil' ? function (a, b) { return b.last - a.last; } : function (a, b) { return (b.n - a.n) || (b.last - a.last); });
   list.innerHTML = '';
   if (!fs.length) { list.innerHTML = '<div class="note">' + (FORMS_TAB === 'fossil' ? 'Nothing has died out yet.' : all.length ? 'No form is alive right now — see the fossil record.' : 'No forms recorded yet — they are tallied once an hour of sim time.') + '</div>'; return; }
