@@ -195,10 +195,11 @@
   .mom { border-bottom:1px solid var(--line); padding:9px 0; display:flex; gap:10px; align-items:flex-start; }
   .mom .why { color:#cfe3ea; font-size:12.5px; line-height:1.4; margin-top:5px; display:none; } .mom .why.open { display:block; } .mom .whyBtn { background:none; border:0; color:#7fe0c8; padding:0; font-size:12px; cursor:pointer; margin-top:3px; }
   #formsBox.wide { width:min(1700px,100%); }   /* the Compare table gets as much room as the window allows */
-  .cmpWrap { overflow-x:auto; margin:6px 0 10px; border:1px solid var(--line); border-radius:8px; }
+  .cmpWrap { overflow:auto; overscroll-behavior:contain; margin:6px 0 10px; border:1px solid var(--line); border-radius:8px; }
   table.cmp { border-collapse:collapse; font-size:12px; min-width:100%; }
   table.cmp th, table.cmp td { padding:6px 7px; border-bottom:1px solid var(--line); text-align:center; vertical-align:top; }
-  table.cmp th { font-weight:600; color:var(--dim); font-size:11px; line-height:1.25; min-width:54px; max-width:72px; background:rgba(255,255,255,.02); }
+  table.cmp th { font-weight:600; color:var(--dim); font-size:11px; line-height:1.25; min-width:54px; max-width:72px; background:#0c1b1f; position:sticky; top:0; z-index:2; box-shadow:0 2px 0 var(--line); }
+  table.cmp th.sp { z-index:3; }   /* the corner stays put both ways */
   table.cmp td.sp, table.cmp th.sp { text-align:left; position:sticky; left:0; background:#0c1b1f; box-shadow:2px 0 0 var(--line); z-index:1; min-width:150px; max-width:190px; }
   table.cmp td.sp i { font-weight:600; } table.cmp td.sp small { display:block; color:var(--dim); font-size:11px; }
   table.cmp td.apart, table.cmp th.apart { text-align:left; min-width:195px; max-width:260px; color:#d8ece8; }
@@ -5249,6 +5250,10 @@ function renderCompare(list, fs, pop) {
     tb.innerHTML += row + '</tr>';
   });
   wrap.appendChild(tb); list.appendChild(wrap);
+  var fit = function () {   // the table scrolls inside its own box, so its header row and name column stay in view
+    var box = document.getElementById('formsBox').getBoundingClientRect(), top = wrap.getBoundingClientRect().top;
+    wrap.style.maxHeight = Math.max(240, box.bottom - top - 14) + 'px'; };
+  fit(); if (!window._cmpFit) { window._cmpFit = 1; window.addEventListener('resize', function () { var w = document.querySelector('#formsBox.wide .cmpWrap'); if (w) { var b = document.getElementById('formsBox').getBoundingClientRect(); w.style.maxHeight = Math.max(240, b.bottom - w.getBoundingClientRect().top - 14) + 'px'; } }); }
   setTimeout(function () { var m = list.querySelector('.cmpMore'); if (m) m.style.display = wrap.scrollWidth > wrap.clientWidth + 2 ? '' : 'none'; }, 0);
 }
 function renderForms(d) {
