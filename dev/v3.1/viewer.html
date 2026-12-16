@@ -977,7 +977,7 @@ function updateText() {
     // how fast the pond runs: for the live pond, the PC's average (from the publisher); for your own pond, this device over the last half hour
     var fmtR = function (r) { return r >= 10 ? Math.round(r) : r >= 1 ? r.toFixed(1) : r.toFixed(2).replace(/0$/, ''); };
     if (typeof LIVE !== 'undefined' && LIVE && LIVE.rate) { var hw = LIVE.hw ? LIVE.hw.cpu + ', ' + LIVE.hw.threads + ' threads, ' + LIVE.hw.ramGB + ' GB' : '';
-      ri.push('The PC runs it at about ' + fmtR(LIVE.rate) + ' pond years an hour' + (hw ? ' (' + hw + ')' : '')); }
+      ri.push('The pond currently runs at about ' + fmtR(LIVE.rate) + ' pond years an hour' + (hw ? ' (' + hw + ')' : '')); }
     else if (!(typeof LIVE !== 'undefined' && LIVE) && !replaying) { var RS = window.rateS || (window.rateS = []), wn = Date.now();
       if (!RS.length || wn - RS[RS.length - 1][0] > 60000) { RS.push([wn, F.t]); while (RS.length > 31) RS.shift(); }
       if (RS.length && (RS[RS.length - 1][1] < RS[0][1] || paused)) RS.length = 0;   // a reload, rewind or pause starts the measurement again
