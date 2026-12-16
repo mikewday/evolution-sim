@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Support — Primordial Pond</title>
+<meta name="description" content="Support Primordial Pond, a free open-ended evolution simulation: leave a tip on Ko-fi or sponsor the live pond.">
+<link rel="canonical" href="https://primordialpond.com/support/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='%233fb6c4'/%3E%3Ccircle cx='20' cy='12' r='3' fill='%23ff4d4d'/%3E%3C/svg%3E">
+<style>
+:root { --bg:#071417; --card:#0d2227; --ink:#e3f1ef; --dim:#8fb0b3; --line:#1d3a40; --acc:#7fe0c8; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+a { color:var(--acc); }
+.wrap { max-width:760px; margin:0 auto; padding:0 20px; }
+header.top { display:flex; justify-content:space-between; align-items:center; padding:16px 0; }
+header.top b a { color:var(--ink); text-decoration:none; font-size:18px; } header.top nav a { margin-left:18px; text-decoration:none; color:var(--dim); font-size:15px; }
+h1 { font-size:clamp(28px, 4.5vw, 40px); line-height:1.15; margin:20px 0 12px; }
+h2 { font-size:20px; margin:0 0 8px; }
+section { padding:24px 0; border-top:1px solid var(--line); }
+.mail { background:var(--card); border:1px solid var(--line); border-left:4px solid var(--acc); border-radius:10px; padding:16px 18px; margin:18px 0 26px; font-size:20px; font-weight:650; word-break:break-all; }
+.mail a { text-decoration:none; }
+.btn { display:inline-block; padding:12px 20px; border-radius:10px; font-weight:650; text-decoration:none; background:var(--acc); color:#06161a; }
+.muted { color:var(--dim); font-size:14px; }
+ul { padding-left:22px; margin:6px 0; } li { margin-bottom:4px; }
+footer { padding:26px 0 40px; border-top:1px solid var(--line); color:var(--dim); font-size:14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><b><a href="../">Primordial Pond</a></b><nav><a href="../watch/?watch">Watch</a></nav></header>
+
+<h1>Support Primordial Pond</h1>
+<p>Primordial Pond is free to watch and free to run, with no ads and no sign-ups. The live pond runs day and night on a home PC, and the site is hosted on Cloudflare. If you enjoy it, there are two ways to help keep it going.</p>
+
+<section>
+  <h2>Leave a tip</h2>
+  <p>A one-off tip or a small monthly amount, through Ko-fi. Card and PayPal both work, and no account is needed.</p>
+  <p><a class="btn" href="https://ko-fi.com/primordialpond" target="_blank" rel="noopener">Support on Ko-fi</a></p>
+  <p class="muted">Tips go toward hosting and the domain, the electricity and hardware for the PC that runs the pond, and time spent on new features.</p>
+</section>
+
+<section>
+  <h2>Sponsor the pond</h2>
+  <p>Schools, museums, science groups and companies can sponsor the live pond. Sponsors are credited by name, with a link, on the home page and in the pond’s credits. There are no banner ads and no tracking, and sponsors have no say over what happens in the pond — it evolves on its own.</p>
+  <p>To talk about sponsorship, email <span class="mailIn">hello [at] primordialpond [dot] com</span>.</p>
+</section>
+
+<section>
+  <h2>Other ways to help</h2>
+  <ul>
+    <li>Share the live pond, or a species or era page you found interesting.</li>
+    <li>Run your own pond and tell us what evolved in it.</li>
+    <li>Report anything that doesn’t work, through the <a href="../contact/">contact page</a>.</li>
+  </ul>
+</section>
+
+<footer>
+  <p><a href="../">Home</a> · <a href="../watch/?watch">Watch the live pond</a> · <a href="../watch/">Run your own pond</a> · <a href="../contact/">Contact</a></p>
+  <p>© 2026 Michael Day · built with Claude (Anthropic) · all rights reserved</p>
+</footer>
+</div>
+<script>
+(function () {
+  var a = ['hello', 'primordialpond.com'].join('@');
+  [].forEach.call(document.querySelectorAll('.mailIn'), function (el) { el.innerHTML = '<a href="mailto:' + a + '?subject=Sponsoring%20Primordial%20Pond">' + a + '</a>'; });
+})();
+</script>
+</body>
+</html>
