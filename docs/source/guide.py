@@ -15,7 +15,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <div class='kicker'>Welcome</div><h1>What this is</h1>
 <p class='lede'>Primordial Pond is a slice of an early-Earth pond, about the size of a garden pond, simulated in your web browser. Nothing about the life in it is scripted. Cells carry real-style DNA; their proteins do whatever their chemistry allows; they mutate, compete, eat each other, share genes, catch viruses — and over simulated years, new ways of living appear that nobody designed.</p>
 <div class='stats'><div class='stat'><div class='n'>8 × 2.4 m</div><div class='l'>pond slice</div></div><div class='stat'><div class='n'>1 cell</div><div class='l'>to start</div></div><div class='stat'><div class='n'>0</div><div class='l'>scripted outcomes</div></div><div class='stat'><div class='n'>7</div><div class='l'>elements tracked</div></div><div class='stat'><div class='n'>Free</div><div class='l'>in your browser</div></div></div>
-<figure style='width:72%;margin-left:auto;margin-right:auto'><img class='shot' src='img/p6-desktop.jpg'><figcaption><b>The official world, Pond 6, at year 170</b> — 4,000 colonies of thousands of strains, all descended from one ancestor, coloured by species. It runs day and night on the creator’s PC; you watch a copy.</figcaption></figure>
+<figure style='width:72%;margin-left:auto;margin-right:auto'><img class='shot' src='img/p6-desktop.jpg'><figcaption><b>The official world, Pond 6, at year 175</b> — 4,000 colonies of thousands of strains, all descended from one ancestor, coloured by species. It runs day and night on the creator’s PC; you watch a copy.</figcaption></figure>
 <h2>Four ways to enjoy it</h2>
 <ul><li><b>Watch the live pond</b> at <code>{S}/watch</code> (or press <b>Watch the live pond</b> on the home page, <code>{S}</code>). You get the newest snapshot of the official world (updated every 30 minutes) and your browser plays it forward from there.</li>
 <li><b>Explore any organism</b>: tap a colony to see its species and what it eats and makes, open its cell to see the proteins inside, and step back through the mutations that made it.</li>
@@ -36,7 +36,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <li><b>The readings panel</b>, on the rock at the side, shows what the nearest vent is putting out and the whole pond’s chemistry, with arrows for rising and falling. On a phone it is a slim bar above the tiles.</li>
 <li><b>The tiles</b> count colonies, strains, oxygen in the air and viruses.</li></ul>
 <p><b>New here?</b> Press <b>Tour</b> at the bottom for a walk-through of every button and panel.</p>
-</div><figure style='flex:0.62'><img class='shot' src='img/p6-phone.jpg' style='max-height:4.6in;width:auto;max-width:100%'><figcaption><b>On a phone</b>: the pond is wider than the screen — drag the strip at the top to pan, or turn the phone sideways.</figcaption></figure></div>
+</div></div><figure style='width:84%;margin-left:auto;margin-right:auto'><img class='shot' src='img/p6-phone-side.jpg'><figcaption><b>On a phone, turn it sideways</b>: the whole pond fits. Held upright, the pond is wider than the screen — drag the strip at the top to pan. The pond is easiest to enjoy on a larger screen: a computer or tablet.</figcaption></figure>
 <h2>The buttons along the bottom</h2>
 <ul><li><b>History</b> — the pond’s story: eras, species, the family tree and the numbers behind it (chapter 3).</li>
 <li><b>Life forms</b> — colonies grouped by what they can do, and the fossil record.</li>
