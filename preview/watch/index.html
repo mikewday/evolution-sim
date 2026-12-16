@@ -3855,8 +3855,10 @@ function drawReadout(force) {
   el.innerHTML = h; el.style.display = h ? 'block' : 'none';
   if (narrow) { el.className = 'bar';   // a slim bar at the bottom of the pond: just above the tiles when they sit at the bottom, otherwise right at the bottom
     var vt = document.getElementById('vitals'), st = stageEl.getBoundingClientRect(), vq = vt && vt.offsetParent ? vt.getBoundingClientRect() : null;
-    el.style.bottom = (vq && vq.height && vq.top > st.top + st.height / 2 ? Math.round(st.bottom - vq.top + 6) : 6) + 'px'; return; }
-  el.className = ''; el.style.bottom = '';
+    el.style.bottom = (vq && vq.height && vq.top > st.top + st.height / 2 ? Math.round(st.bottom - vq.top + 6) : 6) + 'px';
+    // on a small screen the panels are see-through: keep the bar out of sight while one is open
+    el.style.visibility = ['cell', 'formsBox', 'histBox', 'side', 'treeBox', 'lifeMenu', 'views'].some(function (id) { var e = document.getElementById(id); return e && e.offsetParent && e.getBoundingClientRect().height > 0; }) ? 'hidden' : ''; return; }
+  el.className = ''; el.style.bottom = ''; el.style.visibility = '';
   // sit on rock: whichever side of the view has rock behind the panel
   var bw = 256, bh = el.offsetHeight || 220, y0 = layout.wy + Math.max(10, (layout.wh - bh) * 0.55);
   var L = rockShare(10, y0, bw, bh), R = rockShare(VIEWW - bw - 10, y0, bw, bh);
