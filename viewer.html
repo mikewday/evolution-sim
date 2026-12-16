@@ -148,7 +148,7 @@
   #cell .cellbar button { min-height:32px; }
   @media (max-width:640px) { #cell { max-height:58%; font-size:12.5px; } }
   #lifeLine { color:var(--dim); font-size:11px; display:block; }
-  #runInfo { color:var(--dim); font-size:11px; display:block; }
+  #runInfo { color:var(--dim); font-size:11px; display:block; white-space:pre-line; }
   #spark { position:static; width:100%; height:60px; }
   #pausedBanner { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); background:rgba(10,18,22,.9); border:1px solid var(--warn); color:#ffe2bf; border-radius:12px; padding:12px 18px; font-size:16px; display:none; pointer-events:none; z-index:2; }
   #replayBar { position:absolute; left:50%; top:10px; transform:translateX(-50%); background:rgba(40,24,6,.92); border:1px solid #ffb36b; color:#ffe2bf; border-radius:10px; padding:6px 10px; display:none; align-items:center; gap:10px; font-size:13px; max-width:94%; z-index:3; }
@@ -974,7 +974,16 @@ function updateText() {
     var fmtD = function (ms) { return new Date(ms).toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); }, ri = [];
     if (F.created) ri.push('Started ' + fmtD(F.created));
     if (typeof LIVE !== 'undefined' && LIVE && LIVE.saved) ri.push('Updated ' + fmtD(LIVE.saved) + ' (' + ago(LIVE.saved) + ')');
-    document.getElementById('runInfo').textContent = ri.join(' · '); }
+    // how fast the pond runs: for the live pond, the PC's average (from the publisher); for your own pond, this device over the last half hour
+    var fmtR = function (r) { return r >= 10 ? Math.round(r) : r >= 1 ? r.toFixed(1) : r.toFixed(2).replace(/0$/, ''); };
+    if (typeof LIVE !== 'undefined' && LIVE && LIVE.rate) { var hw = LIVE.hw ? LIVE.hw.cpu + ', ' + LIVE.hw.threads + ' threads, ' + LIVE.hw.ramGB + ' GB' : '';
+      ri.push('The PC runs it at about ' + fmtR(LIVE.rate) + ' pond years an hour' + (hw ? ' (' + hw + ')' : '')); }
+    else if (!(typeof LIVE !== 'undefined' && LIVE) && !replaying) { var RS = window.rateS || (window.rateS = []), wn = Date.now();
+      if (!RS.length || wn - RS[RS.length - 1][0] > 60000) { RS.push([wn, F.t]); while (RS.length > 31) RS.shift(); }
+      if (RS.length && (RS[RS.length - 1][1] < RS[0][1] || paused)) RS.length = 0;   // a reload, rewind or pause starts the measurement again
+      var r0 = RS[0], r1 = [wn, F.t]; if (r0 && r1[0] - r0[0] > 5 * 60000 && r1[1] > r0[1]) ri.push('This device: about ' + fmtR((r1[1] - r0[1]) / E.YEAR / ((r1[0] - r0[0]) / 3600000)) + ' pond years an hour'); }
+    var rl = ri.filter(function (x) { return /pond years an hour/.test(x); }), ro = ri.filter(function (x) { return rl.indexOf(x) < 0; });
+    document.getElementById('runInfo').textContent = ro.join(' · ') + (rl.length ? '\n' + rl[0] : ''); }
   var cz = F.census;
   var nLive = (F.vents || []).filter(function (vn) { return vn.s > 0; }).length, sunPct = Math.round(E.climate(F.seed, F.t).sun * 100);
   document.getElementById('lifeLine').textContent = (!F.seeded ? 'No life yet — seeded at the vent on day 2' : cz ? 'Life: ' + cz.pop.toLocaleString() + ' colonies · ' + cz.genotypes.toLocaleString() + ' strains' + (cz.vir ? ' · ' + cz.vir + ' virus strain' + (cz.vir > 1 ? 's' : '') : '') : '') +

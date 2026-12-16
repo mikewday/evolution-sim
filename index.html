@@ -52,7 +52,7 @@ footer { padding:26px 0 40px; border-top:1px solid var(--line); color:var(--dim)
 </head>
 <body>
 <div class="wrap">
-<header class="top"><b>Primordial Pond</b><nav><a href="#now">The live pond</a><a href="#how">How it works</a><a href="#own">Run your own</a><a href="ponds/6/">Story</a><a href="contact/">Contact</a><a class="keep" href="watch/?watch">Watch</a></nav></header>
+<header class="top"><b>Primordial Pond</b><nav><a href="#now">The live pond</a><a href="#how">How it works</a><a href="#own">Run your own</a><a href="ponds/6/">Story</a><a href="contact/">Contact</a><a href="support/">Support</a><a class="keep" href="watch/?watch">Watch</a></nav></header>
 
 <div class="hero">
   <h1>Primordial Pond: an open-ended evolution simulation</h1>
@@ -131,7 +131,7 @@ footer { padding:26px 0 40px; border-top:1px solid var(--line); color:var(--dim)
 </section>
 
 <footer>
-  <p><a href="docs/Primordial-Pond-Visitors-Guide.pdf" target="_blank">Visitor's guide (PDF)</a> · <a href="watch/?watch">Watch the live pond</a> · <a href="watch/">Run your own pond</a> · <a href="contact/">Contact</a></p>
+  <p><a href="docs/Primordial-Pond-Visitors-Guide.pdf" target="_blank">Visitor's guide (PDF)</a> · <a href="watch/?watch">Watch the live pond</a> · <a href="watch/">Run your own pond</a> · <a href="contact/">Contact</a> · <a href="support/">Support the pond</a></p>
   <p>© 2026 Michael Day · built with Claude (Anthropic) · all rights reserved</p>
 </footer>
 </div>
@@ -144,7 +144,7 @@ footer { padding:26px 0 40px; border-top:1px solid var(--line); color:var(--dim)
     var st = document.getElementById('nowStats').children;
     st[0].firstChild.textContent = p.year; st[1].firstChild.textContent = (p.pop || 0).toLocaleString(); st[2].firstChild.textContent = p.species != null ? p.species : '—'; st[3].firstChild.textContent = (p.strains || 0).toLocaleString();
     document.getElementById('nowEra').innerHTML = p.era ? '<b>' + esc(p.era) + '</b>, since year ' + p.eraSince + '.' + (p.topSp ? ' The most common species is <i>' + esc(p.topSp) + '</i>' + (p.topSpd ? ', ' + esc(p.topSpd) : '') + ' (' + p.topShare + '% of colonies).' : '') : 'The live pond is running.';
-    document.getElementById('nowUpd').textContent = 'Snapshot from the computer running the pond, taken ' + ago(p.saved || p.published) + '. This pond started on December 11, 2026.';
+    document.getElementById('nowUpd').textContent = 'Snapshot from the computer running the pond, taken ' + ago(p.saved || p.published) + '. This pond started on December 11, 2026.' + (p.rate ? ' It runs at about ' + (p.rate >= 10 ? Math.round(p.rate) : p.rate >= 1 ? p.rate.toFixed(1) : String(Math.round(p.rate * 100) / 100)) + ' pond years an hour' + (p.hw ? ' on a PC with ' + (/^[AEIOU8]/i.test(p.hw.cpu) ? 'an ' : 'a ') + p.hw.cpu + ' (' + p.hw.threads + ' threads, ' + p.hw.ramGB + ' GB of memory)' : '') + '.' : '');
     if (p.moments) return fetch('live/' + p.moments, { cache: 'no-store' }).then(function (r) { return r.json(); });
   }).then(function (m) {
     if (!m || !m.moments) return; var list = m.moments.slice(-4).reverse();
