@@ -51,6 +51,15 @@ try {
     else { const w = nm.split(', '); if (w.length > 2) nm = w[w.length - 1].replace(/^.* (\S+ \S+)$/, '$1'); }
     info.era = 'The age of ' + nm; info.eraSince = Math.floor(e.t / E.YEAR) + 1; }
 } catch (err) { console.error('home-page details skipped: ' + err.message); }
+// for the pond screen and home page: how fast this computer runs the pond, and what it is
+try { // pond years per real hour, against the copy of the pointer in the repository (a few hours old)
+  const prev = JSON.parse(fs.readFileSync(path.join(outDir, infoFile), 'utf8')), hrs = (h.saved - prev.saved) / 3600000;
+  if (prev.seed === S.seed && hrs >= 1 && hrs <= 48 && S.t > prev.t) { info.rate = Math.round(100 * (S.t - prev.t) / E.YEAR / hrs) / 100; info.rateHours = Math.round(hrs * 10) / 10; }
+  else if (prev.seed === S.seed && prev.rate) { info.rate = prev.rate; info.rateHours = prev.rateHours; }
+} catch (err) {}
+try { const os = require('os'), c = os.cpus();
+  info.hw = { cpu: (c[0] && c[0].model || '').replace(/\((R|TM)\)/g, '').replace(/ CPU| @.*$|\s+\d+-Core Processor/g, '').replace(/\s+/g, ' ').trim(), threads: c.length, ramGB: Math.round(os.totalmem() / 1073741824) };
+} catch (err) {}
 fs.writeFileSync(path.join(outDir, infoFile), JSON.stringify(info, null, 1) + '\n');
 console.log(JSON.stringify(info));
 if (momDir) publishMoments(); // after the save itself is written: a problem with moments never stops the pond being published
