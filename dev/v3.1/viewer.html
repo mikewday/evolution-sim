@@ -83,7 +83,7 @@
   #startup .opt small { display:block; color:var(--dim); font-size:12px; margin-top:2px; }
   #startup .opt.primary { border-color:var(--acc); background:rgba(127,224,200,.12); }
   #startup .seedrow { display:flex; gap:8px; align-items:center; margin:4px 0 0; }
-  #startup input[type=number] { width:130px; background:#05090c; color:var(--ink); border:1px solid var(--line); border-radius:7px; padding:6px 8px; font:inherit; font-size:16px; }
+  #startup input[type=number] { width:150px; background:#05090c; color:var(--ink); border:1px solid var(--line); border-radius:7px; padding:6px 8px; font:inherit; font-size:16px; }
   #startup .msg { color:var(--warn); font-size:12.5px; min-height:1em; margin-top:6px; }
   #startup .foot { color:var(--dim); font-size:12px; margin-top:12px; border-top:1px solid var(--line); padding-top:10px; }
   #cell { position:absolute; left:12px; bottom:12px; width:min(380px,calc(100% - 24px)); max-height:calc(100% - 24px); overflow-y:auto; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px; display:none; font-size:13px; backdrop-filter:blur(6px); }
@@ -326,7 +326,8 @@
 (function () {
 'use strict';
 var E = EvoSim, NX = E.NX, NY = E.NY, N = E.N, NS = E.SPECIES.length, IDX = E.IDX, VOL = E.VOL_L;
-var SEED = (function () { var m = location.search.match(/seed=(\d+)/); return m ? +m[1] : 20261206; })();
+var SEED_ASKED = /seed=\d+/.test(location.search), SEED = (function () { var m = location.search.match(/seed=(\d+)/); return m ? +m[1] : 20261206; })();
+function randSeed() { try { return crypto.getRandomValues(new Uint32Array(1))[0]; } catch (e) { return Math.floor(Math.random() * 4294967296); } }
 
 // ---------- Worker: the simulation runs flat out off the main thread ----------
 var workerSrc = document.getElementById('simcode').textContent + '\n(' + function () {
@@ -2630,12 +2631,18 @@ async function buildStartup() {
   if (localH) opt('Resume save in this browser', describe(localH) + ' · saved ' + ago(localH.saved), !dirHandle, function () { load(local); });
   opt('Open a save file…', 'Any .evo file, e.g. from the history saves', false, function () { document.getElementById('fileIn').click(); });
   var nb = opt('Start a new world', '', !dirHandle && !localH, async function () {
-    var seed = +document.getElementById('seedIn').value >>> 0;
+    var sv = document.getElementById('seedIn').value.trim(), seed = +sv;
+    if (!/^\d+$/.test(sv) || seed > 4294967295) { msgEl.textContent = 'The seed needs to be a whole number from 0 to 4,294,967,295.'; return; }
     if ((dirHandle || localH) && !nb.dataset.confirmed) { nb.dataset.confirmed = '1'; msgEl.textContent = 'A new world replaces latest.evo (older history saves are kept). Click again to confirm.'; return; }
     startNew(seed);
   });
-  var row2 = document.createElement('div'); row2.className = 'seedrow'; row2.innerHTML = '<span style="color:var(--dim);font-size:12px">Seed</span><input type="number" id="seedIn" min="0" step="1">';
-  opts.appendChild(row2); document.getElementById('seedIn').value = SEED;
+  var row2 = document.createElement('div'); row2.className = 'seedrow'; row2.innerHTML = '<span style="color:var(--dim);font-size:12px">Seed</span><input type="number" id="seedIn" min="0" max="4294967295" step="1"><button id="seedNew" type="button" style="font-size:12px;padding:5px 9px">New number</button>';
+  var sNote = document.createElement('div'); sNote.style.cssText = 'color:var(--dim);font-size:12px;margin:4px 0 0';
+  sNote.textContent = 'A random number has been picked for you. Change it to any whole number you like, up to 4,294,967,295. The same seed always grows the same pond, so note it down to share or start again.';
+  opts.appendChild(row2); opts.appendChild(sNote);
+  document.getElementById('seedIn').value = SEED_ASKED ? SEED : randSeed();
+  document.getElementById('seedIn').oninput = function () { msgEl.textContent = ''; };
+  document.getElementById('seedNew').onclick = function () { document.getElementById('seedIn').value = randSeed(); msgEl.textContent = ''; };
   if (FS_OK) {
     foot.innerHTML = '';
     var fbtn = document.createElement('button'); fbtn.textContent = dirHandle ? 'Change saves folder' : 'Choose saves folder';
