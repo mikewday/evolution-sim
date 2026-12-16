@@ -27,7 +27,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <div class='kicker'>Chapter 1</div><h1>Reading the pond</h1>
 <p class='lede'>The picture is a cross-section, like looking through the glass side of an aquarium.</p>
 <div class='two'><div>
-<ul><li><b>The water</b>: sunlit at the top, dark at the bottom. Night falls and seasons turn. A shallow shelf on the left, a deep basin, a beach on the right.</li>
+<ul><li><b>The water</b>: sunlit at the top, dark at the bottom. Night falls, seasons turn, and now and then a storm greys the sky and churns the whole pond. A shallow shelf on the left, a deep basin, a beach on the right.</li>
 <li><b>The vent</b>: the glowing spot in the basin. Hot water rich in hydrogen, sulfide and iron seeps out — food for the first life, just as scientists think it was on Earth. Vents surge, fade and new ones open; a gentle background of venting never stops.</li>
 <li><b>The mud</b>: alive too — dead matter settles, rots and slowly releases gas and nutrients back into the water.</li>
 <li><b>Dots</b> are colonies of single cells (or, later, many-celled bodies), <b>coloured by species</b>. A dot’s size shows how much life it holds. Zoomed in, abilities show as features: green specks for photosynthesis, a purple rim for pigment, a tail for swimming, a red eyespot for sensing, red barbs for a predator. Many-celled colonies are drawn as packed clusters of cells.</li>
