@@ -300,6 +300,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <div class='kicker'>Chapter 3</div><h1>How the live pond reaches the web</h1>
 <p class='lede'>There is one official world. It runs on the creator’s Windows PC, and the website shows copies of it.</p>
 <figure>{SVG_ARCH}<figcaption><b>The publishing pipeline.</b> The PC runs and saves the world; every 30 minutes a scheduled task on the PC publishes the newest snapshot and moments to Cloudflare (with a backup copy on GitHub every 6 hours); visitors download them and play the world forward themselves.</figcaption></figure>
+<div class='callout'><b>Everything runs in the browser.</b> Primordial Pond is a single web page. The whole simulation is written in plain JavaScript (no frameworks or libraries) and runs inside the browser, using Web Workers on several processor cores with the water grid in shared memory. There is no simulation server: the PC runs the official world in Chrome, and visitors run their own copies of its latest save.</div>
 <h2>On the PC</h2>
 <ul>
 <li>The official world, <b>Pond 6</b> (engine v3.1, started 11 December 2026), runs in a pinned Chrome tab at <code>{BACKUP}/index.html?pond=6</code>, using all the PC’s cores. It resumes by itself after a restart or Windows update, refreshes itself once a day, keeps the speed it was last set to (Max), and asks before the tab is closed.</li>

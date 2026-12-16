@@ -103,6 +103,8 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <section class='chapter'>
 <div class='kicker'>Chapter 4</div><h1>How it works — the cool parts</h1>
 <p class='lede'>Most “evolution games” give creatures a menu of abilities. Here there is no menu: abilities come out of chemistry and genetics, the way they do in real cells.</p>
+<h2>It all runs in your browser</h2>
+<p>Primordial Pond is a single web page. The whole simulation — water, chemistry, genes, proteins, colonies and viruses — is written in plain JavaScript and runs inside your own browser, using several of your device’s processor cores at once. There is no simulation server. The live pond is this same page running day and night on one PC; the site hands out copies of its latest save, and because the simulation is exactly repeatable (see <i>Same seed, same world</i> below), your copy plays forward exactly as the original did.</p>
 <h2>Real DNA, real genetic code</h2>
 <p>Each cell has a genome made of the four DNA letters. Genes start at a promoter and are read with the real genetic code, three letters to an amino acid, into proteins. Mutations change letters, delete or duplicate stretches, and copy whole genes — the raw material evolution works with on Earth.</p>
 <figure>{SVG_DNA}<figcaption>From DNA to protein to ability.</figcaption></figure>
