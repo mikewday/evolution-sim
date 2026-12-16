@@ -194,15 +194,18 @@
   #treeBox { width:min(980px,100%); }
   .mom { border-bottom:1px solid var(--line); padding:9px 0; display:flex; gap:10px; align-items:flex-start; }
   .mom .why { color:#cfe3ea; font-size:12.5px; line-height:1.4; margin-top:5px; display:none; } .mom .why.open { display:block; } .mom .whyBtn { background:none; border:0; color:#7fe0c8; padding:0; font-size:12px; cursor:pointer; margin-top:3px; }
-  .cmpWrap { overflow-x:auto; margin:6px 0 10px; border:1px solid var(--line); border-radius:8px; }
+  #formsBox.wide { width:min(1700px,100%); }   /* the Compare table gets as much room as the window allows */
+  .cmpWrap { overflow:auto; overscroll-behavior:contain; margin:6px 0 10px; border:1px solid var(--line); border-radius:8px; }
   table.cmp { border-collapse:collapse; font-size:12px; min-width:100%; }
   table.cmp th, table.cmp td { padding:6px 7px; border-bottom:1px solid var(--line); text-align:center; vertical-align:top; }
-  table.cmp th { font-weight:600; color:var(--dim); font-size:11px; line-height:1.25; min-width:58px; max-width:76px; background:rgba(255,255,255,.02); }
+  table.cmp th { font-weight:600; color:var(--dim); font-size:11px; line-height:1.25; min-width:54px; max-width:72px; background:#0c1b1f; position:sticky; top:0; z-index:2; box-shadow:0 2px 0 var(--line); }
+
   table.cmp td.sp, table.cmp th.sp { text-align:left; position:sticky; left:0; background:#0c1b1f; box-shadow:2px 0 0 var(--line); z-index:1; min-width:150px; max-width:190px; }
   table.cmp td.sp i { font-weight:600; } table.cmp td.sp small { display:block; color:var(--dim); font-size:11px; }
-  table.cmp td.apart, table.cmp th.apart { text-align:left; min-width:210px; max-width:260px; color:#d8ece8; }
+  table.cmp td.apart, table.cmp th.apart { text-align:left; min-width:195px; max-width:260px; color:#d8ece8; }
   table.cmp td.apart b { color:#f2c14e; font-weight:600; } table.cmp td.apart span { color:var(--dim); }
-  table.cmp td.io, table.cmp th.io { text-align:left; min-width:150px; color:#9fd0ff; }
+  table.cmp td.io, table.cmp th.io { text-align:left; min-width:130px; color:#9fd0ff; }
+  table.cmp th.sp { z-index:3; }   /* the corner stays put both ways */
   table.cmp td.y { color:var(--acc); font-weight:700; } table.cmp td.y.only { color:#f2c14e; }
   table.cmp tr:hover td:not(.sp) { background:rgba(127,224,200,.05); }
   .cmpShared { font-size:12.5px; color:var(--dim); margin:4px 0 8px; line-height:1.45; } .cmpShared b { color:#d8ece8; font-weight:600; }
@@ -2475,7 +2478,7 @@ function renderCompare(list, fs, pop) {
   var shared = Object.keys(names).filter(function (k) { return names[k] === fs.length; }), vary = Object.keys(names).filter(function (k) { return names[k] < fs.length; });
   vary.sort(function (a, b) { return (names[b] - names[a]) || (a < b ? -1 : 1); });   // the commonest differences first
   var intro = document.createElement('div'); intro.className = 'cmpShared';
-  intro.innerHTML = 'How the ' + fs.length + ' living species differ. <b>✓</b> = has it; <b style="color:#f2c14e">★</b> = the only living species with it. Biggest species first; scroll sideways for more.' +
+  intro.innerHTML = 'How the ' + fs.length + ' living species differ. <b>✓</b> = has it; <b style="color:#f2c14e">★</b> = the only living species with it. Biggest species first.<span class="cmpMore" style="display:none"> The table is wider than this window: scroll it sideways for more.</span>' +
     (shared.length ? '<br><b>All of them:</b> ' + shared.map(function (k) { return /^[A-Z][a-z]/.test(k) ? k.charAt(0).toLowerCase() + k.slice(1) : k; }).join(' · ') + '.' : '');
   list.appendChild(intro);
   var wrap = document.createElement('div'); wrap.className = 'cmpWrap'; var tb = document.createElement('table'); tb.className = 'cmp';
@@ -2498,6 +2501,12 @@ function renderCompare(list, fs, pop) {
     tb.innerHTML += row + '</tr>';
   });
   wrap.appendChild(tb); list.appendChild(wrap);
+  var fit = function () {   // the table scrolls inside its own box, so its header row and name column stay in view
+    var box = document.getElementById('formsBox').getBoundingClientRect(), room = box.bottom - wrap.getBoundingClientRect().top - 14;
+    wrap.style.maxHeight = room >= 300 ? room + 'px' : '';   // on a short screen the whole panel scrolls instead
+  };
+  fit(); if (!window._cmpFit) { window._cmpFit = 1; window.addEventListener('resize', function () { var w = document.querySelector('#formsBox.wide .cmpWrap'); if (w) { var b = document.getElementById('formsBox').getBoundingClientRect(), r = b.bottom - w.getBoundingClientRect().top - 14; w.style.maxHeight = r >= 300 ? r + 'px' : ''; } }); }
+  setTimeout(function () { var m = list.querySelector('.cmpMore'); if (m) m.style.display = wrap.scrollWidth > wrap.clientWidth + 2 ? '' : 'none'; }, 0);
 }
 function renderForms(d) {
   lastFormsD = d;
@@ -2505,7 +2514,7 @@ function renderForms(d) {
   document.getElementById('ftLive').className = FORMS_TAB === 'live' ? 'on' : ''; document.getElementById('ftFossil').className = FORMS_TAB === 'fossil' ? 'on' : ''; document.getElementById('ftCmp').className = FORMS_TAB === 'cmp' ? 'on' : '';
   document.getElementById('ftLive').textContent = 'Living (' + (all.length - nF) + ')'; document.getElementById('ftFossil').textContent = 'Fossil record (' + nF + ')';
   var fs = all.filter(function (f) { return FORMS_TAB === 'fossil' ? f.extinct : !f.extinct; });
-  list.style.display = '';
+  list.style.display = ''; document.getElementById('formsBox').classList.toggle('wide', FORMS_TAB === 'cmp');
   if (FORMS_TAB === 'cmp') { renderCompare(list, fs.sort(function (a, b) { return b.n - a.n; }), d.pop); return; }
   fs.sort(FORMS_TAB === 'fossil' ? function (a, b) { return b.last - a.last; } : function (a, b) { return (b.n - a.n) || (b.last - a.last); });
   list.innerHTML = '';
