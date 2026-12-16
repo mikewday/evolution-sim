@@ -198,7 +198,7 @@
   table.cmp { border-collapse:collapse; font-size:12px; min-width:100%; }
   table.cmp th, table.cmp td { padding:6px 7px; border-bottom:1px solid var(--line); text-align:center; vertical-align:top; }
   table.cmp th { font-weight:600; color:var(--dim); font-size:11px; line-height:1.25; min-width:58px; max-width:76px; background:rgba(255,255,255,.02); }
-  table.cmp td.sp, table.cmp th.sp { text-align:left; position:sticky; left:0; background:var(--panel); z-index:1; min-width:150px; max-width:190px; }
+  table.cmp td.sp, table.cmp th.sp { text-align:left; position:sticky; left:0; background:#0c1b1f; box-shadow:2px 0 0 var(--line); z-index:1; min-width:150px; max-width:190px; }
   table.cmp td.sp i { font-weight:600; } table.cmp td.sp small { display:block; color:var(--dim); font-size:11px; }
   table.cmp td.apart, table.cmp th.apart { text-align:left; min-width:210px; max-width:260px; color:#d8ece8; }
   table.cmp td.apart b { color:#f2c14e; font-weight:600; } table.cmp td.apart span { color:var(--dim); }
@@ -5107,7 +5107,11 @@ var treeData = null, treeHit = [];
 document.getElementById('treeBtn').onclick = function () { onlyPanel('treeBox'); document.getElementById('treeBox').classList.add('open'); act().postMessage({ cmd: 'tree' }); };
 document.getElementById('refreshTree').onclick = function () { act().postMessage({ cmd: 'tree' }); };
 document.getElementById('closeTree').onclick = function () { document.getElementById('treeBox').classList.remove('open'); };
-var SHORT = { T_DOM: 'organic eater', T_NH3: 'ammonia pump', T_PO4: 'phosphate pump', E_CHEMO: 'H₂ fixer', E_METH: 'methane', E_FERM: 'fermenter', E_RESP: 'O₂ breather', E_PHOTO: 'photosynthesis', PIG: 'pigment', FLAG: 'swimming', ADH: 'sticky', SENSE: 'sensing', PRED: 'predator', DIGEST: 'scavenger', MEMB: 'membrane', OXPROT: 'O₂ shield', REPAIR: 'DNA repair', ENZ: 'enzyme', COMP: 'DNA uptake', SW_EDGE: 'position switch', NEUR: 'neuron', LUX: 'light maker', HOST: 'partner keeper', SW_FRONT: 'head switch', SW_BACK: 'tail switch', ELONG: 'axis growth', WALL: 'cell wall', FIX: 'N₂ fixer', CRISPR: 'CRISPR' };
+var SHORT = { E_CHEMO: 'Makes food from CO₂ + hydrogen', E_METH: 'Makes methane', E_FERM: 'Ferments', E_RESP: 'Breathes oxygen', E_PHOTO: 'Photosynthesises (makes O₂)', PIG: 'Catches light (pigment)',
+  T_DOM: 'Eats dissolved organics', DIGEST: 'Eats the dead', PRED: 'Hunts other cells', FLAG: 'Swims', SENSE: 'Senses', ADH: 'Forms floor mats', OXPROT: 'Survives oxygen', MEMB: 'Has a tough membrane',
+  T_NH3: 'Pumps in ammonia', T_PO4: 'Pumps in phosphate', REPAIR: 'Repairs DNA', SW_LIGHT: 'Switches genes with daylight', SW_FOOD: 'Switches genes near food', SW_O2: 'Switches genes with oxygen', SW_HUNGER: 'Switches genes when hungry',
+  SW_SIGNAL: 'Hears signals', SW_NERVE: 'Neurons switch genes', SIG_MAKE: 'Sends signals', CONJ: 'Swaps DNA', GLUE: 'Lives in clusters', COMP: 'Takes up stray DNA', SW_EDGE: 'Has specialised body cells',
+  NEUR: 'Has neurons', LUX: 'Glows', HOST: 'Hosts partners', SW_FRONT: 'Has a front and back', SW_BACK: 'Has a front and back', ELONG: 'Has a long body', WALL: 'Has a cell wall', FIX: 'Fixes nitrogen', CRISPR: 'Remembers viruses' };
 function drawTree(m) {
   treeData = m; var nodes = m.nodes, byId = {}, kids = {}, roots = [];
   nodes.forEach(function (n) { byId[n.id] = n; kids[n.id] = []; });
@@ -5236,10 +5240,10 @@ function renderCompare(list, fs, pop) {
     var ap = '';
     if (only.length) ap += '<b>Only one with: ' + only.map(low).map(esc).join(', ') + '.</b> ';
     if (best >= 0) { var g = fs[best], plus = vary.filter(function (k) { return t[k] && !T[best][k]; }), minus = vary.filter(function (k) { return !t[k] && T[best][k]; });
-      ap += bd === 0 ? '<span>Same abilities as ' + esc(g.sp || g.name) + ' — they differ in how well, not what.</span>'
-        : '<span>Closest: <i>' + esc(g.sp || g.name) + '</i>' + (plus.length ? ' — plus ' + plus.map(low).map(esc).join(', ') : '') + (minus.length ? (plus.length ? '; ' : ' — ') + 'without ' + minus.map(low).map(esc).join(', ') : '') + '.</span>'; }
+      ap += bd === 0 ? '<span>Same abilities as <i>' + esc(g.sp || g.name) + '</i> — they differ in how well, not what.</span>'
+        : '<span>Closest: <i>' + esc(g.sp || g.name) + '</i>.' + (plus.length ? ' <br>Adds: ' + plus.map(low).map(esc).join(', ') + '.' : '') + (minus.length ? ' <br>Lacks: ' + minus.map(low).map(esc).join(', ') + '.' : '') + '</span>'; }
     var row = '<tr><td class="sp"><i style="color:hsl(' + Math.round(f.hue || 0) + ',60%,68%)">' + esc(f.sp || f.name) + '</i><small>' + esc(f.spd || '') + '</small><small>' + f.n.toLocaleString() + ' colonies · ' + pctLife(f.n / Math.max(1, pop) * 100) + '</small></td>';
-    row += '<td class="apart">' + ap + '</td><td class="io">' + esc((f.role || '—').replace(/^takes in /, '').replace(/, gives off /, ' → ')) + '</td>';
+    row += '<td class="apart">' + ap + '</td><td class="io">' + esc((f.role || '—').replace(/^takes in /, '').replace(/, (gives off|makes) /, ' → ')) + '</td>';
     vary.forEach(function (k) { row += t[k] ? '<td class="y' + (names[k] === 1 ? ' only' : '') + '">' + (names[k] === 1 ? '★' : '✓') + '</td>' : '<td></td>'; });
     tb.innerHTML += row + '</tr>';
   });
