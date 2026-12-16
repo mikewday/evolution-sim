@@ -201,9 +201,9 @@
   table.cmp th { font-weight:600; color:var(--dim); font-size:11px; line-height:1.25; min-width:54px; max-width:72px; background:rgba(255,255,255,.02); }
   table.cmp td.sp, table.cmp th.sp { text-align:left; position:sticky; left:0; background:#0c1b1f; box-shadow:2px 0 0 var(--line); z-index:1; min-width:150px; max-width:190px; }
   table.cmp td.sp i { font-weight:600; } table.cmp td.sp small { display:block; color:var(--dim); font-size:11px; }
-  table.cmp td.apart, table.cmp th.apart { text-align:left; min-width:210px; max-width:260px; color:#d8ece8; }
+  table.cmp td.apart, table.cmp th.apart { text-align:left; min-width:195px; max-width:260px; color:#d8ece8; }
   table.cmp td.apart b { color:#f2c14e; font-weight:600; } table.cmp td.apart span { color:var(--dim); }
-  table.cmp td.io, table.cmp th.io { text-align:left; min-width:150px; color:#9fd0ff; }
+  table.cmp td.io, table.cmp th.io { text-align:left; min-width:130px; color:#9fd0ff; }
   table.cmp td.y { color:var(--acc); font-weight:700; } table.cmp td.y.only { color:#f2c14e; }
   table.cmp tr:hover td:not(.sp) { background:rgba(127,224,200,.05); }
   .cmpShared { font-size:12.5px; color:var(--dim); margin:4px 0 8px; line-height:1.45; } .cmpShared b { color:#d8ece8; font-weight:600; }
@@ -5226,7 +5226,7 @@ function renderCompare(list, fs, pop) {
   var shared = Object.keys(names).filter(function (k) { return names[k] === fs.length; }), vary = Object.keys(names).filter(function (k) { return names[k] < fs.length; });
   vary.sort(function (a, b) { return (names[b] - names[a]) || (a < b ? -1 : 1); });   // the commonest differences first
   var intro = document.createElement('div'); intro.className = 'cmpShared';
-  intro.innerHTML = 'How the ' + fs.length + ' living species differ. <b>✓</b> = has it; <b style="color:#f2c14e">★</b> = the only living species with it. Biggest species first; scroll sideways for more.' +
+  intro.innerHTML = 'How the ' + fs.length + ' living species differ. <b>✓</b> = has it; <b style="color:#f2c14e">★</b> = the only living species with it. Biggest species first.<span class="cmpMore" style="display:none"> The table is wider than this window: scroll it sideways for more.</span>' +
     (shared.length ? '<br><b>All of them:</b> ' + shared.map(function (k) { return /^[A-Z][a-z]/.test(k) ? k.charAt(0).toLowerCase() + k.slice(1) : k; }).join(' · ') + '.' : '');
   list.appendChild(intro);
   var wrap = document.createElement('div'); wrap.className = 'cmpWrap'; var tb = document.createElement('table'); tb.className = 'cmp';
@@ -5249,6 +5249,7 @@ function renderCompare(list, fs, pop) {
     tb.innerHTML += row + '</tr>';
   });
   wrap.appendChild(tb); list.appendChild(wrap);
+  setTimeout(function () { var m = list.querySelector('.cmpMore'); if (m) m.style.display = wrap.scrollWidth > wrap.clientWidth + 2 ? '' : 'none'; }, 0);
 }
 function renderForms(d) {
   lastFormsD = d;
