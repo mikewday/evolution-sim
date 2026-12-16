@@ -4255,7 +4255,7 @@ function cvTick(now) {
   if (CV.auto && !CV.drag) CV.yaw += 0.0015;
   if (now - CV.refresh > 3000 && !CV.gone && !CV.anc) { CV.refresh = now; try { act().postMessage({ cmd: 'inspect', id: d.id, req: inspReq }); } catch (e) {} }
   if (CV.mode === 'body') { cvDrawBody(g, w, h, t); return; }
-  var MC = colHSL(modeCol(d.hue, d.F, d.sp && d.sp.name)), hue = MC[0], sat = Math.min(1, MC[1] / 60), elong = d.body && d.body.elong > 0.3, cx = w / 2, cy = h / 2 + 6;
+  var MC = colHSL(modeCol(d.hue, d.F, d.sp && d.sp.name)), hue = MC[0], sat = Math.min(1.4, MC[1] / 60), elong = d.body && d.body.elong > 0.3, cx = w / 2, cy = h / 2 + 6;
   var RY = Math.min(h * 0.34, w * 0.3), RX = Math.min(w * 0.44, RY * (elong ? 1.55 : 1.12)), rot = CV.yaw, pts = [], K = Math.max(0.85, Math.min(1.7, RY / 120));   // parts grow with the cell on big screens
   var mpts = []; function MD(m, x, y, sz, a, role) { MOL.draw(g, m, x, y, sz, a); if (a === undefined || a > 0.25) mpts.push({ x: x, y: y, m: m, role: role }); }
   function ell(a, o) { return [cx + Math.cos(a + rot) * (RX + o), cy + Math.sin(a + rot) * (RY + o)]; }
