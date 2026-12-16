@@ -194,10 +194,11 @@
   #treeBox { width:min(980px,100%); }
   .mom { border-bottom:1px solid var(--line); padding:9px 0; display:flex; gap:10px; align-items:flex-start; }
   .mom .why { color:#cfe3ea; font-size:12.5px; line-height:1.4; margin-top:5px; display:none; } .mom .why.open { display:block; } .mom .whyBtn { background:none; border:0; color:#7fe0c8; padding:0; font-size:12px; cursor:pointer; margin-top:3px; }
+  #formsBox.wide { width:min(1700px,100%); }   /* the Compare table gets as much room as the window allows */
   .cmpWrap { overflow-x:auto; margin:6px 0 10px; border:1px solid var(--line); border-radius:8px; }
   table.cmp { border-collapse:collapse; font-size:12px; min-width:100%; }
   table.cmp th, table.cmp td { padding:6px 7px; border-bottom:1px solid var(--line); text-align:center; vertical-align:top; }
-  table.cmp th { font-weight:600; color:var(--dim); font-size:11px; line-height:1.25; min-width:58px; max-width:76px; background:rgba(255,255,255,.02); }
+  table.cmp th { font-weight:600; color:var(--dim); font-size:11px; line-height:1.25; min-width:54px; max-width:72px; background:rgba(255,255,255,.02); }
   table.cmp td.sp, table.cmp th.sp { text-align:left; position:sticky; left:0; background:#0c1b1f; box-shadow:2px 0 0 var(--line); z-index:1; min-width:150px; max-width:190px; }
   table.cmp td.sp i { font-weight:600; } table.cmp td.sp small { display:block; color:var(--dim); font-size:11px; }
   table.cmp td.apart, table.cmp th.apart { text-align:left; min-width:210px; max-width:260px; color:#d8ece8; }
@@ -5255,7 +5256,7 @@ function renderForms(d) {
   document.getElementById('ftLive').className = FORMS_TAB === 'live' ? 'on' : ''; document.getElementById('ftFossil').className = FORMS_TAB === 'fossil' ? 'on' : ''; document.getElementById('ftCmp').className = FORMS_TAB === 'cmp' ? 'on' : '';
   document.getElementById('ftLive').textContent = 'Living (' + (all.length - nF) + ')'; document.getElementById('ftFossil').textContent = 'Fossil record (' + nF + ')';
   var fs = all.filter(function (f) { return FORMS_TAB === 'fossil' ? f.extinct : !f.extinct; });
-  list.style.display = '';
+  list.style.display = ''; document.getElementById('formsBox').classList.toggle('wide', FORMS_TAB === 'cmp');
   if (FORMS_TAB === 'cmp') { renderCompare(list, fs.sort(function (a, b) { return b.n - a.n; }), d.pop); return; }
   fs.sort(FORMS_TAB === 'fossil' ? function (a, b) { return b.last - a.last; } : function (a, b) { return (b.n - a.n) || (b.last - a.last); });
   list.innerHTML = '';
