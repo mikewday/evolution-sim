@@ -2,12 +2,25 @@
  "name": "Pond 6",
  "file": "pond6.evo",
  "seed": 20261217,
- "saved": 1797365080694,
- "published": 1797365212501,
- "t": 528105000,
- "year": 170,
- "day": 29,
- "pop": 4000,
- "strains": 3757,
- "fp": "b92c8ac8"
+ "saved": 1797386612902,
+ "published": 1797386812060,
+ "t": 541411800,
+ "year": 175,
+ "day": 3,
+ "pop": 3999,
+ "strains": 3652,
+ "fp": "8cd4f4d0",
+ "species": 21,
+ "topSp": "Methanovora natans",
+ "topSpd": "a swimming, light-catching methane eater",
+ "topShare": 83,
+ "era": "The age of swimmers",
+ "eraSince": 70,
+ "rate": 0.72,
+ "rateHours": 6,
+ "hw": {
+  "cpu": "Intel N100",
+  "threads": 4,
+  "ramGB": 16
+ }
 }
