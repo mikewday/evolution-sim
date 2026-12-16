@@ -3850,7 +3850,10 @@ function drawReadout(force) {
       h += narrow ? '<div>' + VNAME[id] + ' <span class="' + c + '">' + rdF(av[id]) + tr + '</span></div>' : rdRow(VNAME[id], Math.sqrt(av[id] / Math.max(1e-12, mxv)), rdF(av[id]) + tr, c); });
     h += narrow ? '</div></div>' : '</div>'; }
   el.innerHTML = h; el.style.display = h ? 'block' : 'none';
-  if (narrow) { el.className = 'bar'; return; } el.className = '';
+  if (narrow) { el.className = 'bar';   // a slim bar at the bottom of the pond: just above the tiles when they sit at the bottom, otherwise right at the bottom
+    var vt = document.getElementById('vitals'), st = stageEl.getBoundingClientRect(), vq = vt && vt.offsetParent ? vt.getBoundingClientRect() : null;
+    el.style.bottom = (vq && vq.height && vq.top > st.top + st.height / 2 ? Math.round(st.bottom - vq.top + 6) : 6) + 'px'; return; }
+  el.className = ''; el.style.bottom = '';
   // sit on rock: whichever side of the view has rock behind the panel
   var bw = 256, bh = el.offsetHeight || 220, y0 = layout.wy + Math.max(10, (layout.wh - bh) * 0.55);
   var L = rockShare(10, y0, bw, bh), R = rockShare(VIEWW - bw - 10, y0, bw, bh);
