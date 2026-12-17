@@ -4947,7 +4947,7 @@ function gaOpen(x) {
   gaGo(0); requestAnimationFrame(gaTick);
 }
 function gaClose() { var b = document.getElementById('ga'); if (b) b.style.display = 'none'; GA = null; }
-var GA_SC = [{ n: 'The big idea', d: 11 }, { n: 'Reading the gene', d: 9 }, { n: 'Building the protein', d: 0 }, { n: 'Copying the DNA', d: 10 }, { n: 'A copying slip', d: 13 }, { n: 'This gene\u2019s real story', d: 0 }];
+var GA_SC = [{ n: 'The big idea', d: 11 }, { n: 'Reading the gene', d: 9 }, { n: 'Building the protein', d: 0 }, { n: 'Growing and dividing', d: 15.5 }, { n: 'A copying slip', d: 13 }, { n: 'This gene\u2019s real story', d: 0 }];
 function gaDur(i) { if (i === 0) return 11; i -= 1; if (i === 0) return Math.min(20, 6 + ((GA.g.at - GA.pr) + (GA.g.prot || '').length * 3) * 0.045); if (i === 1) return Math.min(22, 9 + (GA.g.prot || '').length * 0.16) + 5; if (i === 4) return GA.hist ? 4 + 3.2 * Math.min(14, GA.hist.events.length + 1) : 6; return GA_SC[i + 1].d; }   // i was shifted by one above
 function gaGo(i) { GA.scene = i; GA.t = 0; GA.playing = true; var bk = document.getElementById('gaPrev'); if (bk) bk.style.display = i === 0 ? 'none' : '';   /* nothing before scene 1 */ var pb = document.getElementById('gaPlay'); if (pb) pb.textContent = '❚❚ Pause'; document.getElementById('gaTabs').innerHTML = GA_SC.map(function (s, k) { return '<button data-k="' + k + '" class="' + (k === i ? 'on' : '') + '">' + (k + 1) + ' · ' + s.n + '</button>'; }).join('');
   document.querySelectorAll('#gaTabs button').forEach(function (b) { b.onclick = function () { gaGo(+b.dataset.k); }; }); }
@@ -5063,11 +5063,29 @@ function gaPair(g, w, h, t, mid, k0, n, opts) {   // the double strand unzipping
   return { x0: x0, st: st };
 }
 function gaCopy(g, w, h, t, D) {
+  var INTRO = 5.5;   // first: why DNA gets copied at all — a cell takes in food, grows, copies its DNA loop and splits in two
+  if (t < INTRO) { var cx = w / 2, cy = h * 0.5, r0 = Math.min(h * 0.22, 70), grow = Math.min(1, t / 2.2), r = r0 * (1 + 0.35 * grow), dup = Math.max(0, Math.min(1, (t - 2.2) / 0.9)), sp = Math.max(0, Math.min(1, (t - 3.2) / 1.3)), fade = Math.max(0, Math.min(1, (t - 4.8) / 0.7));
+    g.globalAlpha = 1 - fade;
+    for (var f = 0; f < 10 && t < 2.4; f++) { var a0 = f * 0.628 + 0.3, ph = ((t * 0.5 + f * 0.137) % 1), rr = r * (2.1 - 1.1 * ph); g.fillStyle = 'rgba(127,227,200,' + (0.7 * (1 - ph)) + ')'; g.beginPath(); g.arc(cx + Math.cos(a0) * rr, cy + Math.sin(a0) * rr * 0.8, 3, 0, 6.283); g.fill(); }   // food drifting in
+    var off = sp * r * 1.15, rr2 = sp > 0 ? r * (1 - 0.22 * sp) : r;
+    g.fillStyle = 'rgba(60,140,150,.35)'; g.strokeStyle = 'rgba(214,190,150,.9)'; g.lineWidth = 3;
+    if (sp === 0) { g.beginPath(); g.ellipse(cx, cy, r * (1 + 0.25 * dup), r * (0.92 - 0.1 * dup), 0, 0, 6.283); g.fill(); g.stroke(); }
+    else {   // one outline pinching into two: fill the union once, and draw only the outer arcs, so it reads as a cell dividing rather than two overlapping circles
+      g.beginPath(); g.arc(cx - off, cy, rr2, 0, 6.283); g.moveTo(cx + off + rr2, cy); g.arc(cx + off, cy, rr2, 0, 6.283); g.fill('nonzero');
+      var ha = off < rr2 ? Math.acos(off / rr2) : 0;
+      g.beginPath(); g.arc(cx - off, cy, rr2, ha, 6.283 - ha); g.stroke(); g.beginPath(); g.arc(cx + off, cy, rr2, Math.PI + ha, Math.PI - ha + 6.283); g.stroke(); }
+    var loops = sp > 0 ? [cx - off, cx + off] : [cx - dup * r * 0.32, cx + dup * r * 0.32];   // the DNA loop, then its copy beside it
+    loops.forEach(function (lx, q) { if (q === 1 && dup === 0) return; g.strokeStyle = q === 1 && sp === 0 ? 'rgba(255,210,122,' + (0.5 + 0.5 * dup) + ')' : 'rgba(127,227,200,.95)'; g.lineWidth = 3; g.beginPath(); g.ellipse(lx, cy, r * 0.22, r * 0.14, 0, 0, 6.283); g.stroke(); });
+    gaLabel(g, t < 2.2 ? 'taking in food and growing' : t < 3.2 ? 'copying its DNA' : 'splitting in two', cx, cy + r * 1.35 + 18, '#cfe8f0', 13); g.globalAlpha = 1;
+    return t < 2.2 ? 'A cell takes in food, and its proteins turn it into more cell: it <b>grows</b>.'
+      : t < 3.2 ? 'Before it can split, the cell needs a second full set of instructions, so it <b>copies its DNA</b>.'
+      : 'Then it <b>divides</b>, and each new cell gets one complete copy. In the pond, a cell splits when it has grown to twice its starting size.'; }
+  t -= INTRO;
   var k0 = GA.g.at, n = 30, s = Math.max(0, (t - 6.2) / 2.5), mid = h * 0.5;
   if (s > 0) { var off = s * h * 0.22; g.save(); g.translate(0, -off); gaPair(g, w, h, 99, mid, k0, n, {}); g.restore(); }
   var lay = gaPair(g, w, h, Math.min(t, 6.2), mid + (s > 0 ? s * h * 0.22 : 0), k0, n, {});
   if (s > 0) { g.strokeStyle = 'rgba(207,232,240,' + Math.min(0.6, s) + ')'; g.lineWidth = 2; [-1, 1].forEach(function (sd) { g.beginPath(); g.ellipse(w / 2, mid + sd * (h * 0.22 * s + 4), w * 0.42, 52, 0, 0, 6.283); g.stroke(); }); }
-  return t < 6.2 ? 'Before a cell divides it copies all its DNA. The two sides <b>unzip</b>, and loose letters snap onto each side by the pairing rule: <b>A with T, C with G</b>.' : 'Now there are <b>two identical copies</b>. The cell splits in two, and each daughter gets one. This copying happens every time a colony grows.';
+  return t < 6.2 ? 'Here is that copying up close. The two sides of the DNA <b>unzip</b>, and loose letters snap onto each side by the pairing rule: <b>A with T, C with G</b>.' : 'Now there are <b>two identical copies</b>. The cell splits in two, and each daughter gets one. This copying happens every time a colony grows.';
 }
 function gaSlip(g, w, h, t, D) {
   var sl = GA.slip; if (!sl) return 'This gene is too short to show an example slip.';
