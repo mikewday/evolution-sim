@@ -5057,7 +5057,7 @@ function sndStart() {
 function sndStop() { if (SND.ctx) SND.master.gain.setTargetAtTime(0, SND.ctx.currentTime, 0.3); }
 function sndBubble(vol, pitch) {   // one bubble from the vent: a short rising 'bloop'
   var c = SND.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain(), f0 = pitch * (0.7 + Math.random() * 0.6);
-  o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * (1.8 + Math.random()), t + 0.09);
+  o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * (1.4 + Math.random() * 0.4), t + 0.08);
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0008, t + 0.14);
   o.connect(g); g.connect(SND.master); o.start(t); o.stop(t + 0.16);
 }
@@ -5074,8 +5074,8 @@ function sndUpdate(now) {   // a few times a second: follow the storm, the vents
   // bubbles: more when vents are strong, louder when the view is close to one
   var vs = (F.vents || []).filter(function (v) { return v.s > 0; }), tot = 0, near = 0, mid = (panX + VIEWW / 2) / W * NX;
   vs.forEach(function (v) { tot += v.s; near = Math.max(near, v.s * Math.max(0, 1 - Math.abs((v.x0 + v.x1) / 2 - mid) / (NX * 0.6))); });
-  var zoomed = VIEWW < W * 0.95, loud = zoomed ? 0.05 + 0.25 * near : 0.04 + 0.1 * Math.min(1, tot), rate = running ? 0.8 + 3.2 * Math.min(1.5, tot) : 0;
-  if (rate > 0 && now > SND.nextBub) { sndBubble(loud, 280 + Math.random() * 260); if (Math.random() < 0.35) setTimeout(function () { if (SND.on) sndBubble(loud * 0.7, 420); }, 60 + Math.random() * 90); SND.nextBub = now + (1000 / rate) * (0.4 + Math.random() * 1.2); }
+  var zoomed = VIEWW < W * 0.95, loud = zoomed ? 0.012 + 0.05 * near : 0.008 + 0.016 * Math.min(1, tot), rate = running ? 0.25 + 0.9 * Math.min(1, tot) : 0;   // soft and occasional: a bubble every second or two
+  if (rate > 0 && now > SND.nextBub) { sndBubble(loud, 200 + Math.random() * 180); if (Math.random() < 0.15) setTimeout(function () { if (SND.on) sndBubble(loud * 0.6, 360); }, 80 + Math.random() * 120); SND.nextBub = now + (1000 / rate) * (0.4 + Math.random() * 1.2); }
 }
 function sndToggle() { var b = document.getElementById('soundBtn'); SND.on = !SND.on; if (SND.on && !sndStart()) SND.on = false; if (!SND.on) sndStop();
   b.innerHTML = (SND.on ? '🔊' : '🔈') + '<span class="sl"> Sound</span>'; b.classList.toggle('on', SND.on); try { localStorage.setItem('pp-sound', SND.on ? '1' : '0'); } catch (e) {}
