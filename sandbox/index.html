@@ -5636,7 +5636,7 @@ cv.addEventListener('touchend', function (ev) {
     else if (hl && performance.now() - hlSince >= DWELL_MS) { act().postMessage({ cmd: 'inspect', id: hl.id, req: ++inspReq }); lookUntil = performance.now() + 600; }   // rested on it for a second: that's your pick
     else lookUntil = performance.now() + 3500; }   // otherwise the magnifier stays a few seconds so you can tap something in it
 }, { passive: false });
-if (/\/sandbox\//.test(location.pathname)) { var stB = document.getElementById('stormBtn'); stB.hidden = false;   // sandbox only: bring on a storm to test the weather
+if (/\/sandbox\//.test(location.pathname) && /[?&]test\b/.test(location.search)) { var stB = document.getElementById('stormBtn'); stB.hidden = false;   // sandbox only: bring on a storm to test the weather
   stB.onclick = function () { if (replaying) { toast('Go back to live first.'); return; } worker.postMessage({ cmd: 'stormNow' }); toast('Storm started — it builds over the next few pond hours and lasts about a day and a half.'); }; }
 document.getElementById('soundBtn').onclick = sndToggle;   // off until asked: browsers only allow sound after a tap
 document.getElementById('rewBtn').onclick = function () { if (replaying) { toast('Already replaying — press Back to live first.'); return; } worker.postMessage({ cmd: 'rewind' }); };
