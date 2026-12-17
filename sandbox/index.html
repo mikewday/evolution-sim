@@ -204,7 +204,8 @@
     footer button { font-size:12px; padding:4px 9px; white-space:nowrap; min-height:30px; }
     #cell { width:min(350px,46%); }
   }
-  @media (max-height:520px) and (max-width:760px) { footer { gap:3px; padding:3px 5px; } footer button { font-size:11px; padding:3px 6px; } }
+  #soundBtn.on { border-color:var(--acc); color:var(--acc); }
+  @media (max-height:520px) and (max-width:760px) { #soundBtn .sl { display:none; } footer { gap:3px; padding:3px 5px; } footer button { font-size:11px; padding:3px 6px; } }
   #portraitBlock { display:none; position:fixed; inset:0; z-index:9999; background:#071014; color:#dff3ee; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:30px; gap:14px; }
   #portraitBlock .ic { font-size:64px; color:var(--acc); animation:pbTurn 2.4s ease-in-out infinite; }
   #portraitBlock b { font-size:20px; } #portraitBlock span { color:var(--dim); font-size:14px; max-width:300px; line-height:1.45; }
@@ -354,6 +355,7 @@
     <button id="rewBtn" title="Replay the last few sim-hours exactly as they happened">⟲ Rewind</button><button id="stormBtn" hidden title="Sandbox only: start a storm in this test pond now">Storm now</button><button id="treeBtn" hidden>Family tree</button>
     <button id="info" hidden>Ledger &amp; events</button>
     <button id="tourBtn" title="A quick tour of what you are looking at">Tour</button>
+    <button id="soundBtn" title="Turn the pond's sounds on or off">🔈<span class="sl"> Sound</span></button>
     <button id="moreBtn">More ▴</button>
   </footer>
 </div>
@@ -3557,7 +3559,7 @@ function drawStorm(st, wy, dayness, now, cloud) {
   }
   if (st <= 0) return;
   if (now > stormFlash.next) {   // now and then, lightning lights up the clouds for a moment
-    if (stormFlash.next && st > 0.6) stormFlash.until = now + 140;
+    if (stormFlash.next && st > 0.6) { stormFlash.until = now + 140; sndThunder(st); }
     stormFlash.next = now + 6000 + 9000 * ((Math.sin(now * 0.001) + 1) / 2);
   }
   if (now < stormFlash.until) { ctx.fillStyle = 'rgba(230,235,255,' + (0.28 * st) + ')'; ctx.fillRect(0, 0, W, wy); }
@@ -3628,6 +3630,7 @@ function draw() {
   if (!worldOn) return;
   if (F && F._to) glideApply(F);
   var nowS = performance.now();
+  sndUpdate(nowS);
   if (!replaying && nowS - lastInput > SAVER_MS) {
     if (!saverOn) { saverOn = true; document.getElementById('saverNote').style.display = 'block'; }
     if (nowS - lastSaverFrame < 4000) return;
@@ -5026,6 +5029,59 @@ function gaHist(g, w, h, t, D) {
   return '<b>' + when + ':</b> ' + txt;
 }
 
+// ---------- Sound (sandbox): made live in the browser, no sound files. Real time at any pond speed; it follows what the pond is doing ----------
+var SND = { on: false, ctx: null, last: 0 };
+function sndNoise(ctx, secs, brown) { var n = Math.floor(ctx.sampleRate * secs), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0), last = 0;
+  for (var i = 0; i < n; i++) { var w = Math.random() * 2 - 1; if (brown) { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; } else d[i] = w; } return b; }
+function sndLoop(ctx, buf) { var s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.start(); return s; }
+function sndStart() {
+  var AC = window.AudioContext || window.webkitAudioContext; if (!AC) { toast('Sound isn\u2019t available in this browser.'); return false; }
+  if (!SND.ctx) {
+    var c = SND.ctx = new AC(), m = SND.master = c.createGain(); m.gain.value = 0; m.connect(c.destination);
+    var brown = sndNoise(c, 6, true), white = sndNoise(c, 4, false);
+    // the water: low, slow brown noise with a gentle swell
+    var wf = c.createBiquadFilter(); wf.type = 'lowpass'; wf.frequency.value = 420; var wg = SND.water = c.createGain(); wg.gain.value = 0.22;
+    sndLoop(c, brown).connect(wf); wf.connect(wg); wg.connect(m);
+    var lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 0.07; lg.gain.value = 140; lfo.connect(lg); lg.connect(wf.frequency); lfo.start();
+    // rain: bright hiss that rises with the storm
+    var rf = c.createBiquadFilter(); rf.type = 'highpass'; rf.frequency.value = 1400; var rb = c.createBiquadFilter(); rb.type = 'peaking'; rb.frequency.value = 4200; rb.gain.value = 6;
+    var rg = SND.rain = c.createGain(); rg.gain.value = 0; sndLoop(c, white).connect(rf); rf.connect(rb); rb.connect(rg); rg.connect(m);
+    // wind: a moving band of noise during storms
+    var nf = SND.windF = c.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 380; nf.Q.value = 0.8; var ng = SND.wind = c.createGain(); ng.gain.value = 0;
+    sndLoop(c, brown).connect(nf); nf.connect(ng); ng.connect(m);
+    SND.brown = brown; SND.nextBub = 0; SND.st = 0;
+  }
+  if (SND.ctx.state === 'suspended') SND.ctx.resume();
+  SND.master.gain.setTargetAtTime(0.55, SND.ctx.currentTime, 0.6); return true;
+}
+function sndStop() { if (SND.ctx) SND.master.gain.setTargetAtTime(0, SND.ctx.currentTime, 0.3); }
+function sndBubble(vol, pitch) {   // one bubble from the vent: a short rising 'bloop'
+  var c = SND.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain(), f0 = pitch * (0.7 + Math.random() * 0.6);
+  o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * (1.8 + Math.random()), t + 0.09);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0008, t + 0.14);
+  o.connect(g); g.connect(SND.master); o.start(t); o.stop(t + 0.16);
+}
+function sndThunder(st) {   // a distant roll a moment after the flash
+  if (!SND.on || !SND.ctx) return; var c = SND.ctx, t = c.currentTime + 0.4 + Math.random() * 1.4, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = SND.brown; f.type = 'lowpass'; f.frequency.value = 160; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.9 * st, t + 0.25); g.gain.exponentialRampToValueAtTime(0.001, t + 3.2);
+  s.connect(f); f.connect(g); g.connect(SND.master); s.start(t, Math.random() * 2); s.stop(t + 3.4);
+}
+function sndUpdate(now) {   // a few times a second: follow the storm, the vents and whether the pond is running
+  if (!SND.on || !SND.ctx || !F || now - SND.last < 200) return; SND.last = now; var c = SND.ctx, ct = c.currentTime;
+  var st = F.storm || 0, running = !paused && !replaying;
+  SND.rain.gain.setTargetAtTime(0.35 * Math.min(1, st * 1.3), ct, 2.5); SND.wind.gain.setTargetAtTime(0.5 * Math.min(1, st * 1.4), ct, 3); SND.windF.frequency.setTargetAtTime(300 + 260 * Math.sin(now / 4000), ct, 1.5);
+  SND.water.gain.setTargetAtTime(running ? 0.22 : 0.12, ct, 1.5);
+  // bubbles: more when vents are strong, louder when the view is close to one
+  var vs = (F.vents || []).filter(function (v) { return v.s > 0; }), tot = 0, near = 0, mid = (panX + VIEWW / 2) / W * NX;
+  vs.forEach(function (v) { tot += v.s; near = Math.max(near, v.s * Math.max(0, 1 - Math.abs((v.x0 + v.x1) / 2 - mid) / (NX * 0.6))); });
+  var zoomed = VIEWW < W * 0.95, loud = zoomed ? 0.05 + 0.25 * near : 0.04 + 0.1 * Math.min(1, tot), rate = running ? 0.8 + 3.2 * Math.min(1.5, tot) : 0;
+  if (rate > 0 && now > SND.nextBub) { sndBubble(loud, 280 + Math.random() * 260); if (Math.random() < 0.35) setTimeout(function () { if (SND.on) sndBubble(loud * 0.7, 420); }, 60 + Math.random() * 90); SND.nextBub = now + (1000 / rate) * (0.4 + Math.random() * 1.2); }
+}
+function sndToggle() { var b = document.getElementById('soundBtn'); SND.on = !SND.on; if (SND.on && !sndStart()) SND.on = false; if (!SND.on) sndStop();
+  b.innerHTML = (SND.on ? '🔊' : '🔈') + '<span class="sl"> Sound</span>'; b.classList.toggle('on', SND.on); try { localStorage.setItem('pp-sound', SND.on ? '1' : '0'); } catch (e) {}
+  if (SND.on) toast('Sound on: water, vent bubbles, and rain and thunder in storms. On iPhone, switch off silent mode to hear it.'); }
+document.addEventListener('visibilitychange', function () { if (!SND.ctx) return; if (document.hidden) SND.ctx.suspend(); else if (SND.on) SND.ctx.resume(); });
+
 // ---------- Saving & resuming ----------
 var coresInUse = 1;
 var worldOn = false, curSeed = SEED, dirHandle = null, lastSaveAt = 0, lastSaveWhere = '', saving = false, prevBuf = null;
@@ -5511,6 +5567,7 @@ cv.addEventListener('touchend', function (ev) {
 }, { passive: false });
 if (/\/sandbox\//.test(location.pathname)) { var stB = document.getElementById('stormBtn'); stB.hidden = false;   // sandbox only: bring on a storm to test the weather
   stB.onclick = function () { if (replaying) { toast('Go back to live first.'); return; } worker.postMessage({ cmd: 'stormNow' }); toast('Storm started — it builds over the next few pond hours and lasts about a day and a half.'); }; }
+document.getElementById('soundBtn').onclick = sndToggle;   // off until asked: browsers only allow sound after a tap
 document.getElementById('rewBtn').onclick = function () { if (replaying) { toast('Already replaying — press Back to live first.'); return; } worker.postMessage({ cmd: 'rewind' }); };
 document.getElementById('momBtn').onclick = function () { var o = !document.getElementById('moments').classList.contains('open'); onlyPanel('moments'); document.getElementById('moments').classList.toggle('open', o); };
 document.getElementById('momToHist').onclick = function () { document.getElementById('moments').classList.remove('open'); document.getElementById('histBtn').click(); };
