@@ -32,8 +32,8 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <div class='stats'><div class='stat'><div class='n'>Free</div><div class='l'>no accounts, no ads</div></div><div class='stat'><div class='n'>Browser</div><div class='l'>nothing to install</div></div><div class='stat'><div class='n'>Private</div><div class='l'>no student data collected</div></div><div class='stat'><div class='n'>Grades 3+</div><div class='l'>demo to college</div></div></div>
 <h2>What you need</h2>
 <ul><li><b>Devices:</b> any up-to-date browser. Computers and laptops give the best view; a phone works held sideways. For whole-class lessons, one projected screen is enough.</li>
-<li><b>The live pond:</b> <code>{S}/watch</code> → <b>Watch the live pond</b>. This is the official world, Pond 6, running continuously on the creator’s PC; each visitor gets its latest snapshot, which then plays forward. Every student sees the same world.</li>
-<li><b>The pond’s story pages:</b> <code>{S}/ponds/6</code> — eras and species as ordinary web pages, handy for reading or homework without running anything.</li>
+<li><b>The live pond:</b> <code>{S}/watch</code> → <b>Watch the live pond</b>. This is the official world, Pond 7, running continuously on the creator’s PC; each visitor gets its latest snapshot, which then plays forward. Every student sees the same world.</li>
+<li><b>The pond’s story pages:</b> <code>{S}/ponds/7</code> — eras and species as ordinary web pages, handy for reading or homework without running anything. <code>{S}/ponds</code> keeps every earlier pond with its seed, including Pond 6, which died out in year 216.</li>
 <li><b>Student ponds (optional):</b> students can start their own world from a seed number (see the high-school and AP plans). A new pond only runs while its browser tab is open.</li>
 <li>The <b>Visitor’s guide</b> (PDF on the home page) explains every button. The <b>Tour</b> button in the pond gives a two-minute walk-through.</li></ul>
 <h2>Where things are</h2>
@@ -89,7 +89,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
    ('Day 2 · 15 min', '<b>Mutations.</b> Tap a colony → <b>Open cell view</b> → <b>Ancestry</b>. Step back through the changes. Pairs write down one gain or loss and the ability it changed. Discuss: is every mutation helpful?'),
    ('Day 2 · 15 min', '<b>Graph it (MS-LS4-6).</b> From <b>History</b>, read the colony counts for 3–4 eras, or the share of the biggest species over time, and sketch a graph. What changed, and when?')],
   'Exit ticket: “Pick one species. Name a trait it has, where in the pond it lives, and why that trait helps it there. Cite the pond year.”',
-  'Hold a class “species fair”: each pair presents its species like a field guide entry, using the species’ story page at <code>' + S + '/ponds/6</code>.') + plan('Grades 9–12', 'Evidence for evolution, from gene to species',
+  'Hold a class “species fair”: each pair presents its species like a field guide entry, using the species’ story page at <code>' + S + '/ponds/7</code>.') + plan('Grades 9–12', 'Evidence for evolution, from gene to species',
   'Students follow evolution across three levels — a gene, an organism and a whole population — and argue from the pond’s records how new species arise and why others go extinct.',
   [('2–3 × 50 min', 'periods'), ('Pairs or 3s', '1 device each'), ('HS-LS4', '-1, -2, -4, -5 · HS-LS1-1 · HS-LS3-2')],
   ['explain how DNA sequence determines protein structure and function (HS-LS1-1);',
@@ -124,6 +124,16 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <li>Note any new moments since last week (<b>History</b> → <b>All moments</b>).</li>
 <li>Before a known change, ask for predictions. Vents in the pond strengthen, fade and shut down on a schedule set by the seed, and the pond’s event history shows when they do; a vent shutting down is a natural experiment in losing a food supply.</li>
 <li>At the end of term, graph colonies and species over pond years and write up the biggest change.</li></ul>
+<h2>Two natural experiments</h2>
+<ul><li><b>A storm.</b> Storms are real in the pond: they dim the sunlight, lightning makes nitrate, and rain washes phosphate and iron in from the banks. Before a storm (watch the sky), note the sunlight, nitrate and phosphate in the readings panel and magnifier; check again during and a day after. Which colonies dip, and which do well?</li>
+<li><b>Pond 6 and Pond 7.</b> Pond 7 grows from the same seed as Pond 6, so the two started identical; only the engine differs (Pond 7 has weather). In Pond 6 an iron-rich vent opened in year 210, iron locked away the phosphate cells need, and life died out by year 216. Pond 7 meets the same vent. Predict what will happen, then compare the two ponds’ story pages.</li></ul>
+<h2>How a gene works</h2>
+<p>Open any colony, tap its DNA strip, pick a gene and press <b>How a gene works</b>: six short animated scenes, built from that gene’s real letters, show reading, building and folding a protein, growing and dividing, a copying slip and the gene’s real history. Grades 3–5 can stop after the first scene; grades 6–8 can follow one codon to its amino acid; high school and AP can compare scene 5 (a made-up slip) with scene 6 (the gene’s real changes).</p>
+<h2>Where the pond simplifies</h2>
+<ul><li>Each dot is a colony of identical cells, not one cell; the pond is two-dimensional and tiny; time runs millions of times faster than on Earth.</li>
+<li>Genes are read straight into protein (no messenger molecule or helper molecules in the engine), and the 3D fold is not calculated: what a protein can do is judged from patterns in its amino acid order.</li>
+<li>Pumps carry molecules in without spending energy; real pumps usually do.</li>
+<li>The chemistry uses a few dozen substances; matter and energy, though, are counted exactly.</li></ul>
 <h2>Discussion questions for any lesson</h2>
 <ul><li>Nobody designed the creatures in this pond. Where did their abilities come from?</li>
 <li>Is the most common species the “best”? Best at what, and where?</li>

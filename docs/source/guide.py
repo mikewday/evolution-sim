@@ -15,11 +15,11 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <div class='kicker'>Welcome</div><h1>What this is</h1>
 <p class='lede'>Primordial Pond is a slice of an early-Earth pond, about the size of a garden pond, simulated in your web browser. Nothing about the life in it is scripted. Cells carry real-style DNA; their proteins do whatever their chemistry allows; they mutate, compete, eat each other, share genes, catch viruses — and over simulated years, new ways of living appear that nobody designed.</p>
 <div class='stats'><div class='stat'><div class='n'>8 × 2.4 m</div><div class='l'>pond slice</div></div><div class='stat'><div class='n'>1 cell</div><div class='l'>to start</div></div><div class='stat'><div class='n'>0</div><div class='l'>scripted outcomes</div></div><div class='stat'><div class='n'>7</div><div class='l'>elements tracked</div></div><div class='stat'><div class='n'>Free</div><div class='l'>in your browser</div></div></div>
-<figure style='width:72%;margin-left:auto;margin-right:auto'><img class='shot' src='img/p6-desktop.jpg'><figcaption><b>The official world, Pond 6, at year 175</b> — 4,000 colonies of thousands of strains, all descended from one ancestor, coloured by species. It runs day and night on the creator’s PC; you watch a copy.</figcaption></figure>
+<figure style='width:72%;margin-left:auto;margin-right:auto'><img class='shot' src='img/p6-desktop.jpg'><figcaption><b>Pond 6 at year 175</b> — 4,000 colonies of thousands of strains, all descended from one ancestor, coloured by species. The official world runs day and night on the creator’s PC; you watch a copy. Pond 6 has ended; Pond 7 now grows from the same seed with real weather.</figcaption></figure>
 <h2>Four ways to enjoy it</h2>
 <ul><li><b>Watch the live pond</b> at <code>{S}/watch</code> (or press <b>Watch the live pond</b> on the home page, <code>{S}</code>). You get the newest snapshot of the official world (updated every 30 minutes) and your browser plays it forward from there.</li>
 <li><b>Explore any organism</b>: tap a colony to see its species and what it eats and makes, open its cell to see the proteins inside, and step back through the mutations that made it.</li>
-<li><b>Read the pond’s story</b> at <code>{S}/ponds/6</code>: a page for every era and every species, written automatically from the pond’s own records (chapter 3).</li>
+<li><b>Read the pond’s story</b> at <code>{S}/ponds/7</code>: a page for every era and every species, written automatically from the pond’s own records (chapter 3). Earlier ponds, with their seeds and final saves, are at <code>{S}/ponds</code>.</li>
 <li><b>Start your own pond</b> at <code>{S}/watch</code>: a brand-new world, running in your browser, saved on your own computer if you like (chapter 5).</li></ul>
 </section>
 
@@ -27,16 +27,16 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <div class='kicker'>Chapter 1</div><h1>Reading the pond</h1>
 <p class='lede'>The picture is a cross-section, like looking through the glass side of an aquarium.</p>
 <div class='two'><div>
-<ul><li><b>The water</b>: sunlit at the top, dark at the bottom. Night falls, seasons turn, and now and then a storm greys the sky and churns the whole pond. A shallow shelf on the left, a deep basin, a beach on the right.</li>
-<li><b>The vent</b>: the glowing spot in the basin. Hot water rich in hydrogen, sulfide and iron seeps out — food for the first life, just as scientists think it was on Earth. Vents surge, fade and new ones open; a gentle background of venting never stops.</li>
+<ul><li><b>The water</b>: sunlit at the top, dark at the bottom. Night falls, seasons turn, and the weather is real: clouds and storms dim the sunlight the cells live on, lightning turns nitrogen from the air into nitrate, and storm rain washes phosphate, iron and mud in from the banks and cools the surface while strong winds churn the whole pond. A shallow shelf on the left, a deep basin, a beach on the right.</li>
+<li><b>The vent</b>: the glowing spot in the basin. Hot water rich in hydrogen, sulfide and iron seeps out — food for the first life, just as scientists think it was on Earth. Vents surge, fade and new ones open, each with its own mix; a gentle background of venting never stops. A new vent can change everything: in Pond 6 an iron-rich vent opened in year 210, iron locked away the phosphate cells need, and life died out.</li>
 <li><b>The mud</b>: alive too — dead matter settles, rots and slowly releases gas and nutrients back into the water.</li>
 <li><b>Dots</b> are colonies of single cells (or, later, many-celled bodies), <b>coloured by species</b>. A dot’s size shows how much life it holds. Zoomed in, abilities show as features: green specks for photosynthesis, a purple rim for pigment, a tail for swimming, a red eyespot for sensing, red barbs for a predator. Many-celled colonies are drawn as packed clusters of cells.</li>
 <li><b>The header</b> shows the world’s date and time, when it was started and when the snapshot was last updated.</li>
-<li><b>The news strip</b> shows the latest event; the <b>Now</b> line under it names the current era (tap it to open History); <b>diamonds</b> mark where recent moments happened — gold for a first, red for a die-off.</li>
-<li><b>The readings panel</b>, on the rock at the side, shows what the nearest vent is putting out and the whole pond’s chemistry, with arrows for rising and falling. On a phone it is a slim bar above the tiles.</li>
+<li><b>The news strip</b> shows the latest event; the <b>Now</b> line under it names the current era (tap it to open History); <b>rings</b> mark recent moments: a ring that follows the colony a moment happened to (gold for a first), or a dashed circle on the spot for something that happened in a place (red for a die-off). They fade over three pond days; tap one to replay it.</li>
+<li><b>The readings panel</b>, on the rock at the side, shows what the nearest vent is putting out and the whole pond’s chemistry, with arrows for rising and falling. On a phone held sideways it is a small card on the rock with three tabs — <b>Pond</b>, <b>Vent</b> and <b>Here</b>; press and hold on the water for the magnifier and the card shows that spot.</li>
 <li><b>The tiles</b> count colonies, strains, oxygen in the air and viruses.</li></ul>
 <p><b>New here?</b> Press <b>Tour</b> at the bottom for a walk-through of every button and panel.</p>
-</div></div><figure style='width:84%;margin-left:auto;margin-right:auto'><img class='shot' src='img/p6-phone-side.jpg'><figcaption><b>On a phone, turn it sideways</b>: the whole pond fits. Held upright, the pond is wider than the screen — drag the strip at the top to pan. The pond is easiest to enjoy on a larger screen: a computer or tablet.</figcaption></figure>
+</div></div><figure style='width:84%;margin-left:auto;margin-right:auto'><img class='shot' src='img/p7-phone-side.jpg'><figcaption><b>On a phone, turn it sideways</b>: the whole pond fits, with the same buttons as on a computer. Held upright, the page asks you to turn the phone. The pond is easiest to enjoy on a larger screen: a computer or tablet.</figcaption></figure>
 <h2>The buttons along the bottom</h2>
 <ul><li><b>History</b> — the pond’s story: eras, species, the family tree and the numbers behind it (chapter 3).</li>
 <li><b>Life forms</b> — colonies grouped by what they can do, and the fossil record.</li>
@@ -61,6 +61,9 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 </div><figure style='flex:0.58'><img class='shot' src='img/p6-colony.jpg'><figcaption><b>A colony panel</b> for <i>Methanovora natans</i>. “zz” means a virus is asleep in its DNA.</figcaption></figure></div>
 <h2>The cell view</h2>
 <p>Press <b>Open cell view</b> for a full-screen cutaway of one cell. Only parts the colony really has are drawn: pumps and sensors in the membrane, enzymes inside, the DNA as a figure-eight loop with one arc per gene. Molecules move in and out at the colony’s measured rates. Drag to turn the cell; <b>tap a part or a gene</b> to see the protein behind it — its chain of amino acids, coloured by what each stretch does; <b>tap a molecule</b> to name it and see what it is doing.</p>
+<h2>The DNA view and How a gene works</h2>
+<p>Tap the DNA strip in a colony’s panel, or the DNA loop in the cell view, to open the <b>DNA view</b>: every gene laid out by what it does, with its letters read three at a time and each codon linked to the amino acid it stands for. From any gene, <b>How a gene works</b> plays six short scenes built from that gene’s real letters: the big idea, reading the gene, building and folding the protein, growing and dividing (with the DNA copied letter by letter), a copying slip, and the gene’s real story — the changes it actually went through, traced back through every ancestor. The scenes are simplified on purpose, and each one says where.</p>
+<div class='two'><figure><img class='shot' src='img/p7-dna.jpg'><figcaption><b>The DNA view</b>: genes by what they do; the letters of one gene read three at a time.</figcaption></figure><figure><img class='shot' src='img/p7-gene.jpg'><figcaption><b>How a gene works</b>: the ribosome reading a real gene and building its protein.</figcaption></figure></div>
 <div class='two'><figure><img class='shot' src='img/p6-cell-protein.jpg'><figcaption>A tapped enzyme and its protein.</figcaption></figure><figure><img class='shot' src='img/p6-cell-molecule.jpg'><figcaption>A tapped molecule: carbon dioxide docking on an enzyme.</figcaption></figure></div>
 
 <div class='two'><figure><img class='shot' src='img/p6-body.jpg'><figcaption><b>Body view</b> of a 32-cell colony: every cell has the same DNA, but its place in the body decides which genes are on.</figcaption></figure>
@@ -96,8 +99,8 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 </div><figure style='flex:0.62'><img class='shot' src='img/p6-moments.jpg'><figcaption>Moments, with an explanation opened.</figcaption></figure></div>
 <h2>The story on the web</h2>
 <div class='two'><div>
-<p>The same story is published as ordinary web pages at <code>{S}/ponds/6</code>: an overview with a chart of species alive over time, a page for every era, and a page for every species — how it lives, what it evolved from, what evolved from it, and the moments it took part in. The pages are written automatically from the live pond’s records every 30 minutes, so they are always current, and they can be shared or found through a search engine.</p>
-</div><figure style='flex:0.8'><img class='shot' src='img/site-story.jpg'><figcaption>Pond 6’s story pages.</figcaption></figure></div>
+<p>The same story is published as ordinary web pages at <code>{S}/ponds/7</code> (and kept for every earlier pond under <code>{S}/ponds</code>): an overview with a chart of species alive over time, a page for every era, and a page for every species — how it lives, what it evolved from, what evolved from it, and the moments it took part in. The pages are written automatically from the live pond’s records every 30 minutes, so they are always current, and they can be shared or found through a search engine.</p>
+</div><figure style='flex:0.8'><img class='shot' src='img/site-story.jpg'><figcaption>The story pages (here, Pond 6’s).</figcaption></figure></div>
 </section>
 
 <section class='chapter'>
@@ -105,6 +108,8 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <p class='lede'>Most “evolution games” give creatures a menu of abilities. Here there is no menu: abilities come out of chemistry and genetics, the way they do in real cells.</p>
 <h2>It all runs in your browser</h2>
 <p>Primordial Pond is a single web page. The whole simulation — water, chemistry, genes, proteins, colonies and viruses — is written in plain JavaScript and runs inside your own browser, using several of your device’s processor cores at once. There is no simulation server. The live pond is this same page running day and night on one PC; the site hands out copies of its latest save, and because the simulation is exactly repeatable (see <i>Same seed, same world</i> below), your copy plays forward exactly as the original did.</p>
+<h2>Real weather</h2>
+<p>Clouds drift over on ordinary days, and storms come with the seasons. While a storm lasts, the sun is dimmed by up to 70%, wind stirs the water and speeds up the exchange of gases with the air, lightning turns nitrogen into nitrate that the rain carries in, and runoff from the banks adds phosphate, iron and fine mud. All of it is on the ledger: every atom the rain brings in or washes out is counted.</p>
 <h2>Real DNA, real genetic code</h2>
 <p>Each cell has a genome made of the four DNA letters. Genes start at a promoter and are read with the real genetic code, three letters to an amino acid, into proteins. Mutations change letters, delete or duplicate stretches, and copy whole genes — the raw material evolution works with on Earth.</p>
 <figure>{SVG_DNA}<figcaption>From DNA to protein to ability.</figcaption></figure>
@@ -120,7 +125,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <li><b>Gene sharing:</b> cells picking up DNA from the dead, or passing it to neighbours.</li>
 <li><b>Bodies, nerves and eyespots:</b> stuck-together colonies with regions, nerve cells that <b>learn</b> from reward, and light sensors that can tell which way the light comes from.</li></ul>
 <h2>Same seed, same world</h2>
-<p>The simulation is exactly repeatable: the same starting number (the <i>seed</i>) on the same version always grows the same world, on any computer. That is why you can watch the live pond: your browser plays the PC’s snapshot forward and gets exactly what the PC got. Each save carries a <i>fingerprint</i> of the whole world, so this is checked, not hoped.</p>
+<p>The simulation is exactly repeatable: the same starting number (the <i>seed</i>) on the same version always grows the same world, on any computer. That is why you can watch the live pond: your browser plays the PC’s snapshot forward and gets exactly what the PC got. Each save carries a <i>fingerprint</i> of the whole world, so this is checked, not hoped. Pond 7 uses Pond 6’s seed on the newer engine: the two start identical, so the differences between them show what the weather changes.</p>
 <h2>How close to real life?</h2>
 <p>Closer than most simulations, but still a model. Cells are tracked as colonies rather than one by one; the water is a grid of patches; time runs millions of times faster than on Earth; and the pond is tiny compared with an ocean. The chemistry, energy accounting and genetics are where it is most faithful. The full documentation has an honest scorecard.</p>
 </section>

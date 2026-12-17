@@ -52,7 +52,7 @@ footer { padding:26px 0 40px; border-top:1px solid var(--line); color:var(--dim)
 </head>
 <body>
 <div class="wrap">
-<header class="top"><b>Primordial Pond</b><nav><a href="#now">The live pond</a><a href="#how">How it works</a><a href="#own">Run your own</a><a href="ponds/6/">Story</a><a href="contact/">Contact</a><a href="support/">Support</a><a class="keep" href="watch/?watch">Watch</a></nav></header>
+<header class="top"><b>Primordial Pond</b><nav><a href="#now">The live pond</a><a href="#how">How it works</a><a href="#own">Run your own</a><a href="ponds/7/">Story</a><a href="ponds/">Past ponds</a><a href="contact/">Contact</a><a href="support/">Support</a><a class="keep" href="watch/?watch">Watch</a></nav></header>
 
 <div class="hero">
   <h1>Primordial Pond: an open-ended evolution simulation</h1>
@@ -63,13 +63,13 @@ footer { padding:26px 0 40px; border-top:1px solid var(--line); color:var(--dim)
 
 <section id="now">
   <h2>The live pond now</h2>
-  <p class="muted" style="margin:-6px 0 12px">Currently Pond 6 — the sixth pond started. Each restart came with a major improvement to the simulation; the earlier ponds are kept as an archive.</p>
+  <p class="muted" style="margin:-6px 0 12px">Currently Pond 7, started on December 17, 2026 with real weather. It grows from the same seed as Pond 6, which ran for 213 pond years on the previous engine, so the two can be compared: the only difference is the new engine. Pond 6 and the earlier ponds are kept in the <a href="ponds/">Past ponds</a> archive.</p>
   <div class="now" id="nowStats"><div><b>—</b><span>Year</span></div><div><b>—</b><span>Colonies</span></div><div><b>—</b><span>Species alive</span></div><div><b>—</b><span>Strains</span></div></div>
   <div class="era" id="nowEra">Loading the latest snapshot…</div>
   <h3>Latest moments</h3>
   <ul class="moms" id="nowMoms"><li class="muted">Loading…</li></ul>
   <p class="muted" id="nowUpd"></p>
-  <p><a class="btn alt" href="watch/?watch">Open the live pond →</a> <a class="btn alt" href="ponds/6/">Read Pond 6's story: every era and species →</a></p>
+  <p><a class="btn alt" href="watch/?watch">Open the live pond →</a> <a class="btn alt" href="ponds/7/">Read Pond 7's story: every era and species →</a> <a class="btn alt" href="ponds/">Past ponds →</a></p>
 </section>
 
 <section id="how">
@@ -78,6 +78,7 @@ footer { padding:26px 0 40px; border-top:1px solid var(--line); color:var(--dim)
     <div class="t" style="grid-column:1 / -1">
       <h3>A slice of the early sea</h3>
       <p>The pond is about 8 metres wide and over 2 metres deep, with a sunlit shallow shelf and a deep basin. Hot vents on the floor release hydrogen, sulfide, iron and phosphate — the first food. There is no oxygen at the start. Water, heat, light and dozens of chemicals move and react on their own, and every bit of matter and energy is accounted for.</p>
+      <p>The weather is real too. Clouds and storms dim the sunlight the cells live on, lightning turns nitrogen from the air into nitrate, and storm rain washes phosphate, iron and mud in from the banks while cooling the surface.</p>
     </div>
     <div class="t">
       <h3>Cells built from their genes</h3>
@@ -94,6 +95,7 @@ footer { padding:26px 0 40px; border-top:1px solid var(--line); color:var(--dim)
     <div class="t">
       <h3>Look as closely as you like</h3>
       <p>Tap any colony to see its species, what it takes in and gives off (measured from the simulation, not guessed), and the proteins its genes make. Run the magnifier over the water to read its temperature and chemistry, or recolour the water to show one substance at a time.</p>
+      <p>Tap the DNA strip to read a colony's genes one by one, and watch <b>How a gene works</b>: short animated scenes, built from that colony's real gene, showing how DNA is read, how a protein is built and folds, how DNA is copied, and the actual changes that gene went through over its ancestors.</p>
       <p>History lists every era, species and key moment, and any saved moment can be replayed exactly as it happened.</p>
     </div>
     <figure class="narrow"><img src="img/colony.jpg" alt="A colony panel showing a species name, what it takes in and gives off, and its proteins"><figcaption>A colony up close.</figcaption></figure>
@@ -129,6 +131,7 @@ footer { padding:26px 0 40px; border-top:1px solid var(--line); color:var(--dim)
   </table>
   <p><b>To carry on after closing the tab or restarting:</b> open the pond page, choose <b>Resume from saves folder</b>, and pick the same folder.</p>
   <p><b>To back up or move a pond:</b> copy the whole folder. On another computer, resume from the copied folder.</p>
+  <p><b>On a phone</b>, hold it sideways: the pond uses the full width of the screen.</p>
   <p><b>Safari, Firefox and phones</b> can't save to a folder, so the pond is kept inside the browser. Clearing browsing data can delete it, so download a backup now and then with <b>Download a backup</b>, and load it again with <b>Open a save file</b>.</p>
   <p><b>Keep the computer awake</b> while the pond runs (for example, set sleep to “never” while plugged in). A sleeping computer pauses the pond; it carries on when the computer wakes.</p>
 </section>
@@ -143,11 +146,11 @@ footer { padding:26px 0 40px; border-top:1px solid var(--line); color:var(--dim)
   var YEAR = 3110400, esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var dd = function (t) { return 'Year ' + (Math.floor(t / YEAR) + 1) + ', day ' + (Math.floor((t % YEAR) / 86400) + 1); };
   var ago = function (ms) { var m = Math.round((Date.now() - ms) / 60000); return m < 2 ? 'just now' : m < 90 ? m + ' minutes ago' : Math.round(m / 60) + ' hours ago'; };
-  fetch('live/pond6.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (p) {
+  fetch('live/pond7.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (p) {
     var st = document.getElementById('nowStats').children;
     st[0].firstChild.textContent = p.year; st[1].firstChild.textContent = (p.pop || 0).toLocaleString(); st[2].firstChild.textContent = p.species != null ? p.species : '—'; st[3].firstChild.textContent = (p.strains || 0).toLocaleString();
     document.getElementById('nowEra').innerHTML = p.era ? '<b>' + esc(p.era) + '</b>, since year ' + p.eraSince + '.' + (p.topSp ? ' The most common species is <i>' + esc(p.topSp) + '</i>' + (p.topSpd ? ', ' + esc(p.topSpd) : '') + ' (' + p.topShare + '% of colonies).' : '') : 'The live pond is running.';
-    document.getElementById('nowUpd').textContent = 'Snapshot from the computer running the pond, taken ' + ago(p.saved || p.published) + '. This pond started on December 11, 2026.' + (p.rate ? ' It currently runs at about ' + (p.rate >= 10 ? Math.round(p.rate) : p.rate >= 1 ? p.rate.toFixed(1) : String(Math.round(p.rate * 100) / 100)) + ' pond years an hour' + (p.hw ? ' on a PC with ' + (/^[AEIOU8]/i.test(p.hw.cpu) ? 'an ' : 'a ') + p.hw.cpu + ' (' + p.hw.threads + ' threads, ' + p.hw.ramGB + ' GB of memory)' : '') + '.' : '');
+    document.getElementById('nowUpd').textContent = 'Snapshot from the computer running the pond, taken ' + ago(p.saved || p.published) + '. This pond started on December 17, 2026.' + (p.rate ? ' It currently runs at about ' + (p.rate >= 10 ? Math.round(p.rate) : p.rate >= 1 ? p.rate.toFixed(1) : String(Math.round(p.rate * 100) / 100)) + ' pond years an hour' + (p.hw ? ' on a PC with ' + (/^[AEIOU8]/i.test(p.hw.cpu) ? 'an ' : 'a ') + p.hw.cpu + ' (' + p.hw.threads + ' threads, ' + p.hw.ramGB + ' GB of memory)' : '') + '.' : '');
     if (p.moments) return fetch('live/' + p.moments, { cache: 'no-store' }).then(function (r) { return r.json(); });
   }).then(function (m) {
     if (!m || !m.moments) return; var list = m.moments.slice(-4).reverse();

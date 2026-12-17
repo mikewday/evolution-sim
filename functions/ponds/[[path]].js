@@ -2,7 +2,8 @@
 // The pond story pages: /ponds/N/, /ponds/N/eras/K/, /ponds/N/species/name/, drawn on request from live/pondN-story.json
 // (written by the PC publisher each run; see lib/ponds-pages.js). /ponds/sitemap.xml lists every page of every pond
 // that has a story file. Remove a pond's story file and its pages are gone; keep it and they stay as an archive.
-import { render, addresses } from '../../lib/ponds-pages.js';
+import { render, addresses, pastPonds } from '../../lib/ponds-pages.js';
+import { pondsInfo } from '../../lib/ponds-data.js';
 async function story(env, origin, n) {
   const key = 'live/pond' + n + '-story.json';
   try { const o = env.LIVE ? await env.LIVE.get(key) : null; if (o) return await o.json(); } catch (e) {}
@@ -20,11 +21,17 @@ export async function onRequest({ request, env, params, next }) {
     for (const k of ns) { const D = await story(env, url.origin, k); if (D && D.species) addresses(D, '/ponds/' + k + '/').forEach(a => { x += '  <url><loc>https://primordialpond.com' + a + '</loc></url>\n'; }); }
     return new Response(x + '</urlset>\n', { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
   }
-  if (!n || !/^\d{1,3}$/.test(n)) return next();
+  if (!n) {   // /ponds/: every official pond (Past ponds)
+    if (!url.pathname.endsWith('/')) return Response.redirect(url.origin + url.pathname + '/' + url.search, 301);
+    const I = await pondsInfo(env, url.origin, ['/live/']);
+    return new Response(request.method === 'HEAD' ? null : pastPonds(I.ended, I.current, { test: false, home: '/', canon: '/ponds/' }), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300' } });
+  }
+  if (!/^\d{1,3}$/.test(n)) return next();
   if (!url.pathname.endsWith('/')) return Response.redirect(url.origin + url.pathname + '/' + url.search, 301);
   const D = await story(env, url.origin, n);
   if (!D || !D.species) return next();
-  const out = render(D, parts.slice(1), { test: false, home: '/', base: '/ponds/' + n + '/', canon: url.pathname });
+  const I = await pondsInfo(env, url.origin, ['/live/']);
+  const out = render(D, parts.slice(1), { test: false, home: '/', base: '/ponds/' + n + '/', canon: url.pathname, archive: I.byN(n), pastPonds: true });
   if (!out) return next();
   return new Response(request.method === 'HEAD' ? null : out.html, { status: out.status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300' } });
 }
