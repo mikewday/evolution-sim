@@ -128,6 +128,7 @@
   #ga #gaCap { min-height:3.2em; font-size:14px; line-height:1.5; color:#d6ece8; margin:10px 2px; max-width:820px; } #ga .ctl { display:flex; flex-wrap:wrap; align-items:center; gap:8px; } #ga .ctl .note { color:var(--dim); font-size:11.5px; flex:1; min-width:220px; }
   @media (max-height:520px) { #ga canvas { height:50vh; } #ga .ctl .note { display:none; } #ga #gaCap { font-size:13px; margin:6px 2px; } }
   #cvInfo a.toGv { color:var(--acc); text-decoration:none; } #cvInfo .cvChain:hover { outline:1px solid rgba(127,227,200,.5); }
+  #gv .cod { cursor:pointer; } #gv .cod.lit, #gv .cvChain .aa.lit { outline:2px solid #ffd27a; background:rgba(255,210,122,.25); }
   #gv .bA { color:#6ccf7e } #gv .bC { color:#6ea2ee } #gv .bG { color:#eab752 } #gv .bT { color:#ee6e62 }
 
   #cell .it { margin:0 0 9px; font-size:12.5px; line-height:1.4; color:#bfd3d2; } #cell .it b { display:block; font-size:12px; font-weight:600; color:#e2f1ee; margin-bottom:1px; } #cell .dimn { color:var(--dim); }
@@ -4811,6 +4812,8 @@ function gvRender() {
   document.getElementById('gvX').onclick = gvClose;
   box.querySelectorAll('.chips button').forEach(function (b) { b.onclick = function () { GV.sel = GV.own[+b.dataset.n]; gvRender(); }; });
   box.querySelectorAll('.gaBtn').forEach(function (b) { b.onclick = function () { gaOpen(GV.sel); }; });
+  var aas = box.querySelectorAll('.card .cvChain .aa'), cods = box.querySelectorAll('.card .cod[data-i]'), lite = function (k) { cods.forEach(function (c) { c.classList.toggle('lit', +c.dataset.i === k); }); aas.forEach(function (a, n) { a.classList.toggle('lit', n === k); }); var tip = box.querySelector('#gvLink'); if (tip) tip.textContent = k >= 0 ? 'Codon ' + (k + 1) + ': ' + cods[k].textContent.slice(0, 3) + ' → ' + (AANAME[(GV.sel.g.prot || '')[k]] || '') : ''; };
+  cods.forEach(function (c) { c.onclick = function () { lite(+c.dataset.i); }; }); aas.forEach(function (a, n) { a.style.cursor = 'pointer'; a.onclick = function () { lite(n); }; });
   gvDraw();
 }
 function gvDraw() {
@@ -4834,13 +4837,13 @@ function gvCard(x) {
   // reading the gene: the start sign, the strength letters, the ribosome landing pad, then three letters per amino acid up to the stop
   var st = g.at, pr = seq.lastIndexOf('TATAAT', st), rbs = seq.lastIndexOf('GGAGG', st), bases = function (t) { return t.split('').map(function (ch) { return '<span class="b' + ch + '">' + ch + '</span>'; }).join(''); };
   h += '<div style="margin:4px 0 2px"><button class="gaBtn" style="border-color:var(--acc);color:var(--acc)">▶ Watch how this gene works</button></div>';
-  h += '<div class="lbl">Reading the gene <span>· every three letters (a codon) stand for one amino acid</span></div><div class="read">';
+  h += '<div class="lbl">Reading the gene <span>· every three letters (a codon) stand for one amino acid. Tap a codon, or a letter of the protein, to see which goes with which.</span></div><div class="read">';
   if (pr >= 0 && st - pr <= 50) h += '<div class="seg" title="The promoter: a start-here sign that tells the cell to read this gene">' + bases(seq.substr(pr, 6)) + '<br><small>start sign</small></div><div class="seg" title="These six letters set how strongly the gene is read: more A means stronger">' + bases(seq.substr(pr + 6, 6)) + '<br><small>strength</small></div>';
   if (rbs >= 0 && rbs > pr && st - rbs <= 20) h += '<div class="seg" title="Where the ribosome lands to start building the protein">' + bases(seq.substr(rbs, 5)) + '<br><small>landing pad</small></div>';
   var p = g.prot || '';
-  for (var i = 0; i < p.length; i++) h += '<div class="cod' + (i === 0 ? ' mark' : '') + '" title="' + (i === 0 ? 'Start codon' : 'Amino acid ' + (i + 1)) + '">' + '<div>' + bases(seq.substr(st + i * 3, 3)) + '</div><span class="aa">' + p[i] + (i === 0 ? ' start' : '') + '</span></div>';
+  for (var i = 0; i < p.length; i++) h += '<div data-i="' + i + '" class="cod' + (i === 0 ? ' mark' : '') + '" title="' + (i === 0 ? 'Start codon' : 'Amino acid ' + (i + 1)) + '">' + '<div>' + bases(seq.substr(st + i * 3, 3)) + '</div><span class="aa">' + p[i] + (i === 0 ? ' start' : '') + '</span></div>';
   h += '<div class="cod stop" title="Stop codon: the protein ends here">' + '<div>' + bases(seq.substr(st + p.length * 3, 3)) + '</div><span class="aa">stop</span></div></div>';
-  h += '<div class="lbl">The protein it makes <span>· ' + p.length + ' amino acids, folded into a working part</span></div>' + cvProteinStrip(g) + '</div>';
+  h += '<div class="lbl" style="min-height:1.2em;color:#ffd27a" id="gvLink"></div><div class="lbl">The protein it makes <span>· ' + p.length + ' amino acids, folded into a working part</span></div>' + cvProteinStrip(g) + '</div>';
   return h;
 }
 
@@ -4868,8 +4871,8 @@ function gaOpen(x) {
   gaGo(0); requestAnimationFrame(gaTick);
 }
 function gaClose() { var b = document.getElementById('ga'); if (b) b.style.display = 'none'; GA = null; }
-var GA_SC = [{ n: 'Reading the gene', d: 9 }, { n: 'Building the protein', d: 0 }, { n: 'Copying the DNA', d: 10 }, { n: 'A copying slip', d: 13 }, { n: 'This gene\u2019s real story', d: 0 }];
-function gaDur(i) { if (i === 0) return Math.min(20, 6 + ((GA.g.at - GA.pr) + (GA.g.prot || '').length * 3) * 0.045); if (i === 1) return Math.min(18, 5 + (GA.g.prot || '').length * 0.16); if (i === 4) return GA.hist ? 4 + 3.2 * Math.min(14, GA.hist.events.length + 1) : 6; return GA_SC[i].d; }
+var GA_SC = [{ n: 'The big idea', d: 11 }, { n: 'Reading the gene', d: 9 }, { n: 'Building the protein', d: 0 }, { n: 'Copying the DNA', d: 10 }, { n: 'A copying slip', d: 13 }, { n: 'This gene\u2019s real story', d: 0 }];
+function gaDur(i) { if (i === 0) return 11; i -= 1; if (i === 0) return Math.min(20, 6 + ((GA.g.at - GA.pr) + (GA.g.prot || '').length * 3) * 0.045); if (i === 1) return Math.min(22, 9 + (GA.g.prot || '').length * 0.16); if (i === 4) return GA.hist ? 4 + 3.2 * Math.min(14, GA.hist.events.length + 1) : 6; return GA_SC[i].d; }
 function gaGo(i) { GA.scene = i; GA.t = 0; GA.playing = true; var pb = document.getElementById('gaPlay'); if (pb) pb.textContent = '❚❚ Pause'; document.getElementById('gaTabs').innerHTML = GA_SC.map(function (s, k) { return '<button data-k="' + k + '" class="' + (k === i ? 'on' : '') + '">' + (k + 1) + ' · ' + s.n + '</button>'; }).join('');
   document.querySelectorAll('#gaTabs button').forEach(function (b) { b.onclick = function () { gaGo(+b.dataset.k); }; }); }
 function gaTick(now) {
@@ -4877,7 +4880,7 @@ function gaTick(now) {
   var D = gaDur(GA.scene), nb = document.getElementById('gaNext'); if (nb) nb.classList.toggle('pulse', GA.t > D + 0.5 && GA.scene < GA_SC.length - 1);
   var c = document.getElementById('gaCv'); if (c && c.clientWidth) { var w = c.clientWidth, h = c.clientHeight; if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
     var g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); var bg = g.createRadialGradient(w / 2, h / 2, 30, w / 2, h / 2, Math.max(w, h) * 0.7); bg.addColorStop(0, '#123a46'); bg.addColorStop(1, '#06141b'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
-    var cap = [gaRead, gaBuild, gaCopy, gaSlip, gaHist][GA.scene](g, w, h, Math.min(GA.t, D), D); if (GA.capLast !== cap) { GA.capLast = cap; document.getElementById('gaCap').innerHTML = cap || ''; }
+    var cap = [gaIdea, gaRead, gaBuild, gaCopy, gaSlip, gaHist][GA.scene](g, w, h, Math.min(GA.t, D), D); if (GA.capLast !== cap) { GA.capLast = cap; document.getElementById('gaCap').innerHTML = cap || ''; }
     if (!GA.playing) { g.fillStyle = 'rgba(6,20,27,.7)'; g.fillRect(w - 92, 10, 80, 26); gaLabel(g, '❚❚ paused', w - 52, 28, '#ffd27a', 12); } }
   requestAnimationFrame(gaTick);
 }
@@ -4885,6 +4888,24 @@ function gaBase(g, x, y, b, sz, al) { g.globalAlpha = al === undefined ? 1 : al;
   if (sz >= 12) { g.fillStyle = 'rgba(6,20,27,.85)'; g.font = 'bold ' + Math.round(sz * 0.62) + 'px ui-monospace,monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(b, x, y + 0.5); } g.globalAlpha = 1; }
 function gaLabel(g, t, x, y, col, sz) { g.font = (sz || 12) + 'px system-ui'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = col || '#cfe8f0'; g.fillText(t, x, y); }
 function gaGlow(g, x, y, rx, ry, col, al) { var gr = g.createRadialGradient(x, y, 2, x, y, Math.max(rx, ry)); gr.addColorStop(0, col.replace('A', al)); gr.addColorStop(1, col.replace('A', 0)); g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 6.283); g.fill(); }
+function gaIdea(g, w, h, t, D) {   // the whole idea on one picture: recipe -> copy -> chain -> folded part
+  var S = GA.seq, at = GA.g.at, p = GA.g.prot || '', cy = h * 0.46, bw = Math.min(190, (w - 60) / 4 - 18), xs = [0, 1, 2, 3].map(function (k) { return 30 + bw / 2 + k * ((w - 60 - bw) / 3); });
+  var titles = ['1 · The recipe', '2 · A copy', '3 · Read in threes', '4 · Folded part'], subs = ['a gene in the DNA', 'the messenger', 'one bead per codon', 'its shape is its job'];
+  for (var k = 0; k < 4; k++) { var a = Math.max(0, Math.min(1, (t - k * 2.2) / 0.8)); if (!a) continue; g.globalAlpha = a; var x = xs[k];
+    g.fillStyle = 'rgba(255,255,255,.04)'; g.strokeStyle = 'rgba(127,227,200,.25)'; g.lineWidth = 1; g.beginPath(); g.roundRect(x - bw / 2, cy - 62, bw, 124, 12); g.fill(); g.stroke();
+    gaLabel(g, titles[k], x, cy - 76, '#e2f1ee', 13); gaLabel(g, subs[k], x, cy + 82, '#9fb7bd', 11);
+    if (k === 0) for (var i = 0; i < 9; i++) { gaBase(g, x - 4 * 13 + i * 13, cy - 10, S[at + i], 11); gaBase(g, x - 4 * 13 + i * 13, cy + 5, PAIR[S[at + i]], 11, 0.6); }
+    if (k === 1) for (var i2 = 0; i2 < 9; i2++) { var b = S[at + i2]; gaBase(g, x - 4 * 13 + i2 * 13, cy + Math.sin(i2 * 0.7 + t * 2) * 3, b === 'T' ? 'U' : b, 11); }
+    if (k === 2) { for (var i3 = 0; i3 < 3; i3++) { var cod = S.substr(at + i3 * 3, 3).replace(/T/g, 'U'); gaLabel(g, cod, x - 44 + i3 * 44, cy + 26, '#cfe8f0', 11); g.fillStyle = aaCol(p[i3]); g.beginPath(); g.arc(x - 44 + i3 * 44, cy - 8, 8, 0, 6.283); g.fill(); g.fillStyle = '#06141b'; g.font = 'bold 9px system-ui'; g.textAlign = 'center'; g.fillText(p[i3], x - 44 + i3 * 44, cy - 5); } }
+    if (k === 3) { for (var j = 0; j < Math.min(24, p.length); j++) { var an = j * 2.39996, rr = 5.2 * Math.sqrt(j + 1); g.fillStyle = aaCol(p[j]); g.beginPath(); g.arc(x + Math.cos(an) * rr, cy + Math.sin(an) * rr * 0.85, 4.6, 0, 6.283); g.fill(); }
+      g.strokeStyle = 'rgba(255,210,122,.6)'; g.lineWidth = 2; g.beginPath(); g.ellipse(x, cy, 34, 30, 0, 0, 6.283); g.stroke(); }
+    if (k < 3) { g.strokeStyle = 'rgba(127,227,200,' + (0.7 * a) + ')'; g.lineWidth = 2; var ax = x + bw / 2 + 4, bx = xs[k + 1] - bw / 2 - 4; if (bx > ax + 6) { g.beginPath(); g.moveTo(ax, cy); g.lineTo(bx, cy); g.lineTo(bx - 6, cy - 5); g.moveTo(bx, cy); g.lineTo(bx - 6, cy + 5); g.stroke(); } }
+    g.globalAlpha = 1; }
+  return t < 2.2 ? 'Think of DNA as a <b>cookbook</b>. Each <b>gene</b> is one recipe, written in four letters: A, C, G, T.'
+    : t < 4.4 ? 'When the cell needs that recipe, it makes a <b>copy</b> of just that gene, so the cookbook itself stays safe.'
+    : t < 6.6 ? 'The copy is read <b>three letters at a time</b>. Each three-letter word (a codon) picks one of 20 building blocks, the <b>amino acids</b>, strung together like beads.'
+    : 'The bead chain then <b>folds</b> into a shape, and the shape decides the job. This one becomes the cell\u2019s <b>' + esc(GA.name.toLowerCase()) + '</b>. The next scenes show each step.';
+}
 function gaRead(g, w, h, t, D) {   // the copier lands on the start sign, then copies only this gene (start sign excluded) up to its stop codon
   var S = GA.seq, st = 16, y = h * 0.4, start = GA.pr, at = GA.g.at, L = GA.g.prot ? GA.g.prot.length : GA.g.len, gEnd = at + L * 3 + 3 - start, rbs = S.lastIndexOf('GGAGG', at) - start;
   var land = Math.min(1, t / 1.5), run = Math.max(0.1, D - 2.5), pos = t < 1.5 ? 3 : 3 + Math.min(1, (t - 1.5) / run) * (gEnd - 3), cam = Math.max(0, pos * st - w * 0.5), x0 = 40 - cam, n = gEnd + 14;
@@ -4903,21 +4924,44 @@ function gaRead(g, w, h, t, D) {   // the copier lands on the start sign, then c
     : dn ? 'At the end of the gene the copier lets go. The messenger holds just this one gene, from just after the start sign to the <b>stop</b> codon. Other genes are copied separately, when the cell needs their proteins.'
     : 'It slides along <b>only this gene</b>, copying its letters onto a short <b>messenger strand</b> (the DNA stays safe; in the messenger, T is written U). Under the top row, the bars group the gene into threes, starting at the <b>start codon</b> ATG.';
 }
-function gaBuild(g, w, h, t, D) {   // a ribosome reads three letters at a time and strings the matching amino acids into a chain, then the chain folds
-  var S = GA.seq, p = GA.g.prot || '', at = GA.g.at, L = p.length, run = D - 2.2, i = Math.min(L, Math.floor(t / run * (L + 1))), done = t > run, st = 14, y = h * 0.7;
-  var rx0 = w * 0.55, cam = i * 3 * st, x0 = rx0 - cam - st;
-  for (var k = -6; k < (L + 1) * 3 + 6; k++) { var x = x0 + k * st; if (x < -20 || x > w + 20) continue; var b = S[at + k]; if (b) gaBase(g, x, y, b === 'T' ? 'U' : b, 12, done ? 0.4 : 0.9); }
-  var fold = done ? Math.min(1, (t - run) / 1.6) : 0, cxF = w * 0.5, cyF = h * 0.36;
-  for (var j = 0; j < Math.min(i, L); j++) { var back = i - 1 - j, bx = rx0 - 6 - back * 9, by = y - 46 - Math.sin(back * 0.45) * 14 - back * 1.2;
-    var an = j * 2.39996, rr = 8 * Math.sqrt(j + 1), fx = cxF + Math.cos(an) * rr, fy = cyF + Math.sin(an) * rr * 0.8, px = bx + (fx - bx) * fold, py = by + (fy - by) * fold;
-    g.fillStyle = aaCol(p[j]); g.beginPath(); g.arc(px, py, 5.2, 0, 6.283); g.fill(); }
+function gaBuild(g, w, h, t, D) {   // a ribosome reads three letters at a time and strings the matching amino acids into a chain; then the chain folds and goes to work
+  var S = GA.seq, p = GA.g.prot || '', at = GA.g.at, L = p.length, run = D - 6.5, i = Math.min(L, Math.floor(t / run * (L + 1))), done = t > run, st = 14, y = h * 0.74;
+  var rx0 = w * 0.55, cam = i * 3 * st, x0 = rx0 - cam - st, ft = done ? t - run : 0;
+  var mo = Math.max(0, 1 - ft / 1.2);   // the messenger fades away once the chain is free
+  for (var k = -6; k < (L + 1) * 3 + 6; k++) { var x = x0 + k * st; if (x < -20 || x > w + 20) continue; var b = S[at + k]; if (b) gaBase(g, x, y, b === 'T' ? 'U' : b, 12, done ? 0.5 * mo : 0.9); }
+  // where each bead ends up: oily ones fill the middle (away from water), charged and water-loving ones the outside
+  if (!GA.fold || GA.fold.L !== L) { var oil = [], rest = []; for (var q = 0; q < L; q++) ('AVLIMFWC'.indexOf(p[q]) >= 0 ? oil : rest).push(q); var order = oil.concat(rest), slot = new Array(L);
+    order.forEach(function (q, n) { slot[q] = n; }); GA.fold = { L: L, slot: slot }; }
+  var cxF = w * 0.5, cyF = h * 0.4, R1 = 7.2, collapse = Math.min(1, ft / 1.6), ease = collapse * collapse * (3 - 2 * collapse);
+  var isPump = /^T_/.test((GA.g.func !== null && E.FUNCS[GA.g.func] || {}).id || ''), isEnz = !!GA.g.enz || /^(E_|ENZ|DIGEST|FIX)/.test((GA.g.func !== null && E.FUNCS[GA.g.func] || {}).id || '');
+  var job = Math.max(0, ft - 2.4), blobR = R1 * Math.sqrt(L) + 6;
+  if (job > 0 && isPump) { g.fillStyle = 'rgba(216,208,160,.16)'; g.fillRect(0, cyF - 16, w, 32); g.strokeStyle = 'rgba(216,208,160,.45)'; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(0, cyF - 16); g.lineTo(w, cyF - 16); g.moveTo(0, cyF + 16); g.lineTo(w, cyF + 16); g.stroke(); g.setLineDash([]);
+    gaLabel(g, 'cell membrane', 70, cyF - 22, '#d8d0a0', 11); gaLabel(g, 'outside', w - 60, cyF - 30, '#9fb7bd', 11); gaLabel(g, 'inside the cell', w - 70, cyF + 40, '#9fb7bd', 11); }
+  if (ft > 1.2) { var sa = Math.min(1, (ft - 1.2) / 1); g.fillStyle = 'rgba(127,227,200,' + (0.10 * sa) + ')'; g.strokeStyle = 'rgba(127,227,200,' + (0.55 * sa) + ')'; g.lineWidth = 2; g.beginPath();
+    for (var u = 0; u <= 40; u++) { var an0 = u / 40 * 6.283, wob = 1 + 0.06 * Math.sin(an0 * 3 + 1) + 0.04 * Math.sin(an0 * 5), notch = isEnz && Math.abs(Math.atan2(Math.sin(an0 + 0.6), Math.cos(an0 + 0.6))) < 0.45 ? 0.72 : 1;
+      var xx = cxF + Math.cos(an0) * blobR * wob * notch, yy = cyF + Math.sin(an0) * blobR * 0.86 * wob * notch; u ? g.lineTo(xx, yy) : g.moveTo(xx, yy); } g.closePath(); g.fill(); g.stroke(); }
+  for (var j2 = 0; j2 < Math.min(i, L); j2++) { var back = i - 1 - j2, bx = rx0 - 6 - back * 9, by = y - 46 - Math.sin(back * 0.45) * 14 - back * 1.2;
+    var n2 = GA.fold.slot[j2], an = n2 * 2.39996, rr = R1 * Math.sqrt(n2 + 0.5), fx = cxF + Math.cos(an) * rr, fy = cyF + Math.sin(an) * rr * 0.86;
+    var px = bx + (fx - bx) * ease, py = by + (fy - by) * ease; g.fillStyle = aaCol(p[j2]); g.beginPath(); g.arc(px, py, 5.2, 0, 6.283); g.fill();
+    if (j2 && collapse < 1) { var pb = j2 - 1, back2 = i - 1 - pb, bx2 = rx0 - 6 - back2 * 9, by2 = y - 46 - Math.sin(back2 * 0.45) * 14 - back2 * 1.2, n3 = GA.fold.slot[pb], an3 = n3 * 2.39996, rr3 = R1 * Math.sqrt(n3 + 0.5);
+      g.strokeStyle = 'rgba(207,232,240,' + (0.35 * (1 - collapse)) + ')'; g.lineWidth = 1; g.beginPath(); g.moveTo(bx2 + (cxF + Math.cos(an3) * rr3 - bx2) * ease, by2 + (cyF + Math.sin(an3) * rr3 * 0.86 - by2) * ease); g.lineTo(px, py); g.stroke(); } }
+  if (job > 0) { var ph = (job * 0.55) % 1;   // the part at work
+    if (isPump) { var cargo = '#ffb36b'; [0, 0.5].forEach(function (o) { var f = (ph + o) % 1, yy = cyF - 70 + f * 140, al = f < 0.1 ? f * 10 : f > 0.9 ? (1 - f) * 10 : 1; g.globalAlpha = al; g.fillStyle = cargo; g.beginPath(); g.arc(cxF + Math.sin(f * 6) * 3, yy, 6, 0, 6.283); g.fill(); g.globalAlpha = 1; }); }
+    else if (isEnz) { var px2 = cxF + Math.cos(-0.6) * (blobR + 40 - Math.min(1, ph * 2.5) * 40), py2 = cyF + Math.sin(-0.6) * (blobR + 40 - Math.min(1, ph * 2.5) * 40) * 0.86;
+      if (ph < 0.55) { g.fillStyle = '#9fd0ff'; g.beginPath(); g.arc(px2, py2, 6, 0, 6.283); g.fill(); } else { var f2 = (ph - 0.55) / 0.45; g.fillStyle = '#ffd27a'; g.globalAlpha = 1 - f2; g.beginPath(); g.arc(cxF + Math.cos(-0.6) * (blobR * 0.6 + f2 * 60), cyF + Math.sin(-0.6) * (blobR * 0.6 + f2 * 60) * 0.86, 6, 0, 6.283); g.fill(); g.globalAlpha = 1; }
+      if (ph > 0.5 && ph < 0.6) { g.strokeStyle = 'rgba(255,240,170,.9)'; g.lineWidth = 2; g.beginPath(); g.arc(cxF + Math.cos(-0.6) * blobR * 0.7, cyF + Math.sin(-0.6) * blobR * 0.6, 12, 0, 6.283); g.stroke(); } }
+    else { gaGlow(g, cxF, cyF, blobR + 18, blobR + 14, 'rgba(127,227,200,A)', 0.18 + 0.12 * Math.sin(job * 3)); } }
   if (!done) { var rx = rx0 + st, ry = y - 6; g.fillStyle = 'rgba(200,170,240,.28)'; g.beginPath(); g.ellipse(rx, ry + 6, 40, 18, 0, 0, 6.283); g.fill(); g.beginPath(); g.ellipse(rx, ry - 22, 28, 14, 0, 0, 6.283); g.fill();
     g.strokeStyle = 'rgba(214,190,250,.8)'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(rx, ry + 6, 40, 18, 0, 0, 6.283); g.stroke(); gaLabel(g, 'ribosome', rx, y + 38, '#d6befa');
-    var cod = S.substr(at + i * 3, 3).replace(/T/g, 'U'), aa = i < L ? p[i] : '*'; if (i <= L) gaLabel(g, cod + '  →  ' + (aa === '*' ? 'STOP' : aa + ' · ' + AANAME[aa]), rx, y + 60, aa === '*' ? '#ffb4a8' : '#fff', 14); }
-  else gaLabel(g, GA.name + (fold >= 1 ? ' · ' + L + ' amino acids' : ''), cxF, cyF + 10 * Math.sqrt(L) + 26, '#ffd27a', 13);
+    var cod = S.substr(at + i * 3, 3).replace(/T/g, 'U'), aa = i < L ? p[i] : '*'; if (i <= L) gaLabel(g, cod + '  →  ' + (aa === '*' ? 'STOP' : aa + ' · ' + AANAME[aa]) + (i === 0 ? '  (start)' : ''), rx, y + 60, aa === '*' ? '#ffb4a8' : '#fff', 14); }
+  else gaLabel(g, GA.name + ' · ' + L + ' amino acids', cxF, cyF + blobR + (isPump ? 46 : 26), '#ffd27a', 13);
   var key = [['#e7c46a', 'oily'], ['#8fd0c0', 'water-loving'], ['#6ea2ee', 'positive'], ['#ee6e62', 'negative']]; key.forEach(function (q, n) { g.fillStyle = q[0]; g.beginPath(); g.arc(18 + n * 100, 18, 5, 0, 6.283); g.fill(); g.font = '11px system-ui'; g.textAlign = 'left'; g.fillStyle = '#9fb7bd'; g.fillText(q[1], 28 + n * 100, 22); });
-  return !done ? 'The <b>ribosome</b> reads the messenger <b>three letters at a time</b>. Each three-letter word (a <b>codon</b>) means one of 20 amino acids, and the matching one is added to a growing chain. Amino acid ' + Math.min(i + 1, L) + ' of ' + L + '.'
-    : 'At the <b>stop</b> codon the chain is let go. It <b>folds</b> into a shape set by its oily and charged amino acids, and that shape is the working part: here, the cell\u2019s <b>' + esc(GA.name.toLowerCase()) + '</b>.';
+  if (!done) return 'The <b>ribosome</b> reads the messenger <b>three letters at a time</b>. Each three-letter word (a <b>codon</b>) means one of 20 amino acids, and the matching one is added to a growing chain. Amino acid ' + Math.min(i + 1, L) + ' of ' + L + '.';
+  if (ft < 1.6) return 'At the <b>stop</b> codon the chain is let go, and it <b>folds</b>. The <b>oily</b> (yellow) amino acids crowd into the middle, away from the water, and the water-loving and charged ones stay on the outside. This happens by itself.';
+  if (ft < 2.4) return 'The folded chain has a <b>surface</b> and a shape. The order of its amino acids, set by the gene, decides that shape.';
+  return isPump ? 'The shape is the job: this protein sits <b>across the cell membrane</b> and lets its cargo through, from outside to inside. Change the letters and you change the shape, and how well it works.'
+    : isEnz ? 'The shape is the job: a <b>pocket</b> on its surface catches one kind of molecule (blue), changes it, and lets the new one go (gold). That is chemistry the cell couldn\u2019t do without it.'
+    : 'The shape is the job: this one becomes the cell\u2019s <b>' + esc(GA.name.toLowerCase()) + '</b>. Change the letters and you change the shape, and how well it works.';
 }
 function gaPair(g, w, h, t, mid, k0, n, opts) {   // the double strand unzipping from the left, with new letters snapping onto each side
   var S = GA.seq, st = Math.min(22, (w - 60) / n), x0 = (w - n * st) / 2 + st / 2, zip = (t / (opts.zipT || 5)) * (n + 6), sep = opts.sep || 0;
