@@ -1,6 +1,6 @@
 # Cut-over plan: sandbox (engine v3.2) → the live site, Pond 6 → archive, Pond 7 begins
 
-Written Dec 17, 2026. Status: plan only, nothing changed on the live site.
+Written Dec 17, 2026. Status (Dec 17, 11 am): everything prepared and on the preview address; the switch is tonight. Pond 6 died out around year 216 (iron-rich vent, see TODO-next.md), so the archive tells that story.
 
 ## The idea in one paragraph
 Pond 6 (engine v3.1, Year 213 on Dec 17) is stopped at a planned moment and kept as an archive: its final save, its seed, its last day, its full story pages and a way to open it again. A new official pond, Pond 7, starts on engine v3.2 (real weather plus everything built in the sandbox). Nothing from Pond 6 is deleted. The switch is done in one sitting, after the whole new site has been checked at the preview address.
@@ -72,3 +72,15 @@ v3.2 runs about 2–4% slower than v3.1 outside storms and about 3% slower durin
 - Watch the first 24 hours (the publisher already checks the element and energy ledger every run).
 - The sandbox stays for the next round of experiments (it can move to v3.3 later).
 - Ideas parked: sound (off), DNA compare with closest relative, era wording.
+
+## Tonight's switch (what actually happens)
+Prepared: `/home/claude/build-main32.sh live` builds and pushes the whole v3.2 site (watch, home, /v3.1/, /ponds/ function, docs, sitemap, publish-local.ps1 set to Pond 7, publish-live.js reading Pond 6 with v3.1). `Documents\evolution-sim\saves-pond7` already exists on tiny (with a README).
+On tiny (Michael), about 10 minutes:
+1. In Task Scheduler, right-click the Primordial Pond publish task → **Disable**.
+2. Close the Pond 6 tab (it is an empty pond now; its saves folder stays as the archive — don't delete it).
+3. Tell Claude "go": Claude pushes the live build (about 2 minutes for Cloudflare and GitHub Pages).
+4. Open **https://mikewday.github.io/evolution-sim/watch/?pond=7** in a new tab and pin it.
+5. **Folder…** → choose `Documents\evolution-sim\saves-pond7` → Allow (choose "Allow on every visit" if offered).
+6. **Start a new world**, seed **20261217**, start. Set **Speed: Max**.
+7. Wait one save (5 minutes), then Task Scheduler → the publish task → **Enable**, then **Run**.
+8. Claude checks the watch page, home page, /ponds/, /ponds/6/ and /ponds/7/.
