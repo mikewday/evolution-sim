@@ -1,0 +1,24 @@
+{
+ "name": "Pond 7",
+ "file": "pond7.evo",
+ "seed": 20261217,
+ "saved": 1797527056779,
+ "published": 1797527203008,
+ "t": 9651000,
+ "year": 4,
+ "day": 4,
+ "pop": 254,
+ "strains": 160,
+ "fp": "600744e6",
+ "species": 2,
+ "topSp": "Hydrogenovora stratosa sentiens",
+ "topSpd": "a mat-forming, sensing hydrogen eater",
+ "topShare": 99,
+ "era": "The age of scavengers",
+ "eraSince": 3,
+ "hw": {
+  "cpu": "Intel N100",
+  "threads": 4,
+  "ramGB": 16
+ }
+}
