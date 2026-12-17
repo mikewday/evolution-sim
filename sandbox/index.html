@@ -205,6 +205,10 @@
     #cell { width:min(350px,46%); }
   }
   #soundBtn.on { border-color:var(--acc); color:var(--acc); }
+  /* sideways phones: messages sit at the bottom of the pond, the Now line stops short of the tiles, the readings panel is a small version on the rock */
+  @media (max-height:520px) { #toast { top:auto; bottom:8px; max-width:min(440px, calc(100% - 220px)); font-size:12px; white-space:normal; text-align:center; }
+    #nowLine { max-width:calc(100% - 330px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px; padding:3px 9px; top:6px; left:6px; } }
+  #readout.sm { width:176px; font-size:10px; line-height:1.3; padding:6px 8px; } #readout.sm h6 { font-size:9.5px; } #readout.sm .rw { grid-template-columns:52px 1fr auto; gap:4px; } #readout.sm .nt { font-size:9.5px; } #readout.sm .sec + .sec { margin-top:5px; padding-top:4px; }
   @media (max-height:520px) and (max-width:760px) { #soundBtn .sl { display:none; } footer { gap:3px; padding:3px 5px; } footer button { font-size:11px; padding:3px 6px; } }
   #portraitBlock { display:none; position:fixed; inset:0; z-index:9999; background:#071014; color:#dff3ee; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:30px; gap:14px; }
   #portraitBlock .ic { font-size:64px; color:var(--acc); animation:pbTurn 2.4s ease-in-out infinite; }
@@ -591,7 +595,7 @@ var EvoSim = (function () {
   function log(S, msg, kind, x, y) {
     if (/ take over — /.test(msg)) { S.eraDayAt = S.t + 5 * DAY; S.eraDayMsg = msg.split(' take over')[0]; }   // a new era: catch an ordinary day in it five pond days later
     var e = { t: S.t, msg: msg, kind: kind || 'info' };
-    if (x === undefined && S._cur && kind === 'first') { x = S._cur.x; y = S._cur.y; }
+    if (x === undefined && S._cur && kind === 'first') { x = S._cur.x; y = S._cur.y; e.id = S._cur.id; }   // v3.2: the colony it happened to, so the viewer can mark it as it moves
     if (x !== undefined) { e.x = Math.round(x * 1000) / 1000; e.y = Math.round(y * 1000) / 1000; }
     if (S.lifeSeeded && (kind === 'first' || kind === 'event' || kind === 'form' || kind === 'earth')) { var wy = whyText(S); if (wy) e.why = wy; }
     S.events.push(e); if (S.events.length > 400) S.events.shift();
@@ -4020,7 +4024,7 @@ function drawReadout(force) {
   var el = document.getElementById('readout'); if (!el) return;
   if (!F || !showReadings || CV.on) { el.style.display = 'none'; return; }
   var now = Date.now(); if (!force && now - rdLast < 400) return; rdLast = now;
-  var narrow = VIEWW < 700 || layout.wh < 430, h = '';
+  var side = innerHeight <= 520 && VIEWW >= 600, narrow = !side && (VIEWW < 700 || layout.wh < 430), h = '';   // a phone held sideways gets the small rock panel, not the bar
   var here = hereK >= 0 && now - hereAt < 30000;   // stays until the pointer leaves the water or the pond
   if (here) { var k = hereK, j = Math.floor(k / NX);
     h += '<div class="sec"><h6>Here · ' + ((j + 0.5) * E.DX * 100).toFixed(0) + ' cm deep</h6><div class="grid2">';
@@ -4054,9 +4058,9 @@ function drawReadout(force) {
     el.style.bottom = (vq && vq.height && vq.top > st.top + st.height / 2 ? Math.round(st.bottom - vq.top + 6) : 6) + 'px';
     // on a small screen the panels are see-through: keep the bar out of sight while one is open
     el.style.visibility = ['cell', 'formsBox', 'histBox', 'side', 'treeBox', 'lifeMenu', 'views'].some(function (id) { var e = document.getElementById(id); return e && e.offsetParent && e.getBoundingClientRect().height > 0; }) ? 'hidden' : ''; return; }
-  el.className = ''; el.style.bottom = ''; el.style.visibility = '';
+  el.className = side ? 'sm' : ''; el.style.bottom = ''; el.style.visibility = '';
   // sit on rock: whichever side of the view has rock behind the panel
-  var bw = 256, bh = el.offsetHeight || 220, y0 = layout.wy + Math.max(10, (layout.wh - bh) * 0.55);
+  var bw = side ? 176 : 256, bh = el.offsetHeight || 220, y0 = layout.wy + Math.max(10, (layout.wh - bh) * 0.55);
   var L = rockShare(10, y0, bw, bh), R = rockShare(VIEWW - bw - 10, y0, bw, bh);
   // never cover an open window (colony panel, life forms, moments, ledger, tree, legend): use the free side, or step aside
   var sr = stageEl.getBoundingClientRect(), busy = ['cell', 'formsBox', 'moments', 'histBox', 'nowLine', 'side', 'treeBox', 'legend', 'views', 'lifeMenu', 'vitals', 'mini', 'spLeg', 'replayFeed'].map(function (id) { var e = document.getElementById(id); if (!e || !e.offsetParent) return null; var q = e.getBoundingClientRect(); return q.width && q.height ? q : null; }).filter(Boolean);
@@ -4122,11 +4126,11 @@ function lookLens(sx, wy, sy, now) {
     var hasClip = !!momentFor(pin.e), act2 = hasClip ? 'replay this moment' : 'read what happened here';
     if (touchLook) { var fp = Math.min(1, (now - hlPin.since) / DWELL_MS); ctx.save(); ctx.strokeStyle = fp >= 1 ? '#ffd27a' : 'rgba(255,224,130,.55)'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(mx, my, LENS_R + 5, -Math.PI / 2, -Math.PI / 2 + fp * 6.283); ctx.stroke(); ctx.restore(); }
-    var lead = !touchLook ? 'Click to ' + act2 : now - hlPin.since >= DWELL_MS ? 'Lift your finger to ' + act2 : 'Hold still on the pin…';
+    var lead = !touchLook ? 'Click to ' + act2 : now - hlPin.since >= DWELL_MS ? 'Lift your finger to ' + act2 : 'Hold still on the ring…';
     var room = VIEWW < 500 ? 0 : 60;
     lens(mx, my, sx, wy, sy, now, null, room ? lead + ': ' + pin.e.msg.slice(0, room) + (pin.e.msg.length > room ? '…' : '') : lead, '#ffd27a');
     var ox = mx + (pin.x - mx) * LENS_Z, oy = my + (pin.y - my) * LENS_Z, pc = /die-off/.test(pin.e.msg) ? '#ff6b6b' : pin.e.kind === 'first' ? '#ffd27a' : '#9fd0ff';   // the pin itself, magnified
-    ctx.save(); ctx.fillStyle = pc; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(ox, oy - 20); ctx.lineTo(ox + 12, oy - 2); ctx.lineTo(ox, oy + 14); ctx.lineTo(ox - 12, oy - 2); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.strokeStyle = pc; ctx.lineWidth = 3; if (pin.q === undefined) ctx.setLineDash([5, 6]); ctx.beginPath(); ctx.arc(ox, oy, pin.q === undefined ? 30 : 22, 0, 6.2832); ctx.stroke(); ctx.restore();
     return; }
   var tipT = !hl ? 'Picture held still — the pond keeps running' : !touchLook ? 'Click to look inside this colony' : now - hlSince >= DWELL_MS ? 'Lift your finger to open this colony' : 'Hold still on it for a second…';
   lens(mx, my, sx, wy, sy, now, hl, tipT, hl ? '#7fe0c8' : '#cfe');
@@ -4164,17 +4168,27 @@ function kinRings(sx, wy, sy) {
 }
 // Event pins: where recent firsts and die-offs happened (last 3 sim-days); click a pin to replay it
 var pinHits = [], hlPin = null;
-if (/[?&]pintest\b/.test(location.search)) window.__addPin = function (msg, x, y) { events.push({ t: F.t, x: x, y: y, kind: 'first', msg: msg }); };   // test pages only
+if (/[?&]pintest\b/.test(location.search)) window.__addPin = function (msg, x, y, onColony) { var e = { t: F.t, x: x, y: y, kind: 'first', msg: msg }; if (onColony && F.ids && F.ids.length) { var q = (F.ids.length / 2) | 0; e.id = F.ids[q]; e.x = F.cells[q * 19]; e.y = F.cells[q * 19 + 1]; } events.push(e); return e.id; };   // test pages only
 function pinAt(x, y, rad) { var best = null, bd = rad * rad; for (var i = 0; i < pinHits.length; i++) { var d = (pinHits[i].x - x) * (pinHits[i].x - x) + (pinHits[i].y - y) * (pinHits[i].y - y); if (d < bd) { bd = d; best = pinHits[i]; } } return best; }
 function momentFor(e) { return moments.find(function (mo) { return Math.abs(mo.tEvent - e.t) < 1 && mo.seed === curSeed && (!mo.live || mo.clip); }); }
-function openPin(e) { var mm = momentFor(e); if (mm) playMoment(mm); else toast(e.msg); }
+function openPin(e) { var mm = momentFor(e); if (mm) { playMoment(mm); return; } toast(e.msg); if (e.id !== undefined && F && F._idMap && F._idMap.has(e.id)) act().postMessage({ cmd: 'inspect', id: e.id, req: ++inspReq }); }
 function pinsDraw(sx, wy, sy, now) {
+  // v3.2: an event that happened to one colony is marked by a ring that stays on that colony as it moves; an event in a place (a die-off) by a faint circle there.
+  // Both fade over three pond days. Tap one to replay it, or to open that colony.
   pinHits = []; if (!events || !F) return;
-  ctx.save(); ctx.font = '10px system-ui, sans-serif';
-  for (var i = events.length - 1; i >= 0; i--) { var e = events[i]; if (F.t - e.t > 3 * E.DAY) break; if (e.x === undefined) continue;
-    var px = e.x * sx, py = wy + e.y * sy, c = /die-off/.test(e.msg) ? '#ff6b6b' : e.kind === 'first' ? '#ffd27a' : '#9fd0ff';
-    ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(px, py - 11); ctx.lineTo(px + 6.5, py - 3); ctx.lineTo(px, py + 5); ctx.lineTo(px - 6.5, py - 3); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.stroke(); pinHits.push({ x: px, y: py - 3, e: e }); }
+  var idx = null; if (F.ids) { if (F._idMap) idx = F._idMap; else { idx = F._idMap = new Map(); for (var q = 0; q < F.ids.length; q++) idx.set(F.ids[q], q); } }
+  ctx.save();
+  for (var i = events.length - 1; i >= 0; i--) { var e = events[i]; var age = F.t - e.t; if (age > 3 * E.DAY) break; if (e.x === undefined) continue;
+    var fade = 1 - age / (3 * E.DAY), c = /die-off/.test(e.msg) ? '255,107,107' : e.kind === 'first' ? '255,210,122' : '159,208,255';
+    var qi = e.id !== undefined && idx ? idx.get(e.id) : undefined;
+    if (qi !== undefined) { var px = F.cells[qi * 19] * sx, py = wy + F.cells[qi * 19 + 1] * sy, pulse = 0.5 + 0.5 * Math.sin(now / 420 + i), r0 = 9 + 2 * pulse;
+      ctx.lineWidth = 4.5; ctx.strokeStyle = 'rgba(0,0,0,' + (0.45 * (0.4 + 0.6 * fade)).toFixed(2) + ')'; ctx.beginPath(); ctx.arc(px, py, r0, 0, 6.2832); ctx.stroke();   // a dark edge so it shows over busy water
+      ctx.lineWidth = 2.2; ctx.strokeStyle = 'rgba(' + c + ',' + (0.45 + 0.55 * fade).toFixed(2) + ')'; ctx.beginPath(); ctx.arc(px, py, r0, 0, 6.2832); ctx.stroke();
+      ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(' + c + ',' + (0.25 * fade * (1 - pulse)).toFixed(2) + ')'; ctx.beginPath(); ctx.arc(px, py, r0 + 5 + 4 * pulse, 0, 6.2832); ctx.stroke();
+      pinHits.push({ x: px, y: py, e: e, q: qi }); }
+    else if (e.id === undefined) { var px2 = e.x * sx, py2 = wy + e.y * sy;
+      ctx.setLineDash([3, 4]); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(' + c + ',' + (0.2 + 0.5 * fade).toFixed(2) + ')'; ctx.beginPath(); ctx.arc(px2, py2, 16, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]);
+      pinHits.push({ x: px2, y: py2, e: e }); } }
   ctx.restore();
 }
 function stepCell(dir) {
@@ -4778,7 +4792,11 @@ function onInspect(m) {
   var bars = ''; d.F.forEach(function (v, i) { if (v > 0.03) bars += '<div class="bar" title="' + esc(FN[i].desc) + '"><span class="lab">' + esc(FN[i].name) + '</span><span class="trk"><i style="width:' + Math.min(100, v / 1.5 * 100) + '%"></i></span></div>'; });
   var CAN = { 'photosynthesis': 'makes food from sunlight (photosynthesis)', 'light pump': 'catches light with a pigment to power a pump', 'eats vent hydrogen': 'makes food from vent hydrogen', 'makes methane': 'makes methane for energy', 'eats dissolved organics': 'takes in dissolved organic food', 'feeds on dead organisms': 'feeds on dead cells', 'hunts other cells': 'hunts and swallows other cells' };
   var canTxt = main.map(function (k) { return CAN[k] || k; });
-  h += sec('life', 'How it lives', (canTxt.length ? it('What it can do', cap(andList(canTxt)) + '.') : it('What it can do', 'Not much: it is barely getting by.')) + (d.role ? it('What it\u2019s actually been doing', cap(esc(d.role).replace(', makes ', ' and makes ').replace(', gives off ', ' and gives off ')) + ' <span class="dimn">(counted by the simulation as it lives)</span>.') : '') + (d.topt !== undefined ? it('Comfortable at', 'About ' + d.topt.toFixed(0) + ' °C, set by how its proteins are built.') : '') + (function (b) { if (!b) return ''; var L = b.len * 1000, Ls = L >= 10 ? (L / 10).toFixed(1) + ' cm' : L >= 1 ? L.toFixed(1) + ' mm' : (L * 1000).toFixed(0) + ' µm';
+  // everything the "How it works" picture shows going in, split the way a biologist would: what it lives on, and what it builds its body from
+  var HP = howPlan(d), BUILD = { 'NH₃': 'ammonia (for nitrogen)', 'phosphate': 'phosphate (for DNA and energy carriers)', 'N₂': 'nitrogen gas from the air (for nitrogen)' };
+  var inFood = HP.ins.filter(function (k) { return !BUILD[k]; }), inBuild = HP.ins.filter(function (k) { return BUILD[k]; }).map(function (k) { return BUILD[k]; });
+  var takesTxt = (inFood.length ? 'For food and energy: ' + esc(andList(inFood)) + '.' : '') + (inBuild.length ? (inFood.length ? ' ' : '') + 'To build its body: ' + esc(andList(inBuild)) + '.' : '');
+  h += sec('life', 'How it lives', (canTxt.length ? it('What it can do', cap(andList(canTxt)) + '.') : it('What it can do', 'Not much: it is barely getting by.')) + (takesTxt ? it('What it takes in', takesTxt + ' <span class="dimn">(the arrows going in, in the picture above)</span>') : '') + (d.role ? it('What it\u2019s actually been doing', cap(esc(d.role).replace(', makes ', ' and makes ').replace(', gives off ', ' and gives off ')) + ' <span class="dimn">(counted by the simulation as it lives)</span>.') : '') + (d.topt !== undefined ? it('Comfortable at', 'About ' + d.topt.toFixed(0) + ' °C, set by how its proteins are built.') : '') + (function (b) { if (!b) return ''; var L = b.len * 1000, Ls = L >= 10 ? (L / 10).toFixed(1) + ' cm' : L >= 1 ? L.toFixed(1) + ' mm' : (L * 1000).toFixed(0) + ' µm';
     var kind = !b.D ? 'a single cell' : !b.multi ? 'a small clump of ' + b.cells + ' cells' : b.upright ? 'an upright frond of about ' + b.cells.toLocaleString() + ' cells' : 'a body of about ' + b.cells.toLocaleString() + ' cells' + (b.elong > 0.3 ? ', long and thin' : '');
     return it('Body', cap(kind) + ', about ' + Ls + ' long.') + (b.multi ? it('Body plan', Math.round(b.sf * 100) + '% of its cells are on the surface, where they catch light and food. A body lives about ' + (b.life / 86400).toFixed(1) + ' days.') : ''); })(d.body) + (d.symbiont ? it('A partner inside', 'It carries a captured partner cell (strain #' + d.symbiont.gid + ') living inside it' + (d.symbiont.abilities.length ? ', which adds: ' + esc(d.symbiont.abilities.join(', ').toLowerCase()) : '') + '.') : ''));
   h += sec('abil', 'What its proteins can do', bars);
