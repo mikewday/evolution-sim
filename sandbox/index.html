@@ -4949,7 +4949,7 @@ function gaOpen(x) {
 function gaClose() { var b = document.getElementById('ga'); if (b) b.style.display = 'none'; GA = null; }
 var GA_SC = [{ n: 'The big idea', d: 11 }, { n: 'Reading the gene', d: 9 }, { n: 'Building the protein', d: 0 }, { n: 'Copying the DNA', d: 10 }, { n: 'A copying slip', d: 13 }, { n: 'This gene\u2019s real story', d: 0 }];
 function gaDur(i) { if (i === 0) return 11; i -= 1; if (i === 0) return Math.min(20, 6 + ((GA.g.at - GA.pr) + (GA.g.prot || '').length * 3) * 0.045); if (i === 1) return Math.min(22, 9 + (GA.g.prot || '').length * 0.16); if (i === 4) return GA.hist ? 4 + 3.2 * Math.min(14, GA.hist.events.length + 1) : 6; return GA_SC[i + 1].d; }   // i was shifted by one above
-function gaGo(i) { GA.scene = i; GA.t = 0; GA.playing = true; var bk = document.getElementById('gaPrev'); if (bk) bk.style.display = i === 0 ? 'none' : '';   // nothing before scene 1 var pb = document.getElementById('gaPlay'); if (pb) pb.textContent = '❚❚ Pause'; document.getElementById('gaTabs').innerHTML = GA_SC.map(function (s, k) { return '<button data-k="' + k + '" class="' + (k === i ? 'on' : '') + '">' + (k + 1) + ' · ' + s.n + '</button>'; }).join('');
+function gaGo(i) { GA.scene = i; GA.t = 0; GA.playing = true; var bk = document.getElementById('gaPrev'); if (bk) bk.style.display = i === 0 ? 'none' : '';   /* nothing before scene 1 */ var pb = document.getElementById('gaPlay'); if (pb) pb.textContent = '❚❚ Pause'; document.getElementById('gaTabs').innerHTML = GA_SC.map(function (s, k) { return '<button data-k="' + k + '" class="' + (k === i ? 'on' : '') + '">' + (k + 1) + ' · ' + s.n + '</button>'; }).join('');
   document.querySelectorAll('#gaTabs button').forEach(function (b) { b.onclick = function () { gaGo(+b.dataset.k); }; }); }
 function gaTick(now) {
   if (!GA) return; var dt = Math.min(0.1, (now - GA.last) / 1000); GA.last = now; if (GA.playing) GA.t += dt;
@@ -5049,12 +5049,16 @@ function gaBuild(g, w, h, t, D) {   // a ribosome reads three letters at a time 
 function gaPair(g, w, h, t, mid, k0, n, opts) {   // the double strand unzipping from the left, with new letters snapping onto each side
   var S = GA.seq, st = Math.min(22, (w - 60) / n), x0 = (w - n * st) / 2 + st / 2, zip = (t / (opts.zipT || 5)) * (n + 6), sep = opts.sep || 0;
   for (var i = 0; i < n; i++) { var b = S[k0 + i], x = x0 + i * st, o = Math.max(0, Math.min(1, (zip - i) / 3)), gap = o * 34 + sep, newIn = Math.max(0, Math.min(1, (zip - i - 4) / 3));
-    var tb = b, nb = PAIR[b], wrong = opts.slip && i === opts.slip.idx && newIn > 0;
+    var tb = b, nb = PAIR[b], wrong = opts.slip && i === opts.slip.idx && newIn > 0;   // the slip lands in the lower copy's new strand, which reads like the top strand, so the codon change shows
     gaBase(g, x, mid - 9 - gap, tb, st * 0.62); gaBase(g, x, mid + 9 + gap, nb, st * 0.62, 0.85);
     if (newIn > 0) { var fly = (1 - newIn) * 40, nb2 = wrong ? opts.slip.bad : PAIR[tb];
-      gaBase(g, x + fly * 0.4, mid - 9 - gap + 18 + fly * (i % 2 ? 1 : -1) * 0.5, nb2, st * 0.62, newIn);
-      gaBase(g, x - fly * 0.4, mid + 9 + gap - 18 - fly * (i % 2 ? -1 : 1) * 0.5, tb, st * 0.62, newIn * 0.85);
-      if (wrong && newIn >= 1) { g.strokeStyle = '#ffd27a'; g.lineWidth = 2.5; g.strokeRect(x - st * 0.45, mid - 9 - gap + 18 - st * 0.45, st * 0.9, st * 0.9); gaGlow(g, x, mid - 9 - gap + 18, 26, 26, 'rgba(255,210,122,A)', 0.35 + 0.25 * Math.sin(t * 6)); } } }
+      gaBase(g, x + fly * 0.4, mid - 9 - gap + 18 + fly * (i % 2 ? 1 : -1) * 0.5, PAIR[tb], st * 0.62, newIn);
+      gaBase(g, x - fly * 0.4, mid + 9 + gap - 18 - fly * (i % 2 ? -1 : 1) * 0.5, wrong ? opts.slip.bad : tb, st * 0.62, newIn * 0.85);
+      if (wrong && newIn >= 1) { g.strokeStyle = '#ffd27a'; g.lineWidth = 2.5; g.strokeRect(x - st * 0.45, mid + 9 + gap - 18 - st * 0.45, st * 0.9, st * 0.9); gaGlow(g, x, mid + 9 + gap - 18, 26, 26, 'rgba(255,210,122,A)', 0.35 + 0.25 * Math.sin(t * 6)); } } }
+  if (opts.slip && opts.slip.c0 !== undefined && zip > opts.slip.idx + 8) {   // box the whole codon the slip changed, in the copy that carries it
+    var cx0 = x0 + opts.slip.c0 * st, cy = mid + 9 + 34 + sep - 18; g.strokeStyle = 'rgba(255,210,122,.85)'; g.lineWidth = 1.5; g.setLineDash([4, 3]); g.strokeRect(cx0 - st * 0.55, cy - st * 0.6, st * 3.1, st * 1.2); g.setLineDash([]);
+    gaLabel(g, 'the changed codon', cx0 + st, cy + 18 + st * 0.5 + 14, '#ffd27a', 11);
+    if (zip > n) { g.textAlign = 'right'; g.font = '11px system-ui'; g.fillStyle = '#9fb7bd'; g.fillText('copy 1', x0 - st, mid - 9 - 34 - sep + 13); g.fillStyle = '#ffd27a'; g.fillText('copy 2 (with the slip)', x0 - st, cy + 13); g.textAlign = 'center'; } }
   if (zip < n) gaLabel(g, 'unzipping', x0 + Math.max(0, zip) * st, mid - 52, '#7fe3c8', 11);
   return { x0: x0, st: st };
 }
@@ -5067,17 +5071,17 @@ function gaCopy(g, w, h, t, D) {
 }
 function gaSlip(g, w, h, t, D) {
   var sl = GA.slip; if (!sl) return 'This gene is too short to show an example slip.';
-  var k0 = GA.g.at + sl.i * 3 - 9, n = 21, idx = 9 + sl.k, mid = h * 0.34, bad = PAIR[sl.to[sl.k]];
-  var sh = Math.max(0, Math.min(1, (t - 4.5) / 1)), sc = 1 - 0.45 * sh;   // after the slip the DNA shrinks to the top, making room below
+  var k0 = GA.g.at + sl.i * 3 - 9, n = 21, idx = 9 + sl.k, mid = h * 0.34, bad = sl.to[sl.k];   // the new letter in the coding-side strand
+  var sh = Math.max(0, Math.min(1, (t - 4.5) / 1)), sc = 1 - (h < 320 ? 0.45 : 0.12) * sh;   // after the slip the DNA moves to the top (shrinking only on short screens), making room below
   g.save(); g.translate(w / 2, 6 * sh); g.scale(sc, sc); g.translate(-w / 2, -(mid - 60) * sh);
-  gaPair(g, w, h, Math.min(t, 5), mid, k0, n, { slip: { idx: idx, bad: bad }, zipT: 4 }); g.restore();
+  gaPair(g, w, h, Math.min(t, 5), mid, k0, n, { slip: { idx: idx, bad: bad, c0: 9 }, zipT: 4 }); g.restore();
   if (t > 4.5) { var y2 = h * 0.7, a = Math.min(1, (t - 4.5) / 1.2); g.globalAlpha = a;
     gaLabel(g, 'codon ' + sl.from.replace(/T/g, 'U') + '  →  ' + sl.to.replace(/T/g, 'U'), w * 0.3, y2 - 14, '#ffd27a', 14);
     gaLabel(g, AANAME[sl.a0] + '  →  ' + AANAME[sl.a1], w * 0.3, y2 + 10, '#fff', 14);
     [sl.a0, sl.a1].forEach(function (aa, q) { var cx = w * 0.66 + q * 120, wob = q ? Math.sin(t * 2) * 3 : 0; for (var j = 0; j < 14; j++) { var an = j * 2.39996, rr = 6 * Math.sqrt(j + 1) + (q && j > 7 ? 3 + wob : 0);
         g.fillStyle = j === 6 ? aaCol(aa) : 'rgba(207,232,240,.35)'; g.beginPath(); g.arc(cx + Math.cos(an) * rr, y2 - 18 + Math.sin(an) * rr * 0.8, j === 6 ? 6 : 4.5, 0, 6.283); g.fill(); }
       gaLabel(g, q ? 'after the slip' : 'before', cx, y2 + 30, q ? '#ffd27a' : '#9fb7bd', 11); }); g.globalAlpha = 1; }
-  return t < 4.5 ? 'Copying is very accurate, but not perfect. Once in a long while a <b>wrong letter</b> snaps in. That is a <b>mutation</b>.' : t < 8.5 ? 'The changed letter changes the codon, so a different amino acid goes into the protein: <b>' + AANAME[sl.a0] + '</b> becomes <b>' + AANAME[sl.a1] + '</b>. The fold, and how well the protein works, can shift a little.'
+  return t < 4.5 ? 'Copying is very accurate, but not perfect. Once in a long while a <b>wrong letter</b> snaps in. That is a <b>mutation</b>. This is a made-up example on this gene\u2019s real letters; scene 6 shows the changes it really went through.' : t < 8.5 ? 'The changed letter changes the codon, so a different amino acid goes into the protein: <b>' + AANAME[sl.a0] + '</b> becomes <b>' + AANAME[sl.a1] + '</b>. The fold, and how well the protein works, can shift a little.'
     : 'Most slips do nothing, or make the protein work worse, and those cells grow a little slower. Once in a while a slip makes it work <b>better</b>. Those cells grow faster, so their copies spread. Repeated over thousands of generations, that is <b>evolution</b>. Sometimes a whole gene is copied twice, and the spare copy is free to change into something new.';
 }
 function gaHist(g, w, h, t, D) {
