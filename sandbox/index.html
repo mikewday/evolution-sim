@@ -4991,10 +4991,12 @@ function gaCopy(g, w, h, t, D) {
 function gaSlip(g, w, h, t, D) {
   var sl = GA.slip; if (!sl) return 'This gene is too short to show an example slip.';
   var k0 = GA.g.at + sl.i * 3 - 9, n = 21, idx = 9 + sl.k, mid = h * 0.34, bad = PAIR[sl.to[sl.k]];
-  gaPair(g, w, h, Math.min(t, 5), mid, k0, n, { slip: { idx: idx, bad: bad }, zipT: 4 });
-  if (t > 4.5) { var y2 = h * 0.72, a = Math.min(1, (t - 4.5) / 1.2); g.globalAlpha = a;
-    gaLabel(g, 'codon ' + sl.from.replace(/T/g, 'U') + '  →  ' + sl.to.replace(/T/g, 'U'), w * 0.3, y2 - 30, '#ffd27a', 14);
-    gaLabel(g, AANAME[sl.a0] + '  →  ' + AANAME[sl.a1], w * 0.3, y2 - 8, '#fff', 14);
+  var sh = Math.max(0, Math.min(1, (t - 4.5) / 1)), sc = 1 - 0.45 * sh;   // after the slip the DNA shrinks to the top, making room below
+  g.save(); g.translate(w / 2, 6 * sh); g.scale(sc, sc); g.translate(-w / 2, -(mid - 60) * sh);
+  gaPair(g, w, h, Math.min(t, 5), mid, k0, n, { slip: { idx: idx, bad: bad }, zipT: 4 }); g.restore();
+  if (t > 4.5) { var y2 = h * 0.7, a = Math.min(1, (t - 4.5) / 1.2); g.globalAlpha = a;
+    gaLabel(g, 'codon ' + sl.from.replace(/T/g, 'U') + '  →  ' + sl.to.replace(/T/g, 'U'), w * 0.3, y2 - 14, '#ffd27a', 14);
+    gaLabel(g, AANAME[sl.a0] + '  →  ' + AANAME[sl.a1], w * 0.3, y2 + 10, '#fff', 14);
     [sl.a0, sl.a1].forEach(function (aa, q) { var cx = w * 0.66 + q * 120, wob = q ? Math.sin(t * 2) * 3 : 0; for (var j = 0; j < 14; j++) { var an = j * 2.39996, rr = 6 * Math.sqrt(j + 1) + (q && j > 7 ? 3 + wob : 0);
         g.fillStyle = j === 6 ? aaCol(aa) : 'rgba(207,232,240,.35)'; g.beginPath(); g.arc(cx + Math.cos(an) * rr, y2 - 18 + Math.sin(an) * rr * 0.8, j === 6 ? 6 : 4.5, 0, 6.283); g.fill(); }
       gaLabel(g, q ? 'after the slip' : 'before', cx, y2 + 30, q ? '#ffd27a' : '#9fb7bd', 11); }); g.globalAlpha = 1; }
