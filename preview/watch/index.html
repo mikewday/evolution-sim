@@ -1105,7 +1105,9 @@ var EvoSim = (function () {
 
     lifeStep(S);
     // v3.2: the last colony gone is a moment of its own (the hourly census that used to report it only runs while there is life)
-    if (S.lifeSeeded && !S.agents.length && !S.firsts.extinct) { S.firsts.extinct = 1; log(S, 'Life has gone extinct: the last colony has died. The water, the vents and the weather carry on.', 'first'); }
+    if (S.lifeSeeded && !S.agents.length) {
+      if (!S.census || S.census.pop) S.census = { pop: 0, genotypes: 0, biomass: 0, funcs: new Array(NF).fill(0) };   // the counts go to zero too (the census only runs while there is life)
+      if (!S.firsts.extinct) { S.firsts.extinct = 1; log(S, 'Life has gone extinct: the last colony has died. The water, the vents and the weather carry on.', 'first'); } }
 
     // Carbonate buffer: CO2 + H2O <=> H+ + HCO3-  (pKa 6.35), solved exactly each step
     var iC = IDX.CO2, iB = IDX.HCO3, KA = 4.47e-4, dHb = SPECIES[iB].Hf - SPECIES[iC].Hf - WATER.Hf;
@@ -5414,7 +5416,8 @@ function renderHistory(D) {
      dd = function (t) { return 'Year ' + fy(t) + ', day ' + (Math.floor((t % Y) / 86400) + 1); };
   var MS = mine().map(function (m) { return { t: m.tEvent, title: m.title, why: momentWhy(m), m: m, kind: /^Mass die-off/.test(m.title) ? 'd' : /take over/.test(m.title) ? 'o' : /boom/i.test(m.title) ? 'b' : 'f' }; }).sort(function (a, b) { return a.t - b.t; });
   // takeovers also come from the event log, for moments this device never saw
-  (liveEvents || events || []).forEach(function (e) { if (/take over/.test(e.msg) && !MS.some(function (x) { return Math.abs(x.t - e.t) < 3600; })) MS.push({ t: e.t, title: e.msg, why: e.why || '', kind: 'o' }); });
+  (liveEvents || events || []).forEach(function (e) { if (/take over/.test(e.msg) && !MS.some(function (x) { return Math.abs(x.t - e.t) < 3600; })) MS.push({ t: e.t, title: e.msg, why: e.why || '', kind: 'o' });
+    if (/^(Population crash|Life has gone extinct)/.test(e.msg) && !MS.some(function (x) { return x.title === e.msg; })) MS.push({ t: e.t, title: e.msg, why: e.why || '', kind: /^Life has/.test(e.msg) ? 'x' : 'd' }); });   // v3.2: the crash and the end
   MS.sort(function (a, b) { return a.t - b.t; });
   var FS = D.forms.filter(function (f) { return f.peak >= 8 && f.sp; }).map(function (f) { return { sig: f.sig, from: f.from, sp: f.sp, desc: f.spd || '', full: f.name, first: f.first, last: f.extinct ? f.last : END, peak: f.peak, n: f.n, ext: f.extinct, died: f.died, role: f.role }; });
   // population over time: daily rows, hourly history, and figures quoted in moments
@@ -5447,8 +5450,10 @@ function renderHistory(D) {
   var h = '<button class="hb" id="hMoms" style="float:right;margin:2px 8px 0 0">All moments (' + mine().length + ') →</button><h1>How life in this pond changed over ' + Math.floor(END / Y) + ' years</h1><div class="hk">' + [[ER.length, 'eras'], [FS.length, 'species'], [FS.filter(function (f) { return f.ext; }).length, 'extinct'], [MS.filter(function (m) { return m.kind === 'd'; }).length, 'die-offs']].map(function (a) { return '<div><b>' + a[0] + '</b><span>' + a[1] + '</span></div>'; }).join('') + '</div>';
   h += '<div class="htabs"><button class="hb on" data-ht="eras">Eras</button><button class="hb" data-ht="tree">Family tree</button><button class="hb" data-ht="lab">Lab data</button></div><div id="hTree" hidden></div><div id="hEras">';
   h += '<div class="hchart">' + svg + '</div><div class="note" style="margin:2px 2px 0">Colonies over time; shaded bands are eras. Tap a band to jump to it. ' + ((D.daily || []).length < 30 ? 'The chart sharpens as daily records build up.' : '') + '</div>';
+  var EXT = MS.filter(function (m) { return /^Life has gone extinct/.test(m.title); })[0], CR = MS.filter(function (m) { return /^Population crash/.test(m.title) && (!EXT || m.t <= EXT.t); }).pop();
+  if (EXT) h += '<div class="era" style="--c:#8a3b3b"><h3>The end of life</h3><div class="yrs">' + esc(dd(EXT.t)) + '</div><div>The last colony died in year ' + fy(EXT.t) + '.' + (CR ? ' The decline was flagged in year ' + fy(CR.t) + ': ' + esc(CR.title.replace(/^Population crash: /, '')) : '') + '</div><p class="note" style="margin-top:6px">Life began once, from the first colonies at the vent, and the pond has no way to start it again: it stays empty. The water, the vents and the weather carry on.</p></div>';
   h += ER.slice().reverse().map(function (e) { var dn = e.mom.filter(function (m) { return m.kind === 'd'; }).length;
-    return '<div class="era" id="hera' + e.i + '" style="--c:' + e.c + '"><h3>' + esc(e.name) + '</h3><div class="yrs">Years ' + fy(e.t0) + '–' + (e.i === ER.length - 1 ? 'now' : fy(e.t1)) + ' · ' + e.born.length + ' new species · ' + e.gone.length + ' died out · ' + dn + ' die-off' + (dn === 1 ? '' : 's') + '</div>'
+    return '<div class="era" id="hera' + e.i + '" style="--c:' + e.c + '"><h3>' + esc(e.name) + '</h3><div class="yrs">Years ' + fy(e.t0) + '–' + (e.i === ER.length - 1 ? (EXT ? fy(EXT.t) : 'now') : fy(e.t1)) + ' · ' + e.born.length + ' new species · ' + e.gone.length + ' died out · ' + dn + ' die-off' + (dn === 1 ? '' : 's') + '</div>'
       + '<div>' + (e.start ? 'Began ' + dd(e.t0).replace('Year', 'in year') + ', when ' + esc(e.name.replace('The age of ', '')) + ' passed half of all colonies.' : 'Life starts at the warm vent; everything later descends from these first colonies.') + (e.top[0] ? ' Led by <i>' + esc(e.top[0].sp) + '</i>, ' + esc(e.top[0].desc) + '.' : '') + '</div>'
       + '<div class="chips">' + e.top.map(chip).join('') + '</div><div class="row"><button class="hb play" data-hp="' + e.i + '">▶ ' + (e.typical ? 'Watch a typical day' : 'Watch a moment from this era') + '</button><button class="hb" data-hm="' + e.i + '">More detail ▾</button></div><div class="detail" hidden></div></div>'; }).join('');
   h += '<button class="hb" id="hAllB" style="margin-top:14px">All species ▾</button><div id="hAll" hidden></div></div>';
