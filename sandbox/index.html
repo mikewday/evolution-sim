@@ -4986,7 +4986,7 @@ function gaIdea(g, w, h, t, D) {   // the whole idea on one picture: recipe -> c
     g.globalAlpha = 1; }
   return t < 2.2 ? 'Think of DNA as a <b>cookbook</b>. Each <b>gene</b> is one recipe, written in four letters: A, C, G, T.'
     : t < 4.4 ? 'When the cell needs that recipe, it makes a <b>copy</b> of just that gene, so the cookbook itself stays safe.'
-    : t < 6.6 ? 'The copy is read <b>three letters at a time</b>. Each three-letter word (a codon) picks one of 20 building blocks, the <b>amino acids</b>, strung together like beads.'
+    : t < 6.6 ? 'The copy is read <b>three letters at a time</b>. Each three-letter word (a codon) stands for one of 20 building blocks, the <b>amino acids</b>, which get strung together like beads.'
     : 'The bead chain then <b>folds</b> into a shape, and the shape decides the job. This one becomes the cell\u2019s <b>' + esc(GA.name.toLowerCase()) + '</b>. The next scenes show each step.';
 }
 function gaRead(g, w, h, t, D) {   // the copier lands on the start sign, then copies only this gene (start sign excluded) up to its stop codon
@@ -5039,7 +5039,7 @@ function gaBuild(g, w, h, t, D) {   // a ribosome reads three letters at a time 
     var cod = S.substr(at + i * 3, 3).replace(/T/g, 'U'), aa = i < L ? p[i] : '*'; if (i <= L) gaLabel(g, cod + '  →  ' + (aa === '*' ? 'STOP' : aa + ' · ' + AANAME[aa]) + (i === 0 ? '  (start)' : ''), rx, y + 60, aa === '*' ? '#ffb4a8' : '#fff', 14); }
   else gaLabel(g, GA.name + ' · ' + L + ' amino acids', cxF, cyF + blobR + (isPump ? 46 : 26), '#ffd27a', 13);
   var key = [['#e7c46a', 'oily'], ['#8fd0c0', 'water-loving'], ['#6ea2ee', 'positive'], ['#ee6e62', 'negative']]; key.forEach(function (q, n) { g.fillStyle = q[0]; g.beginPath(); g.arc(18 + n * 100, 18, 5, 0, 6.283); g.fill(); g.font = '11px system-ui'; g.textAlign = 'left'; g.fillStyle = '#9fb7bd'; g.fillText(q[1], 28 + n * 100, 22); });
-  if (!done) return 'The <b>ribosome</b> reads the messenger <b>three letters at a time</b>. Each three-letter word (a <b>codon</b>) means one of 20 amino acids, and the matching one is added to a growing chain. Amino acid ' + Math.min(i + 1, L) + ' of ' + L + '.';
+  if (!done) return 'The <b>ribosome</b> reads the messenger <b>three letters at a time</b>. Each three-letter word (a <b>codon</b>) stands for one of 20 amino acids, and the matching one is added to a growing chain. Amino acid ' + Math.min(i + 1, L) + ' of ' + L + '.';
   if (ft < 1.6) return 'At the <b>stop</b> codon the chain is let go, and it <b>folds</b>. The <b>oily</b> (yellow) amino acids crowd into the middle, away from the water, and the water-loving and charged ones stay on the outside. This happens by itself.';
   if (ft < 2.4) return 'The folded chain has a <b>surface</b> and a shape. The order of its amino acids, set by the gene, decides that shape.';
   return isPump ? 'The shape is the job: this protein sits <b>across the cell membrane</b> and lets its cargo through, from outside to inside. Change the letters and you change the shape, and how well it works.'
