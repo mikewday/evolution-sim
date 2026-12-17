@@ -105,6 +105,24 @@
   #cell summary::before { content:'▸'; color:var(--acc); display:inline-block; width:14px; } #cell details[open] summary::before { content:'▾'; }
   #cell .secb { padding:6px 0 2px 14px; }
   #cell .dnaCap { margin-top:2px; font-size:11.5px; }
+  /* genome view (sandbox): the colony's DNA as a strip of genes; tap one to read it */
+  #gv { position:fixed; inset:0; z-index:45; background:#060d10; overflow-y:auto; display:none; padding:14px 16px 40px; }
+  #gv .in { max-width:1000px; margin:0 auto; }
+  #gv .top { display:flex; align-items:center; gap:10px; margin-bottom:4px; } #gv h3 { margin:0; font-size:17px; flex:1; } #gv .top button { flex:none; }
+  #gv .sub { color:var(--dim); font-size:12.5px; } #gv .intro { color:#bcd; font-size:13px; line-height:1.45; margin:8px 0 10px; max-width:760px; }
+  #gv canvas { position:static; width:100%; height:86px; display:block; cursor:pointer; border-radius:8px; background:#0a1418; }
+  #gv .key { display:flex; flex-wrap:wrap; gap:4px 14px; font-size:11.5px; color:var(--dim); margin:6px 0 10px; } #gv .key i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px; }
+  #gv .chips { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:12px; } #gv .chips button { font-size:12px; padding:4px 9px; min-height:0; border-left-width:4px; }
+  #gv .chips button.on { background:#1d3a3a; color:#fff; } #gv .chips small { color:#ffd27a; }
+  #gv .card { background:rgba(255,255,255,.035); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  #gv .card h4 { margin:0 0 4px; font-size:15px; } #gv .card .what { color:#bcd; font-size:13px; margin:2px 0 8px; line-height:1.45; }
+  #gv .lbl { font-size:12px; font-weight:600; color:#e2f1ee; margin:12px 0 4px; } #gv .lbl span { font-weight:400; color:var(--dim); }
+  #gv .read { display:flex; flex-wrap:wrap; gap:3px; font:12px ui-monospace, Menlo, Consolas, monospace; }
+  #gv .cod { display:flex; flex-direction:column; align-items:center; padding:2px 3px; border-radius:4px; background:rgba(255,255,255,.03); }
+  #gv .cod .aa { color:#fff; font-weight:700; font-size:11px; } #gv .cod.mark { background:rgba(255,210,122,.14); outline:1px solid rgba(255,210,122,.4); }
+  #gv .cod.stop { background:rgba(255,120,110,.14); } #gv .seg { padding:2px 4px; border-radius:4px; background:rgba(143,227,168,.12); align-self:flex-start; }
+  #gv .bA { color:#6ccf7e } #gv .bC { color:#6ea2ee } #gv .bG { color:#eab752 } #gv .bT { color:#ee6e62 }
+
   #cell .it { margin:0 0 9px; font-size:12.5px; line-height:1.4; color:#bfd3d2; } #cell .it b { display:block; font-size:12px; font-weight:600; color:#e2f1ee; margin-bottom:1px; } #cell .dimn { color:var(--dim); }
   #cell .close { min-height:32px; min-width:64px; }
   #ticker { display:flex; gap:8px; align-items:center; padding:5px 14px; font-size:13px; color:#cfe; border-bottom:1px solid var(--line); cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -4589,6 +4607,7 @@ function cvWire() {
   document.getElementById('cvSpin').onclick = function () { CV.auto = !CV.auto; };
   document.getElementById('cvLabels').onclick = function (e) { CV.labels = !CV.labels; e.target.textContent = CV.labels ? 'Hide labels' : 'Show labels'; };
   document.addEventListener('keydown', function (e) { if (CV.on && e.key === 'Escape') cvClose(); });
+  document.addEventListener('keydown', function (e) { if (GV && e.key === 'Escape') gvClose(); });
 }
 
 // ---- A quick tour for first-time visitors (also under "Tour") ----
@@ -4674,7 +4693,7 @@ function onInspect(m) {
   // A cleaner panel (sandbox): the picture, the DNA strip and three key facts first; everything else one tap away
   if (!d.sp) h += '<div class="spd">' + esc(main.join(' · ') || 'barely getting by') + '</div>';
   h += '<div id="howSlot"></div>';
-  h += '<canvas id="dna" title="Look closer at this DNA in the cell view" style="cursor:pointer"></canvas><div class="note dnaCap">DNA · ' + d.genes.length + ' genes · ' + d.genomeLength.toLocaleString() + ' letters <span style="color:var(--acc)">· tap to look closer</span></div>';
+  h += '<canvas id="dna" title="Look closer at this DNA in the cell view" style="cursor:pointer"></canvas><div class="note dnaCap">DNA · ' + d.genes.length + ' genes · ' + d.genomeLength.toLocaleString() + ' letters <span style="color:var(--acc)">· tap to read its genes</span></div>';
   h += '<div class="facts">' + fact('Size', (d.B / 0.005).toFixed(1) + '× newborn') + fact('Age', age < 48 ? age.toFixed(1) + ' h' : (age / 24).toFixed(1) + ' days') + fact('Where', d.att ? 'on the floor' : 'drifting / swimming') + '</div>';
   h += '<div class="cbtns"><button id="camBtn">' + (camOn ? 'Hide' : 'Show') + ' follow cam</button><button id="kinBtn">' + (kinOn ? 'Hide' : 'Show') + ' relatives</button><button id="cvBtn">Cell view</button></div>';
   var bars = ''; d.F.forEach(function (v, i) { if (v > 0.03) bars += '<div class="bar" title="' + esc(FN[i].desc) + '"><span class="lab">' + esc(FN[i].name) + '</span><span class="trk"><i style="width:' + Math.min(100, v / 1.5 * 100) + '%"></i></span></div>'; });
@@ -4698,13 +4717,14 @@ function onInspect(m) {
     if (g.reg) nm += ' <small style="color:var(--acc)">· ' + (g.reg.repress ? 'switches off' : 'switches on') + ' with ' + SWN[g.reg.sw] + '</small>';
     if (g.ctl && g.ctl.length) nm += ' <small style="color:#ffd38a">· controlled by ' + g.ctl.map(function (c) { return SWN[c.sw]; }).join(', ') + '</small>';
     gl += '<div><span>' + nm + '</span><span>' + g.len + ' amino acids · ' + Math.round(g.strength * 100) + '% on</span></div>'; });
-  h += sec('genes', 'Genes (' + d.genes.length + ')', gl + '</div><div class="note">DNA map above: each column is a stretch of letters (A green, C blue, G amber, T red); bright bands are genes.</div>');
+  h += sec('genes', 'Genes (' + d.genes.length + ')', '<div style="margin-bottom:6px"><button class="gvBtn">Open the DNA view</button></div>' + gl + '</div><div class="note">DNA map above: each column is a stretch of letters (A green, C blue, G amber, T red); bright bands are genes.</div>');
   box.innerHTML = h; box.style.display = 'block';
   howShow(box, d);
   document.getElementById('cellClose').onclick = closeCell;
   box.querySelectorAll('details').forEach(function (dt) { dt.addEventListener('toggle', function () { CELL_OPEN[dt.dataset.k] = dt.open; }); });
   document.getElementById('cvBtn').onclick = function () { cvOpen(d); };
-  document.getElementById('dna').onclick = function () { cvOpen(d); };
+  document.getElementById('dna').onclick = function () { gvOpen(d); };
+  box.querySelectorAll('.gvBtn').forEach(function (b) { b.onclick = function () { gvOpen(d); }; });
   var ab = document.getElementById('ancBtn'); if (ab) ab.onclick = function () { cvOpen(d); cvAncOpen(); ANC.autoplay = true; };
   document.getElementById('camBtn').onclick = function () { camOn = !camOn; this.textContent = (camOn ? 'Hide' : 'Show') + ' follow cam'; };
   document.getElementById('kinBtn').onclick = function () { kinOn = !kinOn; kinSet = null; this.textContent = (kinOn ? 'Hide' : 'Show') + ' relatives'; if (kinOn) act().postMessage({ cmd: 'kin', id: d.id }); };
@@ -4715,6 +4735,65 @@ function onInspect(m) {
   var seq = d.seq, per = Math.max(1, Math.ceil(seq.length / w)), cols = { A: [90, 200, 110], C: [80, 140, 230], G: [230, 180, 70], T: [230, 90, 80] };
   for (var px = 0; px < w; px++) { var b = seq[Math.min(seq.length - 1, px * per)] || 'A', cc = cols[b]; g2.fillStyle = 'rgba(' + cc.join(',') + ',0.55)'; g2.fillRect(px, 8, 1, hh - 16); }
   d.genes.forEach(function (gn) { var x0 = gn.at / per, x1 = (gn.at + gn.len * 3) / per; g2.fillStyle = gn.func !== null ? 'rgba(127,224,200,0.9)' : 'rgba(255,255,255,0.5)'; g2.fillRect(x0, 2, Math.max(1, x1 - x0), 5); g2.fillRect(x0, hh - 7, Math.max(1, x1 - x0), 5); });
+}
+
+
+// ---------- Genome view (sandbox) ----------
+var GV = null, GV_CAT = [['Food & energy', '#7fe0c8', /^(E_|ENZ|PIG|FIX|DIGEST|LUX)/], ['Pumps', '#6ea2ee', /^T_/], ['Moving & body', '#eab752', /^(FLAG|ADH|GLUE|ELONG|BODY|WALL|MEMB|PRED|HOST)/],
+  ['Sensing, switches & neurons', '#b98cf0', /^(SENSE|SW_|NEUR|SIG_MAKE)/], ['Defence & DNA care', '#ee6e62', /^(CRISPR|REPAIR|OXPROT|CONJ|COMP)/]];
+function gvCat(g) { var f = g.func !== null && E.FUNCS[g.func] ? E.FUNCS[g.func].id : null; if (!f) return ['No known job', 'rgba(255,255,255,.35)']; for (var i = 0; i < GV_CAT.length; i++) if (GV_CAT[i][2].test(f)) return GV_CAT[i]; return ['Other', '#9fb3b0']; }
+function gvName(g) { return g.enz && g.enz.name ? cap(g.enz.name) : g.func !== null ? E.FUNCS[g.func].name : 'No known job'; }
+function gvOpen(d) {
+  var box = document.getElementById('gv'); if (!box) { box = document.createElement('div'); box.id = 'gv'; document.body.appendChild(box); }
+  var genes = d.genes.map(function (g, i) { return { g: g, i: i }; }), own = genes.filter(function (x) { return x.g.at >= 0; }).sort(function (a, b) { return a.g.at - b.g.at; }), seen = {};
+  own.forEach(function (x) { var k = x.g.func; x.spare = k !== null && seen[k]; seen[k] = 1; });
+  GV = { d: d, own: own, partner: genes.filter(function (x) { return x.g.at < 0; }), sel: own.length ? own[0] : null };
+  box.style.display = 'block'; gvRender();
+}
+function gvClose() { var b = document.getElementById('gv'); if (b) b.style.display = 'none'; GV = null; }
+function gvRender() {
+  var box = document.getElementById('gv'), d = GV.d, sel = GV.sel;
+  var h = '<div class="in"><div class="top"><h3>' + (d.sp ? '<i>' + esc(d.sp.name) + '</i>' : 'Strain #' + d.gid) + ' · its DNA</h3><button id="gvX">Close</button></div>'
+    + '<div class="sub">' + d.genomeLength.toLocaleString() + ' letters · ' + d.genes.length + ' genes</div>'
+    + '<div class="intro">A cell\u2019s DNA is one long string of four letters: A, C, G and T. The coloured blocks are its <b>genes</b>, the stretches the cell reads to build proteins. The grey between them is DNA that isn\u2019t read. Tap a gene to read it.</div>'
+    + '<canvas id="gvStrip"></canvas><div class="key">' + GV_CAT.concat([['No known job', 'rgba(255,255,255,.35)']]).map(function (c) { return '<span><i style="background:' + c[1] + '"></i>' + c[0] + '</span>'; }).join('') + '</div><div class="chips">';
+  GV.own.forEach(function (x, n) { h += '<button data-n="' + n + '" class="' + (x === sel ? 'on' : '') + '" style="border-left-color:' + gvCat(x.g)[1] + '">' + (n + 1) + '. ' + esc(gvName(x.g)) + (x.spare ? ' <small>· spare copy</small>' : '') + '</button>'; });
+  h += '</div>';
+  if (GV.partner.length) h += '<div class="sub" style="margin:-4px 0 12px">Plus ' + GV.partner.length + ' gene' + (GV.partner.length > 1 ? 's' : '') + ' in the partner cell living inside it.</div>';
+  if (sel) h += gvCard(sel);
+  box.innerHTML = h + '</div>';
+  document.getElementById('gvX').onclick = gvClose;
+  box.querySelectorAll('.chips button').forEach(function (b) { b.onclick = function () { GV.sel = GV.own[+b.dataset.n]; gvRender(); }; });
+  gvDraw();
+}
+function gvDraw() {
+  var c = document.getElementById('gvStrip'); if (!c || !GV) return; var w = c.clientWidth, hh = c.clientHeight; c.width = w * dpr; c.height = hh * dpr; var g = c.getContext('2d'); g.scale(dpr, dpr);
+  var seq = GV.d.seq, L = seq.length, cols = { A: [90, 200, 110], C: [80, 140, 230], G: [230, 180, 70], T: [230, 90, 80] }, per = L / w;
+  for (var px = 0; px < w; px++) { var b = seq[Math.min(L - 1, Math.floor(px * per))] || 'A', cc = cols[b]; g.fillStyle = 'rgba(' + cc.join(',') + ',0.28)'; g.fillRect(px, 30, 1, 26); }
+  GV.own.forEach(function (x) { var g0 = x.g, x0 = g0.at / per, x1 = (g0.at + g0.len * 3 + 3) / per, on = x === GV.sel;
+    g.fillStyle = gvCat(g0)[1]; g.globalAlpha = on ? 1 : 0.75; g.fillRect(x0, 22, Math.max(2, x1 - x0), 42); g.globalAlpha = 1;
+    if (x.spare) { g.fillStyle = '#ffd27a'; g.fillRect(x0, 66, Math.max(2, x1 - x0), 3); }
+    if (on) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.strokeRect(x0 - 1, 20, Math.max(2, x1 - x0) + 2, 46); g.fillStyle = '#fff'; g.font = '11px system-ui'; var t = gvName(g0), tw = g.measureText(t).width; g.fillText(t, Math.max(2, Math.min(w - tw - 2, (x0 + x1) / 2 - tw / 2)), 14); } });
+  c.onclick = function (ev) { var r = c.getBoundingClientRect(), pos = (ev.clientX - r.left) * per, best = null, bd = 1e9;
+    GV.own.forEach(function (x) { var a = x.g.at, b2 = x.g.at + x.g.len * 3 + 3, dd = pos < a ? a - pos : pos > b2 ? pos - b2 : 0; if (dd < bd) { bd = dd; best = x; } }); if (best) { GV.sel = best; gvRender(); } };
+}
+function gvCard(x) {
+  var g = x.g, seq = GV.d.seq, f = g.func !== null ? E.FUNCS[g.func] : null, SWN = { light: 'light', food: 'food', o2: 'oxygen', hunger: 'hunger', signal: 'signals', nerve: 'its nerves', edge: 'its position', front: 'the head end', back: 'the tail end' };
+  var h = '<div class="card"><h4>' + esc(gvName(g)) + (x.spare ? ' <small style="color:#ffd27a;font-weight:400">· a spare copy of an earlier gene</small>' : '') + '</h4>';
+  h += '<div class="what">' + (f ? esc(cap(f.desc)) + '.' : 'Its protein doesn\u2019t match any known job, but the cell still makes it. Spare genes like this are raw material: a few mutations can turn one into something new.') + '</div>';
+  if (g.enz) h += '<div class="what"><b>Its reaction:</b> ' + esc(g.enz.text) + '</div>';
+  h += '<div class="what"><b>How much it\u2019s made:</b> ' + Math.round(g.strength * 100) + '% of full strength' + (g.reg ? ', and it ' + (g.reg.repress ? 'switches off' : 'switches on') + ' with ' + (SWN[g.reg.sw] || g.reg.sw) : '') + (g.ctl && g.ctl.length ? '. Controlled by ' + g.ctl.map(function (c) { return SWN[c.sw] || c.sw; }).join(' and ') : '') + '.</div>';
+  if (x.spare) h += '<div class="what" style="color:#ffe2a8">Gene duplication made this second copy. While the first copy keeps doing the job, this one is free to change.</div>';
+  // reading the gene: the start sign, the strength letters, the ribosome landing pad, then three letters per amino acid up to the stop
+  var st = g.at, pr = seq.lastIndexOf('TATAAT', st), rbs = seq.lastIndexOf('GGAGG', st), bases = function (t) { return t.split('').map(function (ch) { return '<span class="b' + ch + '">' + ch + '</span>'; }).join(''); };
+  h += '<div class="lbl">Reading the gene <span>· every three letters (a codon) stand for one amino acid</span></div><div class="read">';
+  if (pr >= 0 && st - pr <= 50) h += '<div class="seg" title="The promoter: a start-here sign that tells the cell to read this gene">' + bases(seq.substr(pr, 6)) + '<br><small>start sign</small></div><div class="seg" title="These six letters set how strongly the gene is read: more A means stronger">' + bases(seq.substr(pr + 6, 6)) + '<br><small>strength</small></div>';
+  if (rbs >= 0 && rbs > pr && st - rbs <= 20) h += '<div class="seg" title="Where the ribosome lands to start building the protein">' + bases(seq.substr(rbs, 5)) + '<br><small>landing pad</small></div>';
+  var p = g.prot || '';
+  for (var i = 0; i < p.length; i++) h += '<div class="cod' + (i === 0 ? ' mark' : '') + '" title="' + (i === 0 ? 'Start codon' : 'Amino acid ' + (i + 1)) + '">' + '<div>' + bases(seq.substr(st + i * 3, 3)) + '</div><span class="aa">' + p[i] + '</span></div>';
+  h += '<div class="cod stop" title="Stop codon: the protein ends here">' + '<div>' + bases(seq.substr(st + p.length * 3, 3)) + '</div><span class="aa">stop</span></div></div>';
+  h += '<div class="lbl">The protein it makes <span>· ' + p.length + ' amino acids, folded into a working part</span></div>' + cvProteinStrip(g) + '</div>';
+  return h;
 }
 
 // ---------- Saving & resuming ----------
