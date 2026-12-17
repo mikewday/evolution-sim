@@ -4894,9 +4894,15 @@ function gaIdea(g, w, h, t, D) {   // the whole idea on one picture: recipe -> c
   for (var k = 0; k < 4; k++) { var a = Math.max(0, Math.min(1, (t - k * 2.2) / 0.8)); if (!a) continue; g.globalAlpha = a; var x = xs[k];
     g.fillStyle = 'rgba(255,255,255,.04)'; g.strokeStyle = 'rgba(127,227,200,.25)'; g.lineWidth = 1; g.beginPath(); g.roundRect(x - bw / 2, cy - 62, bw, 124, 12); g.fill(); g.stroke();
     gaLabel(g, titles[k], x, cy - 76, '#e2f1ee', 13); gaLabel(g, subs[k], x, cy + 82, '#9fb7bd', 11);
-    if (k === 0) for (var i = 0; i < 9; i++) { gaBase(g, x - 4 * 13 + i * 13, cy - 10, S[at + i], 11); gaBase(g, x - 4 * 13 + i * 13, cy + 5, PAIR[S[at + i]], 11, 0.6); }
-    if (k === 1) for (var i2 = 0; i2 < 9; i2++) { var b = S[at + i2]; gaBase(g, x - 4 * 13 + i2 * 13, cy + Math.sin(i2 * 0.7 + t * 2) * 3, b === 'T' ? 'U' : b, 11); }
-    if (k === 2) { for (var i3 = 0; i3 < 3; i3++) { var cod = S.substr(at + i3 * 3, 3).replace(/T/g, 'U'); gaLabel(g, cod, x - 44 + i3 * 44, cy + 26, '#cfe8f0', 11); g.fillStyle = aaCol(p[i3]); g.beginPath(); g.arc(x - 44 + i3 * 44, cy - 8, 8, 0, 6.283); g.fill(); g.fillStyle = '#06141b'; g.font = 'bold 9px system-ui'; g.textAlign = 'center'; g.fillText(p[i3], x - 44 + i3 * 44, cy - 5); } }
+    if (k === 0) for (var i = 0; i < 9; i++) { gaBase(g, x - 4 * 14 + i * 14, cy - 10, S[at + i], 13); gaBase(g, x - 4 * 14 + i * 14, cy + 6, PAIR[S[at + i]], 13, 0.6); }
+    if (k === 1) { var gp = Math.max(0, Math.min(1, (t - 3.4) / 1.4)) * 9;   // the messenger's letters drift apart into groups of three
+      for (var i2 = 0; i2 < 9; i2++) { var b = S[at + i2], gx = x + (i2 - 4) * 14 + (Math.floor(i2 / 3) - 1) * gp; gaBase(g, gx, cy + Math.sin(i2 * 0.7 + t * 2) * 2, b === 'T' ? 'U' : b, 13); } }
+    if (k === 2) { var cw3 = Math.min(52, (bw - 16) / 3);   // each codon's three letters sit above the amino acid they pick
+      for (var i3 = 0; i3 < 3; i3++) { var c3 = x + (i3 - 1) * cw3, cod = S.substr(at + i3 * 3, 3).replace(/T/g, 'U'), bs = Math.min(13, cw3 / 3.4);
+        for (var q3 = 0; q3 < 3; q3++) gaBase(g, c3 + (q3 - 1) * (bs + 1.5), cy - 22, cod[q3], bs);
+        g.strokeStyle = 'rgba(207,232,240,.5)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(c3, cy - 12); g.lineTo(c3, cy + 2); g.lineTo(c3 - 3, cy - 2); g.moveTo(c3, cy + 2); g.lineTo(c3 + 3, cy - 2); g.stroke();
+        g.fillStyle = aaCol(p[i3]); g.beginPath(); g.arc(c3, cy + 14, 9, 0, 6.283); g.fill(); g.fillStyle = '#06141b'; g.font = 'bold 10px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p[i3], c3, cy + 14.5); g.textBaseline = 'alphabetic';
+        gaLabel(g, AANAME[p[i3]], c3, cy + 38, '#9fb7bd', 10); } }
     if (k === 3) { for (var j = 0; j < Math.min(24, p.length); j++) { var an = j * 2.39996, rr = 5.2 * Math.sqrt(j + 1); g.fillStyle = aaCol(p[j]); g.beginPath(); g.arc(x + Math.cos(an) * rr, cy + Math.sin(an) * rr * 0.85, 4.6, 0, 6.283); g.fill(); }
       g.strokeStyle = 'rgba(255,210,122,.6)'; g.lineWidth = 2; g.beginPath(); g.ellipse(x, cy, 34, 30, 0, 0, 6.283); g.stroke(); }
     if (k < 3) { g.strokeStyle = 'rgba(127,227,200,' + (0.7 * a) + ')'; g.lineWidth = 2; var ax = x + bw / 2 + 4, bx = xs[k + 1] - bw / 2 - 4; if (bx > ax + 6) { g.beginPath(); g.moveTo(ax, cy); g.lineTo(bx, cy); g.lineTo(bx - 6, cy - 5); g.moveTo(bx, cy); g.lineTo(bx - 6, cy + 5); g.stroke(); } }
