@@ -1104,6 +1104,8 @@ var EvoSim = (function () {
     }
 
     lifeStep(S);
+    // v3.2: the last colony gone is a moment of its own (the hourly census that used to report it only runs while there is life)
+    if (S.lifeSeeded && !S.agents.length && !S.firsts.extinct) { S.firsts.extinct = 1; log(S, 'Life has gone extinct: the last colony has died. The water, the vents and the weather carry on.', 'first'); }
 
     // Carbonate buffer: CO2 + H2O <=> H+ + HCO3-  (pKa 6.35), solved exactly each step
     var iC = IDX.CO2, iB = IDX.HCO3, KA = 4.47e-4, dHb = SPECIES[iB].Hf - SPECIES[iC].Hf - WATER.Hf;
@@ -2802,7 +2804,12 @@ var EvoSim = (function () {
       tops.sort(function (a, b) { return b[1] - a[1]; });
       var r3 = function (v) { return +(+v || 0).toPrecision(3); };
       S.daily.push([S.t, n, ng, r3(biomass), r3(envM.H2), r3(envM.O2), r3(envM.CH4), r3(envM.DOM), r3(envM.CO2), r3(envM.T), r3(envM.vent), tops.slice(0, 12)]);
-      if (S.daily.length > 6000) { var keep = S.daily.slice(3000), old = S.daily.slice(0, 3000).filter(function (x, i) { return i % 2 === 0; }); S.daily = old.concat(keep); } }
+      if (S.daily.length > 6000) { var keep = S.daily.slice(3000), old = S.daily.slice(0, 3000).filter(function (x, i) { return i % 2 === 0; }); S.daily = old.concat(keep); }
+      // v3.2: a slow crash (more than half the colonies gone within a pond year) is a moment too; a sudden one is already a mass die-off.
+      var pk = 0, pkT = S.t; for (var di = S.daily.length - 1; di >= 0 && S.daily[di][0] > S.t - YEAR; di--) if (S.daily[di][1] >= pk) { pk = S.daily[di][1]; pkT = S.daily[di][0]; }
+      if (pk >= 200 && n < 0.5 * pk && !S.firsts.crash) { S.firsts.crash = 1;
+        log(S, 'Population crash: colonies fell from ' + pk.toLocaleString() + ' to ' + n.toLocaleString() + ' over the past ' + Math.max(1, Math.round((S.t - pkT) / DAY)) + ' pond days. In the water now: iron ' + (envM.Fe * 1000).toPrecision(2) + ' µM, phosphate ' + (envM.PO4 * 1000).toPrecision(2) + ' µM, sulfide ' + (envM.H2S * 1000).toPrecision(2) + ' µM.', 'event'); }
+      else if (S.firsts.crash && n > 0.8 * pk) S.firsts.crash = 0; }
     for (f = 0; f < NF; f++) {
       var id = FUNCS[f].id;
       if (counts[f] >= 5 && FIRST_TEXT[id] && !S.firsts['fn_' + id]) { S.firsts['fn_' + id] = 1; log(S, FIRST_TEXT[id], 'first'); }

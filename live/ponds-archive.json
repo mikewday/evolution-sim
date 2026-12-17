@@ -98,14 +98,15 @@
    "saved": 1797505522168,
    "file": "pond6.evo",
    "pointer": "pond6.json",
-   "open": "/v3.1/?watch",
+   "open": "/v3.1/?load=/live/pond6-lastday.evo",
    "hw": {
     "cpu": "Intel N100",
     "threads": 4,
     "ramGB": 16
    },
-   "note": "Ended when Pond 7 began on engine v3.2 from the same seed, so the two ponds can be compared.",
-   "recreate": "Open the v3.1 engine page, choose Start a new world, enter seed 20261217. The same seed on the same engine grows the same pond (checked: a fresh run matched Pond 6 exactly at its first published day). Regrowing all of it takes about as long as it ran."
+   "note": "Life died out around year 216. In year 210 a new, iron-rich vent opened; dissolved iron built up and locked away the phosphate and sulfide cells need to grow, and the colonies slowly starved. Pond 7 grows from the same seed on the newer engine, so it meets the same vent.",
+   "recreate": "Open the v3.1 engine page, choose Start a new world, enter seed 20261217. The same seed on the same engine grows the same pond (checked: a fresh run matched Pond 6 exactly at its first published day). Regrowing all of it takes about as long as it ran.",
+   "openLabel": "Open its last full day (year 212)"
   }
  ]
 }
