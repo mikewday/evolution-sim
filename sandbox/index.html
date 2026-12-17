@@ -171,6 +171,19 @@
     #replayBar span { flex:1 1 100%; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; line-height:1.3; }
     #replayBar button { flex:1; min-height:38px; }
   }
+  /* sandbox: phones are used sideways with the full computer-style bar; upright phones are asked to turn */
+  @media (max-height:520px) {
+    footer { flex-wrap:nowrap; overflow-x:auto; gap:5px; }
+    footer #speedWrap, footer #viewWrap, footer #lifeWrap { display:flex; } footer #rewBtn { display:inline-block; } #moreBtn { display:none !important; }
+    footer button { font-size:12px; padding:4px 9px; white-space:nowrap; min-height:30px; }
+    #cell { width:min(350px,46%); }
+  }
+  @media (max-height:520px) and (max-width:760px) { footer { gap:3px; padding:3px 5px; } footer button { font-size:11px; padding:3px 6px; } }
+  #portraitBlock { display:none; position:fixed; inset:0; z-index:9999; background:#071014; color:#dff3ee; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:30px; gap:14px; }
+  #portraitBlock .ic { font-size:64px; color:var(--acc); animation:pbTurn 2.4s ease-in-out infinite; }
+  #portraitBlock b { font-size:20px; } #portraitBlock span { color:var(--dim); font-size:14px; max-width:300px; line-height:1.45; }
+  @keyframes pbTurn { 0%, 30% { transform:rotate(0); } 55%, 85% { transform:rotate(-90deg); } 100% { transform:rotate(0); } }
+  @media (orientation:portrait) and (max-width:700px) { #portraitBlock { display:flex; } }
   @media (max-height:520px) { #replayBar { flex-wrap:nowrap; padding:5px 10px; } #replayBar span { flex:1 1 auto; -webkit-line-clamp:1; } #replayBar button { flex:none; min-height:32px; } }
   #moments, #treeBox { position:absolute; right:0; top:0; bottom:0; width:min(420px,100%); background:var(--panel); border-left:1px solid var(--line); transform:translateX(105%); transition:transform .25s; overflow-y:auto; padding:12px 14px 24px; backdrop-filter:blur(6px); z-index:4; }
   #moments.open, #treeBox.open, #formsBox.open { transform:none; }
@@ -5470,7 +5483,7 @@ async function buildStartup() {
     var fbtn = document.createElement('button'); fbtn.textContent = dirHandle ? 'Change saves folder' : 'Choose saves folder';
     fbtn.onclick = async function () { if (await chooseFolder()) buildStartup(); };
     var t = document.createElement('div'); t.style.marginBottom = '8px';
-    t.textContent = dirHandle ? 'Saves folder: ' + folderLabel() + (folderOK === null ? ' — checked after you allow access' : '') + '. Saves every 5 minutes, plus a history save every 30 minutes.' : 'Choose Documents\\evolution-sim\\saves-' + LIVE_POND + ' (the official world) so the world is saved to your PC every 5 minutes.';
+    t.textContent = dirHandle ? 'Saves folder: ' + folderLabel() + (folderOK === null ? ' — checked after you allow access' : '') + '. Saves every 5 minutes, plus a history save every 30 minutes.' : 'Choose a new, empty folder for sandbox saves (for example Documents\\evolution-sim\\sandbox). Not your Pond 6 folder. This test world is then saved there every 5 minutes.';
     if (folderOK === false) t.style.color = 'var(--warn)';
     foot.appendChild(t); foot.appendChild(fbtn);
   } else foot.textContent = 'Saving to a folder needs Chrome or Edge opened from the file on your PC. Here, the world is saved in this browser only.';
@@ -5499,5 +5512,6 @@ requestAnimationFrame(draw);
 </script>
 <div id="tour"><div class="ring"></div><div class="tbox"><div class="ttxt"></div><div class="tbtn"><button class="tskip">Skip</button><button class="tnext">Next</button></div></div></div>
 <div id="cellView"><div class="cvMain"><canvas id="cvCanvas"></canvas><div id="cvAncBar" style="display:none"><div style="display:flex;gap:8px;align-items:center"><button id="cvPlay">▶ Play</button><input type="range" id="cvSlider" min="0" max="0" value="0" style="flex:1"><button id="cvNow">Now</button></div><div id="cvAncTxt"></div><canvas id="cvTicks" height="14"></canvas></div><div id="cvTop"><b id="cvTitle"></b><button id="cvBack" style="display:none">← Whole body</button><button id="cvAnc">Ancestry</button><button id="cvLabels">Hide labels</button><button id="cvSpin">Spin</button><button id="cvClose">✕ Close</button></div></div><div id="cvInfo"></div></div>
+<div id="portraitBlock"><div class="ic">▯</div><b>Turn your phone sideways</b><span>The pond is built for a wide screen. Hold your phone sideways to watch it and use all the controls.</span></div>
 </body>
 </html>
