@@ -4025,6 +4025,7 @@ document.addEventListener('click', function (ev) { var b = ev.target.closest && 
 // canvas coordinates → is this a patch of water (not sky, not rock or mud)?
 function isWater(x, y) { if (!F || y < layout.wy || y > layout.wy + layout.wh) return false; var i = Math.max(0, Math.min(NX - 1, Math.floor(x / W * NX))), j = Math.floor((y - layout.wy) / layout.wh * NY);
   return !F.floor || j <= F.floor[i]; }
+function rockAll(x0, y0, w, h) { var n = 0, r = 0; for (var a = 0; a <= 6; a++) for (var b = 0; b <= 6; b++) { var x = panX + x0 + w * a / 6, y = y0 - 3 + (h + 6) * b / 6; n++; if (y > layout.wy && !isWater(x, y)) r++; } return r / n; }   // like rockShare, but checks the edges too, with a little margin
 function rockShare(x0, y0, w, h) { var n = 0, r = 0; for (var a = 0; a < 5; a++) for (var b = 0; b < 6; b++) { var x = panX + x0 + w * (a + 0.5) / 5, y = y0 + h * (b + 0.5) / 6; n++; if (y > layout.wy && !isWater(x, y)) r++; } return r / n; }
 var VFLUX = { H2: 4e-4, CO2: 4e-4, H2S: 3e-4, Fe: 3e-4, PO4: 1e-5 }, VNAME = { NH3: 'Ammonia', H2: 'Hydrogen', CO2: 'CO₂', H2S: 'Sulfide', Fe: 'Iron', PO4: 'Phosphate', O2: 'Oxygen', CH4: 'Methane', DOM: 'Organics' };
 function rdF(v) { return v > 0 && v < 1e-6 ? 'trace' : fmt(v, 'mM'); }   // below a nanomolar it is effectively none
@@ -4073,11 +4074,15 @@ function drawReadout(force) {
   el.className = side ? 'sm t-' + eff : ''; el.style.bottom = ''; el.style.visibility = '';
   // sit on rock: whichever side of the view has rock behind the panel
   var bw = side ? 176 : 256, bh = el.offsetHeight || 220, y0 = side ? layout.wy + 6 : layout.wy + Math.max(10, (layout.wh - bh) * 0.55);
+  if (side) {   // sideways phone: slide down the left bank to the highest spot that is all rock, so the card never covers water
+    var yMax = layout.wy + layout.wh - bh - 4, bestY = y0, bestS = -1;
+    for (var yy = layout.wy + 4; yy <= yMax; yy += 6) { var sh = rockAll(10, yy, bw, bh); if (sh > bestS + 0.005) { bestS = sh; bestY = yy; } if (sh >= 0.99) break; }
+    y0 = bestY; }
   var L = rockShare(10, y0, bw, bh), R = rockShare(VIEWW - bw - 10, y0, bw, bh);
   // never cover an open window (colony panel, life forms, moments, ledger, tree, legend): use the free side, or step aside
   var sr = stageEl.getBoundingClientRect(), busy = ['cell', 'formsBox', 'moments', 'histBox', 'nowLine', 'side', 'treeBox', 'legend', 'views', 'lifeMenu', 'vitals', 'mini', 'spLeg', 'replayFeed'].map(function (id) { var e = document.getElementById(id); if (!e || !e.offsetParent) return null; var q = e.getBoundingClientRect(); return q.width && q.height ? q : null; }).filter(Boolean);
   var hits = function (x) { var a0 = sr.left + x, a1 = a0 + bw, b0 = sr.top + y0, b1 = b0 + bh; return busy.some(function (q) { return a0 < q.right && a1 > q.left && b0 < q.bottom && b1 > q.top; }); };
-  var xs = R > L + 0.15 ? [VIEWW - bw - 10, 10] : [10, VIEWW - bw - 10], px = null; for (var xi = 0; xi < 2; xi++) if (!hits(xs[xi])) { px = xs[xi]; break; }
+  var xs = side ? [10, VIEWW - bw - 10] : R > L + 0.15 ? [VIEWW - bw - 10, 10] : [10, VIEWW - bw - 10], px = null; for (var xi = 0; xi < 2; xi++) if (!hits(xs[xi])) { px = xs[xi]; break; }
   if (px === null) { el.style.display = 'none'; return; }
   el.style.left = px + 'px'; el.style.top = y0 + 'px'; el.style.opacity = Math.max(L, R) > 0.7 ? '1' : '0.92';
 }
