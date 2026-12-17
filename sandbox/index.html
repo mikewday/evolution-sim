@@ -96,6 +96,15 @@
   #cell .genes div { font-size:12px; padding:2px 0; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; gap:8px; }
   #cell .genes span:last-child { color:var(--dim); white-space:nowrap; }
   #cell canvas { position:static; width:100%; height:46px; margin-top:6px; border-radius:6px; }
+  #cell .facts { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:8px 0 6px; }
+  #cell .fact { background:rgba(255,255,255,.045); border-radius:8px; padding:5px 8px; font-size:12.5px; }
+  #cell .fact b { display:block; font-size:10px; font-weight:600; color:var(--dim); text-transform:uppercase; letter-spacing:.05em; margin-bottom:1px; }
+  #cell .cbtns { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 8px; }
+  #cell details { border-top:1px solid var(--line); padding:7px 0 5px; }
+  #cell summary { cursor:pointer; font-size:13px; color:#d6ece8; list-style:none; } #cell summary::-webkit-details-marker { display:none; }
+  #cell summary::before { content:'▸'; color:var(--acc); display:inline-block; width:14px; } #cell details[open] summary::before { content:'▾'; }
+  #cell .secb { padding:6px 0 2px 14px; }
+  #cell .dnaCap { margin-top:2px; font-size:11.5px; }
   #cell .close { min-height:32px; min-width:64px; }
   #ticker { display:flex; gap:8px; align-items:center; padding:5px 14px; font-size:13px; color:#cfe; border-bottom:1px solid var(--line); cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #ticker #tickDot { color:#7fe0c8; font-size:10px; } #ticker.fresh #tickDot { color:#ffd27a; animation:tick 1s ease-in-out 3; }
@@ -3860,6 +3869,9 @@ function drawSpark() {
   g.fillStyle = '#7f9b98'; g.font = '11px system-ui'; g.fillText('Colonies, last ' + Math.round((h[h.length - 1][0] - h[0][0]) / 3600) + ' h · peak ' + mx.toLocaleString(), 4, 11);
 }
 function row(a, b) { return '<div class="row"><span>' + a + '</span><span>' + b + '</span></div>'; }
+var CELL_OPEN = {};   // which sections of the colony panel are open (kept while you step between colonies)
+function sec(k, title, body) { return body ? '<details data-k="' + k + '"' + (CELL_OPEN[k] ? ' open' : '') + '><summary>' + title + '</summary><div class="secb">' + body + '</div></details>' : ''; }
+function fact(a, b) { return '<div class="fact"><b>' + a + '</b>' + b + '</div>'; }
 function pct(x) { x *= 100; return (x === 0 ? '0' : x >= 0.01 ? x.toFixed(3) : x.toExponential(1)) + ' %'; }
 function speedLabel(s) { if (s >= 86400) return (s / 86400).toFixed(1) + ' days/s'; if (s >= 3600) return (s / 3600).toFixed(1) + ' hr/s'; return (s / 60).toFixed(0) + ' min/s'; }
 var shownEvents = 0;
@@ -4120,7 +4132,7 @@ function howShow(box, d) {
   if (!howD || howD.id !== d.id) howT0 = performance.now();
   howD = d; howParts = howPlan(d); cvUpdate(d);
   if (CV.wantAnc) { CV.wantAnc = false; cvOpen(d); cvAncOpen(); ANC.autoplay = true; }
-  var after = box.querySelector('h3'); after = after && after.nextElementSibling ? after.nextElementSibling.nextElementSibling : null; box.insertBefore(howCv, after);   // just under the name and its one-line summary
+  var slot = box.querySelector('#howSlot'); if (slot) slot.appendChild(howCv); else { var after = box.querySelector('h3'); after = after && after.nextElementSibling ? after.nextElementSibling.nextElementSibling : null; box.insertBefore(howCv, after); }   // just under the name and its one-line summary
 }
 function howTick(now) {
   requestAnimationFrame(howTick);
@@ -4642,15 +4654,21 @@ function onInspect(m) {
   if (d.F[E.FI.T_DOM] > 0.2) main.push('eats dissolved organics'); if (d.F[E.FI.DIGEST] > 0.2) main.push('feeds on dead organisms'); if (d.F[E.FI.PRED] > 0.15) main.push('hunts other cells');
   var age = (m.t - d.born) / 3600;
   var h = '<div class="cellbar"><button id="cellPrev" title="Previous colony (←)">◀</button><button id="cellNext" title="Next colony (→)">▶</button><span class="grow">or ← → keys</span><button class="close" id="cellClose">Close</button></div><h3><span class="sw" style="background:' + (lifeMode === 'species' && d.sp && spSlot[d.sp.name] !== undefined && spTop.indexOf(d.sp.name) >= 0 ? PAL().c[spSlot[d.sp.name]] : lifeMode === 'species' && d.sp ? SP_OTHER : col) + '"></span>' + (d.sp ? '<i>' + esc(d.sp.name) + '</i> <small style="font-weight:400;color:#8fb0b3">strain #' + d.gid + '</small>' : 'Strain #' + d.gid) + '</h3>' + (d.sp ? '<div class="spd">' + esc(d.sp.desc.charAt(0).toUpperCase() + d.sp.desc.slice(1)) + '</div>' : '');
-  h += '<div class="sub">' + esc(main.join(' · ') || 'barely getting by') + (d.role ? '<br><span style="color:#9fd0ff">Measured: ' + esc(d.role) + '</span>' : '') + '<br>' + d.lineageDepth.toLocaleString() + ' mutations of descent from the first ancestor · generation ' + d.gen.toLocaleString() + ' · ' + d.relatives + (d.relatives === 1 ? ' colony has' : ' colonies share') + ' this exact DNA</div>';
-  if (d.symbiont) h += '<div class="sub" style="color:#8fe3a8">Carries a captured partner cell (strain #' + d.symbiont.gid + ') living inside it' + (d.symbiont.abilities.length ? ', which adds: ' + esc(d.symbiont.abilities.join(', ').toLowerCase()) : '') + '.</div>';
-  h += '<div style="display:flex;gap:6px;margin:6px 0"><button id="camBtn">' + (camOn ? 'Hide' : 'Show') + ' follow cam</button><button id="kinBtn">' + (kinOn ? 'Hide' : 'Show') + ' relatives</button></div>';
-  h += row('Size', (d.B / 0.005).toFixed(2) + '× a newborn colony') + row('Stored sugar', (d.D * 1000).toFixed(2) + ' µmol') + row('Energy reserve', d.E.toFixed(1) + ' J') + row('Age', age < 48 ? age.toFixed(1) + ' h' : (age / 24).toFixed(1) + ' days') + row('Where', d.att ? 'stuck to the floor' : 'drifting / swimming') + (d.topt !== undefined ? row('Best temperature', d.topt.toFixed(0) + ' °C (set by its proteins\u2019 make-up)') : '') + (d.rec !== undefined ? row('Virus door', d.rec ? 'its pump shape “' + d.rec + '”' + (d.immune ? ' · remembers ' + d.immune + ' virus' + (d.immune > 1 ? 'es' : '') : '') + (d.viruses && d.viruses.length ? ' · ' + d.viruses.length + ' virus strain' + (d.viruses.length > 1 ? 's' : '') + ' here can infect it' : '') + (d.sleeping ? ' · carries a sleeping virus (it entered through the ' + d.sleeping + ')' : '') : 'no pump a virus can grab') : '') + (function (b) { if (!b) return ''; var L = b.len * 1000, Ls = L >= 10 ? (L / 10).toFixed(1) + ' cm' : L >= 1 ? L.toFixed(1) + ' mm' : (L * 1000).toFixed(0) + ' µm';
+  // A cleaner panel (sandbox): the picture, the DNA strip and three key facts first; everything else one tap away
+  if (!d.sp) h += '<div class="spd">' + esc(main.join(' · ') || 'barely getting by') + '</div>';
+  h += '<div id="howSlot"></div>';
+  h += '<canvas id="dna" title="Look closer at this DNA in the cell view" style="cursor:pointer"></canvas><div class="note dnaCap">DNA · ' + d.genes.length + ' genes · ' + d.genomeLength.toLocaleString() + ' letters <span style="color:var(--acc)">· tap to look closer</span></div>';
+  h += '<div class="facts">' + fact('Size', (d.B / 0.005).toFixed(1) + '× newborn') + fact('Age', age < 48 ? age.toFixed(1) + ' h' : (age / 24).toFixed(1) + ' days') + fact('Where', d.att ? 'on the floor' : 'drifting / swimming') + '</div>';
+  h += '<div class="cbtns"><button id="camBtn">' + (camOn ? 'Hide' : 'Show') + ' follow cam</button><button id="kinBtn">' + (kinOn ? 'Hide' : 'Show') + ' relatives</button><button id="cvBtn">Cell view</button></div>';
+  var bars = ''; d.F.forEach(function (v, i) { if (v > 0.03) bars += '<div class="bar" title="' + esc(FN[i].desc) + '"><span class="lab">' + esc(FN[i].name) + '</span><span class="trk"><i style="width:' + Math.min(100, v / 1.5 * 100) + '%"></i></span></div>'; });
+  h += sec('abil', 'What its proteins can do', bars);
+  h += sec('life', 'How it lives', (main.length ? row('Lives by', esc(main.join(' · '))) : '') + (d.role ? row('Measured', esc(d.role)) : '') + (d.topt !== undefined ? row('Best temperature', d.topt.toFixed(0) + ' °C (set by its proteins\u2019 make-up)') : '') + (function (b) { if (!b) return ''; var L = b.len * 1000, Ls = L >= 10 ? (L / 10).toFixed(1) + ' cm' : L >= 1 ? L.toFixed(1) + ' mm' : (L * 1000).toFixed(0) + ' µm';
     var kind = !b.D ? 'a single cell' : !b.multi ? 'a small clump of ' + b.cells + ' cells' : b.upright ? 'an upright frond of about ' + b.cells.toLocaleString() + ' cells' : 'a body of about ' + b.cells.toLocaleString() + ' cells' + (b.elong > 0.3 ? ', long and thin' : '');
-    return row('Body', kind + ' · about ' + Ls + ' long') + (b.multi ? row('Body plan', Math.round(b.sf * 100) + '% of cells on the surface (they catch light and food) · lives about ' + (b.life / 86400).toFixed(1) + ' days') : ''); })(d.body);
-  h += '<div class="note" style="margin:8px 0 4px">What its proteins can do</div>';
-  d.F.forEach(function (v, i) { if (v > 0.03) h += '<div class="bar" title="' + esc(FN[i].desc) + '"><span class="lab">' + esc(FN[i].name) + '</span><span class="trk"><i style="width:' + Math.min(100, v / 1.5 * 100) + '%"></i></span></div>'; });
-  h += '<div class="note" style="margin:10px 0 4px">Genes (' + d.genes.length + ') — DNA ' + d.genomeLength.toLocaleString() + ' letters</div><div class="genes">';
+    return row('Body', kind + ' · about ' + Ls + ' long') + (b.multi ? row('Body plan', Math.round(b.sf * 100) + '% of cells on the surface (they catch light and food) · lives about ' + (b.life / 86400).toFixed(1) + ' days') : ''); })(d.body) + (d.symbiont ? '<div class="sub" style="color:#8fe3a8;margin-top:4px">Carries a captured partner cell (strain #' + d.symbiont.gid + ') living inside it' + (d.symbiont.abilities.length ? ', which adds: ' + esc(d.symbiont.abilities.join(', ').toLowerCase()) : '') + '.</div>' : ''));
+  if (d.rec !== undefined) h += sec('virus', 'Virus defences', (d.rec !== undefined ? row('Virus door', d.rec ? 'its pump shape “' + d.rec + '”' + (d.immune ? ' · remembers ' + d.immune + ' virus' + (d.immune > 1 ? 'es' : '') : '') + (d.viruses && d.viruses.length ? ' · ' + d.viruses.length + ' virus strain' + (d.viruses.length > 1 ? 's' : '') + ' here can infect it' : '') + (d.sleeping ? ' · carries a sleeping virus (it entered through the ' + d.sleeping + ')' : '') : 'no pump a virus can grab') : ''));
+  h += sec('fam', 'Family', row('Descent', d.lineageDepth.toLocaleString() + ' mutations from the first ancestor') + row('Generation', d.gen.toLocaleString()) + row('Same DNA', d.relatives + (d.relatives === 1 ? ' colony (just this one)' : ' colonies share it')) + '<div style="margin-top:6px"><button id="ancBtn">How did it evolve?</button></div>');
+  h += sec('food', 'Stored food & energy', row('Stored sugar', (d.D * 1000).toFixed(2) + ' µmol') + row('Energy reserve', d.E.toFixed(1) + ' J'));
+  var gl = '<div class="genes">';
   var SWN = { light: 'light', food: 'food', o2: 'oxygen', hunger: 'hunger', signal: 'signals' };
   d.genes.forEach(function (g) {
     var nm = g.func !== null ? esc(FN[g.func].name) + (g.act < 0.3 ? ' (weak)' : '') : 'no known function';
@@ -4660,11 +4678,15 @@ function onInspect(m) {
     else if (g.func !== null && FN[g.func].id === 'ENZ') nm += ' <small style="color:var(--dim)">· pockets fit no known reaction</small>';
     if (g.reg) nm += ' <small style="color:var(--acc)">· ' + (g.reg.repress ? 'switches off' : 'switches on') + ' with ' + SWN[g.reg.sw] + '</small>';
     if (g.ctl && g.ctl.length) nm += ' <small style="color:#ffd38a">· controlled by ' + g.ctl.map(function (c) { return SWN[c.sw]; }).join(', ') + '</small>';
-    h += '<div><span>' + nm + '</span><span>' + g.len + ' amino acids · ' + Math.round(g.strength * 100) + '% on</span></div>'; });
-  h += '</div><canvas id="dna"></canvas><div class="note">DNA map: each column is a stretch of letters (A green, C blue, G amber, T red); bright bands are genes.</div>';
+    gl += '<div><span>' + nm + '</span><span>' + g.len + ' amino acids · ' + Math.round(g.strength * 100) + '% on</span></div>'; });
+  h += sec('genes', 'Genes (' + d.genes.length + ')', gl + '</div><div class="note">DNA map above: each column is a stretch of letters (A green, C blue, G amber, T red); bright bands are genes.</div>');
   box.innerHTML = h; box.style.display = 'block';
   howShow(box, d);
   document.getElementById('cellClose').onclick = closeCell;
+  box.querySelectorAll('details').forEach(function (dt) { dt.addEventListener('toggle', function () { CELL_OPEN[dt.dataset.k] = dt.open; }); });
+  document.getElementById('cvBtn').onclick = function () { cvOpen(d); };
+  document.getElementById('dna').onclick = function () { cvOpen(d); };
+  var ab = document.getElementById('ancBtn'); if (ab) ab.onclick = function () { cvOpen(d); cvAncOpen(); ANC.autoplay = true; };
   document.getElementById('camBtn').onclick = function () { camOn = !camOn; this.textContent = (camOn ? 'Hide' : 'Show') + ' follow cam'; };
   document.getElementById('kinBtn').onclick = function () { kinOn = !kinOn; kinSet = null; this.textContent = (kinOn ? 'Hide' : 'Show') + ' relatives'; if (kinOn) act().postMessage({ cmd: 'kin', id: d.id }); };
   if (kinOn && (!kinSet || performance.now() - kinAt > 3000)) { kinAt = performance.now(); act().postMessage({ cmd: 'kin', id: d.id }); }
