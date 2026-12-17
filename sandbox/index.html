@@ -523,7 +523,9 @@ var EvoSim = (function () {
   var DAY = 86400, YEAR_DAYS = 36;                     // compressed year: 36 days
   var ATTEN = 0.8, SHADE = null;                                     // light attenuation, 1/m
   var KDIFF = 1e-5, EDDY = 0;                                    // eddy diffusivity, m^2/s
-  var BOLT_N = 1.7e-3;                                 // v3.2: mmol of nitrogen fixed per second by lightning at full storm strength (about 150 mmol a storm)
+  var BOLT_N = 1.7e-3;
+  var RUN_P = 6e-6, RUN_FE = 6e-5, RUN_MUD = 1.2e-5;     // v3.2: runoff at full storm strength, mmol/s (about 0.5 mmol phosphate, 5 mmol iron, 1 mmol rusty mud a storm)
+  var RAIN_RATE = 2.8e-6;                              // v3.2: heavy rain, m/s (10 mm an hour)                                 // v3.2: mmol of nitrogen fixed per second by lightning at full storm strength (about 150 mmol a storm)
   var KGAS = 2e-5;                                     // gas transfer velocity, m/s
   var AIR_MMOL = 3200 * 41.6 * 1000;                   // air column above the slice
   var VENT_X0 = 108, VENT_X1 = 112;                    // vent cells on the floor
@@ -1067,7 +1069,19 @@ var EvoSim = (function () {
           else { S.water -= 6 * half; acct(S.atm, S.atmC, IDX.H2, 5 * half); dH = 2 * HF('NO3') + 2 * HF('Hp') + 5 * HF('H2') - (HF('N2') + 6 * WATER.Hf); }
           var per = nN / NX; for (i = 0; i < NX; i++) { A[IDX.NO3 * N + i] += per; A[IDX.Hp * N + i] += per; }
           S.ledger.boltIn = (S.ledger.boltIn || 0) + dH * half; S.boltN = (S.boltN || 0) + nN; } }
-      else if (S.boltN > 1) { log(S, 'Lightning in the storm turned ' + Math.round(S.boltN) + ' mmol of nitrogen from the air into nitrate, and the rain washed it into the pond.', 'event'); S.boltN = 0; }
+      else if (S.boltN > 1 || S.runP > 0.01) { log(S, 'After the storm: lightning turned ' + Math.round(S.boltN || 0) + ' mmol of nitrogen from the air into nitrate, and runoff from the banks washed in ' + (S.runP || 0).toFixed(2) + ' mmol of phosphate, ' + (S.runFe || 0).toFixed(1) + ' mmol of iron and some fine mud.', 'event'); S.boltN = 0; S.runP = 0; S.runFe = 0; }
+      // v3.2 weather, step 3: storm rain washes phosphate, iron and fine rusty mud off the land into the water at both banks (from the crust's account,
+      // so every atom is still counted), and fresh, cool rain dilutes and cools the top layer; what it pushes out overflows to the open water.
+      if (stL > 0.05) { var w2 = stL * stL * DT, banks = S._banks;
+        if (!banks) { banks = S._banks = []; var wet = []; for (i = 0; i < NX; i++) if (!TERR || WET[i]) wet.push(i); banks = S._banks = wet.slice(0, 6).concat(wet.slice(-6)); }
+        var nb = banks.length, addP = RUN_P * w2, addFe = RUN_FE * w2, addMud = RUN_MUD * w2;
+        acct(S.crust, S.crustC, IDX.PO4, -addP); acct(S.crust, S.crustC, IDX.Fe, -addFe); acct(S.crust, S.crustC, IDX.Fe2O3, -addMud);
+        for (var bi = 0; bi < nb; bi++) { var kb = banks[bi]; A[IDX.PO4 * N + kb] += addP / nb; A[IDX.Fe * N + kb] += addFe / nb; A[IDX.Fe2O3 * N + kb] += addMud / nb; }
+        S.runP = (S.runP || 0) + addP; S.runFe = (S.runFe || 0) + addFe;
+        var r = RAIN_RATE * stL * DT / DX, Tr = Ta - 3;           // the fraction of the top layer replaced by rain this step, and the rain's temperature
+        for (i = 0; i < NX; i++) { if (TERR && !WET[i]) continue;
+          for (s = 0; s < NS; s++) { var sp2 = SPECIES[s]; if (sp2.henry || sp2.settle || s === IDX.Hp) continue; var out2 = A[s * N + i] * r; if (out2) { A[s * N + i] -= out2; acct(S.ocean, S.oceanC, s, out2); } }
+          var dT2 = (Tr - T[i]) * r; T[i] += dT2; S.ledger.surfOut -= dT2 * CAP; } }
     }
 
     // Chemistry: mass-action rates, heat released/absorbed = -ΔH (run in fixed chunks, possibly in parallel)
@@ -3077,7 +3091,7 @@ var EvoSim = (function () {
     var head = {
       v: VERSION, seed: S.seed, step: S.step, t: S.t, water: S.water, ledger: S.ledger, surge: S.surge,
       surgeUntil: S.surgeUntil, nextSurgeCheck: S.nextSurgeCheck, events: S.events, firsts: S.firsts,
-      chemv: CHEMV, storming: S.storming || 0, stormX: S.stormX || null, boltN: S.boltN || 0, ldrift: S.ldrift || null, clT: S.clT ? Array.from(S.clT.entries()).map(function (e) { return [e[0]].concat(e[1]); }) : [], glow: (function () { var o = []; for (var q = 0; q < N; q++) if (S.glow[q]) o.push(q, S.glow[q]); return o; })(), rs: S.rs.a, gs: S.gs === undefined ? null : S.gs, base: S.base, ocean: Array.from(S.ocean), crustC: Array.from(S.crustC), atmC: Array.from(S.atmC), oceanC: Array.from(S.oceanC), flowA: S.flowA || 0, fp: fingerprint(S), saved: Date.now(),
+      chemv: CHEMV, storming: S.storming || 0, stormX: S.stormX || null, boltN: S.boltN || 0, runP: S.runP || 0, runFe: S.runFe || 0, ldrift: S.ldrift || null, clT: S.clT ? Array.from(S.clT.entries()).map(function (e) { return [e[0]].concat(e[1]); }) : [], glow: (function () { var o = []; for (var q = 0; q < N; q++) if (S.glow[q]) o.push(q, S.glow[q]); return o; })(), rs: S.rs.a, gs: S.gs === undefined ? null : S.gs, base: S.base, ocean: Array.from(S.ocean), crustC: Array.from(S.crustC), atmC: Array.from(S.atmC), oceanC: Array.from(S.oceanC), flowA: S.flowA || 0, fp: fingerprint(S), saved: Date.now(),
       grid: [NX, NY, NS],
       life: {
         seeded: S.lifeSeeded, createdAt: S.createdAt || null, dc: S.dc || null, dcs: S.dcs || null, daily: S.daily || null, formK: S.formK || 0, dayRec: S._dayRec === undefined ? null : S._dayRec, nextVir: S.nextVir || 0, vmutT: S.vmutT || null, vir: (S.vir || []).map(function (v) { return [v.id, v.rec, v.parent, v.t, v.n || 0, v.door, v.temp || 0, v.cargo || null]; }), vp: (S.vp || []).map(function (arr) { var o = []; for (var q = 0; q < N; q++) if (arr[q]) o.push(q, arr[q]); return o; }), hasPred: !!S.hasPred, hasConj: !!S.hasConj, hasComp: !!S.hasComp, hasBrain: !!S.hasBrain, edna: (S.edna || []).map(function (f) { return [f.k, f.t, packSeq(f.seq)]; }), nextGeno: S.nextGeno, nextAgent: S.nextAgent, nextCluster: S.nextCluster, forms: S.forms, hist: S.hist, stats: S.stats, lastDieOff: S.lastDieOff || null, eraDayAt: S.eraDayAt || 0, eraDayMsg: S.eraDayMsg || null, lastBoom: S.lastBoom || null, lastSpBoom: S.lastSpBoom || null,
@@ -3116,7 +3130,7 @@ var EvoSim = (function () {
       var bytes = (idx === 0 || idx === 3 || idx === 4 || idx === 5) ? Math.round(a.byteLength * nsF) : a.byteLength;
       var src = new Float64Array(buf.slice(off, off + bytes)); a.fill(0); a.set(src); off += bytes;
     });
-    S.storming = h.storming || 0; S.stormX = h.stormX || null; S.boltN = h.boltN || 0; S.ldrift = h.ldrift || null; S.clT = new Map(); (h.clT || []).forEach(function (e) { S.clT.set(e[0], e.slice(1)); }); S.glow.fill(0); if (h.glow) for (var gq = 0; gq + 1 < h.glow.length; gq += 2) S.glow[h.glow[gq]] = h.glow[gq + 1];
+    S.storming = h.storming || 0; S.stormX = h.stormX || null; S.boltN = h.boltN || 0; S.runP = h.runP || 0; S.runFe = h.runFe || 0; S.ldrift = h.ldrift || null; S.clT = new Map(); (h.clT || []).forEach(function (e) { S.clT.set(e[0], e.slice(1)); }); S.glow.fill(0); if (h.glow) for (var gq = 0; gq + 1 < h.glow.length; gq += 2) S.glow[h.glow[gq]] = h.glow[gq + 1];
     S.step = h.step; S.t = h.t; S.water = h.water; S.ledger = h.ledger; S.surge = h.surge; S.surgeUntil = h.surgeUntil;
     if (h.ocean) S.ocean.set(h.ocean.slice(0, NS));
     if (h.crustC) S.crustC.set(h.crustC.slice(0, NS)); if (h.atmC) S.atmC.set(h.atmC.slice(0, NS)); if (h.oceanC) S.oceanC.set(h.oceanC.slice(0, NS));
