@@ -4869,7 +4869,7 @@ function gaOpen(x) {
 }
 function gaClose() { var b = document.getElementById('ga'); if (b) b.style.display = 'none'; GA = null; }
 var GA_SC = [{ n: 'Reading the gene', d: 9 }, { n: 'Building the protein', d: 0 }, { n: 'Copying the DNA', d: 10 }, { n: 'A copying slip', d: 13 }, { n: 'This gene\u2019s real story', d: 0 }];
-function gaDur(i) { if (i === 1) return Math.min(18, 5 + (GA.g.prot || '').length * 0.16); if (i === 4) return GA.hist ? 4 + 3.2 * Math.min(14, GA.hist.events.length + 1) : 6; return GA_SC[i].d; }
+function gaDur(i) { if (i === 0) return Math.min(20, 6 + ((GA.g.at - GA.pr) + (GA.g.prot || '').length * 3) * 0.045); if (i === 1) return Math.min(18, 5 + (GA.g.prot || '').length * 0.16); if (i === 4) return GA.hist ? 4 + 3.2 * Math.min(14, GA.hist.events.length + 1) : 6; return GA_SC[i].d; }
 function gaGo(i) { GA.scene = i; GA.t = 0; GA.playing = true; var pb = document.getElementById('gaPlay'); if (pb) pb.textContent = '❚❚ Pause'; document.getElementById('gaTabs').innerHTML = GA_SC.map(function (s, k) { return '<button data-k="' + k + '" class="' + (k === i ? 'on' : '') + '">' + (k + 1) + ' · ' + s.n + '</button>'; }).join('');
   document.querySelectorAll('#gaTabs button').forEach(function (b) { b.onclick = function () { gaGo(+b.dataset.k); }; }); }
 function gaTick(now) {
@@ -4885,15 +4885,23 @@ function gaBase(g, x, y, b, sz, al) { g.globalAlpha = al === undefined ? 1 : al;
   if (sz >= 12) { g.fillStyle = 'rgba(6,20,27,.85)'; g.font = 'bold ' + Math.round(sz * 0.62) + 'px ui-monospace,monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(b, x, y + 0.5); } g.globalAlpha = 1; }
 function gaLabel(g, t, x, y, col, sz) { g.font = (sz || 12) + 'px system-ui'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = col || '#cfe8f0'; g.fillText(t, x, y); }
 function gaGlow(g, x, y, rx, ry, col, al) { var gr = g.createRadialGradient(x, y, 2, x, y, Math.max(rx, ry)); gr.addColorStop(0, col.replace('A', al)); gr.addColorStop(1, col.replace('A', 0)); g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 6.283); g.fill(); }
-function gaRead(g, w, h, t, D) {   // a copier lands on the start sign and slides along, peeling off a messenger copy (T is written U in it)
-  var S = GA.seq, st = 16, y = h * 0.38, start = GA.pr, n = Math.ceil(w / st) + 40, land = Math.min(1, t / 1.5), pos = t < 1.5 ? 0 : (t - 1.5) * 5.5, cam = Math.max(0, pos * st - w * 0.45), x0 = 40 - cam;
+function gaRead(g, w, h, t, D) {   // the copier lands on the start sign, then copies only this gene (start sign excluded) up to its stop codon
+  var S = GA.seq, st = 16, y = h * 0.4, start = GA.pr, at = GA.g.at, L = GA.g.prot ? GA.g.prot.length : GA.g.len, gEnd = at + L * 3 + 3 - start, rbs = S.lastIndexOf('GGAGG', at) - start;
+  var land = Math.min(1, t / 1.5), run = Math.max(0.1, D - 2.5), pos = t < 1.5 ? 3 : 3 + Math.min(1, (t - 1.5) / run) * (gEnd - 3), cam = Math.max(0, pos * st - w * 0.5), x0 = 40 - cam, n = gEnd + 14;
   for (var i = 0; i < n; i++) { var b = S[start + i]; if (!b) break; var x = x0 + i * st; if (x < -20 || x > w + 20) continue;
-    var open = Math.max(0, 1 - Math.abs(i - pos) / 5) * 12; gaBase(g, x, y - open, b, 13); gaBase(g, x, y + 18 + open, PAIR[b], 13, 0.75);
-    if (i < pos - 2 && i >= 0) { var my = y + 70 + Math.sin(i * 0.5 + t) * 4; gaBase(g, x, my, b === 'T' ? 'U' : b, 12); } }
-  g.fillStyle = 'rgba(143,227,168,.18)'; g.fillRect(x0 - 8, y - 22, 6 * st, 58); gaLabel(g, 'start sign', x0 + 2.5 * st, y - 28, '#8fe3a8');
+    var inGene = i < gEnd, al = inGene ? 1 : 0.28, open = Math.max(0, 1 - Math.abs(i - pos) / 5) * 12;
+    gaBase(g, x, y - open, b, 13, al); gaBase(g, x, y + 18 + open, PAIR[b], 13, al * 0.75);
+    var k = start + i - at; if (k >= 0 && i < gEnd) { g.fillStyle = Math.floor(k / 3) % 2 ? 'rgba(255,255,255,.28)' : 'rgba(255,255,255,.12)'; g.fillRect(x - st / 2 + 1, y - 22, st - 2, 3); }   // codons in threes
+    if (i >= 6 && i < pos - 2 && i < gEnd) { var my = y + 74 + Math.sin(i * 0.5 + t) * 4; gaBase(g, x, my, b === 'T' ? 'U' : b, 12); } }
+  var seg = function (a, b2, lab, col) { var xa = x0 + a * st - st / 2, xb = x0 + b2 * st - st / 2; if (xb < 0 || xa > w) return; g.fillStyle = col.replace('A', '.16'); g.fillRect(xa, y - 14, xb - xa, 46); gaLabel(g, lab, (xa + xb) / 2, y - 30, col.replace('A', '1'), 11); };
+  seg(0, 6, 'start sign', 'rgba(143,227,168,A)'); seg(6, 12, 'strength', 'rgba(127,200,227,A)'); if (rbs >= 12) seg(rbs, rbs + 5, 'landing pad', 'rgba(214,190,250,A)');
+  seg(at - start, at - start + 3, 'start codon', 'rgba(255,210,122,A)'); seg(gEnd - 3, gEnd, 'stop', 'rgba(255,150,140,A)');
   var cx = x0 + pos * st; gaGlow(g, cx, y + 9, 46, 34, 'rgba(127,227,200,A)', 0.55 * land); g.strokeStyle = 'rgba(127,227,200,' + (0.8 * land) + ')'; g.lineWidth = 2; g.beginPath(); g.ellipse(cx, y + 9, 30, 24, 0, 0, 6.283); g.stroke();
-  gaLabel(g, 'copier', cx, y - 40, '#7fe3c8'); if (pos > 6) gaLabel(g, 'messenger copy →', Math.max(70, cx - 90), y + 96, '#cfe8f0', 11);
-  return t < 1.5 ? 'A <b>copier</b> molecule finds the gene\u2019s <b>start sign</b>, the letters TATAAT.' : 'It slides along the DNA, copying the gene\u2019s letters onto a short <b>messenger strand</b>. The DNA itself stays safe inside. (In the messenger, the letter T is written U.)';
+  gaLabel(g, 'copier', cx, y - 46, '#7fe3c8'); if (pos > 12) gaLabel(g, 'messenger copy', Math.max(70, x0 + 6 * st + 50), y + 104, '#cfe8f0', 11);
+  var dn = pos >= gEnd - 0.5;
+  return t < 1.5 ? 'A <b>copier</b> molecule finds this gene\u2019s <b>start sign</b>, the letters TATAAT. That is where it lands. Copying begins just after it.'
+    : dn ? 'At the end of the gene the copier lets go. The messenger holds just this one gene, from just after the start sign to the <b>stop</b> codon. Other genes are copied separately, when the cell needs their proteins.'
+    : 'It slides along <b>only this gene</b>, copying its letters onto a short <b>messenger strand</b> (the DNA stays safe; in the messenger, T is written U). Under the top row, the bars group the gene into threes, starting at the <b>start codon</b> ATG.';
 }
 function gaBuild(g, w, h, t, D) {   // a ribosome reads three letters at a time and strings the matching amino acids into a chain, then the chain folds
   var S = GA.seq, p = GA.g.prot || '', at = GA.g.at, L = p.length, run = D - 2.2, i = Math.min(L, Math.floor(t / run * (L + 1))), done = t > run, st = 14, y = h * 0.7;
