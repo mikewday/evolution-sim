@@ -4948,8 +4948,8 @@ function gaOpen(x) {
 }
 function gaClose() { var b = document.getElementById('ga'); if (b) b.style.display = 'none'; GA = null; }
 var GA_SC = [{ n: 'The big idea', d: 11 }, { n: 'Reading the gene', d: 9 }, { n: 'Building the protein', d: 0 }, { n: 'Copying the DNA', d: 10 }, { n: 'A copying slip', d: 13 }, { n: 'This gene\u2019s real story', d: 0 }];
-function gaDur(i) { if (i === 0) return 11; i -= 1; if (i === 0) return Math.min(20, 6 + ((GA.g.at - GA.pr) + (GA.g.prot || '').length * 3) * 0.045); if (i === 1) return Math.min(22, 9 + (GA.g.prot || '').length * 0.16); if (i === 4) return GA.hist ? 4 + 3.2 * Math.min(14, GA.hist.events.length + 1) : 6; return GA_SC[i].d; }
-function gaGo(i) { GA.scene = i; GA.t = 0; GA.playing = true; var bk = document.getElementById('gaPrev'); if (bk) bk.disabled = i === 0; var pb = document.getElementById('gaPlay'); if (pb) pb.textContent = '❚❚ Pause'; document.getElementById('gaTabs').innerHTML = GA_SC.map(function (s, k) { return '<button data-k="' + k + '" class="' + (k === i ? 'on' : '') + '">' + (k + 1) + ' · ' + s.n + '</button>'; }).join('');
+function gaDur(i) { if (i === 0) return 11; i -= 1; if (i === 0) return Math.min(20, 6 + ((GA.g.at - GA.pr) + (GA.g.prot || '').length * 3) * 0.045); if (i === 1) return Math.min(22, 9 + (GA.g.prot || '').length * 0.16); if (i === 4) return GA.hist ? 4 + 3.2 * Math.min(14, GA.hist.events.length + 1) : 6; return GA_SC[i + 1].d; }   // i was shifted by one above
+function gaGo(i) { GA.scene = i; GA.t = 0; GA.playing = true; var bk = document.getElementById('gaPrev'); if (bk) bk.style.display = i === 0 ? 'none' : '';   // nothing before scene 1 var pb = document.getElementById('gaPlay'); if (pb) pb.textContent = '❚❚ Pause'; document.getElementById('gaTabs').innerHTML = GA_SC.map(function (s, k) { return '<button data-k="' + k + '" class="' + (k === i ? 'on' : '') + '">' + (k + 1) + ' · ' + s.n + '</button>'; }).join('');
   document.querySelectorAll('#gaTabs button').forEach(function (b) { b.onclick = function () { gaGo(+b.dataset.k); }; }); }
 function gaTick(now) {
   if (!GA) return; var dt = Math.min(0.1, (now - GA.last) / 1000); GA.last = now; if (GA.playing) GA.t += dt;
@@ -4978,7 +4978,8 @@ function gaIdea(g, w, h, t, D) {   // the whole idea on one picture: recipe -> c
         for (var q3 = 0; q3 < 3; q3++) gaBase(g, c3 + (q3 - 1) * (bs + 1.5), cy - 22, cod[q3], bs);
         g.strokeStyle = 'rgba(207,232,240,.5)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(c3, cy - 12); g.lineTo(c3, cy + 2); g.lineTo(c3 - 3, cy - 2); g.moveTo(c3, cy + 2); g.lineTo(c3 + 3, cy - 2); g.stroke();
         g.fillStyle = aaCol(p[i3]); g.beginPath(); g.arc(c3, cy + 14, 9, 0, 6.283); g.fill(); g.fillStyle = '#06141b'; g.font = 'bold 10px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p[i3], c3, cy + 14.5); g.textBaseline = 'alphabetic';
-        gaLabel(g, AANAME[p[i3]], c3, cy + 38, '#9fb7bd', 10); } }
+        var nm3 = AANAME[p[i3]], fs3 = 10; g.font = fs3 + 'px system-ui'; while (fs3 > 7.5 && g.measureText(nm3).width > cw3 - 4) { fs3 -= 0.5; g.font = fs3 + 'px system-ui'; }   // long names shrink to fit
+        gaLabel(g, nm3, c3, cy + 38 + (g.measureText(nm3).width > cw3 - 4 && i3 === 1 ? 11 : 0), '#9fb7bd', fs3); } }   // and the middle one drops a line if they still touch
     if (k === 3) { for (var j = 0; j < Math.min(24, p.length); j++) { var an = j * 2.39996, rr = 5.2 * Math.sqrt(j + 1); g.fillStyle = aaCol(p[j]); g.beginPath(); g.arc(x + Math.cos(an) * rr, cy + Math.sin(an) * rr * 0.85, 4.6, 0, 6.283); g.fill(); }
       g.strokeStyle = 'rgba(255,210,122,.6)'; g.lineWidth = 2; g.beginPath(); g.ellipse(x, cy, 34, 30, 0, 0, 6.283); g.stroke(); }
     if (k < 3) { g.strokeStyle = 'rgba(127,227,200,' + (0.7 * a) + ')'; g.lineWidth = 2; var ax = x + bw / 2 + 4, bx = xs[k + 1] - bw / 2 - 4; if (bx > ax + 6) { g.beginPath(); g.moveTo(ax, cy); g.lineTo(bx, cy); g.lineTo(bx - 6, cy - 5); g.moveTo(bx, cy); g.lineTo(bx - 6, cy + 5); g.stroke(); } }
