@@ -209,7 +209,7 @@
   @media (max-height:520px) { #toast { top:auto; bottom:8px; max-width:min(440px, calc(100% - 470px)); font-size:12px; white-space:normal; text-align:center; }
     #nowLine { max-width:calc(100% - 330px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px; padding:3px 9px; top:6px; left:6px; } }
   #readout.sm { width:176px; font-size:10px; line-height:1.3; padding:6px 8px; } #readout.sm h6 { font-size:9.5px; } #readout.sm .rw { grid-template-columns:52px 1fr auto; gap:4px; } #readout.sm .nt { font-size:9.5px; } #readout.sm .sec + .sec { margin-top:0; padding-top:0; border-top:0; }
-  #readout.sm { pointer-events:auto; } #readout.sm .sec { display:none; } #readout.sm.t-pond .sec[data-s=pond], #readout.sm.t-vent .sec[data-s=vent], #readout.sm.t-here .sec[data-s=here] { display:block; }
+  #readout.sm { pointer-events:auto; transition:opacity .2s; } #readout.sm.lk { pointer-events:none; } #readout.dodge { opacity:.12 !important; pointer-events:none !important; } #readout.sm .sec { display:none; } #readout.sm.t-pond .sec[data-s=pond], #readout.sm.t-vent .sec[data-s=vent], #readout.sm.t-here .sec[data-s=here] { display:block; }
   #readout.sm .sec[data-s=pond] h6, #readout.sm .sec[data-s=vent] h6 { display:none; } #readout.sm .grid2 { gap:0 6px; font-size:9.5px; }
   #readout .tabs { display:none; } #readout.sm .tabs { display:flex; gap:3px; margin:-1px -2px 5px; } #readout .tabs b { flex:1; text-align:center; font-weight:600; font-size:9.5px; padding:3px 0; border-radius:6px; color:#9fb8b4; background:rgba(127,224,200,.08); cursor:pointer; }
   #readout .tabs b.on { color:#071014; background:#7fe0c8; } #readout .tabs b.off { opacity:.45; }
@@ -3675,7 +3675,7 @@ function draw() {
   }
   act().postMessage({ cmd: 'frame' });
   if (!F) return;
-  if (looking && performance.now() > lookUntil) { looking = false; hl = null; if (pendingF) { F = pendingF; pendingF = null; } }   // back to the present
+  if (looking && performance.now() > lookUntil) { looking = false; hl = null; if (pendingF) { F = pendingF; pendingF = null; } cardDodge(); }   // back to the present
   if (panMode && !panInit && F.vents) { panInit = true; document.getElementById('goVent').onclick(); }
   if (panTarget !== null) { setPan(panX + (panTarget - panX) * 0.22); if (Math.abs(panTarget - panX) < 1) { setPan(panTarget); panTarget = null; } }
   document.getElementById('goShal').style.display = F.floor ? '' : 'none';
@@ -4015,7 +4015,7 @@ function onNewEvents() {
 }
 
 // ---------- Readings panel: docked on the rock, never beside the cursor ----------
-var hereK = -1, hereAt = 0, rdHist = [], rdLast = 0, rdTab = 'pond', rdBack = 'pond';   // rdTab: which part a sideways phone shows (pond / vent / here)
+var hereK = -1, hereAt = 0, rdHist = [], rdLast = 0, rdTab = 'pond', rdBack = 'pond', rdLeft = null, rdDodge = false;   // rdTab: which part a sideways phone shows (pond / vent / here)
 try { rdTab = rdBack = localStorage.getItem('pp-rdtab') || 'pond'; if (rdTab === 'here') rdTab = rdBack = 'pond'; } catch (e) {}
 var RSHORT = { H2: 'H₂', O2: 'O₂', CO2: 'CO₂', CH4: 'CH₄', H2S: 'H₂S', Fe: 'Iron', NH3: 'NH₃', PO4: 'PO₄', DOM: 'Organics' };
 document.getElementById('readout').addEventListener('click', function (ev) { var b = ev.target.closest('[data-t]'); if (!b) return; var t = b.getAttribute('data-t');
@@ -4071,17 +4071,17 @@ function drawReadout(force) {
     el.style.visibility = ['cell', 'formsBox', 'histBox', 'side', 'treeBox', 'lifeMenu', 'views'].some(function (id) { var e = document.getElementById(id); return e && e.offsetParent && e.getBoundingClientRect().height > 0; }) ? 'hidden' : ''; return; }
   if (rdTab === 'here' && !here) rdTab = rdBack; var eff = rdTab;
   if (side) Array.prototype.forEach.call(el.firstChild.children, function (b) { var t = b.getAttribute('data-t'); b.className = (t === eff ? 'on' : '') + (t === 'here' && !here ? ' off' : ''); });
-  el.className = side ? 'sm t-' + eff : ''; el.style.bottom = ''; el.style.visibility = '';
+  el.className = side ? 'sm t-' + eff : '';
   // sit on rock: whichever side of the view has rock behind the panel
   var bw = side ? 176 : 256, bh = el.offsetHeight || 220, y0 = side ? layout.wy + 6 : layout.wy + Math.max(10, (layout.wh - bh) * 0.55);
-  var sideX = 10;
-  if (side) {   // sideways phone: centre the card in the rock of the left bank, so it never covers water
-    var yMax = Hh - bh - 6, ok = [], bestY = y0, bestS = -1;
-    for (var yy = layout.wy + 4; yy <= yMax; yy += 4) { var sh = rockAll(6, yy, bw, bh); if (sh >= 0.99) ok.push(yy); else if (sh > bestS) { bestS = sh; bestY = yy; } }
-    if (ok.length) { y0 = ok[(ok.length / 2) | 0];   // the middle of the band where it fits
-      var xr = 6; while (xr + 4 + bw < VIEWW / 2 && rockAll(xr + 4, y0, bw, bh) >= 0.99) xr += 4;   // how far right it can go at that height
-      sideX = Math.round((6 + xr) / 2); }
-    else y0 = bestY; }
+  var sideX = 10, fade = false;
+  if (side) {   // sideways phone: centre the card in the rock of the left bank; while the magnifier is over that spot, move to the right bank (or fade if there is no room)
+    var Ls = sideSpot(false, bw, bh), use = Ls; rdLeft = { x: Ls.x, y: Ls.y, w: bw, h: bh };
+    if (rdDodge) { var Ds = sideSpot(false, bw, bh, lookMouse); if (!Ds.ok) Ds = sideSpot(true, bw, bh, lookMouse); if (Ds.ok) use = Ds; else {   // no rock clear of the magnifier: sit beside the lens for now (the picture is held still while you look)
+      var bx = lookMouse.x + LENS_R + 14; if (bx + bw > VIEWW - 6) bx = lookMouse.x - LENS_R - 14 - bw;
+      use = { x: Math.max(6, Math.round(bx)), y: Math.round(Math.max(layout.wy + 4, Math.min(Hh - bh - 6, lookMouse.y - LENS_R))) }; } }
+    y0 = use.y; sideX = use.x; }
+  el.classList.toggle('dodge', fade); el.classList.toggle('lk', !!looking);   // while the magnifier is out, touches pass through the card to the pond
   var L = rockShare(10, y0, bw, bh), R = rockShare(VIEWW - bw - 10, y0, bw, bh);
   // never cover an open window (colony panel, life forms, moments, ledger, tree, legend): use the free side, or step aside
   var sr = stageEl.getBoundingClientRect(), busy = ['cell', 'formsBox', 'moments', 'histBox', 'nowLine', 'side', 'treeBox', 'legend', 'views', 'lifeMenu', 'vitals', 'mini', 'spLeg', 'replayFeed'].map(function (id) { var e = document.getElementById(id); if (!e || !e.offsetParent) return null; var q = e.getBoundingClientRect(); return q.width && q.height ? q : null; }).filter(Boolean);
@@ -4189,6 +4189,7 @@ function kinRings(sx, wy, sy) {
 }
 // Event pins: where recent firsts and die-offs happened (last 3 sim-days); click a pin to replay it
 var pinHits = [], hlPin = null;
+if (/[?&]pintest\b/.test(location.search)) window.__look = function () { return { looking: looking, lookMouse: lookMouse, rdDodge: rdDodge, touchLook: touchLook, water: lookMouse ? isWater(lookMouse.x, lookMouse.y) : null, until: lookUntil - performance.now() }; };
 if (/[?&]pintest\b/.test(location.search)) window.__addPin = function (msg, x, y, onColony) { var e = { t: F.t, x: x, y: y, kind: 'first', msg: msg }; if (onColony && F.ids && F.ids.length) { var q = (F.ids.length / 2) | 0; e.id = F.ids[q]; e.x = F.cells[q * 19]; e.y = F.cells[q * 19 + 1]; } events.push(e); return e.id; };   // test pages only
 function pinAt(x, y, rad) { var best = null, bd = rad * rad; for (var i = 0; i < pinHits.length; i++) { var d = (pinHits[i].x - x) * (pinHits[i].x - x) + (pinHits[i].y - y) * (pinHits[i].y - y); if (d < bd) { bd = d; best = pinHits[i]; } } return best; }
 function momentFor(e) { return moments.find(function (mo) { return Math.abs(mo.tEvent - e.t) < 1 && mo.seed === curSeed && (!mo.live || mo.clip); }); }
@@ -4229,7 +4230,7 @@ cv.addEventListener('mousemove', function (ev) {
   if (y >= layout.wy && y <= layout.wy + layout.wh) { looking = true; lookUntil = performance.now() + LOOK_MS; lookMouse = { x: x, y: y }; }
   showProbe(ev);   // the readings panel follows the pointer over water, even while the lens is on a colony
 });
-cv.addEventListener('mouseleave', function () { probe.style.display = 'none'; hereK = -1; lookUntil = 0; lookMouse = null; });
+cv.addEventListener('mouseleave', function () { if (touchLook) return; probe.style.display = 'none'; hereK = -1; lookUntil = 0; lookMouse = null; });
 var inspReq = 0;
 cv.addEventListener('click', function (ev) {
   if (!F) return;
@@ -5615,18 +5616,39 @@ function awaySave() {
 }
 // ---------- Touch: press and hold to freeze the picture and get the magnifier; lift to pick the colony under your finger ----------
 var holdT = null, holdPt = null, touchLook = false;
+function cardDodge() {   // is the magnifier over the card's usual spot on the left bank?
+  var on = false;
+  if (looking && lookMouse && rdLeft) { var R = LENS_R + 6; on = lookMouse.x + R > rdLeft.x && lookMouse.x - R < rdLeft.x + rdLeft.w && lookMouse.y + R > rdLeft.y && lookMouse.y - R < rdLeft.y + rdLeft.h; }
+  if (on !== rdDodge) { rdDodge = on; drawReadout(true); } }
+function sideSpot(right, bw, bh, avoid) {   // the middle of the rock on one bank where a bw×bh card fits without covering water (and, if given, clear of the magnifier)
+  var xa = right ? VIEWW - bw - 6 : 6, yMax = Hh - bh - 6, ok = [], bestY = layout.wy + 6, bestS = -1;
+  var clear = function (x, y) { if (!avoid) return true; var R = LENS_R + 8; return !(avoid.x + R > x && avoid.x - R < x + bw && avoid.y + R > y && avoid.y - R < y + bh); };
+  for (var yy = layout.wy + 4; yy <= yMax; yy += 4) { var sh = rockAll(xa, yy, bw, bh); if (sh >= 0.99) ok.push(yy); else if (sh > bestS) { bestS = sh; bestY = yy; } }
+  if (!ok.length) return { x: xa, y: bestY, ok: false };
+  var mid = ok[(ok.length / 2) | 0], best = null;
+  for (var q = 0; q < ok.length; q++) { var y = ok[q], d = 0; while (d + 4 < VIEWW / 2 - bw && rockAll(right ? xa - d - 4 : xa + d + 4, y, bw, bh) >= 0.99) d += 4;
+    var x = Math.round(right ? xa - d / 2 : xa + d / 2);
+    if (!clear(x, y)) { x = right ? xa - d : xa + d; if (!clear(x, y)) { x = xa; if (!clear(x, y)) continue; } }   // centred if it can be; otherwise pushed to whichever side of the rock is clear
+    if (!best || Math.abs(y - mid) < Math.abs(best.y - mid)) best = { x: x, y: y, ok: true };
+    if (!avoid) break; }
+  if (!avoid) { var d0 = 0, y0 = mid; while (d0 + 4 < VIEWW / 2 - bw && rockAll(right ? xa - d0 - 4 : xa + d0 + 4, y0, bw, bh) >= 0.99) d0 += 4; return { x: Math.round(right ? xa - d0 / 2 : xa + d0 / 2), y: y0, ok: true }; }
+  return best || { x: xa, y: mid, ok: false }; }
+function snapWater(x, y) {   // a finger is wide: if the magnifier's centre lands on rock (easy over the thin shallows), use the nearest water within 60 px
+  if (isWater(x, y)) return { x: x, y: y };
+  for (var r = 4; r <= 60; r += 4) for (var a = 0; a < 16; a++) { var ang = a * Math.PI / 8 - Math.PI / 2, px = x + r * Math.cos(ang), py = y + r * Math.sin(ang); if (isWater(px, py)) return { x: px, y: py }; }
+  return { x: x, y: y }; }
 function lensRead() {   // the readings panel shows the spot in the middle of the magnifier (sideways phones switch to its Here tab)
   var r = cv.getBoundingClientRect(); if (!lookMouse || !isWater(lookMouse.x, lookMouse.y)) return;
   if (rdTab !== 'here') { rdBack = rdTab; rdTab = 'here'; } showProbe({ clientX: r.left + lookMouse.x, clientY: r.top + lookMouse.y }); }
 cv.addEventListener('touchstart', function (ev) {
   if (ev.touches.length !== 1) return; var r = cv.getBoundingClientRect(), t = ev.touches[0]; holdPt = { x: t.clientX - r.left, y: t.clientY - r.top };
-  clearTimeout(holdT); holdT = setTimeout(function () { touchLook = true; looking = true; lookUntil = performance.now() + 60000; lookMouse = { x: holdPt.x, y: holdPt.y - 70 }; lensRead(); }, 350);
+  clearTimeout(holdT); holdT = setTimeout(function () { touchLook = true; looking = true; lookUntil = performance.now() + 60000; lookMouse = snapWater(holdPt.x, holdPt.y - 70); lensRead(); }, 350);
 }, { passive: true });
 var touchStart = null;
 cv.addEventListener('touchmove', function (ev) {
   var r = cv.getBoundingClientRect(), t = ev.touches[0]; holdPt = { x: t.clientX - r.left, y: t.clientY - r.top };
   if (!touchLook && touchStart && Math.hypot(holdPt.x - touchStart.x, holdPt.y - touchStart.y) > 10) { touchLook = true; clearTimeout(holdT); }   // sliding a finger brings up the magnifier
-  if (touchLook) { looking = true; lookMouse = { x: holdPt.x, y: holdPt.y - 70 }; lookUntil = performance.now() + 60000; ev.preventDefault(); lensRead(); }
+  if (touchLook) { looking = true; lookMouse = snapWater(holdPt.x, holdPt.y - 70); lookUntil = performance.now() + 60000; ev.preventDefault(); lensRead(); cardDodge(); }
 }, { passive: false });
 cv.addEventListener('touchstart', function (ev) { if (ev.touches.length === 1) { var r = cv.getBoundingClientRect(); touchStart = { x: ev.touches[0].clientX - r.left, y: ev.touches[0].clientY - r.top }; } }, { passive: true });
 cv.addEventListener('touchend', function (ev) {
