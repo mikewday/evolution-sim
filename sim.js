@@ -2058,6 +2058,10 @@ var EvoSim = (function () {
         }
       }
       // --- growth: sugar + nitrogen + phosphorus + sulfur + energy -> biomass ---
+      // display only: what is holding this colony's growth back (tallied each hour for the readings card; changes nothing)
+      var LA = S._limAcc || (S._limAcc = { n: 0, food: 0, energy: 0, N: 0, P: 0, S: 0, none: 0 }); LA.n++;
+      if (starving || a.D <= 0) { if (starving) LA.energy++; else LA.food++; }
+      else if (a.B >= bmax) LA.none++;
       if (!starving && a.D > 0 && a.B < bmax) {
         var fN = A[iNH3 + k] / VOL_L, fP = A[iPO4 + k] / VOL_L;
         // Without a pump: only uncharged NH3 slips through the membrane, and at pond pH almost all ammonia is charged NH4+ (pKa 9.25),
@@ -2065,6 +2069,9 @@ var EvoSim = (function () {
         var hM = Math.max(1e-12, A[IDX.Hp * N + k] / VOL_L * 1e-3), nh3 = fN / (1 + hM / 5.62e-10);
         var nut = Math.min(Math.min(1, fN / (0.002 + fN) * Math.min(1, F[FI.T_NH3]) + Math.min(1, nh3 / 0.01)), fP / (0.0002 + fP) * (0.02 + 0.98 * Math.min(1, F[FI.T_PO4])));
         var g = 1.2e-4 * Bt * DT * nut;
+        { var g0 = 1.2e-4 * Bt * DT, tN = Math.min(1, fN / (0.002 + fN) * Math.min(1, F[FI.T_NH3]) + Math.min(1, nh3 / 0.01)), tP = fP / (0.0002 + fP) * (0.02 + 0.98 * Math.min(1, F[FI.T_PO4])),
+            lim = [['N', tN], ['P', tP], ['S', g0 > 0 ? A[iH2S + k] * 0.4 / 0.01 / g0 : 1], ['food', g0 > 0 ? a.D / g0 : 1], ['energy', g0 > 0 ? Math.max(0, (a.E - 0.3 * EBUF * B) / EC) / g0 : 1]].sort(function (x, y) { return x[1] - y[1]; })[0];
+          if (lim[1] < 0.8) LA[lim[0]]++; else LA.none++; }
         g = Math.min(g, a.D, Math.max(0, (a.E - 0.3 * EBUF * B) / EC), A[iNH3 + k] * 0.4 / 0.2, A[iPO4 + k] * 0.4 / 0.02, A[iH2S + k] * 0.4 / 0.01, bmax - a.B);
         if (g > 0) {
           a.D -= g; A[iNH3 + k] -= 0.2 * g; A[iPO4 + k] -= 0.02 * g; A[iH2S + k] -= 0.01 * g; S.water += 0.5 * g; a.B += g;
@@ -2377,7 +2384,7 @@ var EvoSim = (function () {
     var ag = S.agents, n = ag.length, counts = new Float64Array(NF), alive = {}, biomass = 0, i, f;
     for (i = 0; i < n; i++) { var F = phx(S, ag[i]).F; for (f = 0; f < NF; f++) if (F[f] > 0.3) counts[f]++; alive[ag[i].g] = 1; biomass += ag[i].B; }
     var ng = Object.keys(alive).length;
-    S.census = { pop: n, genotypes: ng, biomass: biomass, funcs: Array.from(counts) };
+    S.census = { pop: n, genotypes: ng, biomass: biomass, funcs: Array.from(counts), lim: S._limAcc && S._limAcc.n ? S._limAcc : null }; S._limAcc = null;
     S.hasPred = false; S.hasConj = false; S.hasComp = false; S.hasBrain = false; var nBrain3 = 0;
     for (i = 0; i < n; i++) { var Fq = phx(S, ag[i]).F; if (Fq[FI.PRED] > 0.15) S.hasPred = true; if (Fq[FI.CONJ] > 0.2) S.hasConj = true; if (Fq[FI.COMP] > 0.2) S.hasComp = true; var nq = phx(S, ag[i]).neu.length; if (nq) S.hasBrain = true; if (nq >= 3) nBrain3++; }
     if (!S.firsts.eyes || !S.firsts.nose) { var nEye = 0, nNose = 0;

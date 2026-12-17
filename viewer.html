@@ -209,6 +209,7 @@
   @media (max-height:520px) { #toast { top:auto; bottom:8px; max-width:min(440px, calc(100% - 470px)); font-size:12px; white-space:normal; text-align:center; }
     #nowLine { max-width:calc(100% - 330px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px; padding:3px 9px; top:6px; left:6px; } }
   #readout.sm { width:176px; font-size:10px; line-height:1.3; padding:6px 8px; } #readout.sm h6 { font-size:9.5px; } #readout.sm .rw { grid-template-columns:52px 1fr auto; gap:4px; } #readout.sm .nt { font-size:9.5px; } #readout.sm .sec + .sec { margin-top:0; padding-top:0; border-top:0; }
+  #readout .more { pointer-events:auto; cursor:pointer; color:#7fe0c8; font-size:11px; margin-top:4px; display:inline-block; } #readout .lim { font-size:11px; color:#cfe3df; margin-top:5px; } #readout .lim b { color:#ffd27a; font-weight:600; } #readout .mg { font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:#8fb0b3; margin:6px 0 2px; }
   #readout.sm { pointer-events:auto; transition:opacity .2s; } #readout.sm.lk { pointer-events:none; } #readout.dodge { opacity:.12 !important; pointer-events:none !important; } #readout.sm .sec { display:none; } #readout.sm.t-pond .sec[data-s=pond], #readout.sm.t-vent .sec[data-s=vent], #readout.sm.t-here .sec[data-s=here] { display:block; }
   #readout.sm .sec[data-s=pond] h6, #readout.sm .sec[data-s=vent] h6 { display:none; } #readout.sm .grid2 { gap:0 6px; font-size:9.5px; }
   #readout .tabs { display:none; } #readout.sm .tabs { display:flex; gap:3px; margin:-1px -2px 5px; } #readout .tabs b { flex:1; text-align:center; font-weight:600; font-size:9.5px; padding:3px 0; border-radius:6px; color:#9fb8b4; background:rgba(127,224,200,.08); cursor:pointer; }
@@ -1194,9 +1195,12 @@ function onNewEvents() {
 }
 
 // ---------- Readings panel: docked on the rock, never beside the cursor ----------
+var rdMore = false; try { rdMore = localStorage.getItem('pp-rdmore') === '1'; } catch (e) {}
 var hereK = -1, hereAt = 0, rdHist = [], rdLast = 0, rdTab = 'pond', rdBack = 'pond', rdLeft = null, rdDodge = false;   // rdTab: which part a sideways phone shows (pond / vent / here)
 try { rdTab = rdBack = localStorage.getItem('pp-rdtab') || 'pond'; if (rdTab === 'here') rdTab = rdBack = 'pond'; } catch (e) {}
 var RSHORT = { H2: 'H₂', O2: 'O₂', CO2: 'CO₂', CH4: 'CH₄', H2S: 'H₂S', Fe: 'Iron', NH3: 'NH₃', PO4: 'PO₄', DOM: 'Organics' };
+document.getElementById('readout').addEventListener('pointerdown', function (ev) {   // pointerdown: the card is redrawn often, so a click could land on a replaced row
+  if (!ev.target.closest('[data-more]')) return; rdMore = !rdMore; try { localStorage.setItem('pp-rdmore', rdMore ? '1' : '0'); } catch (e) {} drawReadout(true); ev.preventDefault(); });
 document.getElementById('readout').addEventListener('click', function (ev) { var b = ev.target.closest('[data-t]'); if (!b) return; var t = b.getAttribute('data-t');
   if (t === 'here' && !(hereK >= 0 && Date.now() - hereAt < 30000)) { toast('Press and hold on the water, then slide: the magnifier shows what is in that spot here.'); return; }
   rdTab = t; if (t !== 'here') { rdBack = t; try { localStorage.setItem('pp-rdtab', t); } catch (e) {} } drawReadout(true); });
@@ -1206,7 +1210,7 @@ function isWater(x, y) { if (!F || y < layout.wy || y > layout.wy + layout.wh) r
   return !F.floor || j <= F.floor[i]; }
 function rockAll(x0, y0, w, h) { var n = 0, r = 0; for (var a = 0; a <= 6; a++) for (var b = 0; b <= 6; b++) { var x = panX + x0 + w * a / 6, y = y0 - 3 + (h + 6) * b / 6; n++; if (y > layout.wy && !isWater(x, y)) r++; } return r / n; }   // like rockShare, but checks the edges too, with a little margin
 function rockShare(x0, y0, w, h) { var n = 0, r = 0; for (var a = 0; a < 5; a++) for (var b = 0; b < 6; b++) { var x = panX + x0 + w * (a + 0.5) / 5, y = y0 + h * (b + 0.5) / 6; n++; if (y > layout.wy && !isWater(x, y)) r++; } return r / n; }
-var VFLUX = { H2: 4e-4, CO2: 4e-4, H2S: 3e-4, Fe: 3e-4, PO4: 1e-5 }, VNAME = { NH3: 'Ammonia', H2: 'Hydrogen', CO2: 'CO₂', H2S: 'Sulfide', Fe: 'Iron', PO4: 'Phosphate', O2: 'Oxygen', CH4: 'Methane', DOM: 'Organics' };
+var VFLUX = { H2: 4e-4, CO2: 4e-4, H2S: 3e-4, Fe: 3e-4, PO4: 1e-5 }, VNAME = { NO3: 'Nitrate', N2: 'Nitrogen gas', NH3: 'Ammonia', H2: 'Hydrogen', CO2: 'CO₂', H2S: 'Sulfide', Fe: 'Iron', PO4: 'Phosphate', O2: 'Oxygen', CH4: 'Methane', DOM: 'Organics' };
 function rdF(v) { return v > 0 && v < 1e-6 ? 'trace' : fmt(v, 'mM'); }   // below a nanomolar it is effectively none
 function rdRow(lbl, frac, val, cls) { return '<div class="rw"><span>' + lbl + '</span><i><b style="width:' + Math.max(2, Math.min(100, frac * 100)).toFixed(0) + '%"></b></i><span class="' + (cls || '') + '">' + val + '</span></div>'; }
 function drawReadout(force) {
@@ -1230,16 +1234,24 @@ function drawReadout(force) {
       for (var id2 in out) h += rdRow(VNAME[id2], Math.sqrt(out[id2] / (VFLUX.H2 * 3600 * 1.5)), (out[id2] >= 0.1 ? out[id2].toFixed(2) : out[id2].toPrecision(2)) + ' mmol/h');
       h += '<div class="nt">' + (surge > 1 ? 'Surging ×' + surge.toFixed(1) : best.s < 0.98 && best.s > 0 ? 'Fading' : 'Steady') + (vs.length > 1 ? ' · ' + vs.length + ' vents active' : '') + '</div></div>'; }
     // whole-pond averages, with which way each is heading over the last pond day
-    var ids = ['H2', 'O2', 'CH4', 'DOM', 'CO2'], av = {}, cnt = 0;
-    ids.forEach(function (id) { av[id] = 0; });
-    for (var kk = 0; kk < N; kk += 3) { var ii = kk % NX, jj = (kk / NX) | 0; if (F.floor && jj > F.floor[ii]) continue; cnt++; ids.forEach(function (id) { av[id] += F.A[IDX[id] * N + kk]; }); }
-    ids.forEach(function (id) { av[id] = av[id] / Math.max(1, cnt) / VOL; });
+    var ids = ['H2', 'O2', 'CH4', 'DOM', 'CO2'], more = [['Food and energy', ['H2S']], ['Building materials', ['NH3', 'NO3', 'PO4']], ['Gases', ['N2']], ['Minerals', ['Fe']]], all = ids.concat(['H2S', 'NH3', 'NO3', 'PO4', 'N2', 'Fe']).filter(function (id) { return IDX[id] !== undefined; }), av = {}, cnt = 0;
+    all.forEach(function (id) { av[id] = 0; });
+    for (var kk = 0; kk < N; kk += 3) { var ii = kk % NX, jj = (kk / NX) | 0; if (F.floor && jj > F.floor[ii]) continue; cnt++; all.forEach(function (id) { av[id] += F.A[IDX[id] * N + kk]; }); }
+    all.forEach(function (id) { av[id] = av[id] / Math.max(1, cnt) / VOL; });
     if (!rdHist.length || F.t - rdHist[rdHist.length - 1].t > 3600) { rdHist.push({ t: F.t, v: av }); if (rdHist.length > 60) rdHist.shift(); }
     var ref = null; for (var q = rdHist.length - 1; q >= 0; q--) if (F.t - rdHist[q].t >= 86400 * 0.9) { ref = rdHist[q]; break; } if (!ref && rdHist.length > 1) ref = rdHist[0];
     if (narrow) { h += '<div class="sec"><div class="grid2">'; } else h += '<div class="sec" data-s="pond"><h6>Whole pond</h6>';
     var mxv = 0; ids.forEach(function (id) { mxv = Math.max(mxv, av[id]); });
-    ids.forEach(function (id) { var tr = '', c = ''; if (ref && ref.t < F.t) { var a = ref.v[id], b2 = av[id]; if (b2 > a * 1.05 + 1e-12) { tr = ' ↑'; c = 'up'; } else if (b2 < a * 0.95 - 1e-12) { tr = ' ↓'; c = 'dn'; } }
+    (side && rdMore ? [] : ids).forEach(function (id) { var tr = '', c = ''; if (ref && ref.t < F.t)   /* on a sideways phone, More swaps the list instead of growing the card */ { var a = ref.v[id], b2 = av[id]; if (b2 > a * 1.05 + 1e-12) { tr = ' ↑'; c = 'up'; } else if (b2 < a * 0.95 - 1e-12) { tr = ' ↓'; c = 'dn'; } }
       h += narrow ? '<div>' + VNAME[id] + ' <span class="' + c + '">' + rdF(av[id]) + tr + '</span></div>' : rdRow(VNAME[id], Math.sqrt(av[id] / Math.max(1e-12, mxv)), rdF(av[id]) + tr, c); });
+    if (!narrow) {
+      // what is holding growth back, from the engine's own growth rule (share of colony-steps in the last pond hour)
+      var L = F.census && F.census.lim, LN = { N: 'nitrogen (ammonia)', P: 'phosphate', S: 'sulfide', food: 'stored food', energy: 'energy' };
+      if (L && L.n && !(side && rdMore)) { var top = null; ['N', 'P', 'S', 'food', 'energy', 'none'].forEach(function (k2) { if (!top || L[k2] > L[top]) top = k2; });
+        h += '<div class="lim">' + (top === 'none' ? 'Growth: most colonies are growing freely or full-grown' : 'Holding growth back: <b>' + LN[top] + '</b> (' + Math.round(100 * L[top] / L.n) + '% of colonies)') + '</div>'; }
+      h += '<div class="more" data-more>' + (rdMore ? 'Less ▴' : 'More ▾') + '</div>';
+      if (rdMore) more.forEach(function (g2) { var rows = g2[1].filter(function (id) { return IDX[id] !== undefined; }); if (!rows.length) return;
+        if (!side) h += '<div class="mg">' + g2[0] + '</div>'; rows.forEach(function (id) { h += rdRow(VNAME[id] || id, Math.sqrt(av[id] / Math.max(1e-12, mxv, av[id])), rdF(av[id])); }); }); }
     h += narrow ? '</div></div>' : '</div>'; }
   if (!el.firstChild || el.firstChild.className !== 'tabs') { el.innerHTML = '<div class="tabs">' + [['pond', 'Pond'], ['vent', 'Vent'], ['here', 'Here']].map(function (t) { return '<b data-t="' + t[0] + '">' + t[1] + '</b>'; }).join('') + '</div><div class="rdb"></div>'; }
   el.lastChild.innerHTML = h; el.style.display = h ? 'block' : 'none';   // the tabs stay put (so a tap on them always lands); only the readings are redrawn
