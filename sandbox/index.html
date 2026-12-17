@@ -523,6 +523,7 @@ var EvoSim = (function () {
   var DAY = 86400, YEAR_DAYS = 36;                     // compressed year: 36 days
   var ATTEN = 0.8, SHADE = null;                                     // light attenuation, 1/m
   var KDIFF = 1e-5, EDDY = 0;                                    // eddy diffusivity, m^2/s
+  var BOLT_N = 1.7e-3;                                 // v3.2: mmol of nitrogen fixed per second by lightning at full storm strength (about 150 mmol a storm)
   var KGAS = 2e-5;                                     // gas transfer velocity, m/s
   var AIR_MMOL = 3200 * 41.6 * 1000;                   // air column above the slice
   var VENT_X0 = 108, VENT_X1 = 112;                    // vent cells on the floor
@@ -1042,17 +1043,31 @@ var EvoSim = (function () {
       }
     }
 
-    // Gas exchange with a finite atmosphere at the surface row
+    // Gas exchange with a finite atmosphere at the surface row (v3.2: storm wind and rain mix gases in up to 4x faster)
+    var kBoost = WX_ON ? 1 + 3 * stormNow(S.seed, S.t) : 1;
     for (s = 0; s < NS; s++) {
       var sp = SPECIES[s]; if (!sp.henry) continue;
       var p = S.atm[s] / AIR_MMOL, csat = sp.henry * p * 1000; // mM
       for (i = 0; i < NX; i++) {
         var c = A[s * N + i] / VOL_L;
-        var f = KGAS * AREA * 1000 * (csat - c) * DT;       // mmol into the water
+        var f = KGAS * kBoost * AREA * 1000 * (csat - c) * DT;       // mmol into the water
         if (f < 0 && -f > A[s * N + i] * 0.5) f = -A[s * N + i] * 0.5;
         if (f > 0 && f > S.atm[s] * 0.5) f = S.atm[s] * 0.5;
         A[s * N + i] += f; acct(S.atm, S.atmC, s, -f);   // the air is a big total: keep the rounding
       }
+    }
+    // v3.2 weather, step 2: lightning in a storm fixes nitrogen from the air into nitrate, and the rain washes it into the surface water.
+    // With oxygen in the air: N2 + 2.5 O2 + H2O -> 2 NO3- + 2 H+. Before there is oxygen, the bolt splits water instead: N2 + 6 H2O -> 2 NO3- + 2 H+ + 5 H2.
+    // The lightning's energy is counted coming in (ledger.boltIn), so the energy check still balances.
+    if (WX_ON) { var stL = stormNow(S.seed, S.t);
+      if (stL > 0.05) { var nN = BOLT_N * stL * stL * DT, half = nN / 2;
+        if (S.atm[IDX.N2] > half * 100) { var HF = function (id) { return SPECIES[IDX[id]].Hf; }, dH, oxic = S.atm[IDX.O2] > 50 * 2.5 * half;
+          acct(S.atm, S.atmC, IDX.N2, -half);
+          if (oxic) { acct(S.atm, S.atmC, IDX.O2, -2.5 * half); S.water -= half; dH = 2 * HF('NO3') + 2 * HF('Hp') - (HF('N2') + 2.5 * HF('O2') + WATER.Hf); }
+          else { S.water -= 6 * half; acct(S.atm, S.atmC, IDX.H2, 5 * half); dH = 2 * HF('NO3') + 2 * HF('Hp') + 5 * HF('H2') - (HF('N2') + 6 * WATER.Hf); }
+          var per = nN / NX; for (i = 0; i < NX; i++) { A[IDX.NO3 * N + i] += per; A[IDX.Hp * N + i] += per; }
+          S.ledger.boltIn = (S.ledger.boltIn || 0) + dH * half; S.boltN = (S.boltN || 0) + nN; } }
+      else if (S.boltN > 1) { log(S, 'Lightning in the storm turned ' + Math.round(S.boltN) + ' mmol of nitrogen from the air into nitrate, and the rain washed it into the pond.', 'event'); S.boltN = 0; }
     }
 
     // Chemistry: mass-action rates, heat released/absorbed = -ΔH (run in fixed chunks, possibly in parallel)
@@ -3020,7 +3035,7 @@ var EvoSim = (function () {
       var rel = Math.abs(now.el[e] - b.el[e]) / Math.max(1e-12, Math.abs(b.el[e]) + 1e-9);
       out.elements[e] = rel; if (rel > 1e-6) out.ok = false;
     });
-    var expected = b.energy + S.ledger.sunIn + S.ledger.ventHeat - S.ledger.surfOut;
+    var expected = b.energy + S.ledger.sunIn + S.ledger.ventHeat - S.ledger.surfOut + (S.ledger.boltIn || 0);
     out.energyDrift = (now.energy - expected) / Math.abs(b.heat);
     if (Math.abs(out.energyDrift) > 1e-6) out.ok = false;
     return out;
@@ -3062,7 +3077,7 @@ var EvoSim = (function () {
     var head = {
       v: VERSION, seed: S.seed, step: S.step, t: S.t, water: S.water, ledger: S.ledger, surge: S.surge,
       surgeUntil: S.surgeUntil, nextSurgeCheck: S.nextSurgeCheck, events: S.events, firsts: S.firsts,
-      chemv: CHEMV, storming: S.storming || 0, stormX: S.stormX || null, ldrift: S.ldrift || null, clT: S.clT ? Array.from(S.clT.entries()).map(function (e) { return [e[0]].concat(e[1]); }) : [], glow: (function () { var o = []; for (var q = 0; q < N; q++) if (S.glow[q]) o.push(q, S.glow[q]); return o; })(), rs: S.rs.a, gs: S.gs === undefined ? null : S.gs, base: S.base, ocean: Array.from(S.ocean), crustC: Array.from(S.crustC), atmC: Array.from(S.atmC), oceanC: Array.from(S.oceanC), flowA: S.flowA || 0, fp: fingerprint(S), saved: Date.now(),
+      chemv: CHEMV, storming: S.storming || 0, stormX: S.stormX || null, boltN: S.boltN || 0, ldrift: S.ldrift || null, clT: S.clT ? Array.from(S.clT.entries()).map(function (e) { return [e[0]].concat(e[1]); }) : [], glow: (function () { var o = []; for (var q = 0; q < N; q++) if (S.glow[q]) o.push(q, S.glow[q]); return o; })(), rs: S.rs.a, gs: S.gs === undefined ? null : S.gs, base: S.base, ocean: Array.from(S.ocean), crustC: Array.from(S.crustC), atmC: Array.from(S.atmC), oceanC: Array.from(S.oceanC), flowA: S.flowA || 0, fp: fingerprint(S), saved: Date.now(),
       grid: [NX, NY, NS],
       life: {
         seeded: S.lifeSeeded, createdAt: S.createdAt || null, dc: S.dc || null, dcs: S.dcs || null, daily: S.daily || null, formK: S.formK || 0, dayRec: S._dayRec === undefined ? null : S._dayRec, nextVir: S.nextVir || 0, vmutT: S.vmutT || null, vir: (S.vir || []).map(function (v) { return [v.id, v.rec, v.parent, v.t, v.n || 0, v.door, v.temp || 0, v.cargo || null]; }), vp: (S.vp || []).map(function (arr) { var o = []; for (var q = 0; q < N; q++) if (arr[q]) o.push(q, arr[q]); return o; }), hasPred: !!S.hasPred, hasConj: !!S.hasConj, hasComp: !!S.hasComp, hasBrain: !!S.hasBrain, edna: (S.edna || []).map(function (f) { return [f.k, f.t, packSeq(f.seq)]; }), nextGeno: S.nextGeno, nextAgent: S.nextAgent, nextCluster: S.nextCluster, forms: S.forms, hist: S.hist, stats: S.stats, lastDieOff: S.lastDieOff || null, eraDayAt: S.eraDayAt || 0, eraDayMsg: S.eraDayMsg || null, lastBoom: S.lastBoom || null, lastSpBoom: S.lastSpBoom || null,
@@ -3101,7 +3116,7 @@ var EvoSim = (function () {
       var bytes = (idx === 0 || idx === 3 || idx === 4 || idx === 5) ? Math.round(a.byteLength * nsF) : a.byteLength;
       var src = new Float64Array(buf.slice(off, off + bytes)); a.fill(0); a.set(src); off += bytes;
     });
-    S.storming = h.storming || 0; S.stormX = h.stormX || null; S.ldrift = h.ldrift || null; S.clT = new Map(); (h.clT || []).forEach(function (e) { S.clT.set(e[0], e.slice(1)); }); S.glow.fill(0); if (h.glow) for (var gq = 0; gq + 1 < h.glow.length; gq += 2) S.glow[h.glow[gq]] = h.glow[gq + 1];
+    S.storming = h.storming || 0; S.stormX = h.stormX || null; S.boltN = h.boltN || 0; S.ldrift = h.ldrift || null; S.clT = new Map(); (h.clT || []).forEach(function (e) { S.clT.set(e[0], e.slice(1)); }); S.glow.fill(0); if (h.glow) for (var gq = 0; gq + 1 < h.glow.length; gq += 2) S.glow[h.glow[gq]] = h.glow[gq + 1];
     S.step = h.step; S.t = h.t; S.water = h.water; S.ledger = h.ledger; S.surge = h.surge; S.surgeUntil = h.surgeUntil;
     if (h.ocean) S.ocean.set(h.ocean.slice(0, NS));
     if (h.crustC) S.crustC.set(h.crustC.slice(0, NS)); if (h.atmC) S.atmC.set(h.atmC.slice(0, NS)); if (h.oceanC) S.oceanC.set(h.oceanC.slice(0, NS));
