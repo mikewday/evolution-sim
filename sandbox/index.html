@@ -208,7 +208,11 @@
   /* sideways phones: messages sit at the bottom of the pond, the Now line stops short of the tiles, the readings panel is a small version on the rock */
   @media (max-height:520px) { #toast { top:auto; bottom:8px; max-width:min(440px, calc(100% - 220px)); font-size:12px; white-space:normal; text-align:center; }
     #nowLine { max-width:calc(100% - 330px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px; padding:3px 9px; top:6px; left:6px; } }
-  #readout.sm { width:176px; font-size:10px; line-height:1.3; padding:6px 8px; } #readout.sm h6 { font-size:9.5px; } #readout.sm .rw { grid-template-columns:52px 1fr auto; gap:4px; } #readout.sm .nt { font-size:9.5px; } #readout.sm .sec + .sec { margin-top:5px; padding-top:4px; }
+  #readout.sm { width:176px; font-size:10px; line-height:1.3; padding:6px 8px; } #readout.sm h6 { font-size:9.5px; } #readout.sm .rw { grid-template-columns:52px 1fr auto; gap:4px; } #readout.sm .nt { font-size:9.5px; } #readout.sm .sec + .sec { margin-top:0; padding-top:0; border-top:0; }
+  #readout.sm { pointer-events:auto; } #readout.sm .sec { display:none; } #readout.sm.t-pond .sec[data-s=pond], #readout.sm.t-vent .sec[data-s=vent], #readout.sm.t-here .sec[data-s=here] { display:block; }
+  #readout.sm .sec[data-s=pond] h6, #readout.sm .sec[data-s=vent] h6 { display:none; } #readout.sm .grid2 { gap:0 6px; font-size:9.5px; }
+  #readout .tabs { display:none; } #readout.sm .tabs { display:flex; gap:3px; margin:-1px -2px 5px; } #readout .tabs b { flex:1; text-align:center; font-weight:600; font-size:9.5px; padding:3px 0; border-radius:6px; color:#9fb8b4; background:rgba(127,224,200,.08); cursor:pointer; }
+  #readout .tabs b.on { color:#071014; background:#7fe0c8; } #readout .tabs b.off { opacity:.45; }
   @media (max-height:520px) and (max-width:760px) { #soundBtn .sl { display:none; } footer { gap:3px; padding:3px 5px; } footer button { font-size:11px; padding:3px 6px; } }
   #portraitBlock { display:none; position:fixed; inset:0; z-index:9999; background:#071014; color:#dff3ee; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:30px; gap:14px; }
   #portraitBlock .ic { font-size:64px; color:var(--acc); animation:pbTurn 2.4s ease-in-out infinite; }
@@ -4011,7 +4015,12 @@ function onNewEvents() {
 }
 
 // ---------- Readings panel: docked on the rock, never beside the cursor ----------
-var hereK = -1, hereAt = 0, rdHist = [], rdLast = 0;
+var hereK = -1, hereAt = 0, rdHist = [], rdLast = 0, rdTab = 'pond', rdBack = 'pond';   // rdTab: which part a sideways phone shows (pond / vent / here)
+try { rdTab = rdBack = localStorage.getItem('pp-rdtab') || 'pond'; if (rdTab === 'here') rdTab = rdBack = 'pond'; } catch (e) {}
+var RSHORT = { H2: 'H₂', O2: 'O₂', CO2: 'CO₂', CH4: 'CH₄', H2S: 'H₂S', Fe: 'Iron', NH3: 'NH₃', PO4: 'PO₄', DOM: 'Organics' };
+document.getElementById('readout').addEventListener('click', function (ev) { var b = ev.target.closest('[data-t]'); if (!b) return; var t = b.getAttribute('data-t');
+  if (t === 'here' && !(hereK >= 0 && Date.now() - hereAt < 30000)) { toast('Press and hold on the water, then slide: the magnifier shows what is in that spot here.'); return; }
+  rdTab = t; if (t !== 'here') { rdBack = t; try { localStorage.setItem('pp-rdtab', t); } catch (e) {} } drawReadout(true); });
 document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('#spLeg button, #spKey button'); if (!b) return; ev.stopPropagation(); var nm = b.dataset.sp; spFocus = !nm || spFocus === nm ? null : nm; drawSpLegend(); });
 // canvas coordinates → is this a patch of water (not sky, not rock or mud)?
 function isWater(x, y) { if (!F || y < layout.wy || y > layout.wy + layout.wh) return false; var i = Math.max(0, Math.min(NX - 1, Math.floor(x / W * NX))), j = Math.floor((y - layout.wy) / layout.wh * NY);
@@ -4027,9 +4036,9 @@ function drawReadout(force) {
   var side = innerHeight <= 520 && VIEWW >= 600, narrow = !side && (VIEWW < 700 || layout.wh < 430), h = '';   // a phone held sideways gets the small rock panel, not the bar
   var here = hereK >= 0 && now - hereAt < 30000;   // stays until the pointer leaves the water or the pond
   if (here) { var k = hereK, j = Math.floor(k / NX);
-    h += '<div class="sec"><h6>Here · ' + ((j + 0.5) * E.DX * 100).toFixed(0) + ' cm deep</h6><div class="grid2">';
+    h += '<div class="sec" data-s="here"><h6>Here · ' + ((j + 0.5) * E.DX * 100).toFixed(0) + ' cm deep</h6><div class="grid2">';
     h += '<div>' + (F.T[k] - 273.15).toFixed(1) + ' °C</div><div>Light ' + F.light[k].toFixed(0) + ' W/m²</div><div>pH ' + (-Math.log10(Math.max(1e-14, F.A[IDX.Hp * N + k] / VOL * 1e-3))).toFixed(1) + '</div>';
-    ['H2', 'O2', 'CO2', 'CH4', 'H2S', 'Fe', 'NH3', 'PO4', 'DOM'].forEach(function (id) { if (IDX[id] === undefined) return; h += '<div>' + (VNAME[id] || id) + ' ' + rdF(F.A[IDX[id] * N + k] / VOL) + '</div>'; });
+    ['H2', 'O2', 'CO2', 'CH4', 'H2S', 'Fe', 'NH3', 'PO4', 'DOM'].forEach(function (id) { if (IDX[id] === undefined) return; h += '<div>' + ((side ? RSHORT[id] : VNAME[id]) || id) + ' ' + rdF(F.A[IDX[id] * N + k] / VOL) + '</div>'; });
     h += '</div></div>'; }
   if (!narrow || !here) {
     // the vent nearest the middle of the view
@@ -4037,7 +4046,7 @@ function drawReadout(force) {
     vs.forEach(function (v) { if (!best || Math.abs((v.x0 + v.x1) / 2 - mid) < Math.abs((best.x0 + best.x1) / 2 - mid)) best = v; });
     if (best && !narrow) { var surge = F.surge || 1, mx = 0, out = {};
       for (var id in VFLUX) { out[id] = VFLUX[id] * best.s * surge * 3600; mx = Math.max(mx, out[id]); }
-      h += '<div class="sec"><h6>Vent ' + (best.i + 1) + ' output</h6>' + rdRow('Strength', best.s, Math.round(best.s * 100) + '%');
+      h += '<div class="sec" data-s="vent"><h6>Vent ' + (best.i + 1) + ' output</h6>' + rdRow('Strength', best.s, Math.round(best.s * 100) + '%');
       for (var id2 in out) h += rdRow(VNAME[id2], Math.sqrt(out[id2] / (VFLUX.H2 * 3600 * 1.5)), (out[id2] >= 0.1 ? out[id2].toFixed(2) : out[id2].toPrecision(2)) + ' mmol/h');
       h += '<div class="nt">' + (surge > 1 ? 'Surging ×' + surge.toFixed(1) : best.s < 0.98 && best.s > 0 ? 'Fading' : 'Steady') + (vs.length > 1 ? ' · ' + vs.length + ' vents active' : '') + '</div></div>'; }
     // whole-pond averages, with which way each is heading over the last pond day
@@ -4047,20 +4056,23 @@ function drawReadout(force) {
     ids.forEach(function (id) { av[id] = av[id] / Math.max(1, cnt) / VOL; });
     if (!rdHist.length || F.t - rdHist[rdHist.length - 1].t > 3600) { rdHist.push({ t: F.t, v: av }); if (rdHist.length > 60) rdHist.shift(); }
     var ref = null; for (var q = rdHist.length - 1; q >= 0; q--) if (F.t - rdHist[q].t >= 86400 * 0.9) { ref = rdHist[q]; break; } if (!ref && rdHist.length > 1) ref = rdHist[0];
-    if (narrow) { h += '<div class="sec"><div class="grid2">'; } else h += '<div class="sec"><h6>Whole pond</h6>';
+    if (narrow) { h += '<div class="sec"><div class="grid2">'; } else h += '<div class="sec" data-s="pond"><h6>Whole pond</h6>';
     var mxv = 0; ids.forEach(function (id) { mxv = Math.max(mxv, av[id]); });
     ids.forEach(function (id) { var tr = '', c = ''; if (ref && ref.t < F.t) { var a = ref.v[id], b2 = av[id]; if (b2 > a * 1.05 + 1e-12) { tr = ' ↑'; c = 'up'; } else if (b2 < a * 0.95 - 1e-12) { tr = ' ↓'; c = 'dn'; } }
       h += narrow ? '<div>' + VNAME[id] + ' <span class="' + c + '">' + rdF(av[id]) + tr + '</span></div>' : rdRow(VNAME[id], Math.sqrt(av[id] / Math.max(1e-12, mxv)), rdF(av[id]) + tr, c); });
     h += narrow ? '</div></div>' : '</div>'; }
-  el.innerHTML = h; el.style.display = h ? 'block' : 'none';
+  if (!el.firstChild || el.firstChild.className !== 'tabs') { el.innerHTML = '<div class="tabs">' + [['pond', 'Pond'], ['vent', 'Vent'], ['here', 'Here']].map(function (t) { return '<b data-t="' + t[0] + '">' + t[1] + '</b>'; }).join('') + '</div><div class="rdb"></div>'; }
+  el.lastChild.innerHTML = h; el.style.display = h ? 'block' : 'none';   // the tabs stay put (so a tap on them always lands); only the readings are redrawn
   if (narrow) { el.className = 'bar';   // a slim bar at the bottom of the pond: just above the tiles when they sit at the bottom, otherwise right at the bottom
     var vt = document.getElementById('vitals'), st = stageEl.getBoundingClientRect(), vq = vt && vt.offsetParent ? vt.getBoundingClientRect() : null;
     el.style.bottom = (vq && vq.height && vq.top > st.top + st.height / 2 ? Math.round(st.bottom - vq.top + 6) : 6) + 'px';
     // on a small screen the panels are see-through: keep the bar out of sight while one is open
     el.style.visibility = ['cell', 'formsBox', 'histBox', 'side', 'treeBox', 'lifeMenu', 'views'].some(function (id) { var e = document.getElementById(id); return e && e.offsetParent && e.getBoundingClientRect().height > 0; }) ? 'hidden' : ''; return; }
-  el.className = side ? 'sm' : ''; el.style.bottom = ''; el.style.visibility = '';
+  if (rdTab === 'here' && !here) rdTab = rdBack; var eff = rdTab;
+  if (side) Array.prototype.forEach.call(el.firstChild.children, function (b) { var t = b.getAttribute('data-t'); b.className = (t === eff ? 'on' : '') + (t === 'here' && !here ? ' off' : ''); });
+  el.className = side ? 'sm t-' + eff : ''; el.style.bottom = ''; el.style.visibility = '';
   // sit on rock: whichever side of the view has rock behind the panel
-  var bw = side ? 176 : 256, bh = el.offsetHeight || 220, y0 = layout.wy + Math.max(10, (layout.wh - bh) * 0.55);
+  var bw = side ? 176 : 256, bh = el.offsetHeight || 220, y0 = side ? layout.wy + 6 : layout.wy + Math.max(10, (layout.wh - bh) * 0.55);
   var L = rockShare(10, y0, bw, bh), R = rockShare(VIEWW - bw - 10, y0, bw, bh);
   // never cover an open window (colony panel, life forms, moments, ledger, tree, legend): use the free side, or step aside
   var sr = stageEl.getBoundingClientRect(), busy = ['cell', 'formsBox', 'moments', 'histBox', 'nowLine', 'side', 'treeBox', 'legend', 'views', 'lifeMenu', 'vitals', 'mini', 'spLeg', 'replayFeed'].map(function (id) { var e = document.getElementById(id); if (!e || !e.offsetParent) return null; var q = e.getBoundingClientRect(); return q.width && q.height ? q : null; }).filter(Boolean);
@@ -5594,15 +5606,18 @@ function awaySave() {
 }
 // ---------- Touch: press and hold to freeze the picture and get the magnifier; lift to pick the colony under your finger ----------
 var holdT = null, holdPt = null, touchLook = false;
+function lensRead() {   // the readings panel shows the spot in the middle of the magnifier (sideways phones switch to its Here tab)
+  var r = cv.getBoundingClientRect(); if (!lookMouse || !isWater(lookMouse.x, lookMouse.y)) return;
+  if (rdTab !== 'here') { rdBack = rdTab; rdTab = 'here'; } showProbe({ clientX: r.left + lookMouse.x, clientY: r.top + lookMouse.y }); }
 cv.addEventListener('touchstart', function (ev) {
   if (ev.touches.length !== 1) return; var r = cv.getBoundingClientRect(), t = ev.touches[0]; holdPt = { x: t.clientX - r.left, y: t.clientY - r.top };
-  clearTimeout(holdT); holdT = setTimeout(function () { touchLook = true; looking = true; lookUntil = performance.now() + 60000; lookMouse = { x: holdPt.x, y: holdPt.y - 70 }; }, 350);
+  clearTimeout(holdT); holdT = setTimeout(function () { touchLook = true; looking = true; lookUntil = performance.now() + 60000; lookMouse = { x: holdPt.x, y: holdPt.y - 70 }; lensRead(); }, 350);
 }, { passive: true });
 var touchStart = null;
 cv.addEventListener('touchmove', function (ev) {
   var r = cv.getBoundingClientRect(), t = ev.touches[0]; holdPt = { x: t.clientX - r.left, y: t.clientY - r.top };
   if (!touchLook && touchStart && Math.hypot(holdPt.x - touchStart.x, holdPt.y - touchStart.y) > 10) { touchLook = true; clearTimeout(holdT); }   // sliding a finger brings up the magnifier
-  if (touchLook) { looking = true; lookMouse = { x: holdPt.x, y: holdPt.y - 70 }; lookUntil = performance.now() + 60000; ev.preventDefault(); }
+  if (touchLook) { looking = true; lookMouse = { x: holdPt.x, y: holdPt.y - 70 }; lookUntil = performance.now() + 60000; ev.preventDefault(); lensRead(); }
 }, { passive: false });
 cv.addEventListener('touchstart', function (ev) { if (ev.touches.length === 1) { var r = cv.getBoundingClientRect(); touchStart = { x: ev.touches[0].clientX - r.left, y: ev.touches[0].clientY - r.top }; } }, { passive: true });
 cv.addEventListener('touchend', function (ev) {
