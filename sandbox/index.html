@@ -4936,10 +4936,11 @@ function gaOpen(x) {
   act().postMessage({ cmd: 'geneHistory', gid: d.gid, at: g.at, len: g.len, req: GA.req });
   var box = document.getElementById('ga'); if (!box) { box = document.createElement('div'); box.id = 'ga'; document.body.appendChild(box); }
   box.innerHTML = '<div class="in"><div class="top"><h3>How a gene works · <span style="color:var(--acc)">' + esc(GA.name) + '</span></h3><button id="gaX">Close</button></div><div class="tabs" id="gaTabs"></div><canvas id="gaCv" title="Tap to pause or play"></canvas>'
-    + '<div class="ctl"><button id="gaPrev">◀ Back</button><button id="gaPlay">❚❚ Pause</button><button id="gaNext">Next ▶</button><span class="note">Tap the picture to pause. Each scene waits at the end until you press Next.</span></div><div id="gaCap"></div><div class="note" style="color:var(--dim);font-size:11.5px">Simplified: real cells use more helper molecules, and the pond\u2019s engine reads each gene straight to protein.</div></div>';
+    + '<div class="ctl"><button id="gaPrev">◀ Back</button><button id="gaRe">↺ Replay</button><button id="gaPlay">❚❚ Pause</button><button id="gaNext">Next ▶</button><span class="note">Tap the picture to pause. Each scene waits at the end until you press Next.</span></div><div id="gaCap"></div><div class="note" style="color:var(--dim);font-size:11.5px">Simplified: real cells use more helper molecules, and the pond\u2019s engine reads each gene straight to protein.</div></div>';
   box.style.display = 'block';
   document.getElementById('gaX').onclick = gaClose;
-  document.getElementById('gaPrev').onclick = function () { gaGo(Math.max(0, GA.scene - (GA.t < 1 ? 1 : 0))); };
+  document.getElementById('gaPrev').onclick = function () { gaGo(Math.max(0, GA.scene - 1)); };   // always the previous scene
+  document.getElementById('gaRe').onclick = function () { gaGo(GA.scene); };   // this scene again from the start
   document.getElementById('gaNext').onclick = function () { gaGo(Math.min(GA_SC.length - 1, GA.scene + 1)); };
   var gp = function () { GA.playing = !GA.playing; document.getElementById('gaPlay').textContent = GA.playing ? '❚❚ Pause' : '▶ Play'; };
   document.getElementById('gaCv').onclick = gp; document.getElementById('gaPlay').onclick = gp;
@@ -4948,7 +4949,7 @@ function gaOpen(x) {
 function gaClose() { var b = document.getElementById('ga'); if (b) b.style.display = 'none'; GA = null; }
 var GA_SC = [{ n: 'The big idea', d: 11 }, { n: 'Reading the gene', d: 9 }, { n: 'Building the protein', d: 0 }, { n: 'Copying the DNA', d: 10 }, { n: 'A copying slip', d: 13 }, { n: 'This gene\u2019s real story', d: 0 }];
 function gaDur(i) { if (i === 0) return 11; i -= 1; if (i === 0) return Math.min(20, 6 + ((GA.g.at - GA.pr) + (GA.g.prot || '').length * 3) * 0.045); if (i === 1) return Math.min(22, 9 + (GA.g.prot || '').length * 0.16); if (i === 4) return GA.hist ? 4 + 3.2 * Math.min(14, GA.hist.events.length + 1) : 6; return GA_SC[i].d; }
-function gaGo(i) { GA.scene = i; GA.t = 0; GA.playing = true; var pb = document.getElementById('gaPlay'); if (pb) pb.textContent = '❚❚ Pause'; document.getElementById('gaTabs').innerHTML = GA_SC.map(function (s, k) { return '<button data-k="' + k + '" class="' + (k === i ? 'on' : '') + '">' + (k + 1) + ' · ' + s.n + '</button>'; }).join('');
+function gaGo(i) { GA.scene = i; GA.t = 0; GA.playing = true; var bk = document.getElementById('gaPrev'); if (bk) bk.disabled = i === 0; var pb = document.getElementById('gaPlay'); if (pb) pb.textContent = '❚❚ Pause'; document.getElementById('gaTabs').innerHTML = GA_SC.map(function (s, k) { return '<button data-k="' + k + '" class="' + (k === i ? 'on' : '') + '">' + (k + 1) + ' · ' + s.n + '</button>'; }).join('');
   document.querySelectorAll('#gaTabs button').forEach(function (b) { b.onclick = function () { gaGo(+b.dataset.k); }; }); }
 function gaTick(now) {
   if (!GA) return; var dt = Math.min(0.1, (now - GA.last) / 1000); GA.last = now; if (GA.playing) GA.t += dt;
