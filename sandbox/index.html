@@ -4838,7 +4838,7 @@ function gvCard(x) {
   if (pr >= 0 && st - pr <= 50) h += '<div class="seg" title="The promoter: a start-here sign that tells the cell to read this gene">' + bases(seq.substr(pr, 6)) + '<br><small>start sign</small></div><div class="seg" title="These six letters set how strongly the gene is read: more A means stronger">' + bases(seq.substr(pr + 6, 6)) + '<br><small>strength</small></div>';
   if (rbs >= 0 && rbs > pr && st - rbs <= 20) h += '<div class="seg" title="Where the ribosome lands to start building the protein">' + bases(seq.substr(rbs, 5)) + '<br><small>landing pad</small></div>';
   var p = g.prot || '';
-  for (var i = 0; i < p.length; i++) h += '<div class="cod' + (i === 0 ? ' mark' : '') + '" title="' + (i === 0 ? 'Start codon' : 'Amino acid ' + (i + 1)) + '">' + '<div>' + bases(seq.substr(st + i * 3, 3)) + '</div><span class="aa">' + p[i] + '</span></div>';
+  for (var i = 0; i < p.length; i++) h += '<div class="cod' + (i === 0 ? ' mark' : '') + '" title="' + (i === 0 ? 'Start codon' : 'Amino acid ' + (i + 1)) + '">' + '<div>' + bases(seq.substr(st + i * 3, 3)) + '</div><span class="aa">' + p[i] + (i === 0 ? ' start' : '') + '</span></div>';
   h += '<div class="cod stop" title="Stop codon: the protein ends here">' + '<div>' + bases(seq.substr(st + p.length * 3, 3)) + '</div><span class="aa">stop</span></div></div>';
   h += '<div class="lbl">The protein it makes <span>· ' + p.length + ' amino acids, folded into a working part</span></div>' + cvProteinStrip(g) + '</div>';
   return h;
