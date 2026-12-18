@@ -2615,6 +2615,13 @@ var EvoSim = (function () {
     var a = at, e = at + 3 * len + 3, ev = [], origin = null;
     function count(str, sub) { var n = 0, k = str.indexOf(sub); while (k >= 0) { n++; k = str.indexOf(sub, k + 1); } return n; }
     function nearest(str, sub, want) { var best = -1, bd = 1e9, k = str.indexOf(sub); while (k >= 0) { var dd = Math.abs(k - want); if (dd < bd) { bd = dd; best = k; } k = str.indexOf(sub, k + 1); } return best; }
+    function tr(str) { var out = ''; for (var i = 0; i + 3 <= str.length; i += 3) { var aa = CODON[str.substr(i, 3)] || '?'; out += aa; if (aa === '*') break; } return out; }
+    function upWin(c, q, a, dl) {   // for a slip in the switch letters: the 40 letters before the gene, before and after, and how strongly it was read (display only)
+      var s1 = Math.max(0, a - 40), pa = a - dl, s0 = Math.max(0, pa - 40), gc = readGenomeCached(c).genes.filter(function (x) { return x.at === a; })[0], gq = readGenomeCached(q).genes.filter(function (x) { return x.at === pa; })[0];
+      return { bd: q.substring(s0, pa + 3), ad: c.substring(s1, a + 3), dl: dl, sb: gq ? gq.strength : null, sa: gc ? gc.strength : null }; }
+    function win(c, q, a, c0) {   // for a letter added or lost: the same stretch of the gene before and after, read in threes from a codon start (display only)
+      var ws = a + Math.max(0, Math.floor((c0 - a) / 3) - 3) * 3, cd = c.substr(ws, 36), qd = q.substr(ws, 36);
+      return { ci: (ws - a) / 3, at: c0 - ws, bd: qd, ad: cd, ba: tr(qd), aa: tr(cd) }; }
     function push(k, o) { o.t = S.geno[chain[k]].t; o.gid = chain[k]; o.depth = chain.length - 1 - k; ev.push(o); }
     for (var k = 0; k + 1 < chain.length && ev.length < 40; k++) {
       var c = S.geno[chain[k]].seq, q = S.geno[chain[k + 1]].seq, lc = c.length, lq = q.length, p = 0, sf = 0;
@@ -2624,7 +2631,7 @@ var EvoSim = (function () {
       if (c1 <= c0 && dl === 0) continue;
       if (e <= c0) continue;                                              // the slip came after the gene
       if (c1 <= a) {                                                      // before the gene: it moves; slips just before it touch its start sign
-        if (c0 > a - 40) push(k, { kind: dl === 0 ? 'point' : dl > 0 ? 'insert' : 'delete', where: 'before', pos: c0 - a });
+        if (c0 > a - 40) push(k, { kind: dl === 0 ? 'point' : dl > 0 ? 'insert' : 'delete', where: 'before', pos: c0 - a, up: upWin(c, q, a, dl) });
         a -= dl; e -= dl; continue; }
       var gs = c.substring(a, e), nq = count(q, gs);
       if (nq > 0 && count(c, gs) > nq && c0 <= a && c1 >= e) { origin = { t: S.geno[chain[k]].t, gid: chain[k], how: 'dup' }; break; }   // one more copy than the parent had: born by duplication
@@ -2632,10 +2639,10 @@ var EvoSim = (function () {
       if (dl === 0) {                                                     // same length: changed letters inside the gene
         var diffs = []; for (var x = Math.max(a, c0); x < Math.min(e, c1); x++) if (c[x] !== q[x]) diffs.push(x);
         if (diffs.length && diffs.length <= 6) { var seenC = {}; diffs.forEach(function (x) { var ci = Math.floor((x - a) / 3); if (seenC[ci]) return; seenC[ci] = 1; var cc = c.substr(a + ci * 3, 3), qc = q.substr(a + ci * 3, 3);
-            push(k, { kind: 'point', where: 'gene', pos: x - a, ci: ci, codon: cc, was: qc, aa: CODON[cc] || '?', wasAa: CODON[qc] || '?' }); }); continue; }
-      } else if (c0 >= a && c1 <= e && Math.abs(dl) < 60) { push(k, { kind: dl > 0 ? 'insert' : 'delete', where: 'gene', pos: c0 - a, n: Math.abs(dl) }); e -= dl; continue; }
+            push(k, { kind: 'point', where: 'gene', pos: x - a, ci: ci, codon: cc, was: qc, aa: CODON[cc] || '?', wasAa: CODON[qc] || '?', multi: diffs.length > 1 ? diffs.length : 0 }); }); continue; }
+      } else if (c0 >= a && c1 <= e && Math.abs(dl) < 60) { push(k, { kind: dl > 0 ? 'insert' : 'delete', where: 'gene', pos: c0 - a, n: Math.abs(dl), win: win(c, q, a, c0) }); e -= dl; continue; }
       var hd = gs.substr(0, 24), w2 = nearest(q, hd, a);                 // look for its beginning in the parent
-      if (w2 >= 0) { push(k, { kind: 'swap', where: 'gene', pos: 0 }); e = w2 + (e - a); a = w2; continue; }
+      if (w2 >= 0) { var sw = win(c, q, a, Math.max(a, c0)); sw.end = Math.min(36, c1 - (a + sw.ci * 3)); push(k, { kind: 'swap', where: 'gene', pos: Math.max(0, c0 - a), win: sw }); e = w2 + (e - a); a = w2; continue; }
       origin = { t: S.geno[chain[k]].t, gid: chain[k], how: 'new' }; break;
     }
     return { events: ev, origin: origin, depth: chain.length - 1 };
