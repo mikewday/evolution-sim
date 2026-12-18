@@ -306,7 +306,7 @@
   /* phones: the Water and Life menus fit the screen, in labelled rows, and scroll if they must */
   @media (max-width:700px), (max-height:520px) {
     .viewMenu { top:auto; bottom:46px; left:10px; right:auto; width:max-content; max-width:calc(100vw - 20px); max-height:calc(100vh - 60px); max-height:calc(100dvh - 60px); overflow-y:auto; overscroll-behavior:contain; gap:3px; padding:6px 8px; }
-    #views { grid-template-columns:auto repeat(4, minmax(84px, max-content)); }
+    #views { grid-template-columns:repeat(4, minmax(96px, max-content)); } #views > h5.vg { display:none !important; } #views > #rdBtn { grid-column:1 / -1; justify-self:start; margin-bottom:3px; }
     #lifeMenu { width:min(520px, calc(100vw - 20px)); grid-template-columns:auto repeat(3, 1fr); }
     .viewMenu > [style*="--o"] { order:var(--o); }
     .viewMenu > h5.vg { display:block; grid-column:1; margin:0 8px 0 2px; align-self:center; font-size:9.5px; max-width:78px; line-height:1.15; }
