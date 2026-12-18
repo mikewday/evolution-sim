@@ -3013,6 +3013,10 @@ var EvoSim = (function () {
     var a = at, e = at + 3 * len + 3, ev = [], origin = null;
     function count(str, sub) { var n = 0, k = str.indexOf(sub); while (k >= 0) { n++; k = str.indexOf(sub, k + 1); } return n; }
     function nearest(str, sub, want) { var best = -1, bd = 1e9, k = str.indexOf(sub); while (k >= 0) { var dd = Math.abs(k - want); if (dd < bd) { bd = dd; best = k; } k = str.indexOf(sub, k + 1); } return best; }
+    function tr(str) { var out = ''; for (var i = 0; i + 3 <= str.length; i += 3) { var aa = CODON[str.substr(i, 3)] || '?'; out += aa; if (aa === '*') break; } return out; }
+    function win(c, q, a, c0) {   // for a letter added or lost: the same stretch of the gene before and after, read in threes from a codon start (display only)
+      var ws = a + Math.max(0, Math.floor((c0 - a) / 3) - 3) * 3, cd = c.substr(ws, 36), qd = q.substr(ws, 36);
+      return { ci: (ws - a) / 3, at: c0 - ws, bd: qd, ad: cd, ba: tr(qd), aa: tr(cd) }; }
     function push(k, o) { o.t = S.geno[chain[k]].t; o.gid = chain[k]; o.depth = chain.length - 1 - k; ev.push(o); }
     for (var k = 0; k + 1 < chain.length && ev.length < 40; k++) {
       var c = S.geno[chain[k]].seq, q = S.geno[chain[k + 1]].seq, lc = c.length, lq = q.length, p = 0, sf = 0;
@@ -3031,7 +3035,7 @@ var EvoSim = (function () {
         var diffs = []; for (var x = Math.max(a, c0); x < Math.min(e, c1); x++) if (c[x] !== q[x]) diffs.push(x);
         if (diffs.length && diffs.length <= 6) { var seenC = {}; diffs.forEach(function (x) { var ci = Math.floor((x - a) / 3); if (seenC[ci]) return; seenC[ci] = 1; var cc = c.substr(a + ci * 3, 3), qc = q.substr(a + ci * 3, 3);
             push(k, { kind: 'point', where: 'gene', pos: x - a, ci: ci, codon: cc, was: qc, aa: CODON[cc] || '?', wasAa: CODON[qc] || '?' }); }); continue; }
-      } else if (c0 >= a && c1 <= e && Math.abs(dl) < 60) { push(k, { kind: dl > 0 ? 'insert' : 'delete', where: 'gene', pos: c0 - a, n: Math.abs(dl) }); e -= dl; continue; }
+      } else if (c0 >= a && c1 <= e && Math.abs(dl) < 60) { push(k, { kind: dl > 0 ? 'insert' : 'delete', where: 'gene', pos: c0 - a, n: Math.abs(dl), win: win(c, q, a, c0) }); e -= dl; continue; }
       var hd = gs.substr(0, 24), w2 = nearest(q, hd, a);                 // look for its beginning in the parent
       if (w2 >= 0) { push(k, { kind: 'swap', where: 'gene', pos: 0 }); e = w2 + (e - a); a = w2; continue; }
       origin = { t: S.geno[chain[k]].t, gid: chain[k], how: 'new' }; break;
@@ -5186,6 +5190,31 @@ function gaSlip(g, w, h, t, D) {
 function aaKind(a) { return 'AVLIMFWC'.indexOf(a) >= 0 ? 'oily' : 'KRH'.indexOf(a) >= 0 ? 'positively charged' : 'DE'.indexOf(a) >= 0 ? 'negatively charged' : a === '*' ? 'stop' : 'water-loving'; }
 function gaBead(g, x, y, a, r, al) { g.globalAlpha = al === undefined ? 1 : al; g.fillStyle = aaCol(a); g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill();
   g.fillStyle = '#06141b'; g.font = 'bold ' + Math.round(r * 1.05) + 'px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(a === '*' ? '■' : a, x, y + 0.5); g.textBaseline = 'alphabetic'; g.globalAlpha = 1; }
+function gaCodon(g, str, other, x, y, col, t) {   // a codon's three letters, the changed one boxed and flashing
+  g.font = 'bold 12px system-ui'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  for (var i = 0; i < 3; i++) { var cx = x + (i - 1) * 10, ch = str[i] !== other[i];
+    if (ch) { g.globalAlpha = 0.55 + 0.45 * Math.sin(t * 7); g.strokeStyle = '#ffd27a'; g.lineWidth = 1.5; g.strokeRect(cx - 5.5, y - 11, 11, 14); g.fillStyle = '#ffd27a'; } else { g.globalAlpha = 1; g.fillStyle = col; }
+    g.fillText(str[i] || '', cx, y); } g.globalAlpha = 1; }
+function gaShift(g, w, h, t, e, yS, yL, k) {   // a letter added or lost: the same stretch before and after, the rest sliding over, read in new groups of three
+  var W2 = e.win, n = e.n || 1, ins = e.kind === 'insert', top = yS + 24, span = yL - 26 - top, lw = Math.max(6, Math.min(15, (w - 240) / 36, span / 5.4)), x0 = w / 2 - 36 * lw / 2;
+  var sl = Math.min(1, Math.max(0, (t - (k + 1) * 3.2 - 0.4) / 1.3)), sl2 = sl * sl * (3 - 2 * sl), r = Math.min(lw * 0.62, 9);
+  var rows = [['before', top + span * 0.1, top + span * 0.33, W2.bd, W2.ba, false], ['after', top + span * 0.62, top + span * 0.86, W2.ad, W2.aa, true]];
+  rows.forEach(function (row) { var yD = row[1], yb = row[2], dna = row[3], aas = row[4], aft = row[5];
+    g.font = '11px system-ui'; g.textAlign = 'right'; g.fillStyle = aft ? '#ffd27a' : '#9fb7bd'; g.fillText(row[0], x0 - 14, yD + 4); g.textAlign = 'center';
+    for (var i = 0; i < dna.length; i++) { var xi = i, al = 1, mark = false;
+      if (aft && i >= W2.at) { if (ins && i < W2.at + n) { al = sl2; mark = true; } else xi = ins ? i - n * (1 - sl2) : i + n * (1 - sl2); }
+      if (!aft && !ins && i >= W2.at && i < W2.at + n) mark = true;
+      var x = x0 + xi * lw + lw / 2; if (x > x0 + 36 * lw + 2) continue;
+      if (Math.floor(i / 3) % 2 === 0 && (!aft || sl2 > 0.98 || i < W2.at)) { g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x0 + i * lw + 1, yD + lw * 0.62, lw - 2, 3); }   // groups of three
+      gaBase(g, x, yD, dna[i], lw * 0.86, al * (mark ? 1 : 0.9));
+      if (mark) { g.globalAlpha = aft ? al : 0.6 + 0.4 * Math.sin(t * 7); g.strokeStyle = aft ? '#ffd27a' : '#ff8a7a'; g.lineWidth = 2; g.strokeRect(x - lw / 2, yD - lw / 2 - 1, lw, lw + 2); g.globalAlpha = 1; } }
+    var j0 = Math.floor(W2.at / 3);
+    for (var j = 0; j < aas.length && j < 12; j++) { var bx = x0 + (3 * j + 1.5) * lw, show = !aft || j < j0 || sl2 > 0.5, diff = aft && j >= j0 && W2.ba[j] !== aas[j];
+      if (!show) continue; gaBead(g, bx, yb, aas[j], r, aft && j >= j0 ? Math.min(1, (sl2 - 0.5) * 2) : 0.85);
+      if (diff) { g.strokeStyle = '#ffd27a'; g.lineWidth = 1.5; g.beginPath(); g.arc(bx, yb, r + 2.5, 0, 6.283); g.stroke(); } } });
+  var nx = x0 + 36 * lw + 14, note = n % 3 === 0 ? (ins ? 'a whole codon added' : 'a whole codon lost') : 'read in new groups of three';
+  g.textAlign = 'left'; g.font = '11px system-ui'; g.fillStyle = '#ffd27a'; g.globalAlpha = sl2; g.fillText(note, nx, top + span * 0.62 + 4); g.globalAlpha = 1; g.textAlign = 'center';
+}
 function gaHist(g, w, h, t, D) {   // the gene's real history: where each change landed, the protein before and after, and when on a timeline
   var H = GA.hist; if (!H) { gaLabel(g, 'Tracing this gene through its ancestors…', w / 2, h / 2, '#cfe8f0', 14); return 'Looking back through every ancestor of this colony for changes in this gene.'; }
   var ev = H.events.slice().reverse().slice(-14), p = GA.g.prot || '', L = p.length, k = Math.floor(t / 3.2) - 1, short = h < 300;
@@ -5217,13 +5246,15 @@ function gaHist(g, w, h, t, D) {   // the gene's real history: where each change
       : full ? 'This gene was already in the simple cells the pond started with. Since then it has changed ' + H.events.length + ' times on the way to this colony. Each change below was a copying slip that was passed down.'
       : 'This gene is old: it has changed many times on the way to this colony. Only its ' + H.events.length + ' most recent changes are traced, so its beginning is not shown.'; }
   if (!ev.length) return 'No changes inside this gene since it appeared: every copy was perfect, or the changes landed elsewhere in the DNA.';
-  var e = ev[cur], when = esc(clockParts(e.t).main), ci = Math.min(L - 1, e.ci >= 0 ? e.ci : Math.floor(Math.max(0, e.pos) / 3)), point = e.kind === 'point' && e.where === 'gene';
+  var e = ev[cur], when = esc(clockParts(e.t).main), ci = Math.min(L - 1, e.ci >= 0 ? e.ci : e.win ? e.win.ci + 6 : Math.floor(Math.max(0, e.pos) / 3)), point = e.kind === 'point' && e.where === 'gene';
   gaLabel(g, 'Change ' + (cur + 1) + ' of ' + ev.length + ' · ' + clockParts(e.t).main, w / 2, yT, '#ffd27a', 14);
   // a close-up of the beads around the change, before and after
   var n = 11, r = Math.max(7, Math.min(16, h * (short ? 0.06 : 0.045), (w - 260) / n / 2.6)), gap = r * 2.5, c0 = e.where === 'before' ? 0 : Math.max(0, Math.min(L - n, ci - 5)), bx = w / 2 - (n - 1) * gap / 2;
   var wx0 = sx + c0 * cw, wx1 = sx + Math.min(L, c0 + n) * cw; g.strokeStyle = 'rgba(255,210,122,.8)'; g.lineWidth = 1.5; g.strokeRect(wx0 - 1, yS - 7, wx1 - wx0 + 2, 14);   // where the close-up sits in the protein
   g.strokeStyle = 'rgba(255,210,122,.25)'; g.beginPath(); g.moveTo(wx0, yS + 7); g.lineTo(bx - r, yB - r - 14); g.moveTo(wx1, yS + 7); g.lineTo(bx + (n - 1) * gap + r, yB - r - 14); g.stroke();
-  var rows = point ? [['before', yB, e.wasAa], ['after', yA, e.aa]] : [['protein', (yB + yA) / 2, null]];
+  var shift = (e.kind === 'insert' || e.kind === 'delete') && e.where === 'gene' && e.win;
+  if (shift) gaShift(g, w, h, t, e, yS, yL, cur);
+  var rows = shift ? [] : point ? [['before', yB, e.wasAa], ['after', yA, e.aa]] : [['protein', (yB + yA) / 2, null]];
   rows.forEach(function (row) {
     g.font = '11px system-ui'; g.textAlign = 'right'; g.fillStyle = row[0] === 'after' ? '#ffd27a' : '#9fb7bd'; g.fillText(row[0], bx - r - 12, row[1] + 4); g.textAlign = 'center';
     for (var q = 0; q < n && c0 + q < L; q++) { var a = c0 + q === ci && row[2] ? row[2] : p[c0 + q], x = bx + q * gap, hit = c0 + q === ci && e.where !== 'before';
@@ -5232,7 +5263,7 @@ function gaHist(g, w, h, t, D) {   // the gene's real history: where each change
       if (hit) { g.strokeStyle = '#ffd27a'; g.lineWidth = 2; g.beginPath(); g.arc(x, row[1], r + 3, 0, 6.283); g.stroke(); } }
   });
   if (point) { var hx = bx + (ci - c0) * gap, nx = bx + (n - 1) * gap + r + 14;
-    gaLabel(g, e.was, hx, yB - r - 6, '#cfe8f0', 11); gaLabel(g, e.codon, hx, yA + r + 15, '#ffd27a', 11);
+    gaCodon(g, e.was, e.codon, hx, yB - r - 6, '#cfe8f0', t); gaCodon(g, e.codon, e.was, hx, yA + r + 15, '#ffd27a', t);
     g.strokeStyle = 'rgba(255,210,122,.7)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(hx, yB + r + 5); g.lineTo(hx, yA - r - 5); g.lineTo(hx - 4, yA - r - 10); g.moveTo(hx, yA - r - 5); g.lineTo(hx + 4, yA - r - 10); g.stroke();
     g.textAlign = 'left'; g.font = '12px system-ui'; g.fillStyle = '#cfe8f0'; g.fillText((AANAME[e.wasAa] || '') + ' (no. ' + (ci + 1) + ')', nx, yB + 4); g.fillStyle = '#ffd27a'; g.fillText(e.aa === '*' ? 'stop' : AANAME[e.aa] || '', nx, yA + 4); g.textAlign = 'center'; }
   else if (e.where === 'before') { g.fillStyle = '#8fe3a8'; g.fillRect(bx - r - 30, (yB + yA) / 2 - 9, 16, 18); gaLabel(g, 'start sign', bx - r - 22, (yB + yA) / 2 - 14, '#8fe3a8', 10); }
@@ -5241,8 +5272,7 @@ function gaHist(g, w, h, t, D) {   // the gene's real history: where each change
       : e.aa === '*' ? 'A letter changed (' + e.was + ' → ' + e.codon + ') and made a <b>stop</b> codon: the protein now ends at amino acid ' + (ci + 1) + '.'
       : 'A letter changed (' + e.was + ' → ' + e.codon + '), so amino acid ' + (ci + 1) + ' went from <b>' + AANAME[e.wasAa] + '</b> to <b>' + AANAME[e.aa] + '</b>' + (kind0 === kind1 ? ', a similar ' + kind0 + ' one, so the change is mild.' : ': from ' + kind0 + ' to ' + kind1 + ', which can change how that part of the protein behaves.'))
     : e.where === 'before' ? 'A slip just before the gene, in its start sign or strength letters. That changes <b>how strongly</b> the gene is read, not the protein.'
-    : e.kind === 'insert' ? (e.n || 1) + ' letter' + ((e.n || 1) > 1 ? 's were' : ' was') + ' <b>added</b> inside the gene, shifting how the letters after it are read.'
-    : e.kind === 'delete' ? (e.n || 1) + ' letter' + ((e.n || 1) > 1 ? 's were' : ' was') + ' <b>lost</b> inside the gene, shifting how the letters after it are read.'
+    : e.kind === 'insert' || e.kind === 'delete' ? (e.n || 1) + ' letter' + ((e.n || 1) > 1 ? 's were' : ' was') + (e.kind === 'insert' ? ' <b>added</b> inside the gene (boxed in gold). Every letter after it moved over' : ' <b>lost</b> inside the gene (boxed in red). Every letter after it moved back') + ((e.n || 1) % 3 === 0 ? ' by a whole codon, so ' + (e.kind === 'insert' ? 'one amino acid was added' : 'one amino acid was lost') + ' and the rest read the same.' : ', so from there on the gene is read in <b>different groups of three</b>. The amino acids after that point changed (circled), a <b>frameshift</b>.')
     : 'Part of the gene was <b>replaced by DNA taken in from another cell</b>.';
   return '<b>' + when + ':</b> ' + txt;
 }
