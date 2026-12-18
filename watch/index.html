@@ -320,6 +320,8 @@
     #lifeMenu #spKey:empty { display:none; }
     #lifeMenu #spKey .spk { min-height:28px; padding:3px 8px; font-size:11.5px; }
   }
+  .fm { border-bottom:1px dotted rgba(207,232,240,.55); cursor:help; }
+  .fmla { color:#9ab; margin-left:2px; }
 </style>
 </head>
 <body>
@@ -4702,10 +4704,23 @@ function cvProteinStrip(g) {   // the amino-acid chain with its working parts ma
   for (var i = 0; i < p.length; i++) h += '<span class="aa ' + mark[i] + '" title="' + (i + 1) + ' ' + p[i] + (tip[i] ? ': ' + tip[i] : '') + '">' + p[i] + '</span>';
   return h + '</div><div class="cvKey"><span class="aa tm">I</span> membrane helix <span class="aa site">W</span> binding site <span class="aa cat">H</span> catalytic <span class="aa dna">K</span> DNA grip <span class="aa flt">G</span> channel filter</div>';
 }
+var FMNAME = [['SO₄²⁻', 'sulfate'], ['NO₃⁻', 'nitrate'], ['Fe²⁺', 'dissolved iron'], ['H₂S', 'hydrogen sulfide'], ['CO₂', 'carbon dioxide'], ['CH₄', 'methane'], ['NH₃', 'ammonia'], ['PO₄', 'phosphate'], ['FeS', 'iron sulfide'], ['H₂', 'hydrogen'], ['O₂', 'oxygen'], ['N₂', 'nitrogen gas']];
+var FMRE = new RegExp('(' + FMNAME.map(function (f) { return f[0].replace(/[+]/g, '\\+'); }).join('|') + ')(?![A-Za-z₀-₉⁻⁺²³])', 'g');
+function fmTips(root) {   // wrap chemical formulas in the text with their plain names: a tooltip on a computer, a tap shows it on a phone
+  var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), list = [], n;
+  while ((n = w.nextNode())) { if (n.parentNode.closest('.fm, button, canvas, h3')) continue; FMRE.lastIndex = 0; if (FMRE.test(n.nodeValue)) list.push(n); }
+  list.forEach(function (t) { var frag = document.createDocumentFragment(), str = t.nodeValue, last = 0, m; FMRE.lastIndex = 0;
+    while ((m = FMRE.exec(str))) { if (m.index > last && /[A-Za-z]$/.test(str.slice(0, m.index))) continue;
+      frag.appendChild(document.createTextNode(str.slice(last, m.index))); var sp = document.createElement('span'), nm = FMNAME.filter(function (f) { return f[0] === m[1]; })[0][1];
+      sp.className = 'fm'; sp.textContent = m[1]; sp.title = nm; sp.dataset.nm = nm; frag.appendChild(sp); last = m.index + m[1].length; }
+    frag.appendChild(document.createTextNode(str.slice(last))); t.parentNode.replaceChild(frag, t); }); }
+document.addEventListener('click', function (ev) { var f = ev.target.closest && ev.target.closest('.fm'); if (f) toast(f.textContent + ' is ' + f.dataset.nm); });
 var MOLNAME = { 'CO₂': 'carbon dioxide (CO₂)', 'O₂': 'oxygen (O₂)', oxygen: 'oxygen (O₂)', 'H₂': 'hydrogen (H₂)', hydrogen: 'hydrogen (H₂)', 'CH₄': 'methane (CH₄)', methane: 'methane (CH₄)',
   'NH₃': 'ammonia (NH₃)', ammonia: 'ammonia (NH₃)', phosphate: 'phosphate (PO₄)', 'PO₄': 'phosphate (PO₄)', sulfate: 'sulfate (SO₄)', 'SO₄²⁻': 'sulfate (SO₄)', 'H₂S': 'hydrogen sulfide (H₂S)', 'hydrogen sulfide': 'hydrogen sulfide (H₂S)',
   nitrate: 'nitrate (NO₃)', 'NO₃⁻': 'nitrate (NO₃)', 'N₂': 'nitrogen gas (N₂)', 'nitrogen gas': 'nitrogen gas (N₂)', 'dissolved iron': 'dissolved iron (Fe²⁺)', 'Fe²⁺': 'dissolved iron (Fe²⁺)', rust: 'rust (iron oxide)', 'Fe₂O₃': 'rust (iron oxide)',
   'iron sulfide': 'iron sulfide (FeS)', FeS: 'iron sulfide (FeS)', organics: 'organics (sugar-like food)', 'dead matter': 'dead matter', light: 'light', sunlight: 'sunlight' };
+function nameFm(t) { var m = /^(.*) \(([^)]*)\)$/.exec(t); return m && /[₀-₉A-Z]/.test(m[2]) ? esc(m[1]) + ' <small class="fmla">' + esc(m[2]) + '</small>' : esc(t); }
+function molLabel(k) { var m = /^(.*) \(([^)]*)\)$/.exec(MOLNAME[k] || ''); return m && /[₀-₉A-Z]/.test(m[2]) ? esc(m[1]) + ' <small class="fmla">' + esc(m[2]) + '</small>' : esc(k); }
 function cvMolInfo(q, nm) {
   var box = document.getElementById('cvInfo'), ic = '<canvas class="molIcon" data-m="' + esc(q.m) + '" width="44" height="28"></canvas>';
   box.innerHTML = '<h4>' + ic + ' ' + esc(nm.charAt(0).toUpperCase() + nm.slice(1)) + '</h4><div class="cvSub">' + esc(q.role.charAt(0).toUpperCase() + q.role.slice(1)) + '.</div><div class="cvSub" style="margin-top:8px">Atoms: grey carbon, red oxygen, white hydrogen, blue nitrogen, orange phosphorus, yellow sulfur, brown iron. Tap empty water to go back.</div>' + cvLegend();
@@ -4745,13 +4760,13 @@ function cvLegend() {
   var d = CV.d, cnt = {}; CV.parts.forEach(function (p) { cnt[p.k] = (cnt[p.k] || 0) + 1; });
   var nut = (d.nutrients || []).map(function (x) { return [x[0], x[1], 1]; }), io = (d.io || []).concat(nut).sort(function (a, b) { return Math.abs(b[1]) - Math.abs(a[1]); });
   var h = '<div class="cvSub" style="margin-top:8px"><b>Measured flow</b> (µmol an hour)</div><div class="cvFlow">';
-  io.forEach(function (x) { var kept = x[0] === 'organics made' && x[1] > 0, store = x[0] === 'organics made' && x[1] < 0, leak = x[0] === 'organics' && x[1] > 0; h += '<div><canvas class="molIcon" data-m="' + esc(x[0]) + '" width="44" height="28"></canvas><span>' + esc(kept || store ? 'organics' : x[0]) + (kept ? ' <small style="color:#9ab">(kept inside as food)</small>' : store ? ' <small style="color:#9ab">(from its food store)</small>' : leak ? ' <small style="color:#9ab">(leaking out)</small>' : x[2] ? ' <small style="color:#9ab">(for growth)</small>' : '') + '</span><span class="' + (x[1] < 0 ? 'in' : 'out') + '">' + (store ? 'used ' : x[1] < 0 ? 'in ' : kept ? 'made ' : 'out ') + (Math.abs(x[1]) < 0.01 ? Math.abs(x[1]).toPrecision(2) : Math.abs(x[1]).toFixed(2)) + '</span></div>'; });
+  io.forEach(function (x) { var kept = x[0] === 'organics made' && x[1] > 0, store = x[0] === 'organics made' && x[1] < 0, leak = x[0] === 'organics' && x[1] > 0; h += '<div><canvas class="molIcon" data-m="' + esc(x[0]) + '" width="44" height="28"></canvas><span>' + (kept || store || x[0] === 'organics' ? 'organics' : molLabel(x[0])) + (kept ? ' <small style="color:#9ab">(kept inside as food)</small>' : store ? ' <small style="color:#9ab">(from its food store)</small>' : leak ? ' <small style="color:#9ab">(leaking out)</small>' : x[2] ? ' <small style="color:#9ab">(for growth)</small>' : '') + '</span><span class="' + (x[1] < 0 ? 'in' : 'out') + '">' + (store ? 'used ' : x[1] < 0 ? 'in ' : kept ? 'made ' : 'out ') + (Math.abs(x[1]) < 0.01 ? Math.abs(x[1]).toPrecision(2) : Math.abs(x[1]).toFixed(2)) + '</span></div>'; });
   h += '<div class="cvSub">Stored food: ' + (d.D * 1000).toFixed(1) + ' µmol of organics, a little seeps out all the time, the rest is released when the cell dies or is eaten.</div>';
   if (!io.length) h += d.fossil ? '<div>This form is extinct: its genes are kept in the fossil record, so it is drawn from them. Flows were not recorded for it.</div>' : d.ancestor ? '<div>This is an ancestor: its genes are shown as they were, placed where the colony you opened lives now. Flows were not recorded for past strains.</div>' : '<div>Nothing measured yet — its enzymes have not run since it was born.</div>';
   var listed = {}; io.forEach(function (x) { listed[MOLNAME[x[0]] || x[0]] = 1; }); listed[MOLNAME.organics] = 1;
   var extra = Object.keys(CV.seen || {}).filter(function (k) { return !listed[k]; });
   if (extra.length) { h += '</div><div class="cvSub" style="margin-top:8px"><b>Also shown</b> <small style="color:#9ab">(inside the cell, not measured)</small></div><div class="cvFlow">';
-    extra.forEach(function (k) { var e = CV.seen[k]; h += '<div><canvas class="molIcon" data-m="' + esc(e.m) + '" width="44" height="28"></canvas><span>' + esc(k) + ' <small style="color:#9ab">(' + esc(e.role.replace(/^docking on/, 'used by').replace(/^just made by/, 'made by').replace(/, (to be used up|leaving the cell|kept as food)$/, '')) + ')</small></span><span></span></div>'; }); }
+    extra.forEach(function (k) { var e = CV.seen[k]; h += '<div><canvas class="molIcon" data-m="' + esc(e.m) + '" width="44" height="28"></canvas><span>' + nameFm(k) + ' <small style="color:#9ab">(' + esc(e.role.replace(/^docking on/, 'used by').replace(/^just made by/, 'made by').replace(/, (to be used up|leaving the cell|kept as food)$/, '')) + ')</small></span><span></span></div>'; }); }
   h += '</div><div class="cvSub" style="margin-top:8px"><b>Parts</b></div><div class="cvParts">';
   Object.keys(cnt).forEach(function (k) { h += '<span>' + esc(CV_NAMES[k] || k) + ' ×' + cnt[k] + '</span>'; });
   setTimeout(function () { document.querySelectorAll('#cvInfo canvas.molIcon').forEach(function (cv) { var gg = cv.getContext('2d'); MOL.draw(gg, cv.dataset.m, 22, 14, 7); }); }, 0);
@@ -4903,7 +4918,7 @@ function onInspect(m) {
     if (g.ctl && g.ctl.length) nm += ' <small style="color:#ffd38a">· controlled by ' + g.ctl.map(function (c) { return SWN[c.sw]; }).join(', ') + '</small>';
     gl += '<div><span>' + nm + '</span><span>' + g.len + ' amino acids · ' + Math.round(g.strength * 100) + '% on</span></div>'; });
   h += sec('genes', 'Genes (' + d.genes.length + ')', '<div style="margin-bottom:6px"><button class="gvBtn">Open the DNA view</button></div>' + gl + '</div><div class="note">DNA map above: each column is a stretch of letters (A green, C blue, G amber, T red); bright bands are genes.</div>');
-  box.innerHTML = h; box.style.display = 'block';
+  box.innerHTML = h; box.style.display = 'block'; fmTips(box);
   howShow(box, d);
   box.querySelectorAll('details').forEach(function (dt) { dt.addEventListener('toggle', function () { CELL_OPEN[dt.dataset.k] = dt.open; }); });
   document.getElementById('cvBtn').onclick = function () { cvOpen(d); };
@@ -5064,6 +5079,15 @@ function gaRead(g, w, h, t, D) {   // the copier lands on the start sign, then c
   seg(at - start, at - start + 3, 'start codon', 'rgba(255,210,122,A)'); seg(gEnd - 3, gEnd, 'stop', 'rgba(255,150,140,A)');
   var cx = x0 + pos * st; gaGlow(g, cx, y + 9, 46, 34, 'rgba(127,227,200,A)', 0.55 * land); g.strokeStyle = 'rgba(127,227,200,' + (0.8 * land) + ')'; g.lineWidth = 2; g.beginPath(); g.ellipse(cx, y + 9, 30, 24, 0, 0, 6.283); g.stroke();
   gaLabel(g, 'copier', cx, y - 46, '#7fe3c8'); if (pos > 12) gaLabel(g, 'messenger copy', Math.max(70, x0 + 6 * st + 50), y + 104, '#cfe8f0', 11);
+  var fT = -1; for (var iT = 6; iT < gEnd; iT++) if (S[start + iT] === 'T') { fT = iT; break; }   // the first T to be copied: point out that it becomes U
+  if (fT >= 0 && fT < pos - 2) { var tx = x0 + fT * st, mx = y + 74 + Math.sin(fT * 0.5 + t) * 4, fa = Math.min(1, (pos - 2 - fT) / 3);
+    if (tx > -20 && tx < w + 20) { g.strokeStyle = 'rgba(255,210,122,' + (0.9 * fa) + ')'; g.lineWidth = 1.6;
+      g.beginPath(); g.arc(tx, y, 10, 0, 6.283); g.stroke(); g.beginPath(); g.arc(tx, mx, 10, 0, 6.283); g.stroke();
+      g.setLineDash([3, 3]); g.beginPath(); g.moveTo(tx, y + 30); g.lineTo(tx, mx - 11); g.stroke(); g.setLineDash([]); }
+    g.globalAlpha = fa; var nt = 'The messenger uses U where DNA has T. A, C and G stay the same.', nf = 11; g.font = 'bold 12px system-ui'; var w1 = g.measureText('T \u2192 U  ').width; g.font = nf + 'px system-ui';
+    while (nf > 8 && w1 + g.measureText(nt).width > w - 240) { nf -= 0.5; g.font = nf + 'px system-ui'; }   // one line, to the right of the 'messenger copy' label
+    var nw = w1 + g.measureText(nt).width, nx0 = w - 16 - nw; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    g.font = 'bold 12px system-ui'; g.fillStyle = '#ffd27a'; g.fillText('T \u2192 U', nx0, y + 104); g.font = nf + 'px system-ui'; g.fillStyle = '#cfe8f0'; g.fillText(nt, nx0 + w1, y + 104); g.globalAlpha = 1; }
   var dn = pos >= gEnd - 0.5;
   return t < 1.5 ? 'A <b>copier</b> molecule finds this gene\u2019s <b>start sign</b>, the letters TATAAT. That is where it lands. Copying begins just after it.'
     : dn ? 'At the end of the gene the copier lets go. The messenger holds just this one gene, from just after the start sign to the <b>stop</b> codon. Other genes are copied separately, when the cell needs their proteins.'
