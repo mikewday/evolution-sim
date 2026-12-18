@@ -302,6 +302,19 @@
 .cvParts span{display:inline-block;margin:2px 6px 2px 0;padding:2px 6px;border-radius:10px;background:rgba(255,255,255,.07)}
 @media (max-width:760px),(max-height:500px) and (orientation:landscape){#cellView{flex-direction:column}#cvInfo{width:auto;max-width:none;height:42%;border-left:0;border-top:1px solid rgba(255,255,255,.08)}
  @media (orientation:landscape){#cellView{flex-direction:row}#cvInfo{width:45vw;height:auto}}}
+  .viewMenu h5.vgrp { display:none; }
+  /* phones: the Water and Life menus fit the screen, in labelled rows, and scroll if they must */
+  @media (max-width:700px), (max-height:520px) {
+    .viewMenu { top:8px; bottom:auto; left:10px; right:10px; width:auto; max-width:none; max-height:calc(100vh - 16px); max-height:calc(100dvh - 16px); overflow-y:auto; overscroll-behavior:contain; gap:3px; padding:6px 8px; }
+    #views { grid-template-columns:auto repeat(4, 1fr); }
+    #lifeMenu { width:auto; right:auto; width:min(560px, calc(100vw - 20px)); grid-template-columns:auto repeat(3, 1fr); }
+    .viewMenu > [style*="--o"] { order:var(--o); }
+    .viewMenu > h5.vg { display:block; grid-column:1; margin:0 8px 0 2px; align-self:center; font-size:10px; max-width:96px; line-height:1.2; }
+    .viewMenu > button { min-height:28px; padding:3px 8px; font-size:12px; }
+    #lifeMenu #spKey { order:50; grid-column:1 / -1; display:grid; grid-template-columns:1fr 1fr; gap:3px; margin-top:4px; }
+    #lifeMenu #spKey:empty { display:none; }
+    #lifeMenu #spKey .spk { min-height:28px; padding:3px 8px; font-size:11.5px; }
+  }
 </style>
 </head>
 <body>
@@ -3475,14 +3488,17 @@ VIEWS.forEach(function (v) {
 });
 var lBox = document.getElementById('lifeMenu');
 (function () { var k = document.createElement('div'); k.id = 'spKey'; k.style.gridColumn = '1 / -1'; lBox.appendChild(k); })();
-(function () { var h = document.createElement('h5'); h.textContent = 'Colour colonies by'; lBox.appendChild(h); })();
-LIFE_MODES.forEach(function (m) { var b = document.createElement('button'); b.textContent = m.name; b.dataset.life = m.id;
+(function () { var h = document.createElement('h5'); h.textContent = 'Colour colonies by'; h.className = 'vg'; h.style.setProperty('--o', 1); lBox.appendChild(h); })();
+LIFE_MODES.forEach(function (m) { var b = document.createElement('button'); b.textContent = m.name; b.dataset.life = m.id; b.style.setProperty('--o', 2);
   b.onclick = function () { lifeMode = m.id; spFocus = null; try { localStorage.setItem('pp-life2', m.id); } catch (e) {} syncButtons(); spLast = 0; spRank(); drawSpLegend(); lBox.classList.remove('open'); if (document.getElementById('formsBox').classList.contains('open')) act().postMessage({ cmd: 'forms' }); }; lBox.appendChild(b); });
-(function () { var h = document.createElement('h5'); h.textContent = 'Palette'; lBox.appendChild(h); })();
-PALETTES.forEach(function (pl) { var b = document.createElement('button'); b.dataset.pal = pl.id; b.innerHTML = pl.name + ' <span style="letter-spacing:-2px">' + pl.c.slice(0, 5).map(function (c) { return '<b style="color:' + c + '">●</b>'; }).join('') + '</span>';
+(function () { var h = document.createElement('h5'); h.textContent = 'Palette'; h.className = 'vg'; h.style.setProperty('--o', 3); lBox.appendChild(h); })();
+PALETTES.forEach(function (pl) { var b = document.createElement('button'); b.dataset.pal = pl.id; b.style.setProperty('--o', 4); b.innerHTML = pl.name + ' <span style="letter-spacing:-2px">' + pl.c.slice(0, 5).map(function (c) { return '<b style="color:' + c + '">●</b>'; }).join('') + '</span>';
   b.onclick = function () { palId = pl.id; try { localStorage.setItem('pp-pal', pl.id); } catch (e) {} syncButtons(); spLast = 0; spRank(); drawSpLegend(); lBox.classList.remove('open'); if (document.getElementById('formsBox').classList.contains('open')) act().postMessage({ cmd: 'forms' }); }; lBox.appendChild(b); });
-vHead('Also show');
-(function () { var b = document.createElement('button'); b.id = 'rdBtn'; b.onclick = function () { showReadings = !showReadings; try { localStorage.setItem('pp-readings', showReadings ? '1' : '0'); } catch (e) {} syncButtons(); }; vBox.appendChild(b); })();
+vHead('Also show'); vBox.lastChild.className = 'vg'; vBox.lastChild.style.setProperty('--o', 1);
+[['Basics', ['natural', 'temp', 'light', 'pH']], ['Gases', ['O2', 'CO2', 'H2']], ['Food and energy', ['DOM', 'H2S']], ['Building materials', ['NH3', 'NO3', 'PO4v']], ['Minerals', ['Fe', 'FeS', 'VIV']], ['Life', ['vir']]].forEach(function (g, gi) {
+  var h = document.createElement('h5'); h.className = 'vg vgrp'; h.textContent = g[0]; h.style.setProperty('--o', 10 + gi * 10); vBox.appendChild(h);
+  g[1].forEach(function (id, j) { var b = vBox.querySelector('button[data-v="' + id + '"]'); if (b) b.style.setProperty('--o', 11 + gi * 10 + j); }); });
+(function () { var b = document.createElement('button'); b.id = 'rdBtn'; b.style.setProperty('--o', 2); b.onclick = function () { showReadings = !showReadings; try { localStorage.setItem('pp-readings', showReadings ? '1' : '0'); } catch (e) {} syncButtons(); }; vBox.appendChild(b); })();
 (function () { var vb = document.getElementById('viewBtn');   // all the colour views live in one pop-out menu
   var lb = document.getElementById('lifeBtn'), lB = document.getElementById('lifeMenu');
   vb.onclick = function (ev) { ev.stopPropagation(); lB.classList.remove('open'); vBox.classList.toggle('open'); };
@@ -4042,7 +4058,7 @@ document.getElementById('readout').addEventListener('pointerdown', function (ev)
 document.getElementById('readout').addEventListener('click', function (ev) { var b = ev.target.closest('[data-t]'); if (!b) return; var t = b.getAttribute('data-t');
   if (t === 'here' && !(hereK >= 0 && Date.now() - hereAt < 30000)) { toast('Press and hold on the water, then slide: the magnifier shows what is in that spot here.'); return; }
   rdTab = t; if (t !== 'here') { rdBack = t; try { localStorage.setItem('pp-rdtab', t); } catch (e) {} } drawReadout(true); });
-document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('#spLeg button, #spKey button'); if (!b) return; ev.stopPropagation(); var nm = b.dataset.sp; spFocus = !nm || spFocus === nm ? null : nm; drawSpLegend(); });
+document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('#spLeg button, #spKey button'); if (!b) return; ev.stopPropagation(); var nm = b.dataset.sp, inKey = !!b.closest('#spKey'); spFocus = !nm || spFocus === nm ? null : nm; drawSpLegend(); if (inKey && window.matchMedia('(max-width:700px), (max-height:520px)').matches) document.getElementById('lifeMenu').classList.remove('open'); });
 // canvas coordinates → is this a patch of water (not sky, not rock or mud)?
 function isWater(x, y) { if (!F || y < layout.wy || y > layout.wy + layout.wh) return false; var i = Math.max(0, Math.min(NX - 1, Math.floor(x / W * NX))), j = Math.floor((y - layout.wy) / layout.wh * NY);
   return !F.floor || j <= F.floor[i]; }
