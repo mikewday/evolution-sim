@@ -4840,6 +4840,8 @@ function tourMaybe() { var seen = false; try { seen = !!localStorage.getItem('pp
     ev.preventDefault(); ev.stopPropagation(); eatClick = 0;
     if (b.id === 'cellClose') closeCell(); else stepCell(b.id === 'cellPrev' ? -1 : 1);
     eatClick = Date.now() + 700; });
+  box.addEventListener('click', function (ev) { if (ev.detail) return; var b = ev.target.closest && ev.target.closest('#cellClose, #cellPrev, #cellNext'); if (!b) return;   // keyboard (Enter or Space)
+    if (b.id === 'cellClose') closeCell(); else stepCell(b.id === 'cellPrev' ? -1 : 1); });
   var eatClick = 0;   // the same tap's click would otherwise land on the pond under a closed panel and open another colony
   document.addEventListener('click', function (ev) { if (Date.now() < eatClick) { eatClick = 0; ev.stopPropagation(); ev.preventDefault(); } }, true); })();
 function closeCell() { follow = null; inspReq++; document.getElementById('cell').style.display = 'none'; }
