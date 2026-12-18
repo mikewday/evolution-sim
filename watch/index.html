@@ -4803,7 +4803,7 @@ var TOUR = [   // [target, text, optional action run first, wait (ms) after it]
   ['#rewBtn', '<b>⟲ Rewind</b> replays the last few pond-hours exactly as they happened — handy when you just missed something.', function () { tourTidy(); }, 300],
   ['#histBox', '<b>Lab data</b>, the third tab in History: the numbers behind the pond — life, the air, the water, the mud, checks that no matter or energy is created from nothing, and the full event log.', function () { tourTidy(); tourOpen('histBtn'); setTimeout(function () { var lb = document.querySelector('#histBox [data-ht=lab]'); if (lb) lb.click(); }, 1200); }, 1700],
   ['#play', '<b>Pause / play</b>, and <b>Speed</b> next to it, control how fast pond time runs on your screen.', function () { tourTidy(); }, 300],
-  ['#tourBtn', '<b>That’s everything.</b> Run this tour again any time from <b>Tour</b>. Enjoy watching life find its way.']
+  ['#tourBtn', '<b>That’s everything.</b> Run this tour again any time from <b>Tour</b>. Found something interesting? Share it on Instagram and tag <b>@primordialpond</b>.']
 ];
 var tourI = -1, tourRan = {}, tourOpened = false;
 // pick a colony for the tour: a typical one (middle of the pack by size), not a random speck
@@ -4838,6 +4838,17 @@ function tourWire() { if (tourWire.done) return; tourWire.done = true; var el = 
   window.addEventListener('resize', function () { if (tourI >= 0) tourShow(tourI); }); }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tourWire); else setTimeout(tourWire, 0);
 function tourMaybe() { var seen = false; try { seen = !!localStorage.getItem('pp-tour3'); } catch (e) {} if (!seen) setTimeout(function () { if (tourI < 0) tourShow(0); }, 2500); }
+// the colony panel is redrawn several times a second while it follows a colony, so a tap could land on a button that was
+// replaced mid-tap and be lost (iPhone Safari drops such taps); one listener on the panel presses Close and the arrows as soon as they are touched
+(function () { var box = document.getElementById('cell');   // acts on press: the button under the finger exists then, even if the panel is redrawn before the finger lifts
+  box.addEventListener('pointerdown', function (ev) { if (ev.button > 0) return; var b = ev.target.closest && ev.target.closest('#cellClose, #cellPrev, #cellNext'); if (!b) return;   // only the top bar: a press elsewhere may be the start of a scroll
+    ev.preventDefault(); ev.stopPropagation(); eatClick = 0;
+    if (b.id === 'cellClose') closeCell(); else stepCell(b.id === 'cellPrev' ? -1 : 1);
+    eatClick = Date.now() + 700; });
+  box.addEventListener('click', function (ev) { if (ev.detail) return; var b = ev.target.closest && ev.target.closest('#cellClose, #cellPrev, #cellNext'); if (!b) return;   // keyboard (Enter or Space)
+    if (b.id === 'cellClose') closeCell(); else stepCell(b.id === 'cellPrev' ? -1 : 1); });
+  var eatClick = 0;   // the same tap's click would otherwise land on the pond under a closed panel and open another colony
+  document.addEventListener('click', function (ev) { if (Date.now() < eatClick) { eatClick = 0; ev.stopPropagation(); ev.preventDefault(); } }, true); })();
 function closeCell() { follow = null; inspReq++; document.getElementById('cell').style.display = 'none'; }
 function onInspect(m) {
   var box = document.getElementById('cell');
@@ -4894,7 +4905,6 @@ function onInspect(m) {
   h += sec('genes', 'Genes (' + d.genes.length + ')', '<div style="margin-bottom:6px"><button class="gvBtn">Open the DNA view</button></div>' + gl + '</div><div class="note">DNA map above: each column is a stretch of letters (A green, C blue, G amber, T red); bright bands are genes.</div>');
   box.innerHTML = h; box.style.display = 'block';
   howShow(box, d);
-  document.getElementById('cellClose').onclick = closeCell;
   box.querySelectorAll('details').forEach(function (dt) { dt.addEventListener('toggle', function () { CELL_OPEN[dt.dataset.k] = dt.open; }); });
   document.getElementById('cvBtn').onclick = function () { cvOpen(d); };
   document.getElementById('dna').onclick = function () { gvOpen(d); };
@@ -4903,7 +4913,7 @@ function onInspect(m) {
   document.getElementById('camBtn').onclick = function () { camOn = !camOn; this.textContent = (camOn ? 'Hide' : 'Show') + ' follow cam'; };
   document.getElementById('kinBtn').onclick = function () { kinOn = !kinOn; kinSet = null; this.textContent = (kinOn ? 'Hide' : 'Show') + ' relatives'; if (kinOn) act().postMessage({ cmd: 'kin', id: d.id }); };
   if (kinOn && (!kinSet || performance.now() - kinAt > 3000)) { kinAt = performance.now(); act().postMessage({ cmd: 'kin', id: d.id }); }
-  document.getElementById('cellPrev').onclick = function () { stepCell(-1); }; document.getElementById('cellNext').onclick = function () { stepCell(1); };
+
   box.scrollTop = keepScroll;
   var c = document.getElementById('dna'), w = c.clientWidth, hh = c.clientHeight; c.width = w * dpr; c.height = hh * dpr; var g2 = c.getContext('2d'); g2.scale(dpr, dpr);
   var seq = d.seq, per = Math.max(1, Math.ceil(seq.length / w)), cols = { A: [90, 200, 110], C: [80, 140, 230], G: [230, 180, 70], T: [230, 90, 80] };

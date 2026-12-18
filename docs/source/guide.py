@@ -155,6 +155,8 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <tr><td><code>moments/</code></td><td>The moment list and replay clips. Without it the pond still runs, but old moments can no longer be replayed.</td></tr></table>
 <p>To move a pond to another computer, copy the whole folder, then choose <b>Resume from saves folder</b> there. The home page’s <i>Keeping your pond going</i> section covers the same ground.</p>
 <div class='callout'><b>Tip:</b> to run more than one world, open the site with <code>?pond=</code> and a name, for example <code>{S}/watch/?pond=mine</code> — each name keeps its own saves, moments and speed.</div>
+<h2>Sharing what you find</h2>
+<p>Found an organism you haven’t seen before, or a moment worth keeping? Post it on Instagram and tag <b>@primordialpond</b>, or use <b>#primordialpond</b>. Say which pond and year it is from, and for your own pond add its seed, so anyone can grow the same pond.</p>
 </section>
 
 <section class='chapter'>
@@ -165,6 +167,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <p><b>Why did everything die?</b> Open the moment and tap <b>What was happening</b>. Usually a boom used up the vent’s supply, or a vent surge ended. Sometimes almost everything dies — and the survivors are often the most interesting.</p>
 <p><b>Does it work offline?</b> Once the page has loaded, your own pond runs without the internet.</p>
 <p><b>Where can I read everything?</b> The full technical documentation describes every ability, reaction, rule and version.</p>
+<p><b>Where can I see what others found?</b> On Instagram at <b>@primordialpond</b> and under <b>#primordialpond</b>.</p>
 <p><b>How do I get in touch?</b> Email <b>hello@primordialpond.com</b> — questions, problem reports and ideas are all welcome. For a problem, say which device and browser you used, whether you were watching the live pond or your own, and the pond year on screen. The contact page, <code>{S}/contact</code>, has the details.</p>
 <h2>Credits and licence</h2>
 <p>Primordial Pond is created by <b>Michael Day</b>, developed with Claude (Anthropic) as co-developer. © 2026 Michael Day. All rights reserved. The site is published so that people can watch the pond, explore it and run their own ponds on it; the code, engine and documents may not be copied, modified or republished without written permission from Michael Day (ask at hello@primordialpond.com).</p>
