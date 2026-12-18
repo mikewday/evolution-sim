@@ -4799,7 +4799,7 @@ var TOUR = [   // [target, text, optional action run first, wait (ms) after it]
   ['#rewBtn', '<b>⟲ Rewind</b> replays the last few pond-hours exactly as they happened — handy when you just missed something.', function () { tourTidy(); }, 300],
   ['#histBox', '<b>Lab data</b>, the third tab in History: the numbers behind the pond — life, the air, the water, the mud, checks that no matter or energy is created from nothing, and the full event log.', function () { tourTidy(); tourOpen('histBtn'); setTimeout(function () { var lb = document.querySelector('#histBox [data-ht=lab]'); if (lb) lb.click(); }, 1200); }, 1700],
   ['#play', '<b>Pause / play</b>, and <b>Speed</b> next to it, control how fast pond time runs on your screen.', function () { tourTidy(); }, 300],
-  ['#tourBtn', '<b>That’s everything.</b> Run this tour again any time from <b>Tour</b>. Enjoy watching life find its way.']
+  ['#tourBtn', '<b>That’s everything.</b> Run this tour again any time from <b>Tour</b>. Found something interesting? Share it on Instagram and tag <b>@primordialpond</b>.']
 ];
 var tourI = -1, tourRan = {}, tourOpened = false;
 // pick a colony for the tour: a typical one (middle of the pack by size), not a random speck
