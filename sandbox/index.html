@@ -5060,6 +5060,15 @@ function gaRead(g, w, h, t, D) {   // the copier lands on the start sign, then c
   seg(at - start, at - start + 3, 'start codon', 'rgba(255,210,122,A)'); seg(gEnd - 3, gEnd, 'stop', 'rgba(255,150,140,A)');
   var cx = x0 + pos * st; gaGlow(g, cx, y + 9, 46, 34, 'rgba(127,227,200,A)', 0.55 * land); g.strokeStyle = 'rgba(127,227,200,' + (0.8 * land) + ')'; g.lineWidth = 2; g.beginPath(); g.ellipse(cx, y + 9, 30, 24, 0, 0, 6.283); g.stroke();
   gaLabel(g, 'copier', cx, y - 46, '#7fe3c8'); if (pos > 12) gaLabel(g, 'messenger copy', Math.max(70, x0 + 6 * st + 50), y + 104, '#cfe8f0', 11);
+  var fT = -1; for (var iT = 6; iT < gEnd; iT++) if (S[start + iT] === 'T') { fT = iT; break; }   // the first T to be copied: point out that it becomes U
+  if (fT >= 0 && fT < pos - 2) { var tx = x0 + fT * st, mx = y + 74 + Math.sin(fT * 0.5 + t) * 4, fa = Math.min(1, (pos - 2 - fT) / 3);
+    if (tx > -20 && tx < w + 20) { g.strokeStyle = 'rgba(255,210,122,' + (0.9 * fa) + ')'; g.lineWidth = 1.6;
+      g.beginPath(); g.arc(tx, y, 10, 0, 6.283); g.stroke(); g.beginPath(); g.arc(tx, mx, 10, 0, 6.283); g.stroke();
+      g.setLineDash([3, 3]); g.beginPath(); g.moveTo(tx, y + 30); g.lineTo(tx, mx - 11); g.stroke(); g.setLineDash([]); }
+    g.globalAlpha = fa; var nt = 'The messenger uses U where DNA has T. A, C and G stay the same.', nf = 11; g.font = 'bold 12px system-ui'; var w1 = g.measureText('T \u2192 U  ').width; g.font = nf + 'px system-ui';
+    while (nf > 8 && w1 + g.measureText(nt).width > w - 240) { nf -= 0.5; g.font = nf + 'px system-ui'; }   // one line, to the right of the 'messenger copy' label
+    var nw = w1 + g.measureText(nt).width, nx0 = w - 16 - nw; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    g.font = 'bold 12px system-ui'; g.fillStyle = '#ffd27a'; g.fillText('T \u2192 U', nx0, y + 104); g.font = nf + 'px system-ui'; g.fillStyle = '#cfe8f0'; g.fillText(nt, nx0 + w1, y + 104); g.globalAlpha = 1; }
   var dn = pos >= gEnd - 0.5;
   return t < 1.5 ? 'A <b>copier</b> molecule finds this gene\u2019s <b>start sign</b>, the letters TATAAT. That is where it lands. Copying begins just after it.'
     : dn ? 'At the end of the gene the copier lets go. The messenger holds just this one gene, from just after the start sign to the <b>stop</b> codon. Other genes are copied separately, when the cell needs their proteins.'
