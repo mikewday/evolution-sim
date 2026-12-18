@@ -305,12 +305,12 @@
   .viewMenu h5.vgrp { display:none; }
   /* phones: the Water and Life menus fit the screen, in labelled rows, and scroll if they must */
   @media (max-width:700px), (max-height:520px) {
-    .viewMenu { top:8px; bottom:auto; left:10px; right:10px; width:auto; max-width:none; max-height:calc(100vh - 16px); max-height:calc(100dvh - 16px); overflow-y:auto; overscroll-behavior:contain; gap:3px; padding:6px 8px; }
-    #views { grid-template-columns:auto repeat(4, 1fr); }
-    #lifeMenu { width:auto; right:auto; width:min(560px, calc(100vw - 20px)); grid-template-columns:auto repeat(3, 1fr); }
+    .viewMenu { top:auto; bottom:46px; left:10px; right:auto; width:max-content; max-width:calc(100vw - 20px); max-height:calc(100vh - 60px); max-height:calc(100dvh - 60px); overflow-y:auto; overscroll-behavior:contain; gap:3px; padding:6px 8px; }
+    #views { grid-template-columns:auto repeat(4, minmax(84px, max-content)); }
+    #lifeMenu { width:min(520px, calc(100vw - 20px)); grid-template-columns:auto repeat(3, 1fr); }
     .viewMenu > [style*="--o"] { order:var(--o); }
-    .viewMenu > h5.vg { display:block; grid-column:1; margin:0 8px 0 2px; align-self:center; font-size:10px; max-width:96px; line-height:1.2; }
-    .viewMenu > button { min-height:28px; padding:3px 8px; font-size:12px; }
+    .viewMenu > h5.vg { display:block; grid-column:1; margin:0 8px 0 2px; align-self:center; font-size:9.5px; max-width:78px; line-height:1.15; }
+    .viewMenu > button { min-height:26px; padding:2px 8px; font-size:11.5px; }
     #lifeMenu #spKey { order:50; grid-column:1 / -1; display:grid; grid-template-columns:1fr 1fr; gap:3px; margin-top:4px; }
     #lifeMenu #spKey:empty { display:none; }
     #lifeMenu #spKey .spk { min-height:28px; padding:3px 8px; font-size:11.5px; }
@@ -3501,8 +3501,12 @@ vHead('Also show'); vBox.lastChild.className = 'vg'; vBox.lastChild.style.setPro
 (function () { var b = document.createElement('button'); b.id = 'rdBtn'; b.style.setProperty('--o', 2); b.onclick = function () { showReadings = !showReadings; try { localStorage.setItem('pp-readings', showReadings ? '1' : '0'); } catch (e) {} syncButtons(); }; vBox.appendChild(b); })();
 (function () { var vb = document.getElementById('viewBtn');   // all the colour views live in one pop-out menu
   var lb = document.getElementById('lifeBtn'), lB = document.getElementById('lifeMenu');
-  vb.onclick = function (ev) { ev.stopPropagation(); lB.classList.remove('open'); vBox.classList.toggle('open'); };
-  lb.onclick = function (ev) { ev.stopPropagation(); vBox.classList.remove('open'); spBox.classList.remove('open'); lB.classList.toggle('open'); spLast = 0; spRank(); };
+  function place(menu, btn) { menu.style.left = menu.style.bottom = '';
+    if (!menu.classList.contains('open') || !window.matchMedia('(max-width:700px), (max-height:520px)').matches) return;
+    var r = btn.getBoundingClientRect(), w = menu.offsetWidth;
+    menu.style.left = Math.max(10, Math.min(r.left, window.innerWidth - w - 10)) + 'px'; menu.style.bottom = Math.max(8, window.innerHeight - r.top + 6) + 'px'; }
+  vb.onclick = function (ev) { ev.stopPropagation(); lB.classList.remove('open'); vBox.classList.toggle('open'); place(vBox, vb); };
+  lb.onclick = function (ev) { ev.stopPropagation(); vBox.classList.remove('open'); spBox.classList.remove('open'); lB.classList.toggle('open'); spLast = 0; spRank(); place(lB, lb); };
   var sb = document.getElementById('speedBtn'); sb.onclick = function (ev) { ev.stopPropagation(); vBox.classList.remove('open'); lB.classList.remove('open'); spBox.classList.toggle('open'); };
   document.addEventListener('click', function (ev) { if (!spBox.contains(ev.target) && ev.target !== sb) spBox.classList.remove('open'); });
   document.addEventListener('click', function (ev) { if (!vBox.contains(ev.target) && ev.target !== vb) vBox.classList.remove('open'); if (!lB.contains(ev.target) && ev.target !== lb) lB.classList.remove('open'); }); })();
