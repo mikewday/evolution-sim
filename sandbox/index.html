@@ -379,7 +379,7 @@
     <div class="group" id="lifeWrap" style="position:relative"><button id="lifeBtn" title="Colour the colonies by how they use light or by family line">Life: Light use ▾</button><div id="lifeMenu" class="viewMenu"></div></div>
     <button id="rewBtn" title="Replay the last few sim-hours exactly as they happened">⟲ Rewind</button><button id="stormBtn" hidden title="Sandbox only: start a storm in this test pond now">Storm now</button><button id="treeBtn" hidden>Family tree</button>
     <button id="info" hidden>Ledger &amp; events</button>
-    <button id="tourBtn" title="A quick tour of what you are looking at">Tour</button>
+    <button id="tourBtn" title="A quick tour of what you are looking at">Tour</button><button id="wbBtn" title="Step-by-step activities for students">Workbook</button>
     <button id="soundBtn" hidden style="display:none" title="Turn the pond's sounds on or off">🔈<span class="sl"> Sound</span></button>
     <button id="moreBtn">More ▴</button>
   </footer>
@@ -3424,7 +3424,7 @@ SPEEDS.forEach(function (s, i) {
   spBox.appendChild(b);
 });
 worker.postMessage({ cmd: 'speed', v: SPEEDS[speedIdx][1] });
-document.getElementById('play').onclick = function () { paused = !paused; act().postMessage({ cmd: 'pause', v: paused }); this.textContent = paused ? '▶' : '❚❚'; };
+document.getElementById('play').onclick = function () { paused = !paused; act().postMessage({ cmd: 'pause', v: paused }); PWev('pause', paused); this.textContent = paused ? '▶' : '❚❚'; };
 
 var VIEWS = [
   { id: 'natural', name: 'Natural' },
@@ -3492,7 +3492,7 @@ if (!LIFE_MODES.some(function (m) { return m.id === lifeMode; })) lifeMode = 'sp
 function vHead(t) { var h = document.createElement('h5'); h.textContent = t; vBox.appendChild(h); }
 VIEWS.forEach(function (v) {
   var b = document.createElement('button'); b.textContent = v.name; b.dataset.v = v.id;
-  b.onclick = function () { view = v; syncButtons(); vBox.classList.remove('open'); };
+  b.onclick = function () { view = v; syncButtons(); vBox.classList.remove('open'); PWev('view', v.name); };
   vBox.appendChild(b);
 });
 var lBox = document.getElementById('lifeMenu');
@@ -4881,6 +4881,7 @@ function onInspect(m) {
   closeCellIfMiss = false;
   if (m.isRefresh && !follow) return;
   probe.style.display = 'none';
+  PWev('colony', { m: m, FI: E.FI, when: clockParts(m.t).main });
   var d = m.data, keepScroll = box.scrollTop; follow = { id: d.id, x: m.x, y: m.y, at: follow && follow.id === d.id ? follow.at : performance.now() };
   var FN = E.FUNCS, col = modeCol(d.hue, d.F, d.sp && d.sp.name);
   var main = [];
@@ -4928,7 +4929,7 @@ function onInspect(m) {
   document.getElementById('dna').onclick = function () { gvOpen(d); };
   box.querySelectorAll('.gvBtn').forEach(function (b) { b.onclick = function () { gvOpen(d); }; });
   var ab = document.getElementById('ancBtn'); if (ab) ab.onclick = function () { cvOpen(d); cvAncOpen(); ANC.autoplay = true; };
-  document.getElementById('camBtn').onclick = function () { camOn = !camOn; this.textContent = (camOn ? 'Hide' : 'Show') + ' follow cam'; };
+  document.getElementById('camBtn').onclick = function () { camOn = !camOn; PWev('cam', camOn); this.textContent = (camOn ? 'Hide' : 'Show') + ' follow cam'; };
   document.getElementById('kinBtn').onclick = function () { kinOn = !kinOn; kinSet = null; this.textContent = (kinOn ? 'Hide' : 'Show') + ' relatives'; if (kinOn) act().postMessage({ cmd: 'kin', id: d.id }); };
   if (kinOn && (!kinSet || performance.now() - kinAt > 3000)) { kinAt = performance.now(); act().postMessage({ cmd: 'kin', id: d.id }); }
 
@@ -6238,5 +6239,135 @@ requestAnimationFrame(draw);
 <div id="tour"><div class="ring"></div><div class="tbox"><div class="ttxt"></div><div class="tbtn"><button class="tskip">Skip</button><button class="tnext">Next</button></div></div></div>
 <div id="cellView"><div class="cvMain"><canvas id="cvCanvas"></canvas><div id="cvAncBar" style="display:none"><div style="display:flex;gap:8px;align-items:center"><button id="cvPlay">▶ Play</button><input type="range" id="cvSlider" min="0" max="0" value="0" style="flex:1"><button id="cvNow">Now</button></div><div id="cvAncTxt"></div><canvas id="cvTicks" height="14"></canvas></div><div id="cvTop"><b id="cvTitle"></b><button id="cvBack" style="display:none">← Whole body</button><button id="cvAnc">Ancestry</button><button id="cvLabels">Hide labels</button><button id="cvSpin">Spin</button><button id="cvClose">✕ Close</button></div></div><div id="cvInfo"></div></div>
 <div id="portraitBlock"><div class="ic">▯</div><b>Turn your phone sideways</b><span>The pond is built for a wide screen. Hold your phone sideways to watch it and use all the controls.</span></div>
+<script>
+// ---------- Workbook (sandbox): guided, interactive student activities beside the pond ----------
+// Everything stays on this device: answers autosave in this browser; "Save to file" downloads them; nothing is sent anywhere.
+var PW = (function () {
+  var KEY = 'pp-workbook-explorer', st = { step: 0, a: {} }, col = null, lastT = 0, box = null;
+  try { st = JSON.parse(localStorage.getItem(KEY)) || st; } catch (e) {}
+  function save() { st.saved = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+  function A(k, v) { if (v === undefined) return st.a[k]; st.a[k] = v; save(); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  // what the pond can tell us about the chosen colony
+  function facts(v) {
+    var m = v.m, d = m.data, F = d.F, FI = v.FI, has = function (id) { return FI[id] !== undefined && F[FI[id]] > 0.2; };
+    var uses = [];
+    if (has('PIG') || has('E_PHOTO')) uses.push('sunlight');
+    if (has('E_CHEMO') || has('E_METH')) uses.push('hydrogen');
+    if (has('E_CHEMO') || has('E_METH') || has('E_PHOTO')) uses.push('CO₂');
+    if (has('DIGEST')) uses.push('dead cells');
+    if (has('T_DOM')) uses.push('dissolved food');
+    if (has('PRED')) uses.push('other cells');
+    return { name: d.sp && d.sp.name ? d.sp.name : 'an unnamed strain', strain: d.id, swims: has('FLAG') && !d.att, clump: !!(d.body && d.body.D), uses: uses, year: v.when.split(' · ')[0] };
+  }
+  var PARTS = [['hydro', 'hydrogen'], ['photo', 'light'], ['vora', 'eater'], ['metha', 'methane'], ['ferr', 'iron'], ['sapro', 'dead things'], ['necro', 'dead things'], ['natans', 'swimmer'], ['immunis', 'virus-proof'], ['cyst', 'cell'], ['phago', 'eater of cells'], ['chloro', 'green'], ['sulf', 'sulfur'], ['gluti', 'sticky'], ['lux', 'light-maker']];
+  function decode(n) { n = (n || '').toLowerCase(); return PARTS.filter(function (p) { return n.indexOf(p[0]) >= 0; }).map(function (p) { return '<b>' + p[0] + '</b> = ' + p[1]; }).join(' · '); }
+
+  // ----- the steps (grades 3–5, Pond Explorer) -----
+  var LOOK = ['Swimmers with a tail', 'Green light-catchers', 'Clumps stuck together', 'Crowds near the glowing vent', 'Colonies near the top', 'Something else'];
+  var USES = ['sunlight', 'hydrogen', 'CO₂', 'dead cells', 'dissolved food', 'other cells'];
+  var CHANGES = ['a storm', 'the vent got stronger', 'the vent got weaker', 'food ran out', 'many colonies died', 'something new appeared'];
+  function chips(k, opts, multi) { var v = A(k) || (multi ? [] : null); return '<div class="pwchips">' + opts.map(function (o) { var on = multi ? v.indexOf(o) >= 0 : v === o; return '<button data-chip="' + esc(k) + '" data-v="' + esc(o) + '" data-m="' + (multi ? 1 : 0) + '" class="' + (on ? 'on' : '') + '">' + esc(o) + '</button>'; }).join('') + '</div>'; }
+  function text(k, ph, rows) { return '<textarea data-t="' + k + '" rows="' + (rows || 2) + '" placeholder="' + esc(ph) + '">' + esc(A(k) || '') + '</textarea>'; }
+  function done(k) { return A('done_' + k) ? '<div class="pwok">✓ Done!</div>' : ''; }
+  var STEPS = [
+    { t: 'Welcome, pond explorer', h: function () { return '<p>This pond is a <b>computer model</b> of Earth long, long ago, when all life was tiny cells. The dots are living things. They copy themselves, and sometimes a copy comes out a little different.</p><p>I’ll guide you one step at a time. Your answers stay on <b>this device</b>.</p><label>Your first name (optional)</label><input data-t="name" value="' + esc(A('name') || '') + '" placeholder="First name">'; } },
+    { t: '1 · Look closely', h: function () { return '<p>Watch the pond for two minutes. Tap every kind you see. It’s OK if you don’t see them all.</p><button class="pwbtn" id="pwTimer">' + (A('timerDone') ? '✓ Two minutes done' : '▶ Start a 2-minute timer') + '</button>' + chips('look', LOOK, true) + '<label>Which did you see the most?</label>' + text('most', 'I saw the most …'); } },
+    { t: '2 · Stop the pond', h: function () { return '<p>Press <b>❚❚</b> at the bottom left. The dots will stop moving, so they’re easy to tap.</p>' + done('pause'); }, need: 'pause' },
+    { t: '3 · Pick your colony', h: function () { return '<p><b>Tap a dot</b> you like. A box opens on the left with its name.</p>' + (col ? '<div class="pwfound">You picked <b><i>' + esc(col.name) + '</i></b>.' + (decode(col.name) ? '<br><span>Name clues: ' + decode(col.name) + '</span>' : '') + '</div><label>Give it a nickname</label><input data-t="nick" value="' + esc(A('nick') || '') + '" placeholder="Nickname">' : '<p class="pwwait">Waiting for you to tap a dot…</p>'); }, need: 'colony' },
+    { t: '4 · Follow it', h: function () { return '<p>In the box on the left, press <b>Show follow cam</b>. Then press <b>▶</b> at the bottom left so the pond moves again. Watch your colony for a moment.</p>' + done('cam'); }, need: 'cam' },
+    { t: '5 · Draw it', h: function () { return '<p>Draw your colony. Add its tail, color or clump if it has them.</p><canvas id="pwDraw" width="560" height="320"></canvas><div class="pwchips" id="pwPens"><button data-pen="#57c2a8" class="on">teal</button><button data-pen="#8fd18a">green</button><button data-pen="#f2c14e">yellow</button><button data-pen="#f28f6b">orange</button><button data-pen="#e3f1ef">white</button><button data-clear="1">clear</button></div>'; } },
+    { t: '6 · How does it live?', h: function () { return '<p>Does it swim?</p>' + chips('swim', ['yes', 'no']) + '<p>Is it alone or in a clump?</p>' + chips('clump', ['alone', 'clump']) + '<p>What does it use to live and grow? Tap all you think fit.</p>' + chips('uses', USES, true) + '<button class="pwbtn" id="pwCheck">Check with the pond</button><div id="pwFb"></div>'; } },
+    { t: '7 · Where does it live?', h: function () { return '<p>Tap the picture to put an <b>X</b> where your colony lives.</p>' + pondSvg() + '<p>Now open <b>Water ▾</b> and try <b>Light</b>, then <b>Temperature</b>.</p>' + (A('done_light') ? '<div class="pwok">✓ Light</div>' : '') + (A('done_temp') ? '<div class="pwok">✓ Temperature</div>' : '') + '<p>Is it in a bright or dark place? Warm or cool?</p>' + chips('bright', ['bright', 'dark']) + chips('warm', ['warm', 'cool']) + '<label>Why do you think it lives there?</label>' + text('why', 'I think it lives there because …', 3); } },
+    { t: '8 · Compare with a friend', h: function () { return '<p>Look at a friend’s colony, or tap a different one yourself. How are they the same? How are they different?</p><label>Their colony’s name or nickname</label><input data-t="fname" value="' + esc(A('fname') || '') + '"><label>Same</label>' + text('same', 'Both …') + '<label>Different</label>' + text('diff', 'Mine … but theirs …'); } },
+    { t: '9 · When the pond changes', h: function () { return '<p><b>Do this with your teacher.</b> Open <b>History</b> → <b>All moments</b>, pick one, and read <b>What was happening</b>.</p><p>What happened?</p>' + chips('chg', CHANGES, true) + '<label>Who did well? Who had a hard time?</label>' + text('well', '… did well because …', 3) + '<p><b>Check your thinking.</b> When the pond changes, which colonies are most likely to survive?</p>' + chips('quiz', ['the biggest ones', 'the ones that can still get what they need', 'the ones that try the hardest']) + '<div id="pwQuiz">' + quizFb() + '</div>'; } },
+    { t: 'All done!', h: function () { return '<p>Great work' + (A('name') ? ', ' + esc(A('name')) : '') + '. Here is everything you found.</p><button class="pwbtn" id="pwPrint">Print or save as PDF</button><button class="pwbtn" id="pwSaveF">Save to a file</button><p class="pwsmall">“Save to a file” keeps your work on this computer or tablet. Open it again later with <b>Open a saved file</b>.</p><p class="pwsmall"><b>Finished early?</b> Tap a colony that looks very different from yours. What can it do that yours can’t?</p>'; } }
+  ];
+  function quizFb() { var q = A('quiz'); if (!q) return ''; return q === 'the ones that can still get what they need' ? '<div class="pwok">Yes! The colonies that can still get the food, light or chemicals they need are the ones that keep copying themselves.</div>' : '<div class="pwhint">Not quite. Think about what a colony needs to keep making copies. Try again!</div>'; }
+  function pondSvg() { var x = A('x'); return '<svg id="pwPond" viewBox="0 0 600 260" style="width:100%;cursor:crosshair;border-radius:8px"><rect width="600" height="60" fill="#3a3326"/><circle cx="520" cy="30" r="14" fill="#f2c14e"/><rect y="60" width="600" height="200" fill="#1f5e63"/><path d="M0 110 H150 C190 110 210 150 240 230 L380 240 C420 200 460 130 600 120 V260 H0 Z" fill="#4a3c2e"/><ellipse cx="310" cy="236" rx="50" ry="12" fill="#f0a64a" opacity=".85"/>' + (x ? '<text x="' + x[0] + '" y="' + x[1] + '" font-size="36" fill="#ff6b6b" text-anchor="middle" dominant-baseline="central" font-weight="800">✕</text>' : '') + '</svg>'; }
+
+  // ----- drawing the panel -----
+  function render() {
+    if (!box) return;
+    var s = STEPS[st.step], need = s.need && !A('done_' + s.need);
+    box.querySelector('.pwbody').innerHTML = '<div class="pwprog">' + STEPS.map(function (_, i) { return '<i class="' + (i < st.step ? 'd' : i === st.step ? 'c' : '') + '"></i>'; }).join('') + '</div><h4>' + esc(s.t) + '</h4>' + s.h();
+    box.querySelector('#pwBack').disabled = st.step === 0;
+    var nx = box.querySelector('#pwNext'); nx.textContent = st.step === STEPS.length - 1 ? 'Start over' : need ? 'Skip' : 'Next ▸'; nx.className = need ? 'skip' : '';
+    wire();
+  }
+  function wire() {
+    box.querySelectorAll('[data-t]').forEach(function (el) { el.oninput = function () { A(el.dataset.t, el.value); }; });
+    box.querySelectorAll('[data-chip]').forEach(function (b) { b.onclick = function () { var k = b.dataset.chip, v = b.dataset.v; if (b.dataset.m === '1') { var a = (A(k) || []).slice(), i = a.indexOf(v); if (i >= 0) a.splice(i, 1); else a.push(v); A(k, a); } else A(k, v); render(); }; });
+    var t = box.querySelector('#pwTimer'); if (t) t.onclick = function () { var left = 120; t.disabled = true; var iv = setInterval(function () { left--; t.textContent = '⏱ ' + Math.floor(left / 60) + ':' + ('0' + left % 60).slice(-2); if (left <= 0) { clearInterval(iv); A('timerDone', 1); render(); } }, 1000); };
+    var c = box.querySelector('#pwCheck'); if (c) c.onclick = check;
+    var p = box.querySelector('#pwPond'); if (p) p.onclick = function (ev) { var r = p.getBoundingClientRect(); A('x', [Math.round((ev.clientX - r.left) / r.width * 600), Math.round((ev.clientY - r.top) / r.height * 260)]); render(); };
+    var cv = box.querySelector('#pwDraw'); if (cv) drawing(cv);
+    var pr = box.querySelector('#pwPrint'); if (pr) pr.onclick = printOut;
+    var sf = box.querySelector('#pwSaveF'); if (sf) sf.onclick = saveFile;
+  }
+  function check() {
+    var fb = box.querySelector('#pwFb'); if (!col) { fb.innerHTML = '<div class="pwhint">Tap your colony first (step 3), then check.</div>'; return; }
+    var out = [], sw = col.swims ? 'yes' : 'no', cl = col.clump ? 'clump' : 'alone', mine = A('uses') || [];
+    out.push(A('swim') ? (A('swim') === sw ? '✓ Swimming: right!' : 'Swimming: look again. The pond says ' + (col.swims ? 'it can swim.' : 'it doesn’t swim.')) : 'Choose yes or no for swimming.');
+    out.push(A('clump') ? (A('clump') === cl ? '✓ Alone or clump: right!' : 'Alone or clump: look again. It lives ' + (col.clump ? 'in a clump.' : 'alone.')) : 'Choose alone or clump.');
+    var hit = mine.filter(function (u) { return col.uses.indexOf(u) >= 0; }), miss = col.uses.filter(function (u) { return mine.indexOf(u) < 0; });
+    out.push(col.uses.length ? (miss.length ? 'You found ' + hit.length + ' of ' + col.uses.length + '. Look under <b>How it lives</b> in the box on the left for the rest.' : '✓ You found everything it uses!') : 'The pond doesn’t list how this colony gets energy yet.');
+    fb.innerHTML = '<div class="pwhint">' + out.join('<br>') + '</div>';
+  }
+  function drawing(cv) {
+    var g = cv.getContext('2d'), pen = '#57c2a8', on = false;
+    g.fillStyle = '#0d2227'; g.fillRect(0, 0, cv.width, cv.height);
+    if (A('draw')) { var im = new Image(); im.onload = function () { g.drawImage(im, 0, 0); }; im.src = A('draw'); }
+    function pt(e) { var r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * cv.width, (e.clientY - r.top) / r.height * cv.height]; }
+    cv.onpointerdown = function (e) { on = true; cv.setPointerCapture(e.pointerId); var p = pt(e); g.beginPath(); g.moveTo(p[0], p[1]); };
+    cv.onpointermove = function (e) { if (!on) return; var p = pt(e); g.strokeStyle = pen; g.lineWidth = 6; g.lineCap = g.lineJoin = 'round'; g.lineTo(p[0], p[1]); g.stroke(); };
+    cv.onpointerup = cv.onpointercancel = function () { if (on) { on = false; A('draw', cv.toDataURL('image/png')); } };
+    box.querySelectorAll('#pwPens button').forEach(function (b) { b.onclick = function () { if (b.dataset.clear) { g.fillStyle = '#0d2227'; g.fillRect(0, 0, cv.width, cv.height); A('draw', null); return; } pen = b.dataset.pen; box.querySelectorAll('#pwPens button').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
+  }
+  // ----- events from the pond -----
+  function ev(k, v) {
+    if (k === 'pause' && v) A('done_pause', 1);
+    else if (k === 'cam' && v) A('done_cam', 1);
+    else if (k === 'view') { if (v === 'Light') A('done_light', 1); if (v === 'Temperature') A('done_temp', 1); }
+    else if (k === 'colony') { col = facts(v); A('colony', col); A('done_colony', 1); }
+    if (box && box.style.display === 'flex') { var s = STEPS[st.step]; if (s.need === k && (k === 'pause' || k === 'cam') && A('done_' + k)) { render(); setTimeout(function () { if (STEPS[st.step] === s) go(1); }, 1000); } else if (s.need === k || (k === 'view' && st.step === 7)) render(); }
+  }
+  function go(d) { if (st.step === STEPS.length - 1 && d > 0) { if (!confirmReset()) return; return; } st.step = Math.max(0, Math.min(STEPS.length - 1, st.step + d)); save(); render(); box.querySelector('.pwbody').scrollTop = 0; }
+  function confirmReset() { var b = box.querySelector('#pwNext'); if (b.dataset.sure) { st = { step: 0, a: {} }; save(); render(); return true; } b.dataset.sure = 1; b.textContent = 'Tap again to clear and start over'; setTimeout(function () { delete b.dataset.sure; render(); }, 3000); return false; }
+  // ----- save, open, print -----
+  function saveFile() {
+    var blob = new Blob([JSON.stringify({ kind: 'primordial-pond-workbook', book: 'explorer', v: 1, st: st })], { type: 'application/json' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'pond-explorer-' + (A('name') || 'my-work').replace(/[^\w-]+/g, '-').toLowerCase() + '.json'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  function openFile(f) { var r = new FileReader(); r.onload = function () { try { var j = JSON.parse(r.result); if (j.kind !== 'primordial-pond-workbook') throw 0; st = j.st; save(); col = A('colony') || null; render(); } catch (e) { alert('That file isn’t a saved workbook.'); } }; r.readAsText(f); }
+  function printOut() {
+    var c = A('colony') || {}, L = function (k) { return esc((A(k) || []).join ? (A(k) || []).join(', ') : A(k) || ''); }, row = function (q, a) { return '<tr><th>' + q + '</th><td>' + (a || '—') + '</td></tr>'; };
+    var w = window.open('', '_blank'); if (!w) { alert('Allow pop-ups to print.'); return; }
+    w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Pond Explorer</title><style>body{font:15px/1.5 system-ui,sans-serif;margin:32px;color:#1d2a2e}h1{margin:0;color:#0f3d3a}table{border-collapse:collapse;width:100%;margin-top:14px}th{text-align:left;width:34%;vertical-align:top;color:#0f3d3a;padding:6px 8px;border-bottom:1px solid #dce8e5}td{padding:6px 8px;border-bottom:1px solid #dce8e5}img{max-width:320px;border-radius:8px}</style></head><body><h1>Pond Explorer</h1><p>' + esc(A('name') || '') + ' · ' + new Date().toLocaleDateString() + ' · ' + esc(c.year || '') + '</p><table>' +
+      row('Kinds I saw', L('look')) + row('Seen the most', L('most')) + row('My colony', esc(c.name || '') + (A('nick') ? ' (“' + L('nick') + '”)' : '')) + row('My drawing', A('draw') ? '<img src="' + A('draw') + '">' : '') + row('Swims?', L('swim')) + row('Alone or clump?', L('clump')) + row('Uses to live', L('uses')) + row('Bright or dark? Warm or cool?', L('bright') + ' · ' + L('warm')) + row('Why it lives there', L('why')) + row('Compared with', L('fname')) + row('Same', L('same')) + row('Different', L('diff')) + row('When the pond changed', L('chg')) + row('Who did well', L('well')) + row('Check your thinking', L('quiz')) +
+      '</table><p style="color:#7b8d90;font-size:12px">Primordial Pond · primordialpond.com</p><script>setTimeout(function(){print()},300)<\/script></body></html>');
+    w.document.close();
+  }
+  // ----- the panel itself -----
+  function build() {
+    var css = document.createElement('style'); css.textContent = '#pw{position:fixed;right:10px;top:60px;bottom:64px;width:min(380px,calc(100vw - 20px));display:none;flex-direction:column;background:#0d2227;border:1px solid #1d3a40;border-radius:12px;z-index:60;color:#e3f1ef;font:15px/1.5 system-ui,sans-serif;box-shadow:0 8px 30px #0008}#pw .pwhead{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #1d3a40}#pw .pwhead b{flex:1;color:#7fe0c8}#pw .pwbody{flex:1;min-height:0;overflow-y:auto;padding:12px 14px}#pw h4{margin:6px 0 8px;font-size:18px}#pw p{margin:6px 0}#pw label{display:block;margin:10px 0 4px;color:#8fb0b3;font-size:13px}#pw input,#pw textarea{width:100%;box-sizing:border-box;background:#071417;color:#e3f1ef;border:1px solid #2b5057;border-radius:8px;padding:8px;font:inherit}#pw .pwfoot{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #1d3a40}#pw .pwfoot button{flex:1}#pw button{background:#16343a;color:#e3f1ef;border:1px solid #2b5057;border-radius:8px;padding:7px 10px;font:inherit;cursor:pointer}#pw button.on{background:#7fe0c8;color:#06141b;border-color:#7fe0c8}#pw #pwNext{background:#7fe0c8;color:#06141b}#pw #pwNext.skip{background:#16343a;color:#8fb0b3}#pw .pwchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}#pw .pwbtn{display:block;width:100%;margin:8px 0}#pw .pwok{background:#163d33;border-left:3px solid #7fe0c8;padding:6px 10px;border-radius:6px;margin:6px 0}#pw .pwhint{background:#3a3220;border-left:3px solid #f2c14e;padding:6px 10px;border-radius:6px;margin:6px 0}#pw .pwfound{background:#163d33;padding:8px 10px;border-radius:8px;margin:6px 0}#pw .pwfound span{color:#8fb0b3;font-size:13px}#pw .pwwait{color:#f2c14e}#pw canvas{position:static;display:block;inset:auto;width:100%;height:auto;border-radius:8px;touch-action:none;border:1px solid #2b5057}#pw .pwprog{display:flex;gap:4px;margin-bottom:6px}#pw .pwprog i{flex:1;height:5px;border-radius:3px;background:#1d3a40}#pw .pwprog i.d{background:#2a9d8f}#pw .pwprog i.c{background:#7fe0c8}#pw .pwsmall{font-size:13px;color:#8fb0b3}@media (max-width:700px),(max-height:520px){#pw{top:auto;height:58vh;bottom:50px;right:6px;left:6px;width:auto}}';
+    document.head.appendChild(css);
+    box = document.createElement('div'); box.id = 'pw';
+    box.innerHTML = '<div class="pwhead"><b>Pond Explorer</b><button id="pwOpenF" title="Open a saved file">Open a saved file</button><button id="pwX">Close</button><input type="file" id="pwFile" accept=".json" hidden></div><div class="pwbody"></div><div class="pwfoot"><button id="pwBack">◂ Back</button><button id="pwNext">Next ▸</button></div>';
+    document.body.appendChild(box);
+    box.querySelector('#pwX').onclick = function () { box.style.display = 'none'; };
+    box.querySelector('#pwBack').onclick = function () { go(-1); };
+    box.querySelector('#pwNext').onclick = function () { go(1); };
+    box.querySelector('#pwOpenF').onclick = function () { box.querySelector('#pwFile').click(); };
+    box.querySelector('#pwFile').onchange = function (e) { if (e.target.files[0]) openFile(e.target.files[0]); };
+    col = A('colony') || null;
+  }
+  function open() { if (!box) build(); box.style.display = box.style.display === 'flex' ? 'none' : 'flex'; render(); }
+  return { ev: ev, open: open };
+})();
+function PWev(k, v) { try { PW.ev(k, v); } catch (e) { console.warn('workbook', e); } }
+document.getElementById('wbBtn').onclick = PW.open;
+
+</script>
 </body>
 </html>
