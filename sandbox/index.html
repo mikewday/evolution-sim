@@ -4868,6 +4868,58 @@ function tourMaybe() { var seen = false; try { seen = !!localStorage.getItem('pp
     if (b.id === 'cellClose') closeCell(); else stepCell(b.id === 'cellPrev' ? -1 : 1); });
   var eatClick = 0;   // the same tap's click would otherwise land on the pond under a closed panel and open another colony
   document.addEventListener('click', function (ev) { if (Date.now() < eatClick) { eatClick = 0; ev.stopPropagation(); ev.preventDefault(); } }, true); })();
+// ---------- Share a colony: an image card drawn on this device (nothing is uploaded) ----------
+function shareCard(d, m, main) {
+  var nm = d.sp ? d.sp.name : 'Strain #' + d.gid, tag = d.sp ? d.sp.desc.charAt(0).toUpperCase() + d.sp.desc.slice(1) : (main.join(' · ') || 'A colony in the pond');
+  var when = clockParts(m.t).main.split(' · ').slice(0, 2).join(', '), where = WATCH ? 'the live Primordial Pond' : 'my Primordial Pond';
+  var pic = howCv && howCv.lastChild, fmt = '45', box = document.getElementById('shareBox');
+  var caption = 'Found ' + nm + ' in ' + where + ', ' + when + '. ' + tag + '. primordialpond.com #evolution #biology #science #primordialpond';
+  function wrap(g, txt, x, y, w, lh, max) { var words = txt.split(' '), line = '', n = 0; for (var i = 0; i < words.length; i++) { var t = line ? line + ' ' + words[i] : words[i]; if (g.measureText(t).width > w && line) { g.fillText(line, x, y); y += lh; line = words[i]; if (++n >= max - 1) { line = words.slice(i).join(' '); while (g.measureText(line + '…').width > w && line.length > 4) line = line.slice(0, -1); if (i < words.length - 1 || g.measureText(words.slice(i).join(' ')).width > w) line += '…'; break; } } else line = t; } g.fillText(line, x, y); return y + lh; }
+  function draw() {
+    var W2 = 1080, H2 = fmt === '45' ? 1350 : 1920, c = document.createElement('canvas'); c.width = W2; c.height = H2; var g = c.getContext('2d');
+    var bg = g.createLinearGradient(0, 0, 0, H2); bg.addColorStop(0, '#0b2a2e'); bg.addColorStop(0.55, '#08191d'); bg.addColorStop(1, '#2a1a10'); g.fillStyle = bg; g.fillRect(0, 0, W2, H2);
+    var rg = g.createRadialGradient(W2 / 2, H2 + 60, 20, W2 / 2, H2 + 60, 520); rg.addColorStop(0, 'rgba(240,166,74,.55)'); rg.addColorStop(1, 'rgba(240,166,74,0)'); g.fillStyle = rg; g.fillRect(0, 0, W2, H2);
+    var seed = d.gid || 7; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    for (var i = 0; i < 70; i++) { g.globalAlpha = 0.08 + rnd() * 0.18; g.fillStyle = '#7fe0c8'; g.beginPath(); g.arc(rnd() * W2, rnd() * H2, 4 + rnd() * 16, 0, 7); g.fill(); } g.globalAlpha = 1;
+    var top = fmt === '45' ? 90 : 230, F0 = 'system-ui, -apple-system, Segoe UI, sans-serif';
+    g.fillStyle = '#7fe0c8'; g.font = '600 30px ' + F0; g.fillText('PRIMORDIAL POND', 80, top);
+    g.fillStyle = '#e8f4f1'; g.font = 'italic 700 78px Georgia, serif'; var y = wrap(g, nm, 80, top + 100, W2 - 160, 86, 2);
+    g.fillStyle = '#bcd6d2'; g.font = '400 40px ' + F0; y = wrap(g, tag + '.', 80, y + 4, W2 - 160, 52, 3);
+    var ph = fmt === '45' ? 470 : 620, py = y + 20;
+    g.save(); g.beginPath(); if (g.roundRect) g.roundRect(80, py, W2 - 160, ph, 28); else g.rect(80, py, W2 - 160, ph); g.fillStyle = 'rgba(10,30,40,.75)'; g.fill(); g.clip();
+    if (pic && pic.width) { var s = Math.min((W2 - 160) / pic.width, ph / pic.height), pw = pic.width * s, pp = pic.height * s; g.drawImage(pic, 80 + (W2 - 160 - pw) / 2, py + (ph - pp) / 2, pw, pp); }
+    g.restore(); y = py + ph + 70;
+    g.font = '500 36px ' + F0; (main.length ? main : []).slice(0, 3).forEach(function (t) { g.fillStyle = '#7fe0c8'; g.fillText('•', 80, y); g.fillStyle = '#e8f4f1'; g.fillText(t.charAt(0).toUpperCase() + t.slice(1), 120, y); y += 54; });
+    g.fillStyle = '#8fb0b3'; g.font = '400 32px ' + F0; g.fillText('Strain #' + d.gid + ' · ' + when, 80, y + 10);
+    g.fillStyle = '#e8f4f1'; g.font = '600 38px ' + F0; g.fillText('primordialpond.com', 80, H2 - (fmt === '45' ? 80 : 200));
+    g.fillStyle = '#7fe0c8'; g.textAlign = 'right'; g.fillText('@primordialpond', W2 - 80, H2 - (fmt === '45' ? 80 : 200)); g.textAlign = 'left';
+    return c;
+  }
+  if (!box) { box = document.createElement('div'); box.id = 'shareBox'; document.body.appendChild(box);
+    var st = document.createElement('style'); st.textContent = '#shareBox{position:fixed;inset:0;z-index:80;background:rgba(2,8,10,.78);display:flex;align-items:center;justify-content:center;padding:12px}#shareBox .in{background:#0d2227;border:1px solid #1d3a40;border-radius:14px;padding:14px;max-width:min(560px,96vw);max-height:94vh;overflow:auto;color:#e3f1ef;font:14px/1.45 system-ui,sans-serif;display:flex;flex-direction:column;gap:10px}#shareBox img{max-height:52vh;max-width:100%;align-self:center;border-radius:10px}#shareBox .row{display:flex;flex-wrap:wrap;gap:6px}#shareBox button{background:#16343a;color:#e3f1ef;border:1px solid #2b5057;border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer}#shareBox button.on,#shareBox button.pri{background:#7fe0c8;color:#06141b;border-color:#7fe0c8}#shareBox .cap{background:#071417;border-radius:8px;padding:8px;color:#bcd6d2;font-size:13px}#shareBox .nt{color:#8fb0b3;font-size:12px}'; document.head.appendChild(st); }
+  var canvas = null, file = null;
+  function show() {
+    canvas = draw(); file = null;
+    canvas.toBlob(function (b) { file = new File([b], 'primordial-pond-' + nm.toLowerCase().replace(/[^a-z0-9]+/g, '-') + (fmt === '45' ? '' : '-story') + '.png', { type: 'image/png' }); }, 'image/png');
+    var canShare = !!(navigator.canShare && navigator.share);
+    box.innerHTML = '<div class="in"><div class="row" style="justify-content:space-between;align-items:center"><b>Share this colony</b><button id="shX">Close</button></div>' +
+      '<div class="row"><button data-f="45" class="' + (fmt === '45' ? 'on' : '') + '">Post (4:5)</button><button data-f="916" class="' + (fmt === '916' ? 'on' : '') + '">Story / TikTok (9:16)</button></div>' +
+      '<img src="' + canvas.toDataURL('image/png') + '" alt="Share card for ' + esc(nm) + '">' +
+      '<div class="row">' + (canShare ? '<button class="pri" id="shGo">Share…</button>' : '') + '<button id="shDl"' + (canShare ? '' : ' class="pri"') + '>Download image</button><button id="shCp">Copy caption</button><button id="shXp">Post on X</button><button id="shFb">Share on Facebook</button></div>' +
+      '<div class="cap">' + esc(caption) + '</div><div class="nt">The picture is made on this device; nothing is uploaded. On a phone, <b>Share…</b> opens your share menu: Instagram, TikTok, Messages or Save image. Instagram and TikTok add text separately, so the caption is copied for you to paste. Tag <b>@primordialpond</b>.</div></div>';
+    box.style.display = 'flex';
+    box.querySelector('#shX').onclick = function () { box.style.display = 'none'; };
+    box.onclick = function (e) { if (e.target === box) box.style.display = 'none'; };
+    box.querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { fmt = b.dataset.f; show(); }; });
+    function copy() { try { navigator.clipboard.writeText(caption); } catch (e) {} }
+    box.querySelector('#shCp').onclick = function () { copy(); toast('Caption copied.'); };
+    box.querySelector('#shDl').onclick = function () { var a = document.createElement('a'); a.href = canvas.toDataURL('image/png'); a.download = file ? file.name : 'primordial-pond.png'; document.body.appendChild(a); a.click(); a.remove(); copy(); toast('Image saved. Caption copied.'); };
+    var go = box.querySelector('#shGo'); if (go) go.onclick = function () { copy(); if (file && navigator.canShare({ files: [file] })) navigator.share({ files: [file], text: caption }).catch(function () {}); else navigator.share({ text: caption, url: 'https://primordialpond.com/' }).catch(function () {}); };
+    box.querySelector('#shXp').onclick = function () { open('https://x.com/intent/post?text=' + encodeURIComponent(caption.replace(' primordialpond.com', '')) + '&url=' + encodeURIComponent('https://primordialpond.com/'), '_blank', 'noopener'); };
+    box.querySelector('#shFb').onclick = function () { copy(); open('https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent('https://primordialpond.com/'), '_blank', 'noopener'); };
+  }
+  show();
+}
 function closeCell() { follow = null; inspReq++; document.getElementById('cell').style.display = 'none'; }
 function onInspect(m) {
   var box = document.getElementById('cell');
@@ -4895,7 +4947,7 @@ function onInspect(m) {
   h += '<div id="howSlot"></div>';
   h += '<canvas id="dna" title="Look closer at this DNA in the cell view" style="cursor:pointer"></canvas><div class="note dnaCap">DNA · ' + d.genes.length + ' genes · ' + d.genomeLength.toLocaleString() + ' letters <span style="color:var(--acc)">· tap to read its genes</span></div>';
   h += '<div class="facts">' + fact('Size', (d.B / 0.005).toFixed(1) + '× newborn') + fact('Age', age < 48 ? age.toFixed(1) + ' h' : (age / 24).toFixed(1) + ' days') + fact('Where', d.att ? 'on the floor' : 'drifting / swimming') + '</div>';
-  h += '<div class="cbtns"><button id="camBtn">' + (camOn ? 'Hide' : 'Show') + ' follow cam</button><button id="kinBtn">' + (kinOn ? 'Hide' : 'Show') + ' relatives</button><button id="cvBtn">Cell view</button></div>';
+  h += '<div class="cbtns"><button id="camBtn">' + (camOn ? 'Hide' : 'Show') + ' follow cam</button><button id="kinBtn">' + (kinOn ? 'Hide' : 'Show') + ' relatives</button><button id="cvBtn">Cell view</button><button id="shBtn" title="Make a picture of this colony to share">Share</button></div>';
   var bars = ''; d.F.forEach(function (v, i) { if (v > 0.03) bars += '<div class="bar" title="' + esc(FN[i].desc) + '"><span class="lab">' + esc(FN[i].name) + '</span><span class="trk"><i style="width:' + Math.min(100, v / 1.5 * 100) + '%"></i></span></div>'; });
   var CAN = { 'photosynthesis': 'makes food from sunlight (photosynthesis)', 'light pump': 'catches light with a pigment to power a pump', 'eats vent hydrogen': 'makes food from vent hydrogen', 'makes methane': 'makes methane for energy', 'eats dissolved organics': 'takes in dissolved organic food', 'feeds on dead organisms': 'feeds on dead cells', 'hunts other cells': 'hunts and swallows other cells' };
   var canTxt = main.map(function (k) { return CAN[k] || k; });
@@ -4930,6 +4982,7 @@ function onInspect(m) {
   box.querySelectorAll('.gvBtn').forEach(function (b) { b.onclick = function () { gvOpen(d); }; });
   var ab = document.getElementById('ancBtn'); if (ab) ab.onclick = function () { cvOpen(d); cvAncOpen(); ANC.autoplay = true; };
   document.getElementById('camBtn').onclick = function () { camOn = !camOn; this.textContent = (camOn ? 'Hide' : 'Show') + ' follow cam'; };
+  document.getElementById('shBtn').onclick = function () { shareCard(d, m, main); };
   document.getElementById('kinBtn').onclick = function () { kinOn = !kinOn; kinSet = null; this.textContent = (kinOn ? 'Hide' : 'Show') + ' relatives'; if (kinOn) act().postMessage({ cmd: 'kin', id: d.id }); };
   if (kinOn && (!kinSet || performance.now() - kinAt > 3000)) { kinAt = performance.now(); act().postMessage({ cmd: 'kin', id: d.id }); }
 
