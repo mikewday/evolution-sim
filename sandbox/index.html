@@ -4916,7 +4916,7 @@ function shareCard(d, m, main) {
     return c;
   }
   if (!box) { box = document.createElement('div'); box.id = 'shareBox'; document.body.appendChild(box);
-    var st = document.createElement('style'); st.textContent = '#shareBox{position:fixed;inset:0;z-index:80;background:rgba(2,8,10,.78);display:flex;align-items:center;justify-content:center;padding:12px}#shareBox .in{background:#0d2227;border:1px solid #1d3a40;border-radius:14px;padding:14px;max-width:min(560px,96vw);max-height:94vh;overflow:auto;color:#e3f1ef;font:14px/1.45 system-ui,sans-serif;display:flex;flex-direction:column;gap:10px}#shareBox img{max-height:52vh;max-width:100%;align-self:center;border-radius:10px}#shareBox .row{display:flex;flex-wrap:wrap;gap:6px}#shareBox button{background:#16343a;color:#e3f1ef;border:1px solid #2b5057;border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer}#shareBox button.on,#shareBox button.pri{background:#7fe0c8;color:#06141b;border-color:#7fe0c8}#shareBox .cap{background:#071417;border-radius:8px;padding:8px;color:#bcd6d2;font-size:13px}#shareBox .nt{color:#8fb0b3;font-size:12px}'; document.head.appendChild(st); }
+    var st = document.createElement('style'); st.textContent = '#shareBox{position:fixed;inset:0;z-index:80;background:rgba(2,8,10,.78);display:flex;align-items:center;justify-content:center;padding:12px}#shareBox .in{background:#0d2227;border:1px solid #1d3a40;border-radius:14px;padding:14px;max-width:min(560px,96vw);max-height:94vh;overflow:auto;color:#e3f1ef;font:14px/1.45 system-ui,sans-serif;display:flex;flex-direction:column;gap:10px}#shareBox img{max-height:52vh;max-width:100%;align-self:center;border-radius:10px}#shareBox .row{display:flex;flex-wrap:wrap;gap:6px}#shareBox button{background:#16343a;color:#e3f1ef;border:1px solid #2b5057;border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer}#shareBox button.on,#shareBox button.pri{background:#7fe0c8;color:#06141b;border-color:#7fe0c8}#shareBox .cap{background:#071417;border-radius:8px;padding:8px;color:#bcd6d2;font-size:13px}#shareBox .nt{color:#8fb0b3;font-size:12px}#shareBox .steps{margin:0;padding-left:20px;color:#d8ece8}#shareBox .steps li{margin:2px 0}#shareBox .cap a{color:#7fe0c8;white-space:nowrap}'; document.head.appendChild(st); }
   var canvas = null, file = null;
   if (!lastFormsD) { act().postMessage({ cmd: 'forms' }); setTimeout(function () { if (box.style.display === 'flex') show(); }, 900); }
   function show() {
@@ -4924,20 +4924,20 @@ function shareCard(d, m, main) {
     canvas.toBlob(function (b) { file = new File([b], 'primordial-pond-' + nm.toLowerCase().replace(/[^a-z0-9]+/g, '-') + (fmt === '45' ? '' : '-story') + '.png', { type: 'image/png' }); }, 'image/png');
     var canShare = !!(navigator.canShare && navigator.share);
     box.innerHTML = '<div class="in"><div class="row" style="justify-content:space-between;align-items:center"><b>Share this colony</b><button id="shX">Close</button></div>' +
-      '<div class="row"><button data-f="45" class="' + (fmt === '45' ? 'on' : '') + '">Post (4:5)</button><button data-f="916" class="' + (fmt === '916' ? 'on' : '') + '">Story / TikTok (9:16)</button></div>' +
+      '<div class="row"><button data-f="45" class="' + (fmt === '45' ? 'on' : '') + '">Post</button><button data-f="916" class="' + (fmt === '916' ? 'on' : '') + '">Story / TikTok</button></div>' +
       '<img src="' + canvas.toDataURL('image/png') + '" alt="Share card for ' + esc(nm) + '">' +
-      '<div class="row">' + (canShare ? '<button class="pri" id="shGo">Share…</button>' : '') + '<button id="shDl"' + (canShare ? '' : ' class="pri"') + '>Download image</button><button id="shCp">Copy caption</button></div>' + '<div class="row" style="align-items:center"><span class="nt">Link only, without the picture:</span><button id="shXp">X</button><button id="shFb">Facebook</button></div>' +
-      '<div class="cap">' + esc(caption) + '</div><div class="nt">The picture is made on this device; nothing is uploaded. On a phone, <b>Share…</b> opens your share menu with the picture: Facebook, Instagram, TikTok, Messages or Save image. Instagram and TikTok add text separately, so the caption is copied for you to paste. Tag <b>@primordialpond</b>.</div></div>';
+      '<div class="row">' + (canShare ? '<button class="pri" id="shGo">Share picture…</button>' : '') + '<button id="shDl"' + (canShare ? '' : ' class="pri"') + '>Save picture</button></div>' +
+      '<ol class="steps">' + (canShare ? '<li>Tap <b>Share picture…</b> and choose Instagram, Facebook, TikTok or Messages. (Or <b>Save picture</b> and post it from your photos.)</li>' : '<li>Tap <b>Save picture</b>.</li><li>Open Instagram, Facebook, TikTok or X and make a new post with the picture.</li>') +
+      '<li>Paste the caption: it is already copied for you.</li><li>Tag <b>@primordialpond</b>.</li></ol>' +
+      '<div class="cap">' + esc(caption) + ' <a href="#" id="shCp">Copy again</a></div><div class="nt">The picture is made on this device; nothing is uploaded.</div></div>';
     box.style.display = 'flex';
     box.querySelector('#shX').onclick = function () { box.style.display = 'none'; };
     box.onclick = function (e) { if (e.target === box) box.style.display = 'none'; };
     box.querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { fmt = b.dataset.f; show(); }; });
     function copy() { try { navigator.clipboard.writeText(caption); } catch (e) {} }
-    box.querySelector('#shCp').onclick = function () { copy(); toast('Caption copied.'); };
-    box.querySelector('#shDl').onclick = function () { var a = document.createElement('a'); a.href = canvas.toDataURL('image/png'); a.download = file ? file.name : 'primordial-pond.png'; document.body.appendChild(a); a.click(); a.remove(); copy(); toast('Image saved. Caption copied.'); };
-    var go = box.querySelector('#shGo'); if (go) go.onclick = function () { copy(); if (file && navigator.canShare({ files: [file] })) navigator.share({ files: [file], text: caption }).catch(function () {}); else navigator.share({ text: caption, url: 'https://primordialpond.com/' }).catch(function () {}); };
-    box.querySelector('#shXp').onclick = function () { open('https://x.com/intent/post?text=' + encodeURIComponent(caption.replace(' primordialpond.com', '')) + '&url=' + encodeURIComponent('https://primordialpond.com/'), '_blank', 'noopener'); };
-    box.querySelector('#shFb').onclick = function () { copy(); open('https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent('https://primordialpond.com/'), '_blank', 'noopener'); };
+    box.querySelector('#shCp').onclick = function (e) { e.preventDefault(); copy(); toast('Caption copied.'); };
+    box.querySelector('#shDl').onclick = function () { var a = document.createElement('a'); a.href = canvas.toDataURL('image/png'); a.download = file ? file.name : 'primordial-pond.png'; document.body.appendChild(a); a.click(); a.remove(); copy(); toast('Picture saved. Caption copied.'); };
+    var go = box.querySelector('#shGo'); if (go) go.onclick = function () { copy(); if (file && navigator.canShare({ files: [file] })) navigator.share({ files: [file] }).catch(function () {}); else toast('Your browser can’t share pictures directly. Use Save picture instead.'); };
   }
   show();
 }
