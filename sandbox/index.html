@@ -4926,8 +4926,8 @@ function shareCard(d, m, main) {
     box.innerHTML = '<div class="in"><div class="row" style="justify-content:space-between;align-items:center"><b>Share this colony</b><button id="shX">Close</button></div>' +
       '<div class="row"><button data-f="45" class="' + (fmt === '45' ? 'on' : '') + '">Post (4:5)</button><button data-f="916" class="' + (fmt === '916' ? 'on' : '') + '">Story / TikTok (9:16)</button></div>' +
       '<img src="' + canvas.toDataURL('image/png') + '" alt="Share card for ' + esc(nm) + '">' +
-      '<div class="row">' + (canShare ? '<button class="pri" id="shGo">Share…</button>' : '') + '<button id="shDl"' + (canShare ? '' : ' class="pri"') + '>Download image</button><button id="shCp">Copy caption</button><button id="shXp">Post on X</button><button id="shFb">Share on Facebook</button></div>' +
-      '<div class="cap">' + esc(caption) + '</div><div class="nt">The picture is made on this device; nothing is uploaded. On a phone, <b>Share…</b> opens your share menu: Instagram, TikTok, Messages or Save image. Instagram and TikTok add text separately, so the caption is copied for you to paste. Tag <b>@primordialpond</b>.</div></div>';
+      '<div class="row">' + (canShare ? '<button class="pri" id="shGo">Share…</button>' : '') + '<button id="shDl"' + (canShare ? '' : ' class="pri"') + '>Download image</button><button id="shCp">Copy caption</button></div>' + '<div class="row" style="align-items:center"><span class="nt">Link only, without the picture:</span><button id="shXp">X</button><button id="shFb">Facebook</button></div>' +
+      '<div class="cap">' + esc(caption) + '</div><div class="nt">The picture is made on this device; nothing is uploaded. On a phone, <b>Share…</b> opens your share menu with the picture: Facebook, Instagram, TikTok, Messages or Save image. Instagram and TikTok add text separately, so the caption is copied for you to paste. Tag <b>@primordialpond</b>.</div></div>';
     box.style.display = 'flex';
     box.querySelector('#shX').onclick = function () { box.style.display = 'none'; };
     box.onclick = function (e) { if (e.target === box) box.style.display = 'none'; };
