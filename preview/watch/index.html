@@ -4126,6 +4126,7 @@ function drawReadout(force) {
     el.style.bottom = (vq && vq.height && vq.top > st.top + st.height / 2 ? Math.round(st.bottom - vq.top + 6) : 6) + 'px';
     // on a small screen the panels are see-through: keep the bar out of sight while one is open
     el.style.visibility = ['cell', 'formsBox', 'histBox', 'side', 'treeBox', 'lifeMenu', 'views'].some(function (id) { var e = document.getElementById(id); return e && e.offsetParent && e.getBoundingClientRect().height > 0; }) ? 'hidden' : ''; return; }
+  el.style.visibility = ''; el.style.bottom = '';   // leaving the slim bar (e.g. a phone turned sideways again): clear what the bar set, or the card stays hidden
   if (rdTab === 'here' && !here) rdTab = rdBack; var eff = rdTab;
   if (side) Array.prototype.forEach.call(el.firstChild.children, function (b) { var t = b.getAttribute('data-t'); b.className = (t === eff ? 'on' : '') + (t === 'here' && !here ? ' off' : ''); });
   el.className = side ? 'sm t-' + eff : '';
