@@ -1,29 +1,32 @@
 # Primordial Pond — Teacher's Guide: lesson plans by grade range and a student sheet. Uses the shared styles in build.py.
-import datetime
+import datetime, sys
+sys.path.insert(0, '.')
+from gene_bits import *
+EDITION = 'Edition 2'
 src = open('./build.py').read()
 exec(src[:src.index('H = f"""')])
 today = datetime.date.today().strftime('%B %-d, %Y')
 S = SITE.split('//')[1]
 
-def plan(kicker, title, lede, facts, objectives, steps, check, extend=''):
+def plan(kicker, title, lede, facts, objectives, steps, check, extend='', fig=None):
     fx = ''.join(f"<div class='stat'><div class='n' style='font-size:12.5pt'>{n}</div><div class='l'>{l}</div></div>" for n, l in facts)
     ob = ''.join(f'<li>{o}</li>' for o in objectives)
     st = ''.join(f"<tr><td class='fn' style='width:62pt'>{t}</td><td>{d}</td></tr>" for t, d in steps)
     ex = f"<p class='small' style='margin-top:6pt'><b>Going further.</b> {extend}</p>" if extend else ''
     return f"""<section class='chapter plan'><div class='kicker'>{kicker}</div><h1>{title}</h1><p class='lede'>{lede}</p>
 <div class='stats'>{fx}</div>
-<h3>Students will be able to</h3><ul>{ob}</ul>
+{('<div class="two" style="align-items:flex-start"><div>' if fig else '')}<h3>Students will be able to</h3><ul>{ob}</ul>{(f'</div><figure style="flex:0 0 33%;margin:8pt 0 0"><img class="shot" src="img/{fig[0]}"><figcaption>{fig[1]}</figcaption></figure></div>' if fig else '')}
 <h3>Lesson</h3><table class='tbl'><tr><th>Time</th><th>What happens</th></tr>{st}</table>
 <div class='callout'><b>Check for understanding.</b> {check}</div>{ex}</section>"""
 
 H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond — Teacher’s Guide</title><style>{CSS}
-.sheet h1 {{ font-size: 18pt; }} .plan {{ font-size: 9.6pt; }} .plan .lede {{ font-size: 10.6pt; margin-bottom: 6pt; }} .plan .stats {{ margin: 4pt 0 6pt; }} .plan .stat {{ padding: 5pt 8pt; }} .plan table.tbl {{ font-size: 8.8pt; }} .plan table.tbl td {{ padding: 2.6pt 6pt; }} .plan h3 {{ margin: 8pt 0 3pt; }} .plan ul li {{ margin-bottom: 1pt; }} .line {{ border-bottom: 0.7pt solid #9fb3b0; height: 17pt; }} .box {{ border: 0.7pt solid #9fb3b0; border-radius: 4pt; height: 70pt; margin: 4pt 0 10pt; }}
+.sheet h1 {{ font-size: 18pt; }} .plan {{ font-size: 9.3pt; }} .plan .lede {{ font-size: 10.6pt; margin-bottom: 6pt; }} .plan .stats {{ margin: 4pt 0 6pt; }} .plan .stat {{ padding: 5pt 8pt; }} .plan table.tbl {{ font-size: 8.5pt; line-height: 1.4; }} .plan table.tbl td {{ padding: 2.2pt 6pt; }} .plan .callout {{ margin: 6pt 0 4pt; padding: 5pt 9pt; }} .plan ul {{ line-height: 1.4; }} .plan h3 {{ margin: 8pt 0 3pt; }} .plan ul li {{ margin-bottom: 1pt; }} .line {{ border-bottom: 0.7pt solid #9fb3b0; height: 17pt; }} .box {{ border: 0.7pt solid #9fb3b0; border-radius: 4pt; height: 70pt; margin: 4pt 0 10pt; }}
 .sheet .q {{ font-weight: 600; color: #0f3d3a; margin: 10pt 0 2pt; }} .sheet table.tbl td {{ height: 18pt; }}
 </style></head><body>
 <section class='cover'>{SVG_COVER}
 <div class='inner'><div class='tag'>Teacher’s guide</div><h1>Primordial Pond</h1>
 <div class='sub'>Lesson plans for grades 3 to college: watch evolution happen in a simulated early-Earth pond, then use its records as evidence.</div></div>
-<div class='foot'><div><b>Michael Day</b><br>developed with Claude (Anthropic) as co-developer</div><div style='text-align:right'>{today}<br>{S}</div></div>
+<div class='foot'><div><b>Michael Day</b><br>developed with Claude (Anthropic) as co-developer</div><div style='text-align:right'>{EDITION} · {today}<br>{S}</div></div>
 </section>
 
 <section>
@@ -35,6 +38,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <li><b>The live pond:</b> <code>{S}/watch</code> → <b>Watch the live pond</b>. This is the official world, Pond 7, running continuously on the creator’s PC; each visitor gets its latest snapshot, which then plays forward. Every student sees the same world.</li>
 <li><b>The pond’s story pages:</b> <code>{S}/ponds/7</code> — eras and species as ordinary web pages, handy for reading or homework without running anything. <code>{S}/ponds</code> keeps every earlier pond with its seed, including Pond 6, which died out in year 216.</li>
 <li><b>Student ponds (optional):</b> students can start their own world from a seed number (see the high-school and AP plans). A new pond only runs while its browser tab is open.</li>
+<li>Student sheets on the home page, free to copy and usable with any pond: <b>Pond Explorer</b> (grades 3–5), <b>Student guide</b> (6–10) and <b>Seed experiment lab</b> (AP, college). Notes and answers are at the end of this guide.</li>
 <li>The <b>Visitor’s guide</b> (PDF on the home page) explains every button. The <b>Tour</b> button in the pond gives a two-minute walk-through.</li></ul>
 <h2>Where things are</h2>
 <table class='tbl'><tr><th>To show…</th><th>Use</th></tr>
@@ -50,15 +54,16 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 
 <section>
 <h2>The lesson plans at a glance</h2>
-<table class='tbl'><tr><th>Grades</th><th>Lesson</th><th>Time</th><th>Main standards</th></tr>
+<table class='tbl' style='font-size:8.7pt'><tr><th>Grades</th><th>Lesson</th><th>Time</th><th>Main standards</th></tr>
 <tr><td class='fn'>3–5</td><td>Who survives in the pond? (teacher-led)</td><td>30–40 min</td><td>NGSS 3-LS4-2, 3-LS4-3, 3-LS4-4</td></tr>
 <tr><td class='fn'>6–8</td><td>Pond detectives: traits, survival and the fossil record</td><td>Two 45-min periods</td><td>NGSS MS-LS4-1, MS-LS4-4, MS-LS4-6, MS-LS3-1, MS-LS2-1</td></tr>
 <tr><td class='fn'>9–12</td><td>Evidence for evolution, from gene to species</td><td>Two to three 50-min periods</td><td>NGSS HS-LS1-1, HS-LS3-2, HS-LS4-1, HS-LS4-2, HS-LS4-4, HS-LS4-5</td></tr>
+<tr><td class='fn'>7–12</td><td>Read a real gene: DNA, codons and mutations</td><td>Two 45–50 min periods</td><td>NGSS MS-LS3-1, HS-LS1-1, HS-LS3-2</td></tr>
 <tr><td class='fn'>AP / IB / intro college</td><td>Chance or necessity? A seed experiment</td><td>One period plus a week of check-ins</td><td>AP Biology Units 3, 6, 7 and 8; science practices: questions and methods, data analysis, argumentation</td></tr>
 <tr><td class='fn'>Any</td><td>Pond journal (ongoing)</td><td>5 min a week</td><td>Data collection and graphing</td></tr></table>
-<p>Standards are suggestions; adapt to your own curriculum. A student sheet that works with every plan is at the end — copy it freely.</p>
+<p>Standards are suggestions; adapt to your own curriculum. The student guide and the observation sheet at the end work with every plan; copy them freely.</p>
 <h2>Good habits for every lesson</h2>
-<ul><li>Open the live pond yourself a few minutes before class: it loads the newest snapshot and starts at the current pond date.</li>
+<ul style='font-size:9.4pt;line-height:1.4'><li>Open the live pond yourself a few minutes before class: it loads the newest snapshot and starts at the current pond date.</li>
 <li>Write the <b>pond year</b> on the board. The pond changes every day, so answers differ between classes and weeks — that is the point. Ask students to cite the year with their evidence.</li>
 <li>Use <b>Speed ▾</b>: <b>1–10 min/s</b> to watch colonies drift and swim, <b>Max</b> to see change over pond days.</li>
 <li>Push for <b>claim, evidence, reasoning</b>: every answer should point to something on screen — a table row, a moment, a number.</li></ul>
@@ -74,8 +79,8 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
    ('10 min', '<b>Why there?</b> Switch <b>Water ▾</b> to light, then food. Ask: why might light catchers stay near the top? Why might others crowd near the glowing vent at the bottom? Match each kind to what it needs.'),
    ('10 min', '<b>When things change.</b> Open <b>History</b> and read the newest era’s name together, then <b>All moments</b>: find a die-off or a takeover and tap <b>What was happening</b>. Read the explanation aloud in simple words: what ran out, and who did well anyway?'),
    ('5 min', '<b>Wrap-up.</b> “If the vent stopped, who would have the hardest time? Who might be fine?”')],
-  'Each student draws two pond creatures from the screen, labels one thing that is different about them, and writes one sentence on where each would do best.',
-  'Revisit the pond a week later and compare the list on the board: has a new kind appeared? Has one disappeared?') + plan('Grades 6–8', 'Pond detectives: traits, survival and the fossil record',
+  'Each student draws two pond creatures from the screen, labels one thing that is different about them, and writes one sentence on where each would do best. Or use the Pond Explorer sheet: pairs do sections 2–3 on devices, and the class does sections 1 and 4 together on the projector.',
+  'Revisit the pond a week later and compare the list on the board: has a new kind appeared? Has one disappeared?', ('g7-pond.jpg', '<b>The live pond</b>, year 63: the vent glows at the bottom, colonies crowd the sunlit shelves.')) + plan('Grades 6–8', 'Pond detectives: traits, survival and the fossil record',
   'Students work in pairs to gather evidence from the live pond: how species differ, how traits help them survive, and what the fossil record shows when conditions change.',
   [('2 × 45 min', 'two periods'), ('Pairs', '1 device each'), ('MS-LS4', '-1, -4, -6 · MS-LS3-1 · MS-LS2-1')],
   ['use the Compare table to identify traits that make species different;',
@@ -89,7 +94,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
    ('Day 2 · 15 min', '<b>Mutations.</b> Tap a colony → <b>Open cell view</b> → <b>Ancestry</b>. Step back through the changes. Pairs write down one gain or loss and the ability it changed. Discuss: is every mutation helpful?'),
    ('Day 2 · 15 min', '<b>Graph it (MS-LS4-6).</b> From <b>History</b>, read the colony counts for 3–4 eras, or the share of the biggest species over time, and sketch a graph. What changed, and when?')],
   'Exit ticket: “Pick one species. Name a trait it has, where in the pond it lives, and why that trait helps it there. Cite the pond year.”',
-  'Hold a class “species fair”: each pair presents its species like a field guide entry, using the species’ story page at <code>' + S + '/ponds/7</code>.') + plan('Grades 9–12', 'Evidence for evolution, from gene to species',
+  'A class “species fair”: each pair presents its species like a field guide entry.', ('g7-forms.jpg', '<b>Life forms</b>: each living species with what it does, what it takes in and gives off.')) + plan('Grades 9–12', 'Evidence for evolution, from gene to species',
   'Students follow evolution across three levels — a gene, an organism and a whole population — and argue from the pond’s records how new species arise and why others go extinct.',
   [('2–3 × 50 min', 'periods'), ('Pairs or 3s', '1 device each'), ('HS-LS4', '-1, -2, -4, -5 · HS-LS1-1 · HS-LS3-2')],
   ['explain how DNA sequence determines protein structure and function (HS-LS1-1);',
@@ -104,7 +109,21 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
    ('Day 2 · 25 min', '<b>Selection and extinction.</b> Choose one moment (a takeover or die-off) from <b>All moments</b>; read <b>What was happening</b>; replay it. Write a claim–evidence–reasoning paragraph: what limited resource or change drove it, which traits won, which lost.'),
    ('Day 3 (optional)', '<b>Is it a good model?</b> Read the “It is a model” box and the visitor’s guide section <i>How close to real life?</i> Debate: what does the pond get right about evolution? What does it leave out?')],
   'Written argument (one page): “Explain how one living species in the pond came to exist, using at least three pieces of evidence from the pond: a gene or protein, an ancestry step, and a population change.”',
-  'Lab data: ask students to find the energy and element checks in <b>History</b> → <b>Lab data</b> and explain why a fair simulation of life must never create matter or energy from nothing (links to HS-LS2-5, cycling of matter).') + plan('AP Biology · IB · intro college', 'Chance or necessity? A seed experiment',
+  'Lab data: ask students to find the energy and element checks in <b>History</b> → <b>Lab data</b> and explain why a fair simulation of life must never create matter or energy from nothing (links to HS-LS2-5, cycling of matter).', ('g7-story-point.jpg', '<b>A gene’s real story</b>: one letter changed in year 4, turning histidine into glutamine.')) + plan('Grades 7–12', 'Read a real gene: DNA, codons and mutations',
+  'Each student picks an organism in any pond, follows one of its genes from DNA to protein, then traces the real changes that made the gene what it is today. Uses student guide Missions 1–5 (the Genetics track).',
+  [('2 × 45–50 min', 'two periods'), ('Pairs', 'student guide + 1 device'), ('HS-LS1-1', 'HS-LS3-2 · MS-LS3-1')],
+  ['explain how the order of DNA letters sets the order of amino acids in a protein;',
+   'use a codon wheel to translate a messenger strand, including start and stop codons;',
+   'tell apart swapped-letter, silent, new-stop and frameshift mutations and predict their effect;',
+   'read a real mutation history and explain which kinds of change matter most.'],
+  [('Day 1 · 10 min', '<b>Mission 1.</b> Each pair picks an organism and fills in the field card. Play scenes 1–3 of <b>Watch how this gene works</b> for the class.'),
+   ('Day 1 · 15 min', '<b>Mission 2.</b> Pairs copy the first six codons of one of their organism’s genes and write the messenger copy.'),
+   ('Day 1 · 20 min', '<b>Mission 3.</b> Pairs decode the six codons with the wheel or table and check against <b>The protein it makes</b>. The pond is the answer key.'),
+   ('Day 2 · 15 min', '<b>Mission 4.</b> Four practice puzzles on the example gene (answers at the end of this guide). Compare: which change did the most damage, and why?'),
+   ('Day 2 · 25 min', '<b>Mission 5.</b> Predict, then watch scene 6 for their gene and record each real change. Pool the class data: what share of letter changes were silent?'),
+   ('Day 2 · 5 min', 'Wrap-up: “Most changes do little or harm. Why does evolution still work?”')],
+  'Exit ticket: “A letter is lost near the start of a gene. Explain, using the word codon, why the protein is likely to stop working.”',
+  'Students pick a different gene in another species, watch its real story and report one change: what changed, when, and whether the protein changed.', ('g7-story-shift.jpg', '<b>Scene 6</b>, letters added: everything after is read in new groups of three. Every gene has its own history.')) + plan('AP Biology · IB · intro college', 'Chance or necessity? A seed experiment',
   'Is evolution predictable? Groups grow their own ponds from chosen seeds and compare the results. Ponds with the same seed turn out identical; ponds with different seeds show how much depends on chance mutations and how much on the environment.',
   [('1 period', '+ a week of check-ins'), ('Groups of 3–4', '1 computer each'), ('AP Units', '3 · 6 · 7 · 8')],
   ['design a controlled comparison and state a testable question about evolution;',
@@ -117,7 +136,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
    ('Check-ins', 'Over the week, leave the tabs running (school or home computers) and record at the same pond years: number of colonies, number of species, current era, the first appearance of each new ability (<b>History</b> → <b>All moments</b> lists firsts).'),
    ('Final 30 min', '<b>Compare.</b> Pool data in a class table. Did the same-seed ponds match? Which events happened in most ponds (convergence), and which in only one (contingency)? Compare against the live pond, Pond 6.')],
   'Short report in the format of a lab write-up: question, method (seeds, speed, years sampled), results table, and a conclusion that uses the terms contingency, convergence and selection pressure.',
-  'Discuss why identical seeds give identical ponds (the simulation is deterministic) and what that means for testing a model — a scientist can rerun an experiment exactly, which is impossible with real life.') + f"""
+  'Use the Seed experiment lab sheet. Set an endpoint year N your computers can reach in the week, pool results across classes (aim for 15+ ponds); a lost pond can be regrown from its seed.', ('p6-history.jpg', '<b>History</b> of a pond: colonies over time with its eras shaded. Each seed gives its own.')) + f"""
 <section class='chapter'><div class='kicker'>Any grade</div><h1>Pond journal</h1>
 <p class='lede'>A few minutes a week, all term. Students keep a running record of the live pond and graph it at the end.</p>
 <ul><li>Each week, record: date, pond year, total colonies, number of living species, the biggest species and its share, the current era.</li>
@@ -128,7 +147,8 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <ul><li><b>A storm.</b> Storms are real in the pond: they dim the sunlight, lightning makes nitrate, and rain washes phosphate and iron in from the banks. Before a storm (watch the sky), note the sunlight, nitrate and phosphate in the readings panel (open <b>More ▾</b>) and magnifier, and what the panel says is <b>holding growth back</b>; check again during and a day after. Which colonies dip, and which do well?</li>
 <li><b>Pond 6 and Pond 7.</b> Pond 7 grows from the same seed as Pond 6, so the two started identical; only the engine differs (Pond 7 has weather). In Pond 6 an iron-rich vent opened in year 210, iron locked away the phosphate cells need, and life died out by year 216. Pond 7 meets the same vent. Predict what will happen, then compare the two ponds’ story pages.</li></ul>
 <h2>How a gene works</h2>
-<p>Open any colony, tap its DNA strip, pick a gene and press <b>How a gene works</b>: six short animated scenes, built from that gene’s real letters, show reading, building and folding a protein, growing and dividing, a copying slip and the gene’s real history. Grades 3–5 can stop after the first scene; grades 6–8 can follow one codon to its amino acid; high school and AP can compare scene 5 (a made-up slip) with scene 6 (the gene’s real changes), which shows each change before and after, including frameshifts, DNA taken in from other cells and changes to how strongly the gene is read.</p>
+<p>Open any colony, tap its DNA strip, pick a gene and press <b>Watch how this gene works</b>: six short animated scenes, built from that gene’s real letters, show reading, building and folding a protein, growing and dividing, a copying slip and the gene’s real history. Grades 3–5 can stop after the first scene; grades 6–8 can follow one codon to its amino acid; high school and AP can compare scene 5 (a made-up slip) with scene 6 (the gene’s real changes), which shows each change before and after, including frameshifts, DNA taken in from other cells and changes to how strongly the gene is read. The lesson <i>Read a real gene</i> and student guide Missions 2–5 are built on it.</p>
+<figure style='width:64%;margin:6pt auto'><img class='shot' src='img/g7-tu.jpg'><figcaption><b>Scene 2</b>: the messenger copy, with the T → U note. The pond’s engine reads genes straight into protein; the messenger is shown because real cells use it.</figcaption></figure>
 <h2>Where the pond simplifies</h2>
 <ul><li>Each dot is a colony of identical cells, not one cell; the pond is two-dimensional and tiny; time runs millions of times faster than on Earth.</li>
 <li>Genes are read straight into protein (no messenger molecule or helper molecules in the engine), and the 3D fold is not calculated: what a protein can do is judged from patterns in its amino acid order.</li>
@@ -142,10 +162,51 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <li>What would we need to add to the pond to see animals or plants?</li>
 <li>The pond counts every atom and every unit of energy. Why does that matter for whether its results are believable?</li></ul>
 <h2>Questions or ideas?</h2>
-<p>Email <b>hello@primordialpond.com</b> — feedback from classrooms is very welcome. The full documentation and visitor’s guide are linked from <code>{S}</code>.</p>
-<figure style='width:66%;margin-left:auto;margin-right:auto'><img class='shot' src='img/p6-compare.jpg'><figcaption><b>Life forms → Compare</b>: each living species, what sets it apart, what it takes in and gives off, and a tick for each ability. Biggest species first.</figcaption></figure>
+<p>Email <b>hello@primordialpond.com</b> — feedback from classrooms is very welcome. The full documentation, visitor’s guide and student guide are linked from <code>{S}</code>. Earlier editions of every guide stay available at <code>{S}/docs/archive/</code>, so a lesson planned with an older edition still works.</p>
 </section>
 
+
+<section class='chapter'><div class='kicker'>Student guide</div><h1>Teaching with the student guide</h1>
+<p class='lede' style='font-size:10.4pt;margin-bottom:6pt'>The student guide works with any pond, on any date: each student picks an organism in Mission 1 and uses it throughout. Only the practice puzzles in Mission 4 use a fixed example gene.</p>
+<table class='tbl' style='font-size:8.8pt'><tr><th>Track</th><th>Missions</th><th>Time</th><th>Standards</th></tr>
+<tr><td class='fn'>Genetics</td><td>1 → 5</td><td>4–5 periods</td><td>MS-LS3-1, HS-LS1-1, HS-LS3-2; AP Bio Unit 6</td></tr>
+<tr><td class='fn'>Evolution</td><td>1, 6, 7, 8</td><td>3 periods + weekly check-ins</td><td>MS-LS4-4, MS-LS4-6, HS-LS4-1, -2, -4; AP Bio Unit 7</td></tr>
+<tr><td class='fn'>Short on time</td><td>1, 2–3, 7</td><td>2–3 periods</td><td>MS-LS3-1, MS-LS4-4</td></tr></table>
+<p class='small'>Grades 6–7: Missions 1, 6, 7, 8 and the Mission 4 puzzles. Grades 8–10: either track. AP: add the Challenge boxes.</p>
+<h3>Points to make before students start</h3>
+<ul style='font-size:9pt;line-height:1.4'>
+<li><b>Coding strand.</b> The pond shows each gene’s coding strand. The messenger matches it with U for T, because the copier reads the opposite (template) strand. Students taught “TAC → AUG” will be checking template-strand pairing; both are right.</li>
+<li><b>Species.</b> These cells copy themselves without mating, so “can they interbreed” does not apply. The program names a species once several colonies share a new set of abilities.</li>
+<li><b>Amino-acid types.</b> The pond groups glycine and proline with the polar (water-loving) amino acids; many textbooks list them as nonpolar. Either is defensible; accept both.</li>
+<li><b>Mutations are random.</b> The Mission 6 challenge (did an ability appear before or after it was needed?) is designed to surface the misconception that cells mutate on purpose.</li>
+<li><b>Pond choice.</b> Use the live pond for the journal (Mission 8): a pond students start themselves runs only while its tab is open, and managed school computers may clear it.</li>
+<li><b>Printing.</b> The guide reads in black and white: DNA in the puzzles is plain letters, and amino-acid types are letters (N, P, +, −). Skip the cover page to save toner.</li>
+<li><b>Sharing.</b> Students are not asked to post online; you can share class finds via @primordialpond on Instagram or hello@primordialpond.com.</li></ul>
+<h3>Common mistakes</h3>
+<ul style='font-size:9pt;line-height:1.4'><li>Reading codons from the wrong starting letter: always start at ATG.</li><li>Forgetting T → U before using the wheel.</li><li>Calling every substitution “silent”: silent means the amino acid is unchanged.</li><li>Recording promoter (“before the gene”) changes as protein changes: they change how much protein is made.</li></ul>
+<h3>Claim, evidence, reasoning: a four-point guide (Mission 7)</h3>
+<table class='tbl' style='font-size:8.2pt'><tr><th>Points</th><th>The answer…</th></tr>
+<tr><td class='fn'>4</td><td>makes a clear claim; cites at least two pieces of evidence with pond years (a trait and an environmental factor); explains with natural selection or limiting resources; considers another explanation.</td></tr>
+<tr><td class='fn'>3</td><td>clear claim, one piece of dated evidence, reasoning that links the trait to survival.</td></tr>
+<tr><td class='fn'>2</td><td>claim with evidence but no reasoning, or reasoning without evidence from the pond.</td></tr>
+<tr><td class='fn'>1</td><td>a claim only.</td></tr></table>
+</section>
+<section class='chapter'><div class='kicker'>Answer key</div><h1>Student guide answers</h1>
+<p class='lede'>Most answers come from each student’s own organism, so the pond is the answer key: the gene panel shows each gene’s letters and <b>The protein it makes</b>. Fixed answers are below.</p>
+<h3>Mission 2 example</h3><p>DNA <code>ATG GCA GAA AGT CTA ACA</code> → messenger <code>AUG GCA GAA AGU CUA ACA</code>.</p>
+<h3>Mission 3</h3><p>The first amino acid is always <b>M</b> (methionine), type N. The rest must match the first letters of <b>The protein it makes</b>. The example gene decodes to <b>M A E S L T E V N Q V L S</b>, then stop (UGA).</p>
+<h3>Mission 4 · practice puzzles</h3>
+<table class='tbl'><tr><th>Puzzle</th><th>What changed</th><th>New protein</th><th>DNA · protein</th></tr>
+<tr><td class='fn'>A</td><td>Codon 5: CTA → CCA (letter 14, T → C)</td><td>M A E S P T E V N Q V L S<br>leucine (N) → proline (P)</td><td>Substitution · missense</td></tr>
+<tr><td class='fn'>B</td><td>Codon 7: GAA → GAG (letter 21, A → G)</td><td>Unchanged: both are glutamate</td><td>Substitution · silent</td></tr>
+<tr><td class='fn'>C</td><td>Codon 10: CAG → TAG (letter 28, C → T)</td><td>M A E S L T E V N (9 amino acids)</td><td>Substitution · nonsense</td></tr>
+<tr><td class='fn'>D</td><td>A C inserted after codon 3</td><td>M A E Q S N R S Q P G T I V … no stop in the letters shown</td><td>Insertion · frameshift</td></tr></table>
+<p class='small'>Challenge: the third letter of a codon is most often safe to change. ATG and TGG have no silent change. To make a nonsense change, a codon must be one letter away from TAA, TAG or TGA (for example CAG → TAG).</p>
+<h3>Missions 5 and 6 · challenges</h3>
+<ul style='font-size:9.4pt'><li><b>Pooled data.</b> Expect more silent changes than the roughly one in four expected from random swaps: harmful changes tend to die out, so the colonies still alive carry fewer of them.</li>
+<li><b>Generations per change</b> is only the changes kept in that family line. Many more mutations happened in lines that died out.</li>
+<li><b>Random or needed?</b> Abilities appear by chance, sometimes long before or after the event they would help with; selection then decides whether they spread.</li></ul>
+</section>
 <section class='chapter sheet'><div class='kicker'>Student sheet</div><h1>Pond observation sheet</h1>
 <p>Name ________________________________  Date ______________  <b>Pond year</b> ________</p>
 <p class='q'>1. Two species I compared (Life forms → Compare)</p>

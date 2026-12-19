@@ -8,7 +8,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <section class='cover'>{SVG_COVER}
 <div class='inner'><div class='tag'>Visitor’s guide</div><h1>Primordial Pond</h1>
 <div class='sub'>A pond on the early Earth, a hot vent at the bottom, and life that evolves on its own from a single simple cell. Watch it, explore it — or start your own.</div></div>
-<div class='foot'><div><b>Michael Day</b><br>developed with Claude (Anthropic) as co-developer</div><div style='text-align:right'>{today}<br>{S}</div></div>
+<div class='foot'><div><b>Michael Day</b><br>developed with Claude (Anthropic) as co-developer</div><div style='text-align:right'>Edition 2 · {today}<br>{S}</div></div>
 </section>
 
 <section>
@@ -65,6 +65,12 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <p>Tap the DNA strip in a colony’s panel, or the DNA loop in the cell view, to open the <b>DNA view</b>: every gene laid out by what it does, with its letters read three at a time and each codon linked to the amino acid it stands for. From any gene, <b>How a gene works</b> plays six short scenes built from that gene’s real letters: the big idea, reading the gene, building and folding the protein, growing and dividing (with the DNA copied letter by letter), a copying slip, and the gene’s real story — the changes it actually went through, traced back through every ancestor. Each change is shown before and after: a changed letter and the amino acid it swapped, letters added or lost (with the rest of the gene read in new groups of three), a piece of DNA taken in from another cell, or a slip in the switch letters that sets how strongly the gene is read. A timeline fills in as you go. The scenes are simplified on purpose, and each one says where.</p>
 <div class='two'><figure><img class='shot' src='img/p7-dna.jpg'><figcaption><b>The DNA view</b>: genes by what they do; the letters of one gene read three at a time.</figcaption></figure><figure><img class='shot' src='img/p7-gene.jpg'><figcaption><b>How a gene works</b>: the ribosome reading a real gene and building its protein.</figcaption></figure></div>
 <div class='two'><figure><img class='shot' src='img/p6-cell-protein.jpg'><figcaption>A tapped enzyme and its protein.</figcaption></figure><figure><img class='shot' src='img/p6-cell-molecule.jpg'><figcaption>A tapped molecule: carbon dioxide docking on an enzyme.</figcaption></figure></div>
+<div class='keep'><h3>One gene’s real story</h3>
+<p>For example, by year 62 the first gene of <i>Hydrogenovora immunis</i>, then the most common species in the live pond, had gone through three changes. Every gene has its own story; scene 6 shows each change: </p>
+<figure><img class='shot' src='img/g7-story-point.jpg'><figcaption><b>Year 4 · a changed letter.</b> CAT became CAG, so amino acid 6 went from histidine (positively charged) to glutamine (water-loving). The changed letter flashes in the pond.</figcaption></figure>
+<div class='two'><figure><img class='shot' src='img/g7-story-shift.jpg'><figcaption><b>Year 33 · a letter added.</b> Everything after it is read in new groups of three, a frameshift. Every amino acid from there on changed, which is how the protein got the ending it has today.</figcaption></figure>
+<figure><img class='shot' src='img/g7-story-switch.jpg'><figcaption><b>Year 59 · a change just before the gene.</b> The switch letters that set how strongly the gene is read; here it is still read at full strength and the protein is unchanged.</figcaption></figure></div></div>
+<p class='small'>For classroom activities that work with any organism in any pond, see the <b>Student guide</b> and <b>Teacher’s guide</b> on the home page.</p>
 
 <div class='two'><figure><img class='shot' src='img/p6-body.jpg'><figcaption><b>Body view</b> of a 32-cell colony: every cell has the same DNA, but its place in the body decides which genes are on.</figcaption></figure>
 <figure><img class='shot' src='img/p6-ancestry.jpg'><figcaption><b>Ancestry</b>: drag back through the changes that made this strain; the cell redraws as it was.</figcaption></figure></div>
@@ -165,6 +171,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <p><b>Is the live pond really live?</b> It is a copy, refreshed from the creator’s PC every 30 minutes. If you leave the page open and the real pond gets more than an hour ahead, a <b>catch up</b> button appears.</p>
 <p><b>Can I change the live pond?</b> No — anything you do while watching happens only in your copy. Start your own pond to experiment.</p>
 <p><b>Why did everything die?</b> Open the moment and tap <b>What was happening</b>. Usually a boom used up the vent’s supply, or a vent surge ended. Sometimes almost everything dies — and the survivors are often the most interesting.</p>
+<p><b>I printed an older copy of a guide. Is it still available?</b> Yes. Earlier editions of every guide stay at <code>{S}/docs/archive/</code>, so lessons built on them keep working.</p>
 <p><b>Does it work offline?</b> Once the page has loaded, your own pond runs without the internet.</p>
 <p><b>Where can I read everything?</b> The full technical documentation describes every ability, reaction, rule and version.</p>
 <p><b>Where can I see what others found?</b> On Instagram at <b>@primordialpond</b> and under <b>#primordialpond</b>. The pond also has a Facebook page, <b>PrimordialPond</b>, a YouTube channel, <b>@PrimordialPond</b>, a TikTok account, <b>@primordialpond</b>, and an X account, <b>@Primordial_Pond</b>.</p>
