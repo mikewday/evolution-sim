@@ -4873,31 +4873,52 @@ function shareCard(d, m, main) {
   var nm = d.sp ? d.sp.name : 'Strain #' + d.gid, tag = d.sp ? d.sp.desc.charAt(0).toUpperCase() + d.sp.desc.slice(1) : (main.join(' · ') || 'A colony in the pond');
   var when = clockParts(m.t).main.split(' · ').slice(0, 2).join(', '), where = WATCH ? 'the live Primordial Pond' : 'my Primordial Pond';
   var pic = howCv && howCv.lastChild, fmt = '45', box = document.getElementById('shareBox');
-  var caption = 'Found ' + nm + ' in ' + where + ', ' + when + '. ' + tag + '. primordialpond.com #evolution #biology #science #primordialpond';
-  function wrap(g, txt, x, y, w, lh, max) { var words = txt.split(' '), line = '', n = 0; for (var i = 0; i < words.length; i++) { var t = line ? line + ' ' + words[i] : words[i]; if (g.measureText(t).width > w && line) { g.fillText(line, x, y); y += lh; line = words[i]; if (++n >= max - 1) { line = words.slice(i).join(' '); while (g.measureText(line + '…').width > w && line.length > 4) line = line.slice(0, -1); if (i < words.length - 1 || g.measureText(words.slice(i).join(' ')).width > w) line += '…'; break; } } else line = t; } g.fillText(line, x, y); return y + lh; }
+  var caption = 'Found ' + nm + ' in ' + where + ', ' + when + '. ' + tag + '. Seed ' + curSeed + ' if you want to watch it evolve yourself. primordialpond.com #evolution #biology #science #primordialpond';
+  function wrap(g, txt, x, y, w, lh, max) { var words = txt.split(' '), line = '', n = 0; for (var i = 0; i < words.length; i++) { var t = line ? line + ' ' + words[i] : words[i]; if (g.measureText(t).width > w && line) { g.fillText(line, x, y); y += lh; line = words[i]; if (++n >= max - 1) { line = words.slice(i).join(' '); if (g.measureText(line).width > w) { while (g.measureText(line + '…').width > w && line.length > 4) line = line.slice(0, -1); line += '…'; } break; } } else line = t; } g.fillText(line, x, y); return y + lh; }
+  function story() {
+    var f = null; if (lastFormsD && d.sp) lastFormsD.forms.forEach(function (x) { if ((x.sp === d.sp.name || x.name === d.sp.name) && !x.extinct) f = x; });
+    var L = [];
+    if (f && f.first !== undefined) L.push('First appeared ' + clockParts(f.first).main.split(' · ').slice(0, 2).join(', ') + (f.from ? ', evolved from ' + (f.fromSp || f.fromName || 'an earlier form') : ', straight from the first ancestor'));
+    if (f && f.n) L.push('Now ' + f.n.toLocaleString() + ' colonies' + (lastFormsD.pop ? ', ' + Math.round(f.n / lastFormsD.pop * 100) + '% of all life' : ''));
+    L.push(d.lineageDepth.toLocaleString() + ' changes to its DNA since the first cell, ' + d.gen.toLocaleString() + ' generations');
+    return L;
+  }
+  function skills() { var out = []; E.FUNCS.forEach(function (fn, i) { if (d.F[i] > 0.3 && HOW[fn.id]) out.push(HOW[fn.id].charAt(0).toUpperCase() + HOW[fn.id].slice(1)); }); return out; }
   function draw() {
-    var W2 = 1080, H2 = fmt === '45' ? 1350 : 1920, c = document.createElement('canvas'); c.width = W2; c.height = H2; var g = c.getContext('2d');
-    var bg = g.createLinearGradient(0, 0, 0, H2); bg.addColorStop(0, '#0b2a2e'); bg.addColorStop(0.55, '#08191d'); bg.addColorStop(1, '#2a1a10'); g.fillStyle = bg; g.fillRect(0, 0, W2, H2);
-    var rg = g.createRadialGradient(W2 / 2, H2 + 60, 20, W2 / 2, H2 + 60, 520); rg.addColorStop(0, 'rgba(240,166,74,.55)'); rg.addColorStop(1, 'rgba(240,166,74,0)'); g.fillStyle = rg; g.fillRect(0, 0, W2, H2);
+    var W2 = 1080, tall = fmt !== '45', H2 = tall ? 1920 : 1350, c = document.createElement('canvas'); c.width = W2; c.height = H2; var g = c.getContext('2d');
+    var bg = g.createLinearGradient(0, 0, 0, H2); bg.addColorStop(0, '#0b2a2e'); bg.addColorStop(0.6, '#08191d'); bg.addColorStop(1, '#2a1a10'); g.fillStyle = bg; g.fillRect(0, 0, W2, H2);
+    var rg = g.createRadialGradient(W2 / 2, H2 + 60, 20, W2 / 2, H2 + 60, 520); rg.addColorStop(0, 'rgba(240,166,74,.5)'); rg.addColorStop(1, 'rgba(240,166,74,0)'); g.fillStyle = rg; g.fillRect(0, 0, W2, H2);
     var seed = d.gid || 7; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
-    for (var i = 0; i < 70; i++) { g.globalAlpha = 0.08 + rnd() * 0.18; g.fillStyle = '#7fe0c8'; g.beginPath(); g.arc(rnd() * W2, rnd() * H2, 4 + rnd() * 16, 0, 7); g.fill(); } g.globalAlpha = 1;
-    var top = fmt === '45' ? 90 : 230, F0 = 'system-ui, -apple-system, Segoe UI, sans-serif';
-    g.fillStyle = '#7fe0c8'; g.font = '600 30px ' + F0; g.fillText('PRIMORDIAL POND', 80, top);
-    g.fillStyle = '#e8f4f1'; g.font = 'italic 700 78px Georgia, serif'; var y = wrap(g, nm, 80, top + 100, W2 - 160, 86, 2);
-    g.fillStyle = '#bcd6d2'; g.font = '400 40px ' + F0; y = wrap(g, tag + '.', 80, y + 4, W2 - 160, 52, 3);
-    var ph = fmt === '45' ? 470 : 620, py = y + 20;
-    g.save(); g.beginPath(); if (g.roundRect) g.roundRect(80, py, W2 - 160, ph, 28); else g.rect(80, py, W2 - 160, ph); g.fillStyle = 'rgba(10,30,40,.75)'; g.fill(); g.clip();
-    if (pic && pic.width) { var s = Math.min((W2 - 160) / pic.width, ph / pic.height), pw = pic.width * s, pp = pic.height * s; g.drawImage(pic, 80 + (W2 - 160 - pw) / 2, py + (ph - pp) / 2, pw, pp); }
-    g.restore(); y = py + ph + 70;
-    g.font = '500 36px ' + F0; (main.length ? main : []).slice(0, 3).forEach(function (t) { g.fillStyle = '#7fe0c8'; g.fillText('•', 80, y); g.fillStyle = '#e8f4f1'; g.fillText(t.charAt(0).toUpperCase() + t.slice(1), 120, y); y += 54; });
-    g.fillStyle = '#8fb0b3'; g.font = '400 32px ' + F0; g.fillText('Strain #' + d.gid + ' · ' + when, 80, y + 10);
-    g.fillStyle = '#e8f4f1'; g.font = '600 38px ' + F0; g.fillText('primordialpond.com', 80, H2 - (fmt === '45' ? 80 : 200));
-    g.fillStyle = '#7fe0c8'; g.textAlign = 'right'; g.fillText('@primordialpond', W2 - 80, H2 - (fmt === '45' ? 80 : 200)); g.textAlign = 'left';
+    for (var i = 0; i < 60; i++) { g.globalAlpha = 0.06 + rnd() * 0.14; g.fillStyle = '#7fe0c8'; g.beginPath(); g.arc(rnd() * W2, rnd() * H2, 4 + rnd() * 14, 0, 7); g.fill(); } g.globalAlpha = 1;
+    var F0 = 'system-ui, -apple-system, Segoe UI, sans-serif', X = 80, CW = W2 - 160, y = tall ? 200 : 96;
+    g.fillStyle = '#7fe0c8'; g.font = '600 28px ' + F0; g.fillText('PRIMORDIAL POND · ' + (WATCH ? 'THE LIVE POND' : 'MY POND'), X, y);
+    // the colony itself, drawn large
+    var ic = document.createElement('canvas'), keep = dpr; dpr = 6; try { drawColony(ic, d.F, d.hue, modeCol(d.hue, d.F, d.sp && d.sp.name)); } catch (e) {} dpr = keep;
+    var isz = tall ? 300 : 200, ix = W2 - X - isz, iy = y + 24;
+    g.save(); g.beginPath(); g.arc(ix + isz / 2, iy + isz / 2, isz / 2, 0, 7); g.fillStyle = 'rgba(10,30,40,.8)'; g.fill(); g.strokeStyle = 'rgba(127,224,200,.35)'; g.lineWidth = 3; g.stroke(); g.clip(); g.drawImage(ic, ix + isz * 0.08, iy + isz * 0.08, isz * 0.84, isz * 0.84); g.restore();
+    g.fillStyle = '#e8f4f1'; g.font = 'italic 700 ' + (tall ? 80 : 70) + 'px Georgia, serif'; var ty = wrap(g, nm, X, y + (tall ? 110 : 96), CW - isz - 30, tall ? 88 : 78, 3);
+    g.fillStyle = '#bcd6d2'; g.font = '400 ' + (tall ? 40 : 36) + 'px ' + F0; y = wrap(g, tag + '.', X, Math.max(ty, iy + isz - 20) + 14, CW, tall ? 52 : 46, 3);
+    function head(t) { y += tall ? 44 : 30; g.fillStyle = '#7fe0c8'; g.font = '700 26px ' + F0; g.fillText(t, X, y); y += tall ? 50 : 42; }
+    head('ITS STORY'); g.font = '400 ' + (tall ? 36 : 31) + 'px ' + F0;
+    story().forEach(function (t) { g.fillStyle = '#7fe0c8'; g.fillText('•', X, y); g.fillStyle = '#e8f4f1'; y = wrap(g, t, X + 34, y, CW - 34, tall ? 46 : 40, 2) + (tall ? 10 : 6); });
+    var sk = skills(); if (sk.length) { head('WHAT IT CAN DO'); g.font = '400 ' + (tall ? 33 : 28) + 'px ' + F0;
+      var maxY = H2 - (tall ? 480 : 300), shown = 0;
+      for (var s = 0; s < sk.length; s++) { if (y > maxY) break; g.fillStyle = '#7fe0c8'; g.fillText('•', X, y); g.fillStyle = '#d8ece8'; y = wrap(g, sk[s], X + 34, y, CW - 34, tall ? 42 : 36, 2) + 4; shown++; }
+      if (shown < sk.length) { g.fillStyle = '#8fb0b3'; g.fillText('and ' + (sk.length - shown) + ' more', X + 34, y); y += 36; } }
+    // how anyone can watch it evolve for themselves
+    var fy = H2 - (tall ? 330 : 190);
+    g.fillStyle = 'rgba(127,224,200,.10)'; g.fillRect(X - 20, fy - 46, CW + 40, tall ? 170 : 120);
+    g.fillStyle = '#e8f4f1'; g.font = '600 ' + (tall ? 32 : 28) + 'px ' + F0; g.fillText('Seed ' + (curSeed != null ? curSeed : '?') + ' · engine v3.2 · strain #' + d.gid, X, fy);
+    g.fillStyle = '#bcd6d2'; g.font = '400 ' + (tall ? 29 : 25) + 'px ' + F0; g.fillText(clockParts(m.t).main.replace(/ · /g, ', ').replace(/, (\d\d:\d\d)$/, ' at $1'), X, fy + (tall ? 46 : 38));
+    if (tall) { g.fillText('Start a pond from this seed to watch it evolve.', X, fy + 92); }
+    g.fillStyle = '#e8f4f1'; g.font = '600 36px ' + F0; g.fillText('primordialpond.com', X, H2 - (tall ? 90 : 46));
+    g.fillStyle = '#7fe0c8'; g.textAlign = 'right'; g.fillText('@primordialpond', W2 - X, H2 - (tall ? 90 : 46)); g.textAlign = 'left';
     return c;
   }
   if (!box) { box = document.createElement('div'); box.id = 'shareBox'; document.body.appendChild(box);
     var st = document.createElement('style'); st.textContent = '#shareBox{position:fixed;inset:0;z-index:80;background:rgba(2,8,10,.78);display:flex;align-items:center;justify-content:center;padding:12px}#shareBox .in{background:#0d2227;border:1px solid #1d3a40;border-radius:14px;padding:14px;max-width:min(560px,96vw);max-height:94vh;overflow:auto;color:#e3f1ef;font:14px/1.45 system-ui,sans-serif;display:flex;flex-direction:column;gap:10px}#shareBox img{max-height:52vh;max-width:100%;align-self:center;border-radius:10px}#shareBox .row{display:flex;flex-wrap:wrap;gap:6px}#shareBox button{background:#16343a;color:#e3f1ef;border:1px solid #2b5057;border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer}#shareBox button.on,#shareBox button.pri{background:#7fe0c8;color:#06141b;border-color:#7fe0c8}#shareBox .cap{background:#071417;border-radius:8px;padding:8px;color:#bcd6d2;font-size:13px}#shareBox .nt{color:#8fb0b3;font-size:12px}'; document.head.appendChild(st); }
   var canvas = null, file = null;
+  if (!lastFormsD) { act().postMessage({ cmd: 'forms' }); setTimeout(function () { if (box.style.display === 'flex') show(); }, 900); }
   function show() {
     canvas = draw(); file = null;
     canvas.toBlob(function (b) { file = new File([b], 'primordial-pond-' + nm.toLowerCase().replace(/[^a-z0-9]+/g, '-') + (fmt === '45' ? '' : '-story') + '.png', { type: 'image/png' }); }, 'image/png');
