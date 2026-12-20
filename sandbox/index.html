@@ -4229,7 +4229,9 @@ function spotLens(sx, wy, sy, now) {
 }
 var camOn = false, kinOn = false, kinSet = null, kinAt = 0, DRAWZ = 1;
 window.__pondDebug = function () { var c = F && F.cells ? [F.cells[0] * W / E.L, layout.wy + F.cells[1] * layout.wh / E.H] : null; return { pins: pinHits.map(function (p) { return [p.x, p.y, p.e.msg.slice(0, 30)]; }), panX: panX, kin: kinSet ? kinSet.size : null, kinOn: kinOn, follow: follow && follow.id, cell0: c }; };
-// Follow cam: a picture-in-picture in the top-right corner, six times closer, tracking the chosen colony
+// Follow cam: a picture-in-picture in the top-right corner, six times closer, tracking the chosen colony.
+// Its button is hidden for now (the magnifier on a tapped colony does much the same); set true to bring it back.
+var SHOW_FOLLOW_CAM = false;
 function followCam(sx, wy, sy, now) {
   var p = cellPos(follow.id); if (!p) return;
   var bw = Math.min(320, VIEWW * 0.32), bh = bw * 0.62, bx = VIEWX + VIEWW - bw - 12, by = wy + 10 + (panMode ? 30 : 0), Z = 6;
@@ -4968,7 +4970,7 @@ function onInspect(m) {
   h += '<div id="howSlot"></div>';
   h += '<canvas id="dna" title="Look closer at this DNA in the cell view" style="cursor:pointer"></canvas><div class="note dnaCap">DNA · ' + d.genes.length + ' genes · ' + d.genomeLength.toLocaleString() + ' letters <span style="color:var(--acc)">· tap to read its genes</span></div>';
   h += '<div class="facts">' + fact('Size', (d.B / 0.005).toFixed(1) + '× newborn') + fact('Age', age < 48 ? age.toFixed(1) + ' h' : (age / 24).toFixed(1) + ' days') + fact('Where', d.att ? 'on the floor' : 'drifting / swimming') + '</div>';
-  h += '<div class="cbtns"><button id="camBtn">' + (camOn ? 'Hide' : 'Show') + ' follow cam</button><button id="kinBtn">' + (kinOn ? 'Hide' : 'Show') + ' relatives</button><button id="cvBtn">Cell view</button><button id="shBtn" title="Make a picture of this colony to share">Share</button></div>';
+  h += '<div class="cbtns"><button id="camBtn"' + (SHOW_FOLLOW_CAM ? '' : ' hidden') + '>' + (camOn ? 'Hide' : 'Show') + ' follow cam</button><button id="kinBtn">' + (kinOn ? 'Hide' : 'Show') + ' relatives</button><button id="cvBtn">Cell view</button><button id="shBtn" title="Make a picture of this colony to share">Share</button></div>';
   var bars = ''; d.F.forEach(function (v, i) { if (v > 0.03) bars += '<div class="bar" title="' + esc(FN[i].desc) + '"><span class="lab">' + esc(FN[i].name) + '</span><span class="trk"><i style="width:' + Math.min(100, v / 1.5 * 100) + '%"></i></span></div>'; });
   var CAN = { 'photosynthesis': 'makes food from sunlight (photosynthesis)', 'light pump': 'catches light with a pigment to power a pump', 'eats vent hydrogen': 'makes food from vent hydrogen', 'makes methane': 'makes methane for energy', 'eats dissolved organics': 'takes in dissolved organic food', 'feeds on dead organisms': 'feeds on dead cells', 'hunts other cells': 'hunts and swallows other cells' };
   var canTxt = main.map(function (k) { return CAN[k] || k; });
