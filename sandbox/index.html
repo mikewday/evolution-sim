@@ -6330,6 +6330,8 @@ async function chooseFolder() {
 async function buildStartup() {
   var opts = document.getElementById('startOpts'), foot = document.getElementById('startFoot'), msgEl = document.getElementById('startMsg');
   opts.innerHTML = ''; msgEl.textContent = '';
+  if (/[?&]pond=7\b/.test(location.search)) {   // Pond 7 ran on engine v3.2 and is archived: never resume or upgrade it here
+    msgEl.innerHTML = 'Pond 7 has ended. It ran on engine v3.2 and is kept as an archive: <a href="../ponds/7/" style="color:#7fe0c8">read its story and watch its final hours</a>. Nothing here will load or change it.'; return; }
   if (/[?&]pond=6\b/.test(location.search)) {   // Pond 6 ran on engine v3.1 and is archived: never resume or upgrade it here
     msgEl.innerHTML = 'Pond 6 has ended. It ran on engine v3.1 and is kept as an archive: <a href="../ponds/6/" style="color:#7fe0c8">read its story and open its final day</a>. Nothing here will load or change it.'; return; }
   var stored = FS_OK ? await idb.get('dir') : null, local = await idb.get('latest'), localH = local ? await headerOf(local) : null;
