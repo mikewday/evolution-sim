@@ -1,0 +1,192 @@
+{
+ "note": "Past ponds. Final numbers for each ended pond.",
+ "ponds": [
+  {
+   "n": 2,
+   "name": "Pond 2",
+   "engine": "v1",
+   "seed": 20261207,
+   "started": "2026-12-07",
+   "ended": "2026-12-08",
+   "year": 41,
+   "day": 24,
+   "pop": 3217,
+   "strains": 3175,
+   "species": null,
+   "topSp": null,
+   "era": null,
+   "saved": 1796688944520,
+   "file": "pond2.evo",
+   "pointer": "live.json",
+   "open": "/v1/?watch",
+   "hw": null
+  },
+  {
+   "n": 3,
+   "name": "Pond 3",
+   "engine": "v2.x",
+   "seed": 20261208,
+   "started": "2026-12-07",
+   "ended": "2026-12-08",
+   "year": 36,
+   "day": 3,
+   "pop": 4000,
+   "strains": 3758,
+   "species": null,
+   "topSp": null,
+   "era": null,
+   "saved": 1796732253156,
+   "file": "pond3.evo",
+   "pointer": "pond3.json",
+   "open": null,
+   "hw": null
+  },
+  {
+   "n": 4,
+   "name": "Pond 4",
+   "engine": "v2.x",
+   "seed": 20261209,
+   "started": "2026-12-08",
+   "ended": "2026-12-08",
+   "year": 22,
+   "day": 14,
+   "pop": 293,
+   "strains": 227,
+   "species": null,
+   "topSp": null,
+   "era": null,
+   "saved": 1796751749064,
+   "file": "pond4.evo",
+   "pointer": "pond4.json",
+   "open": null,
+   "hw": null
+  },
+  {
+   "n": 5,
+   "name": "Pond 5",
+   "engine": "v2.4",
+   "seed": 20261211,
+   "started": "2026-12-08",
+   "ended": "2026-12-11",
+   "year": 133,
+   "day": 28,
+   "pop": 4000,
+   "strains": 3884,
+   "species": null,
+   "topSp": null,
+   "era": null,
+   "saved": 1796924180055,
+   "file": "pond5.evo",
+   "pointer": "pond5.json",
+   "open": "/v2.4/?watch",
+   "hw": null
+  },
+  {
+   "n": 6,
+   "name": "Pond 6",
+   "engine": "v3.1",
+   "seed": 20261217,
+   "started": "2026-12-11",
+   "ended": "2026-12-17",
+   "year": 213,
+   "day": 6,
+   "pop": 3999,
+   "strains": 3676,
+   "species": 20,
+   "topSp": "Methanovora natans",
+   "era": "The age of swimmers",
+   "saved": 1797505522168,
+   "file": "pond6.evo",
+   "pointer": "pond6.json",
+   "open": "/v3.1/?load=/live/pond6-lastday.evo",
+   "hw": {
+    "cpu": "Intel N100",
+    "threads": 4,
+    "ramGB": 16
+   },
+   "note": "Life died out around year 216. In year 210 a new, iron-rich vent opened; dissolved iron built up and locked away the phosphate and sulfide cells need to grow, and the colonies slowly starved. Pond 7 grows from the same seed on the newer engine, so it meets the same vent.",
+   "recreate": "Open the v3.1 engine page, choose Start a new world, enter seed 20261217. The same seed on the same engine grows the same pond (checked: a fresh run matched Pond 6 exactly at its first published day). Regrowing all of it takes about as long as it ran.",
+   "openLabel": "Open its last full day (year 212)",
+   "postmortem": [
+    [
+     "The trigger",
+     "In year 209.7 a new vent opened on the floor near the left shore, the second big vent of the pond’s geology plan (set by its seed). Its water carried about 1.6 times the usual iron but only two-thirds the usual sulfide. The older vent kept running beside it."
+    ],
+    [
+     "The water",
+     "Sulfide normally pulls dissolved iron out as iron sulfide. With more iron than sulfide, iron was left over. Dissolved iron rose from about 40 mmol in the whole pond in year 210 to about 360 mmol in year 212 and 600 mmol in year 213, and kept rising after life was gone (about 1,800 mmol by year 232). The iron took phosphate out of the water as the mineral vivianite (up about 20-fold) and sulfide as iron sulfide (up about 15-fold). Phosphate in the water fell to a fifth of its earlier level."
+    ],
+    [
+     "The decline",
+     "Cells need phosphate and sulfide to build new cell material. Growth slowed, colonies shrank and fewer divided. The pond went from 4,000 colonies in year 212 to about 3,000 in year 213, 965 later that year, about 600 in year 214, a few dozen by the end of year 214, and none around year 216. Most deaths were from everyday hazards: the colonies did not die suddenly, they stopped replacing themselves."
+    ],
+    [
+     "The species",
+     "About 90% of colonies were one species, Methanovora natans, a swimming methane eater, with a handful of close relatives. Species died out one after another: Methanovora natans stratosa, Methanovora methanogenes immunis, Methanovora colonialis natans and Hydrogenovora natans rubra among the last."
+    ],
+    [
+     "How exposed it was",
+     "With nine colonies in ten belonging to one species, there was little else to take over when its way of living failed. It was the chemistry working as designed (matter and energy balanced throughout), not a fault. Two gaps it exposed are fixed in the newer engine: a slow crash is now a moment, and the extinction itself is announced, with a postmortem in History."
+    ],
+    [
+     "What comes next",
+     "Pond 7 grows from the same seed on the newer engine, so it meets the same vent around year 210. This time storms wash a little phosphate in from the banks. Whether that, or a different path of evolution, is enough is the experiment."
+    ]
+   ]
+  },
+  {
+   "n": 7,
+   "name": "Pond 7",
+   "engine": "v3.2",
+   "seed": 20261217,
+   "started": "2026-12-17",
+   "ended": "2026-12-22",
+   "year": 213,
+   "day": 3,
+   "pop": 4000,
+   "strains": 3837,
+   "species": 13,
+   "topSp": "Hydrogenovora immunis",
+   "era": "The age of cells with virus memory",
+   "saved": null,
+   "file": "pond7-lastday.evo",
+   "pointer": null,
+   "open": "/v3.2/?load=/live/pond7-lastday.evo",
+   "hw": {
+    "cpu": "Intel N100",
+    "threads": 4,
+    "ramGB": 16
+   },
+   "died": "year 214, day 35",
+   "note": "Life died out in year 214. An iron-rich vent opened in year 210; dissolved iron built up, phosphate became too scarce for cells to grow, and the colonies starved. Pond 6, grown from the same seed, met the same vent and ended the same way.",
+   "recreate": "To regrow it, open the v3.2 engine page, choose Start a new world and enter seed 20261217. The same seed on the same engine grows the same pond. Regrowing all of it takes about as long as it ran, around five days on a small PC.",
+   "openLabel": "Open its last full day (year 213)",
+   "postmortem": [
+    [
+     "The trigger",
+     "In year 210 a second big vent opened on the pond floor. Its water carried about 1.6 times the usual iron and about two-thirds the usual sulfide. When and where vents open is set by the seed, so Pond 6 had met this same vent."
+    ],
+    [
+     "The water",
+     "Dissolved iron in the whole pond rose from about 58 mmol in year 180 to 355 mmol in year 213. Iron and phosphate combine into a mineral called vivianite, so the more iron there is in the water, the less phosphate can stay dissolved. Phosphate in the water fell to about a sixth of its year 180 level, and sulfide to about a fifth. Hydrogen, the food most colonies lived on, was not in short supply."
+    ],
+    [
+     "The decline",
+     "Cells need phosphate to build new cell material. By year 213 it was what held back growth in about nine colonies out of ten. Colonies shrank first, then stopped replacing themselves: from 4,000 at the start of year 213 to about 1,300 by the middle of that year, 140 by the start of year 214 and 14 by its middle. The last one died on day 35 of year 214."
+    ],
+    [
+     "The species",
+     "In year 213, 98% of colonies belonged to one species, Hydrogenovora immunis, a swimming hydrogen eater that remembers viruses. Twelve others were still alive, most with only a handful of colonies. Hydrogenovora immunis was also the last to go."
+    ],
+    [
+     "Pond 6 and Pond 7",
+     "The two ponds shared a seed but not an engine, and evolution took different paths: methane eaters filled Pond 6 and hydrogen eaters filled Pond 7. Pond 7 also had storms that washed a little phosphate in from the banks. Neither difference was enough. Both ponds died out within about two years of each other."
+    ],
+    [
+     "What it showed",
+     "Real microbes have ways through a shortage that these did not: many can shut down and wait, and some can free phosphate locked in minerals. Both are being tested for the next engine."
+    ]
+   ]
+  }
+ ]
+}
