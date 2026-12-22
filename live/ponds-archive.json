@@ -1,5 +1,5 @@
 {
- "note": "Past ponds. Pond 6 numbers are finalised at the switch.",
+ "note": "Past ponds. Final numbers for each ended pond.",
  "ponds": [
   {
    "n": 2,
@@ -110,7 +110,7 @@
    "postmortem": [
     [
      "The trigger",
-     "In year 209.7 a new vent opened on the floor near the left shore, the second big vent of the pond\u2019s geology plan (set by its seed). Its water carried about 1.6 times the usual iron but only two-thirds the usual sulfide. The older vent kept running beside it."
+     "In year 209.7 a new vent opened on the floor near the left shore, the second big vent of the pond’s geology plan (set by its seed). Its water carried about 1.6 times the usual iron but only two-thirds the usual sulfide. The older vent kept running beside it."
     ],
     [
      "The water",
@@ -131,6 +131,60 @@
     [
      "What comes next",
      "Pond 7 grows from the same seed on the newer engine, so it meets the same vent around year 210. This time storms wash a little phosphate in from the banks. Whether that, or a different path of evolution, is enough is the experiment."
+    ]
+   ]
+  },
+  {
+   "n": 7,
+   "name": "Pond 7",
+   "engine": "v3.2",
+   "seed": 20261217,
+   "started": "2026-12-17",
+   "ended": "2026-12-22",
+   "year": 213,
+   "day": 3,
+   "pop": 4000,
+   "strains": 3837,
+   "species": 13,
+   "topSp": "Hydrogenovora immunis",
+   "era": "The age of cells with virus memory",
+   "saved": null,
+   "file": "pond7-lastday.evo",
+   "pointer": null,
+   "open": "/v3.2/?load=/live/pond7-lastday.evo",
+   "hw": {
+    "cpu": "Intel N100",
+    "threads": 4,
+    "ramGB": 16
+   },
+   "died": "year 214, day 35",
+   "note": "Life died out in year 214. An iron-rich vent opened in year 210; dissolved iron built up, phosphate became too scarce for cells to grow, and the colonies starved. Pond 6, grown from the same seed, met the same vent and ended the same way.",
+   "recreate": "To regrow it, open the v3.2 engine page, choose Start a new world and enter seed 20261217. The same seed on the same engine grows the same pond. Regrowing all of it takes about as long as it ran, around five days on a small PC.",
+   "openLabel": "Open its last full day (year 213)",
+   "postmortem": [
+    [
+     "The trigger",
+     "In year 210 a second big vent opened on the pond floor. Its water carried about 1.6 times the usual iron and about two-thirds the usual sulfide. When and where vents open is set by the seed, so Pond 6 had met this same vent."
+    ],
+    [
+     "The water",
+     "Dissolved iron in the whole pond rose from about 58 mmol in year 180 to 355 mmol in year 213. Iron and phosphate combine into a mineral called vivianite, so the more iron there is in the water, the less phosphate can stay dissolved. Phosphate in the water fell to about a sixth of its year 180 level, and sulfide to about a fifth. Hydrogen, the food most colonies lived on, was not in short supply."
+    ],
+    [
+     "The decline",
+     "Cells need phosphate to build new cell material. By year 213 it was what held back growth in about nine colonies out of ten. Colonies shrank first, then stopped replacing themselves: from 4,000 at the start of year 213 to about 1,300 by the middle of that year, 140 by the start of year 214 and 14 by its middle. The last one died on day 35 of year 214."
+    ],
+    [
+     "The species",
+     "In year 213, 98% of colonies belonged to one species, Hydrogenovora immunis, a swimming hydrogen eater that remembers viruses. Twelve others were still alive, most with only a handful of colonies. Hydrogenovora immunis was also the last to go."
+    ],
+    [
+     "Pond 6 and Pond 7",
+     "The two ponds shared a seed but not an engine, and evolution took different paths: methane eaters filled Pond 6 and hydrogen eaters filled Pond 7. Pond 7 also had storms that washed a little phosphate in from the banks. Neither difference was enough. Both ponds died out within about two years of each other."
+    ],
+    [
+     "What it showed",
+     "Real microbes have ways through a shortage that these did not: many can shut down and wait, and some can free phosphate locked in minerals. Both are being tested for the next engine."
     ]
    ]
   }
