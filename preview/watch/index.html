@@ -5585,10 +5585,11 @@ function nowEra() { var Y = E.YEAR, tk = [];
 function extEvent() { var x = null; (liveEvents || events || []).forEach(function (e) { if (/^Life has gone extinct/.test(e.msg || '')) x = e; });
   if (!x) (moments || []).forEach(function (m) { if (/^Life has gone extinct/.test(m.title || '')) x = { t: m.tEvent }; }); return x; }
 function pondDead() { return !!(F && F.t > E.YEAR * 0.5 && (!F.census || F.census.pop === 0)); }
-function deadWhen() { var x = extEvent(); return x ? clockParts(x.t).main.split(' · ').slice(0, 2).join(', ').replace(/^Year/, 'year') : ''; }
+function deadWhen() { var x = extEvent(); return x ? clockParts(x.t).main.split(' · ').slice(0, 2).join(', ').replace(/^Year/, 'year').replace(/Day/, 'day') : ''; }
 var deadHidden = false;
 function drawDeadNote() {
-  var el = document.getElementById('deadNote'), dead = pondDead() && !replaying && !CV.on;
+  var tourOn = typeof tourI !== 'undefined' && tourI >= 0;
+  var el = document.getElementById('deadNote'), dead = pondDead() && !replaying && !CV.on && !tourOn;
   if (!dead) { if (el) el.style.display = 'none'; return; }
   if (!el) { el = document.createElement('div'); el.id = 'deadNote'; document.getElementById('stage').appendChild(el);
     var st = document.createElement('style'); st.textContent = '#deadNote{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:3;max-width:min(460px,86%);background:rgba(8,16,20,.92);border:1px solid rgba(232,119,107,.55);border-radius:14px;padding:14px 18px;color:#e8f4f1;font-size:14px;line-height:1.45;box-shadow:0 8px 30px #000a}#deadNote h3{margin:0 0 6px;font-size:18px;color:#f0a38f}#deadNote p{margin:4px 0}#deadNote .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}#deadNote button,#deadNote a.btn{background:#16343a;color:#e3f1ef;border:1px solid #2b5057;border-radius:8px;padding:6px 12px;font:inherit;cursor:pointer;text-decoration:none}#deadNote .pri{background:#7fe0c8;color:#06141b;border-color:#7fe0c8}#nowLine.dead{border-color:rgba(232,119,107,.6)}#nowLine.dead b{color:#f0a38f}'; document.head.appendChild(st); }
@@ -5845,7 +5846,7 @@ var tickLast = null;
 function tickerUpdate() {
   if (!events || !events.length) return;
   for (var i = events.length - 1; i >= 0; i--) { var e = events[i]; if (e.kind === 'first' || e.kind === 'event' || e.kind === 'earth') {
-    if (tickLast !== e) { tickLast = e; var el = document.getElementById('ticker'); document.getElementById('tickTxt').textContent = clockParts(e.t).main + ' — ' + e.msg; el.classList.remove('fresh'); void el.offsetWidth; el.classList.add('fresh'); }
+    if (tickLast !== e) { tickLast = e; var el = document.getElementById('ticker'); document.getElementById('tickTxt').textContent = (pondDead() ? 'Life has died out' + (deadWhen() ? ' (' + deadWhen() + ')' : '') + '. Latest: ' : '') + clockParts(e.t).main + ' — ' + e.msg; el.classList.remove('fresh'); void el.offsetWidth; el.classList.add('fresh'); }
     return; } }
 }
 document.getElementById('ticker').onclick = function () { onlyPanel('moments'); document.getElementById('moments').classList.add('open'); };   // the latest news → its moment
