@@ -151,7 +151,7 @@
    "saved": null,
    "file": "pond7-lastday.evo",
    "pointer": null,
-   "open": "/v3.2/?load=/live/pond7-lastday.evo",
+   "open": "/v3.2/?load=/live/pond7-lasthours.evo",
    "hw": {
     "cpu": "Intel N100",
     "threads": 4,
@@ -159,8 +159,8 @@
    },
    "died": "year 214, day 35",
    "note": "Life died out in year 214. An iron-rich vent opened in year 210; dissolved iron built up, phosphate became too scarce for cells to grow, and the colonies starved. Pond 6, grown from the same seed, met the same vent and ended the same way.",
-   "recreate": "To regrow it, open the v3.2 engine page, choose Start a new world and enter seed 20261217. The same seed on the same engine grows the same pond. Regrowing all of it takes about as long as it ran, around five days on a small PC.",
-   "openLabel": "Open its last full day (year 213)",
+   "recreate": "To regrow it, open the v3.2 engine page, choose Start a new world and enter seed 20261217. The same seed on the same engine starts the same way, but small differences can build up over a long run, so a regrown pond may not match this one exactly. It takes about as long as it ran, around five days on a small PC.",
+   "openLabel": "Watch its final hours (year 214)",
    "postmortem": [
     [
      "The trigger",
@@ -186,7 +186,11 @@
      "What it showed",
      "Real microbes have ways through a shortage that these did not: many can shut down and wait, and some can free phosphate locked in minerals. Both are being tested for the next engine."
     ]
-   ]
+   ],
+   "openNote": "Starts less than a day before the last colony dies, about two minutes of watching at normal speed.",
+   "open2": "/v3.2/?load=/live/pond7-lastday.evo",
+   "open2Label": "Start from the beginning of the crash (year 213)",
+   "open2Note": "The crash starts with 4,000 colonies and takes close to three hours to play out at normal speed."
   }
  ]
 }
