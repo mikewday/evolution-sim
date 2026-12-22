@@ -1,0 +1,24 @@
+{
+ "name": "Pond 8",
+ "file": "pond8.evo",
+ "seed": 20261224,
+ "saved": 1797980287684,
+ "published": 1797980398131,
+ "t": 3024000,
+ "year": 1,
+ "day": 36,
+ "pop": 985,
+ "strains": 809,
+ "fp": "979c9188",
+ "species": 5,
+ "topSp": "Methanogena primigenia",
+ "topSpd": "a plain methane maker",
+ "topShare": 93,
+ "era": "The age of methane makers",
+ "eraSince": 1,
+ "hw": {
+  "cpu": "Intel Xeon Processor",
+  "threads": 2,
+  "ramGB": 8
+ }
+}

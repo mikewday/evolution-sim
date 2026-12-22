@@ -51,7 +51,7 @@ footer { padding:26px 0 40px; border-top:1px solid var(--line); color:var(--dim)
 </head>
 <body>
 <div class="wrap">
-<header class="top"><b>Primordial Pond</b><nav><a href="#now">The live pond</a><a href="#how">How it works</a><a href="#own">Run your own</a><a href="ponds/7/">Story</a><a href="ponds/">Past ponds</a><a href="teachers/">Teachers</a><a href="contact/">Contact</a><a href="support/">Support</a><a class="keep" href="watch/?watch">Watch</a></nav></header>
+<header class="top"><b>Primordial Pond</b><nav><a href="#now">The live pond</a><a href="#how">How it works</a><a href="#own">Run your own</a><a href="ponds/8/">Story</a><a href="ponds/">Past ponds</a><a href="teachers/">Teachers</a><a href="contact/">Contact</a><a href="support/">Support</a><a class="keep" href="watch/?watch">Watch</a></nav></header>
 
 <div class="hero">
   <h1>Primordial Pond: an open-ended evolution simulation</h1>
@@ -62,13 +62,13 @@ footer { padding:26px 0 40px; border-top:1px solid var(--line); color:var(--dim)
 
 <section id="now">
   <h2>The live pond now</h2>
-  <p class="muted" style="margin:-6px 0 12px">Currently Pond 7, started on December 17, 2026 with real weather. It grows from the same seed as Pond 6, which ran for 213 pond years on the previous engine, so the two can be compared: the only difference is the new engine. Pond 6 and the earlier ponds are kept in the <a href="ponds/">Past ponds</a> archive.</p>
+  <p class="muted" style="margin:-6px 0 12px">Currently Pond 8, started on December 22, 2026 from a new seed (20261224) on a new engine, v3.3. Pond 7 died out in year 214 when phosphate ran short. In Pond 8, colonies that cannot grow can shut down and rest, and cells can free phosphate from minerals. Pond 7 and the earlier ponds are kept in the <a href="ponds/">Past ponds</a> archive.</p>
   <div class="now" id="nowStats"><div><b>—</b><span>Year</span></div><div><b>—</b><span>Colonies</span></div><div><b>—</b><span>Species alive</span></div><div><b>—</b><span>Strains</span></div></div>
   <div class="era" id="nowEra">Loading the latest snapshot…</div>
   <h3>Latest moments</h3>
   <ul class="moms" id="nowMoms"><li class="muted">Loading…</li></ul>
   <p class="muted" id="nowUpd"></p>
-  <p><a class="btn alt" href="watch/?watch">Open the live pond →</a> <a class="btn alt" href="ponds/7/">Read Pond 7's story: every era and species →</a> <a class="btn alt" href="ponds/">Past ponds →</a></p>
+  <p><a class="btn alt" href="watch/?watch">Open the live pond →</a> <a class="btn alt" href="ponds/8/">Read Pond 8's story: every era and species →</a> <a class="btn alt" href="ponds/">Past ponds →</a></p>
 </section>
 
 <section id="how">
@@ -151,17 +151,17 @@ footer { padding:26px 0 40px; border-top:1px solid var(--line); color:var(--dim)
   var YEAR = 3110400, esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var dd = function (t) { return 'Year ' + (Math.floor(t / YEAR) + 1) + ', day ' + (Math.floor((t % YEAR) / 86400) + 1); };
   var ago = function (ms) { var m = Math.round((Date.now() - ms) / 60000); return m < 2 ? 'just now' : m < 90 ? m + ' minutes ago' : Math.round(m / 60) + ' hours ago'; };
-  fetch('../live/pond7.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (p) {
+  fetch('live/pond8.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (p) {
     var st = document.getElementById('nowStats').children;
     st[0].firstChild.textContent = p.year; st[1].firstChild.textContent = (p.pop || 0).toLocaleString(); st[2].firstChild.textContent = p.species != null ? p.species : '—'; st[3].firstChild.textContent = (p.strains || 0).toLocaleString();
     document.getElementById('nowEra').innerHTML = p.era ? '<b>' + esc(p.era) + '</b>, since year ' + p.eraSince + '.' + (p.topSp ? ' The most common species is <i>' + esc(p.topSp) + '</i>' + (p.topSpd ? ', ' + esc(p.topSpd) : '') + ' (' + p.topShare + '% of colonies).' : '') : 'The live pond is running.';
     document.getElementById('nowUpd').textContent = 'Snapshot from the computer running the pond, taken ' + ago(p.saved || p.published) + '. This pond started on December 17, 2026.' + (p.rate ? ' It currently runs at about ' + (p.rate >= 10 ? Math.round(p.rate) : p.rate >= 1 ? p.rate.toFixed(1) : String(Math.round(p.rate * 100) / 100)) + ' pond years an hour' + (p.hw ? ' on a PC with ' + (/^[AEIOU8]/i.test(p.hw.cpu) ? 'an ' : 'a ') + p.hw.cpu + ' (' + p.hw.threads + ' threads, ' + p.hw.ramGB + ' GB of memory)' : '') + '.' : '');
     window.__ppDead = !p.pop;
-    if (p.moments) return fetch('../live/' + p.moments, { cache: 'no-store' }).then(function (r) { return r.json(); });
+    if (p.moments) return fetch('live/' + p.moments, { cache: 'no-store' }).then(function (r) { return r.json(); });
   }).then(function (m) {
     if (!m || !m.moments) return; var list = m.moments.slice(-4).reverse();
     if (window.__ppDead) { var x = m.moments.filter(function (y) { return /^Life has gone extinct/.test(y.title); }).pop();
-      document.getElementById('nowEra').innerHTML = '<b>Life in the live pond has died out</b>' + (x ? ': the last colony died in ' + esc(dd(x.tEvent).replace(/^Year/, 'year')) : '') + '. The water, vents and weather carry on, but nothing is alive. A new live pond is being prepared with an improved engine. <a href="ponds/7/">What happened</a>'; }
+      document.getElementById('nowEra').innerHTML = '<b>Life in the live pond has died out</b>' + (x ? ': the last colony died in ' + esc(dd(x.tEvent).replace(/^Year/, 'year')) : '') + '. The water, vents and weather carry on, but nothing is alive. A new live pond is being prepared with an improved engine. <a href="ponds/8/">What happened</a>'; }
     document.getElementById('nowMoms').innerHTML = list.map(function (x) { return '<li>' + esc(x.title) + '<small>' + dd(x.tEvent) + '</small></li>'; }).join('');
   }).catch(function () { document.getElementById('nowEra').textContent = 'The latest snapshot could not be loaded just now. The live pond is still there — open it below.'; });
 })();
