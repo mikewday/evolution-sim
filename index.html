@@ -157,9 +157,12 @@ footer { padding:26px 0 40px; border-top:1px solid var(--line); color:var(--dim)
     st[0].firstChild.textContent = p.year; st[1].firstChild.textContent = (p.pop || 0).toLocaleString(); st[2].firstChild.textContent = p.species != null ? p.species : '—'; st[3].firstChild.textContent = (p.strains || 0).toLocaleString();
     document.getElementById('nowEra').innerHTML = p.era ? '<b>' + esc(p.era) + '</b>, since year ' + p.eraSince + '.' + (p.topSp ? ' The most common species is <i>' + esc(p.topSp) + '</i>' + (p.topSpd ? ', ' + esc(p.topSpd) : '') + ' (' + p.topShare + '% of colonies).' : '') : 'The live pond is running.';
     document.getElementById('nowUpd').textContent = 'Snapshot from the computer running the pond, taken ' + ago(p.saved || p.published) + '. This pond started on December 17, 2026.' + (p.rate ? ' It currently runs at about ' + (p.rate >= 10 ? Math.round(p.rate) : p.rate >= 1 ? p.rate.toFixed(1) : String(Math.round(p.rate * 100) / 100)) + ' pond years an hour' + (p.hw ? ' on a PC with ' + (/^[AEIOU8]/i.test(p.hw.cpu) ? 'an ' : 'a ') + p.hw.cpu + ' (' + p.hw.threads + ' threads, ' + p.hw.ramGB + ' GB of memory)' : '') + '.' : '');
+    window.__ppDead = !p.pop;
     if (p.moments) return fetch('live/' + p.moments, { cache: 'no-store' }).then(function (r) { return r.json(); });
   }).then(function (m) {
     if (!m || !m.moments) return; var list = m.moments.slice(-4).reverse();
+    if (window.__ppDead) { var x = m.moments.filter(function (y) { return /^Life has gone extinct/.test(y.title); }).pop();
+      document.getElementById('nowEra').innerHTML = '<b>Life in the live pond has died out</b>' + (x ? ': the last colony died in ' + esc(dd(x.tEvent).replace(/^Year/, 'year')) : '') + '. The water, vents and weather carry on, but nothing is alive. A new live pond is being prepared with an improved engine. <a href="ponds/7/">What happened</a>'; }
     document.getElementById('nowMoms').innerHTML = list.map(function (x) { return '<li>' + esc(x.title) + '<small>' + dd(x.tEvent) + '</small></li>'; }).join('');
   }).catch(function () { document.getElementById('nowEra').textContent = 'The latest snapshot could not be loaded just now. The live pond is still there — open it below.'; });
 })();

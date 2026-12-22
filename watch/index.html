@@ -241,6 +241,8 @@
   #histBox .detail { border-top:1px solid var(--line); margin-top:10px; padding-top:4px; font-size:13px; } #histBox .detail h4 { margin:10px 0 3px; font-size:13px; }
   #histBox .hm { padding:6px 0; border-top:1px solid var(--line); } #histBox .hm .y { font-size:11px; color:var(--dim); font-weight:600; } #histBox .hm.d .y { color:#ff7b6b; }
   #histBox .lnk { background:none; border:0; padding:0; color:#7fe0c8; font-size:12px; } #histBox .hw { color:#9fb8b4; margin:3px 0 0; font-size:12.5px; }
+  #formsList .form .whyGone { background:rgba(232,119,107,.08); border-left:3px solid rgba(232,119,107,.6); border-radius:6px; padding:6px 9px; margin:6px 0; font-size:13px; } #formsList .form .whyGone b { color:#f0a38f; } #formsList .form .whyGone p { margin:3px 0; } #formsList .form .whyGone .pond { color:#9fb3b5; font-size:12px; }
+  #formsList .form.flash { outline:2px solid #7fe0c8; outline-offset:2px; } a.cmpGo { text-decoration:none; } a.cmpGo:hover i { text-decoration:underline; }
   #histSheet { position:sticky; bottom:-60px; margin:0 -14px; background:#0f2328; border-top:1px solid var(--line); border-radius:14px 14px 0 0; padding:14px 16px 20px; box-shadow:0 -8px 24px rgba(0,0,0,.4); display:none; max-height:70vh; overflow:auto; }
   #histSheet.on { display:block; } #histSheetX { position:absolute; right:8px; top:6px; border:0; background:none; font-size:22px; }
   #histBox .life { position:relative; height:14px; border-radius:5px; overflow:hidden; background:var(--line); margin:8px 0 2px; } #histBox .life span { position:absolute; top:0; bottom:0; }
@@ -5585,7 +5587,32 @@ function nowEra() { var Y = E.YEAR, tk = [];
   if (!tk.length) return null; tk.sort(function (a, b) { return a.t - b.t; });
   var g = [tk[tk.length - 1]]; for (var i = tk.length - 2; i >= 0; i--) { if ((g[0].t - tk[i].t) / Y < 0.5) g.unshift(tk[i]); else break; }
   var nm = []; g.forEach(function (x) { var k = eraNameOf(x.title); if (nm.indexOf(k) < 0) nm.push(k); }); return { name: 'The age of ' + nm.join(' and '), since: Math.floor(g[0].t / Y) + 1 }; }
+// When every colony has died: the Now line and a notice on the pond say so plainly, with the date, and point to what happened.
+// (the event log keeps only the latest few hundred events, so the saved moments, which are kept for good, are checked too)
+function extEvent() { var x = null; (liveEvents || events || []).forEach(function (e) { if (/^Life has gone extinct/.test(e.msg || '')) x = e; });
+  if (!x) (moments || []).forEach(function (m) { if (/^Life has gone extinct/.test(m.title || '')) x = { t: m.tEvent }; }); return x; }
+function pondDead() { return !!(F && F.t > E.YEAR * 0.5 && (!F.census || F.census.pop === 0)); }
+function deadWhen() { var x = extEvent(); return x ? clockParts(x.t).main.split(' · ').slice(0, 2).join(', ').replace(/^Year/, 'year').replace(/Day/, 'day') : ''; }
+var deadHidden = false;
+function drawDeadNote() {
+  var tourOn = typeof tourI !== 'undefined' && tourI >= 0;
+  var el = document.getElementById('deadNote'), dead = pondDead() && !replaying && !CV.on && !tourOn;
+  if (!dead) { if (el) el.style.display = 'none'; return; }
+  if (!el) { el = document.createElement('div'); el.id = 'deadNote'; document.getElementById('stage').appendChild(el);
+    var st = document.createElement('style'); st.textContent = '#deadNote{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:3;max-width:min(460px,86%);background:rgba(8,16,20,.92);border:1px solid rgba(232,119,107,.55);border-radius:14px;padding:14px 18px;color:#e8f4f1;font-size:14px;line-height:1.45;box-shadow:0 8px 30px #000a}#deadNote h3{margin:0 0 6px;font-size:18px;color:#f0a38f}#deadNote p{margin:4px 0}#deadNote .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}#deadNote button,#deadNote a.btn{background:#16343a;color:#e3f1ef;border:1px solid #2b5057;border-radius:8px;padding:6px 12px;font:inherit;cursor:pointer;text-decoration:none}#deadNote .pri{background:#7fe0c8;color:#06141b;border-color:#7fe0c8}#nowLine.dead{border-color:rgba(232,119,107,.6)}#nowLine.dead b{color:#f0a38f}'; document.head.appendChild(st); }
+  if (deadHidden) { el.style.display = 'none'; return; }
+  var when = deadWhen();
+  el.innerHTML = '<h3>Life in this pond has died out</h3><p>' + (when ? 'The last colony died in ' + esc(when) + '.' : 'Every colony has died.') + ' The water, the vents and the weather carry on, but nothing is alive, so the pond stays empty.</p>' +
+    (WATCH ? '<p>A new live pond is being prepared. Earlier ponds, including this one, are kept under Past ponds.</p>' : '') +
+    '<div class="row"><button class="pri" id="deadWhy">What happened</button>' + (WATCH ? '<a class="btn" href="../ponds/">Past ponds</a>' : '') + '<button id="deadX">Hide</button></div>';
+  el.style.display = 'block';
+  document.getElementById('deadWhy').onclick = function () { document.getElementById('histBtn').click(); };
+  document.getElementById('deadX').onclick = function () { deadHidden = true; el.style.display = 'none'; };
+}
+setInterval(drawDeadNote, 3000);
 function drawNowLine() { var el = document.getElementById('nowLine'); if (!el || !F) return; var e = nowEra();
+  if (pondDead() && !replaying && !CV.on) { var w = deadWhen(); el.className = 'dead'; el.innerHTML = '<b>Now:</b> life has died out' + (w ? ' · since ' + esc(w) : '') + ' <span>›</span>'; el.style.display = 'block'; return; }
+  el.className = '';
   if (!e || replaying || CV.on) { el.style.display = 'none'; return; }
   el.innerHTML = '<b>Now:</b> ' + esc(e.name) + ' · since year ' + e.since + ' <span>›</span>'; el.style.display = 'block'; }
 setInterval(drawNowLine, 5000);
@@ -5826,7 +5853,7 @@ var tickLast = null;
 function tickerUpdate() {
   if (!events || !events.length) return;
   for (var i = events.length - 1; i >= 0; i--) { var e = events[i]; if (e.kind === 'first' || e.kind === 'event' || e.kind === 'earth') {
-    if (tickLast !== e) { tickLast = e; var el = document.getElementById('ticker'); document.getElementById('tickTxt').textContent = clockParts(e.t).main + ' — ' + e.msg; el.classList.remove('fresh'); void el.offsetWidth; el.classList.add('fresh'); }
+    if (tickLast !== e) { tickLast = e; var el = document.getElementById('ticker'); document.getElementById('tickTxt').textContent = (pondDead() ? 'Life has died out' + (deadWhen() ? ' (' + deadWhen() + ')' : '') + '. Latest: ' : '') + clockParts(e.t).main + ' — ' + e.msg; el.classList.remove('fresh'); void el.offsetWidth; el.classList.add('fresh'); }
     return; } }
 }
 document.getElementById('ticker').onclick = function () { onlyPanel('moments'); document.getElementById('moments').classList.add('open'); };   // the latest news → its moment
@@ -6051,6 +6078,31 @@ function rxName(r) {   // a reaction in plain words, by what it uses and what it
   return 'Runs ' + r.trim();
 }
 function cmpNameCol(f) { var c = modeCol(Math.round(f.hue || 0), f.F, f.sp, false); return c === SP_OTHER ? '#a9bcbf' : c; }
+
+// Why a species lost out: the species that fed the same way, was alive when it disappeared and outlasted it, and what that rival had that it lacked.
+// Only from the pond's own records (abilities, first and last seen, peak); it names the most successful rival, not a proven cause.
+var FOODS = [['E_CHEMO', 'makes food from CO₂ and vent hydrogen'], ['E_METH', 'lives on hydrogen by making methane'], ['E_PHOTO', 'makes food from sunlight'], ['PIG', 'catches sunlight'], ['T_DOM', 'eats dissolved organic matter'], ['E_FERM', 'ferments sugar'], ['DIGEST', 'feeds on dead organisms'], ['PRED', 'eats other cells'], ['E_RESP', 'breathes oxygen']];
+function lostOut(f, all) {
+  var andList = function (a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }, lc = function (s) { return /^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s; };
+  var FI = E.FI, has = function (x, id) { return x.F && FI[id] !== undefined && x.F[FI[id]] > 0.3; };
+  var mine = FOODS.filter(function (p) { return has(f, p[0]); }); if (!mine.length) return '';
+  var riv = all.filter(function (x) { return x !== f && x.sp && x.first <= f.last && (!x.extinct || x.last > f.last) && mine.some(function (p) { return has(x, p[0]); }); });
+  if (!riv.length) return 'No other species fed the same way when it disappeared, so it was not pushed out by a rival: the pond itself turned against it.';
+  riv.sort(function (a, b) { return Math.max(b.peak, b.n) - Math.max(a.peak, a.n); });
+  var w = riv[0], shared = mine.filter(function (p) { return has(w, p[0]); }).map(function (p) { return p[1]; });
+  var extra = []; E.FUNCS.forEach(function (fn, i) { if (w.F[i] > 0.3 && !(f.F && f.F[i] > 0.3) && (SHORT[fn.id] || HOW[fn.id])) extra.push(lc(SHORT[fn.id] || HOW[fn.id])); });
+  var lack = []; E.FUNCS.forEach(function (fn, i) { if (f.F && f.F[i] > 0.3 && !(w.F[i] > 0.3) && (SHORT[fn.id] || HOW[fn.id])) lack.push(lc(SHORT[fn.id] || HOW[fn.id])); });
+  var t = 'Its food was shared with <i>' + esc(w.sp) + '</i>, which also ' + andList(shared) + ', and outlasted it' + (w.extinct ? '' : ' (still alive, ' + w.n.toLocaleString() + ' colonies now)') + '.';
+  if (extra.length) t += ' <i>' + esc(w.sp) + '</i> had what this species lacked: ' + extra.slice(0, 4).join(', ') + (extra.length > 4 ? ' and ' + (extra.length - 4) + ' more' : '') + '.';
+  else t += ' It had nothing this species lacked, so it most likely won on how well it did the same things, or by luck.';
+  if (lack.length) t += ' This species’ own extras (' + andList(lack.slice(0, 3)) + ') were not enough to make up for it.';
+  return t;
+}
+function goSpecies(sig) {   // from the comparison table to that species' card in the Living list
+  FORMS_TAB = 'live'; if (lastFormsD) renderForms(lastFormsD);
+  var c = document.querySelector('#formsList .form[data-sig="' + sig + '"]'); if (!c) return;
+  c.scrollIntoView({ block: 'center', behavior: 'smooth' }); c.classList.add('flash'); setTimeout(function () { c.classList.remove('flash'); }, 1800);
+}
 function renderCompare(list, fs, pop) {
   list.innerHTML = ''; list.style.display = 'block';
   if (fs.length < 2) { list.innerHTML = '<div class="note">Comparison needs at least two living species.</div>'; return; }
@@ -6075,12 +6127,13 @@ function renderCompare(list, fs, pop) {
     if (best >= 0) { var g = fs[best], plus = vary.filter(function (k) { return t[k] && !T[best][k]; }), minus = vary.filter(function (k) { return !t[k] && T[best][k]; });
       ap += bd === 0 ? '<span>Same abilities as <i>' + esc(g.sp || g.name) + '</i> — they differ in how well, not what.</span>'
         : '<span>Closest: <i>' + esc(g.sp || g.name) + '</i>.' + (plus.length ? ' <br>Adds: ' + plus.map(low).map(esc).join(', ') + '.' : '') + (minus.length ? ' <br>Lacks: ' + minus.map(low).map(esc).join(', ') + '.' : '') + '</span>'; }
-    var row = '<tr><td class="sp"><i style="color:' + cmpNameCol(f) + '">' + esc(f.sp || f.name) + '</i><small>' + esc(f.spd || '') + '</small><small>' + f.n.toLocaleString() + ' colonies · ' + pctLife(f.n / Math.max(1, pop) * 100) + '</small></td>';
+    var row = '<tr><td class="sp"><a href="#" class="cmpGo" data-sig="' + esc(f.sig) + '" title="Open its species card"><i style="color:' + cmpNameCol(f) + '">' + esc(f.sp || f.name) + '</i></a><small>' + esc(f.spd || '') + '</small><small>' + f.n.toLocaleString() + ' colonies · ' + pctLife(f.n / Math.max(1, pop) * 100) + '</small></td>';
     row += '<td class="apart">' + ap + '</td><td class="io">' + esc((f.role || '—').replace(/^takes in /, '').replace(/, (gives off|makes) /, ' → ')) + '</td>';
     vary.forEach(function (k) { row += t[k] ? '<td class="y' + (names[k] === 1 ? ' only' : '') + '">' + (names[k] === 1 ? '★' : '✓') + '</td>' : '<td></td>'; });
     tb.innerHTML += row + '</tr>';
   });
   wrap.appendChild(tb); list.appendChild(wrap);
+  tb.querySelectorAll('.cmpGo').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); goSpecies(a.dataset.sig); }; });
   var fit = function () {   // the table scrolls inside its own box, so its header row and name column stay in view
     var box = document.getElementById('formsBox').getBoundingClientRect(), room = box.bottom - wrap.getBoundingClientRect().top - 14;
     wrap.style.maxHeight = room >= 300 ? room + 'px' : '';   // on a short screen the whole panel scrolls instead
@@ -6096,11 +6149,11 @@ function renderForms(d) {
   var fs = all.filter(function (f) { return FORMS_TAB === 'fossil' ? f.extinct : !f.extinct; });
   list.style.display = ''; document.getElementById('formsBox').classList.toggle('wide', FORMS_TAB === 'cmp');
   if (FORMS_TAB === 'cmp') { renderCompare(list, fs.sort(function (a, b) { return b.n - a.n; }), d.pop); return; }
-  fs.sort(FORMS_TAB === 'fossil' ? function (a, b) { return b.last - a.last; } : function (a, b) { return (b.n - a.n) || (b.last - a.last); });
+  fs.sort(FORMS_TAB === 'fossil' ? function (a, b) { return (b.last - a.last) || (b.peak - a.peak); } : function (a, b) { return (b.n - a.n) || (b.last - a.last); });
   list.innerHTML = '';
   if (!fs.length) { list.innerHTML = '<div class="note">' + (FORMS_TAB === 'fossil' ? 'Nothing has died out yet.' : all.length ? 'No form is alive right now — see the fossil record.' : 'No forms recorded yet — they are tallied once an hour of sim time.') + '</div>'; return; }
   fs.forEach(function (f) {
-    var card = document.createElement('div'); card.className = 'form' + (f.extinct ? ' extinct' : '');
+    var card = document.createElement('div'); card.className = 'form' + (f.extinct ? ' extinct' : ''); card.dataset.sig = f.sig;
     var cv = document.createElement('canvas'); card.appendChild(cv); var body = document.createElement('div'); body.style.flex = '1'; card.appendChild(body);
     var h = document.createElement('h4'); if (f.sp) { var hi = document.createElement('i'); hi.textContent = f.sp; h.appendChild(hi); } else h.textContent = f.name; if (f.rare) { var rb = document.createElement('span'); rb.className = 'rare'; rb.textContent = 'rare'; rb.title = 'Never more than a few colonies, kept because it had an ability no other form had'; h.appendChild(rb); } body.appendChild(h);
     if (f.sp) { var ds = document.createElement('div'); ds.className = 'spd'; ds.textContent = f.spd.charAt(0).toUpperCase() + f.spd.slice(1); body.appendChild(ds); }
@@ -6113,7 +6166,9 @@ function renderForms(d) {
     origin.textContent = 'First recorded ' + clockParts(f.first).main + ' · ' + (f.from ? 'evolved from ' + (f.fromSp || f.fromName || 'an earlier form') : 'descends directly from the first ancestor');
     body.appendChild(origin);
     if (f.role) { var rl = document.createElement('div'); rl.className = 'meta'; rl.style.color = '#9fd0ff'; rl.textContent = 'Measured: ' + f.role; body.appendChild(rl); }
-    if (f.extinct && f.died) { var dd = document.createElement('div'); dd.className = 'died'; dd.textContent = 'When it died out: ' + f.died; body.appendChild(dd); }
+    if (f.extinct) { var why = document.createElement('div'); why.className = 'whyGone'; var lo = lostOut(f, all);
+      why.innerHTML = '<b>Why it died out</b>' + (lo ? '<p>' + lo + '</p>' : '') + (f.died ? '<p class="pond">What the pond was like: ' + esc(f.died) + '</p>' : '');
+      if (lo || f.died) body.insertBefore(why, body.children[1] || null); }
     if (f.F) {
       var ul = document.createElement('ul'), any = false;
       E.FUNCS.forEach(function (fn, i) { var v = f.F[i]; if (v > 0.3 && HOW[fn.id]) { var li = document.createElement('li'); li.textContent = HOW[fn.id].charAt(0).toUpperCase() + HOW[fn.id].slice(1); ul.appendChild(li); any = true; } });
