@@ -9,7 +9,7 @@
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const argv = process.argv.slice(2), mi = argv.indexOf('--moments'), momDir = mi >= 0 ? argv.splice(mi, 2)[1] : null, KEEP_CLIPS = 8;
 const src = argv[0], name = argv[1] || 'Pond 2', slug = argv[2] || 'pond2';
-const ENGINE = { pond2: 'v1', pond5: 'v2.4', pond6: 'v3.1' };   // older ponds are read by the engine they were made with   // older ponds are read by the engine they were made with
+const ENGINE = { pond2: 'v1', pond5: 'v2.4', pond6: 'v3.1', pond7: 'v3.2' };   // older ponds are read by the engine they were made with   // older ponds are read by the engine they were made with
 const E = require(path.join(__dirname, '..', ENGINE[slug] || '.', 'sim.js'));
 const infoFile = slug === 'pond2' ? 'live.json' : slug + '.json';
 if (!src) { console.error('usage: node tools/publish-live.js <save.evo> [name]'); process.exit(2); }

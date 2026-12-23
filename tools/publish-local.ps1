@@ -6,10 +6,10 @@
 # Never "fixes" a failed ledger check: it stops, logs it and shows a Windows alert instead.
 
 # ---- Which pond to publish ----
-$PondName    = 'Pond 7'
-$Slug        = 'pond7'
-$SaveDir     = Join-Path $env:USERPROFILE 'Documents\evolution-sim\saves-pond7'
-$PondUrl     = 'mikewday.github.io/evolution-sim/watch/?pond=7 (the pinned tab; it resumes by itself)'
+$PondName    = 'Pond 8'
+$Slug        = 'pond8'
+$SaveDir     = Join-Path $env:USERPROFILE 'Documents\evolution-sim\saves-pond8'
+$PondUrl     = 'mikewday.github.io/evolution-sim/watch/?pond=8 (the pinned tab; it resumes by itself)'
 $MaxAgeHours = 1
 $GitHubEveryHours = 6   # with Cloudflare R2 set up, R2 gets every run and GitHub (the backup copy) only this often
 # -------------------------------
