@@ -238,6 +238,7 @@
   #histBox .lnk { background:none; border:0; padding:0; color:#7fe0c8; font-size:12px; } #histBox .hw { color:#9fb8b4; margin:3px 0 0; font-size:12.5px; }
   #formsList .form .whyGone { background:rgba(232,119,107,.08); border-left:3px solid rgba(232,119,107,.6); border-radius:6px; padding:6px 9px; margin:6px 0; font-size:13px; } #formsList .form .whyGone b { color:#f0a38f; } #formsList .form .whyGone p { margin:3px 0; } #formsList .form .whyGone .pond { color:#9fb3b5; font-size:12px; }
   #formsList .form.flash { outline:2px solid #7fe0c8; outline-offset:2px; } a.cmpGo { text-decoration:none; } a.cmpGo:hover i { text-decoration:underline; }
+  .dormNote { background:rgba(159,179,200,.12); border-left:3px solid #9fb3c8; border-radius:6px; padding:6px 9px; margin:6px 0; font-size:13px; } .dormTag { color:#b9c9dc; }
   #histSheet { position:sticky; bottom:-60px; margin:0 -14px; background:#0f2328; border-top:1px solid var(--line); border-radius:14px 14px 0 0; padding:14px 16px 20px; box-shadow:0 -8px 24px rgba(0,0,0,.4); display:none; max-height:70vh; overflow:auto; }
   #histSheet.on { display:block; } #histSheetX { position:absolute; right:8px; top:6px; border:0; background:none; font-size:22px; }
   #histBox .life { position:relative; height:14px; border-radius:5px; overflow:hidden; background:var(--line); margin:8px 0 2px; } #histBox .life span { position:absolute; top:0; bottom:0; }
@@ -324,7 +325,7 @@
 <body>
 <div id="wrap">
   <header>
-    <div><h1>Primordial Pond</h1><div class="sub">SANDBOX · engine v3.3 in testing: resting cells, phosphate from rock, seed-set first vent and first cell. Not the live pond.</div></div>
+    <div><h1>Primordial Pond</h1><div class="sub">SANDBOX · engine v3.3 in testing: dormancy that has to evolve, phosphate from rock, seed-set first vent and first cell. Not the live pond.</div></div>
     <div id="saveBox"><span id="saveDot"></span><span id="saveTxt">Not saved yet</span><button id="saveNow">Save now</button><button id="dlBackup" title="Download this pond as a .evo file you can keep and load again later">Download a backup</button><button id="folderBtn" hidden>Folder…</button></div>
     <div id="clock"><b id="clockMain">—</b><small id="clockSub">—</small><small id="lifeLine"></small><small id="runInfo"></small></div>
   </header>
@@ -1239,7 +1240,8 @@ var EvoSim = (function () {
     { id: 'WALL', name: 'Cell wall', motif: 'GWYCTN', desc: 'a stiff wall: harder to eat, slower to swim, and anchored bodies can stand upright' },
     { id: 'FIX', name: 'Nitrogen fixer (nitrogenase)', motif: 'VNFCMK', desc: 'turns nitrogen gas into ammonia: very costly in energy, and spoiled by oxygen' },
     { id: 'CRISPR', name: 'Virus memory (CRISPR)', motif: 'KRGDWS', desc: 'keeps snippets of viruses that attacked it, and cuts up those viruses next time' },
-    { id: 'SW_NERVE', name: 'Nerve switch', motif: 'NQWDKE', desc: 'turns certain genes on or off when its neurons release transmitter, so the nervous system can switch on any protein', sw: 'nerve' }
+    { id: 'SW_NERVE', name: 'Nerve switch', motif: 'NQWDKE', desc: 'turns certain genes on or off when its neurons release transmitter, so the nervous system can switch on any protein', sw: 'nerve' },
+    { id: 'REST', name: 'Resting switch (hibernation factor)', motif: 'KHRWGK', desc: 'a few cells of a starving colony shut down and wait for better times' }
   ];
   var NF = FUNCS.length, FI = {};
   FUNCS.forEach(function (f, i) { FI[f.id] = i; });
@@ -1325,7 +1327,7 @@ var EvoSim = (function () {
     return { act: D, best: best, n: n }; }
   var PHYS_FUNCS = ['E_CHEMO', 'E_METH', 'E_FERM', 'E_RESP', 'E_PHOTO', 'FIX', 'T_DOM', 'T_NH3', 'T_PO4', 'PIG', 'ENZ',
     'SW_LIGHT', 'SW_FOOD', 'SW_O2', 'SW_HUNGER', 'SW_SIGNAL', 'SW_EDGE', 'SW_FRONT', 'SW_BACK', 'SENSE', 'FLAG', 'ADH', 'GLUE', 'WALL', 'MEMB', 'DIGEST', 'PRED', 'OXPROT',
-    'LUX', 'SIG_MAKE', 'REPAIR', 'COMP', 'CONJ', 'HOST', 'ELONG', 'BODY', 'CRISPR', 'NEUR', 'SW_NERVE'];
+    'LUX', 'SIG_MAKE', 'REPAIR', 'COMP', 'CONJ', 'HOST', 'ELONG', 'BODY', 'CRISPR', 'NEUR', 'SW_NERVE', 'REST'];
   // what a gene switch can sense, by the molecule its sensing site holds
   var SW_INPUT = [['LIGHT', 'light', 'SW_LIGHT'], ['DOM', 'food', 'SW_FOOD'], ['O2', 'o2', 'SW_O2'], ['PO4', 'hunger', 'SW_HUNGER'],   // hunger: the phosphates of ATP, as in AMP-sensing kinases
     ['SIGM', 'signal', 'SW_SIGNAL'], ['GLYCAN', 'edge', 'SW_EDGE'], ['MA', 'front', 'SW_FRONT'], ['MB', 'back', 'SW_BACK'], ['NT', 'nerve', 'SW_NERVE']];
@@ -1335,6 +1337,11 @@ var EvoSim = (function () {
     for (var i = 0; i + 7 <= p.length; i++) { var kr = 0, q = 0; for (var j = 0; j < 7; j++) { var c = p[i + j]; if (c === 'K' || c === 'R') kr++; q += AAP[c] ? AAP[c][1] : 0; }
       var sc = kr >= 4 ? Math.min(1, (q - 2.5) / 2) : 0; if (sc > best) { best = sc; at = i + 7; } }
     return [best, at]; }
+  function rnaClamp(p) { var hs = [], strong = false;   // two helices of 7: each with 3+ lysines/arginines and a net positive charge, one of them with 4+
+    for (var i = 0; i + 7 <= p.length; i++) { var kr = 0, q = 0; for (var j = 0; j < 7; j++) { var c = p[i + j]; if (c === 'K' || c === 'R') kr++; q += AAP[c] ? AAP[c][1] : 0; }
+      if (kr >= 3 && q >= 2.5) { if ((i > 0 && 'HCDE'.indexOf(p[i - 1]) >= 0) || (i + 7 < p.length && 'HCDE'.indexOf(p[i + 7]) >= 0)) continue; hs.push(q); if (kr >= 4) strong = true; i += 6; } }
+    if (hs.length < 2 || !strong) return 0; hs.sort(function (a, b) { return b - a; });
+    return Math.min(1.5, 0.4 + 0.5 * (hs[0] + hs[1] - 5)); }
   // A coiled coil: a run of heptads whose 1st and 4th places are water-repelling, so two helices wind together into a long rigid rod —
   // the shaft of motor proteins and filaments. Returns the longest run in heptads.
   function coilRun(p) { var best = 0, HY = 'ILVMF', PO = 'DEKRQNSTH';   // ... and whose outer places are water-loving (an amphipathic helix)
@@ -1497,6 +1504,9 @@ var EvoSim = (function () {
     out.repair = tm === 0 && dh[0] > 0 && dcat && !dcat2 ? Math.min(1.5, dh[0]) : 0;   // a DNA-gripping protein with a catalytic residue: mends damage
     // CRISPR-style defence: a DNA-gripping helix with a cutting residue on both sides (two nuclease sites, like Cas9), long enough to carry a guide
     out.crispr = tm === 0 && dh[0] > 0 && dcat2 && p.length >= 60 ? Math.min(1.5, dh[0]) : 0;
+    // v3.3: a hibernation factor, like the small basic proteins (HPF, RMF) that clamp a bacterium's ribosomes shut when it starves:
+    // a short protein, not in the membrane, that grips RNA with two separate positively charged helices and has no cutting residue beside them.
+    out.rest = tm === 0 && !out.sw && p.length <= 80 ? rnaClamp(p) : 0;
     out.comp = tm > 0 && dh[0] > 0 && !dcat ? Math.min(1.5, 2 * tm * dh[0] * motor) : 0;   // a membrane channel that grips DNA, pulled in by a retracting pilus rod (ComEC + type IV pilus)
     out.conj = tm > 0 && dh[0] > 0 && dcat ? Math.min(1.5, 2 * tm * dh[0] * motor) : 0;   // a pilus plus a DNA-cutting relaxase: pushes a copy of its DNA into a neighbour
     out.host = tm > 0 ? Math.min(1.5, 2 * tm * Math.min(B.best.GLYCAN, B.best.DOM)) : 0;   // a vacuole membrane that grips a partner's surface and passes it food
@@ -1519,7 +1529,7 @@ var EvoSim = (function () {
       if (ph.pump.NH3 > 0) acts[FI.T_NH3] = ph.pump.NH3; if (ph.pump.PO4 > 0) acts[FI.T_PO4] = ph.pump.PO4; if (ph.pump.DOM > 0) acts[FI.T_DOM] = ph.pump.DOM;
       if (ph.pig > 0) acts[FI.PIG] = ph.pig; if (ph.fix > 0) acts[FI.FIX] = ph.fix;
       var PX = { SENSE: ph.sense, FLAG: ph.flag, ADH: ph.adh, GLUE: ph.glue, WALL: ph.wall, MEMB: ph.memb, DIGEST: ph.digest, PRED: ph.pred, OXPROT: ph.oxprot, LUX: ph.lux, SIG_MAKE: ph.sigm, REPAIR: ph.repair, COMP: ph.comp,
-        CONJ: ph.conj, HOST: ph.host, ELONG: ph.elong, BODY: ph.body, CRISPR: ph.crispr };
+        CONJ: ph.conj, HOST: ph.host, ELONG: ph.elong, BODY: ph.body, CRISPR: ph.crispr, REST: ph.rest };
       if (ph.neu) { neu = ph.neu; acts[FI.NEUR] = ph.neu.act; }
       for (var px in PX) if (PX[px] > 0) acts[FI[px]] = PX[px];
       if (ph.sw && ph.sw.a > 0) { var swd = SW_INPUT[ph.sw.input], word = '', tail = p.substr(ph.sw.at, 5);
@@ -1726,7 +1736,7 @@ var EvoSim = (function () {
   var B0 = 0.005, BMAX = 3 * B0, MAXPOP = 4000, BIG = 64 * B0;   // when the pond is full, colonies keep growing (to ~10^10 cells) instead of stopping          // birth biomass (mmol C), size cap, population cap
   var ETA = 0.4;                                          // share of reaction energy captured as usable energy
   var EC = 100;                                           // J to build 1 mmol of biomass (ATP cost)
-  var REST_AFTER = 6 * 3600, REST_HZ = 3e-8, E_SOL = 200, REST_SLOW = 0.0125;   // v3.3: hours without growth before a colony rests; a resting cell's hazard (about a year; about five with a tough wall); J to free 1 mmol of vivianite
+  var REST_AFTER = 6 * 3600, E_SOL = 200, REST_SLOW = 0.0125, REST_ODDS = 0.25, REST_KEEP = 0.2;   // v3.3: seconds without useful growth before a colony may rest; J to free 1 mmol of vivianite; growth (share of full speed) too slow to be worth staying awake; chance that some cells shut down in time; share of the colony that does
   var M0 = 6e-4;                                          // upkeep, J per mmol biomass per s
   var EBUF = 60;                                          // energy reserve a cell tries to keep, J per mmol biomass
   var KM = 0.002;                                         // half-saturation, mM
@@ -2328,9 +2338,13 @@ var EvoSim = (function () {
         var Fr = P.F, fPw = A[iPO4 + k] / VOL_L, fNw = A[iNH3 + k] / VOL_L;
         var okR = fPw / (0.0002 + fPw) * (0.02 + 0.98 * Math.min(1, Fr[FI.T_PO4])) > 0.12 && (fNw / (0.002 + fNw) * Math.min(1, Fr[FI.T_NH3]) > 0.12 || fNw > 0.01)
           && ((A[iH2 + k] / VOL_L > 0.0005 && (Fr[FI.E_CHEMO] > 0.3 || Fr[FI.E_METH] > 0.3)) || A[iDOM + k] / VOL_L > 0.01 || (Fr[FI.PIG] > 0.3 && S.light[k] > 30));
-        if (okR && r() < 0.02) { a.rest = 0; a.idle = 0; S.stats.woke = (S.stats.woke || 0) + 1; }
+        if (okR && r() < DT / (0.75 * DAY)) { a.rest = 0;   // better conditions have to last: waking takes most of a day on average
+          a.idle = 0; S.stats.woke = (S.stats.woke || 0) + 1; }
         else { var ru = Math.min(a.E, M0 * 0.01 * a.B * DT); a.E -= ru; T[k] += ru / CAP;   // about 1% of normal upkeep
-          if (r() < REST_HZ * (1 - 0.8 * Math.min(1, Fr[FI.WALL])) * DT) { kill(S, a, k, 'died'); continue; }   // a tough wall makes a hardier resting cell
+          // dormancy does not last: damage builds up with nothing to repair it. Most resting cells are lost within about a pond year and none outlasts
+          // four; a cell wall (as in bacterial spores) stretches that to about four years on average and twelve at most.
+          var wl = Math.min(1, Fr[FI.WALL]);
+          if (a.rest < 2) a.rest = S.t; if (S.t - a.rest > (4 + 8 * wl) * YEAR || r() < DT / ((1 + 3 * wl) * YEAR)) { S.stats.restLost = (S.stats.restLost || 0) + 1; kill(S, a, k, 'died'); continue; }
           continue; }
       }
       // Each colony is a population of identical units: single cells, or many-celled bodies built by the same genes.
@@ -2501,6 +2515,7 @@ var EvoSim = (function () {
         { var g0 = 1.2e-4 * Bt * DT, tN = Math.min(1, fN / (0.002 + fN) * Math.min(1, F[FI.T_NH3]) + Math.min(1, nh3 / 0.01)), tP = fP / (0.0002 + fP) * (0.02 + 0.98 * Math.min(1, F[FI.T_PO4])),
             lim = [['N', tN], ['P', tP], ['S', g0 > 0 ? A[iH2S + k] * 0.4 / 0.01 / g0 : 1], ['food', g0 > 0 ? a.D / g0 : 1], ['energy', g0 > 0 ? Math.max(0, (a.E - 0.3 * EBUF * B) / EC) / g0 : 1]].sort(function (x, y) { return x[1] - y[1]; })[0];
           if (lim[1] < 0.8) LA[lim[0]]++; else LA.none++; }
+        if (F[FI.REST] > 0) g *= 1 - 0.05 * Math.min(1, F[FI.REST]);   // the price: a few ribosomes are always clamped shut
         g = Math.min(g, a.D, Math.max(0, (a.E - 0.3 * EBUF * B) / EC), A[iNH3 + k] * 0.4 / 0.2, A[iPO4 + k] * 0.4 / 0.02, A[iH2S + k] * 0.4 / 0.01, bmax - a.B);
         if (g < REST_SLOW * 1.2e-4 * Bt * DT) idleNow = true;   // v3.3: growing more slowly than everyday hazards kill: not worth staying awake
         if (g > 0) {
@@ -2539,10 +2554,13 @@ var EvoSim = (function () {
       // --- dangers ---
       var hazard = 1.5e-6, hzO = Math.min(5e-4, (o2 / 0.002) * 6e-5) * (1 - Math.min(1, F[FI.OXPROT])), hzU = 0;   // background (viruses, grazing); oxygen poisoning
       if (starving) hazard += 1e-4;
-      // v3.3: time without useful growth builds up and fades again when things improve. A colony whose energy has run out shuts down
-      // sooner (within about an hour, by which time roughly a third have already starved), so running dry no longer rules out resting.
-      if (idleNow && a.B < bmax) { a.idle = (a.idle || 0) + (starving ? 6 : 1) * DT; if (a.idle > REST_AFTER) { a.rest = 1; a.idle = 0; S.stats.rested = (S.stats.rested || 0) + 1;
-          if (!S.firsts.rest) { S.firsts.rest = 1; log(S, 'Resting cells: a colony that cannot grow shuts down and waits, using almost no energy, until what it lacks comes back.', 'first'); } } }
+      // v3.3: resting has to evolve. In a colony that carries a hibernation factor, time without useful growth builds up (six times faster once its
+      // energy is gone). When it runs out, now and then a small share of the cells shuts down in time; the rest of the colony dies.
+      if (idleNow && F[FI.REST] > 0.3 && !BP.multi && a.B < bmax) { a.idle = (a.idle || 0) + (starving ? 6 : 1) * DT;
+        if (a.idle > REST_AFTER) { a.idle = 0;
+          if (r() < REST_ODDS * Math.min(1, F[FI.REST])) { var lose = 1 - REST_KEEP * Math.min(1, F[FI.REST]), dBr = a.B * lose;
+            A[iPOM + k] += dBr; A[iDOM + k] += a.D * lose; T[k] += a.E * lose / CAP; a.B -= dBr; a.D -= a.D * lose; a.E -= a.E * lose;
+            a.rest = S.t; S.stats.rested = (S.stats.rested || 0) + 1; continue; } } }
       else if (a.idle) a.idle = Math.max(0, a.idle - 2 * DT);
       hazard += hzO;
       if (uvOn) { var lf0 = S.light[k] / 1000; hzU = BP.sf * UV_K * uvOn * lf0 * lf0 * lf0 * (1 - 0.7 * Math.min(1, F[FI.MEMB])) * (1 - 0.5 * Math.min(1, F[FI.PIG])); hazard += hzU; } // ultraviolet near the surface
@@ -2645,7 +2663,7 @@ var EvoSim = (function () {
   var TAKE_NAME = { E_METH: 'Methane makers', E_FERM: 'Fermenters', T_DOM: 'Organic eaters', DIGEST: 'Scavengers', PRED: 'Predators', PIG: 'Light-catching cells',
     E_PHOTO: 'Photosynthesizers', E_RESP: 'Oxygen breathers', OXPROT: 'Oxygen-proof cells', FLAG: 'Swimmers', ADH: 'Mat-forming cells', SENSE: 'Sensing swimmers',
     SW_LIGHT: 'Cells with light switches', SW_FOOD: 'Cells with food switches', SW_O2: 'Cells with oxygen switches', SW_HUNGER: 'Cells with hunger switches',
-    SW_SIGNAL: 'Signal-listening cells', SW_NERVE: 'Cells whose neurons switch genes', SIG_MAKE: 'Signal makers', CONJ: 'Gene swappers', GLUE: 'Clustering cells', COMP: 'DNA scavengers', SW_EDGE: 'Cells with inner and outer jobs', NEUR: 'Cells with neurons', LUX: 'Glowing cells', HOST: 'Partner keepers', SW_FRONT: 'Bodies with heads', SW_BACK: 'Bodies with tails', ELONG: 'Long-bodied life', WALL: 'Walled cells', FIX: 'Nitrogen fixers', CRISPR: 'Cells with virus memory', BODY: 'Big-bodied life' };
+    SW_SIGNAL: 'Signal-listening cells', SW_NERVE: 'Cells whose neurons switch genes', SIG_MAKE: 'Signal makers', CONJ: 'Gene swappers', GLUE: 'Clustering cells', COMP: 'DNA scavengers', SW_EDGE: 'Cells with inner and outer jobs', NEUR: 'Cells with neurons', LUX: 'Glowing cells', HOST: 'Partner keepers', SW_FRONT: 'Bodies with heads', SW_BACK: 'Bodies with tails', ELONG: 'Long-bodied life', REST: 'Cells that can rest', WALL: 'Walled cells', FIX: 'Nitrogen fixers', CRISPR: 'Cells with virus memory', BODY: 'Big-bodied life' };
   var FIRST_TEXT = {
     E_METH: 'Methane makers evolve — a new way to live off vent hydrogen, releasing methane into the water and air.',
     E_FERM: 'Fermenters evolve — cells that live by splitting sugar without any oxygen.',
@@ -2677,10 +2695,11 @@ var EvoSim = (function () {
     SW_BACK: 'Tails: bodies now switch genes on in the cells at their back end.',
     ELONG: 'Long bodies: daughter cells are added in a line, so bodies grow long and thin.',
     WALL: 'Cell walls evolve — stiff, hard to eat, and able to stand upright.', FIX: 'Nitrogen fixation spreads — life taps the air for nitrogen.', CRISPR: 'Virus memory spreads — cells defend themselves with CRISPR.',
+    REST: 'Resting cells evolve — when a colony starves, a few of its cells can now shut down and wait for better times.',
     BODY: 'Body growth: cells keep dividing inside the body before it reproduces — bodies get bigger.'
   };
   // ---- Life forms: colonies grouped by which abilities they have (strong = above 0.3) ----
-  var FORM_FUNCS = ['E_CHEMO', 'E_METH', 'E_FERM', 'E_RESP', 'E_PHOTO', 'PIG', 'T_DOM', 'DIGEST', 'PRED', 'FLAG', 'SENSE', 'ADH', 'OXPROT', 'GLUE', 'CONJ', 'COMP', 'SIG_MAKE', 'SW_EDGE', 'NEUR', 'LUX', 'SW_FRONT', 'SW_BACK', 'ELONG', 'WALL', 'FIX', 'CRISPR'];
+  var FORM_FUNCS = ['E_CHEMO', 'E_METH', 'E_FERM', 'E_RESP', 'E_PHOTO', 'PIG', 'T_DOM', 'DIGEST', 'PRED', 'FLAG', 'SENSE', 'ADH', 'OXPROT', 'GLUE', 'CONJ', 'COMP', 'SIG_MAKE', 'SW_EDGE', 'NEUR', 'LUX', 'SW_FRONT', 'SW_BACK', 'ELONG', 'WALL', 'FIX', 'CRISPR', 'REST'];
   function signature(P) { var F = P.F, sig = [], rx = {}; FORM_FUNCS.forEach(function (id) { if (F[FI[id]] > 0.3) sig.push(id); });
     if (P.enz) P.enz.forEach(function (e) { if (e[1] > 0.3 && !rx[e[0]]) { rx[e[0]] = 1; } });
     Object.keys(rx).map(Number).sort(function (p, q) { return p - q; }).forEach(function (r) { sig.push('R' + r); });
@@ -2730,14 +2749,14 @@ var EvoSim = (function () {
   function formsCensus(S, ag) {
     var cur = {}, i;
     for (i = 0; i < ag.length; i++) {
-      var sg = signature(phx(S, ag[i])), c = cur[sg] || (cur[sg] = { n: 0, strains: {}, B: 0, ex: ag[i].g, io: new Float64Array(NS + 1), dl: null });
+      var sg = signature(phx(S, ag[i])), c = cur[sg] || (cur[sg] = { n: 0, rest: 0, strains: {}, B: 0, ex: ag[i].g, io: new Float64Array(NS + 1), dl: null });
       var ai = ag[i];
       if (S._flowReady) {   // what this colony took in and gave off since the last hourly census (+ made, - used)
         if (ai.io) { var dl = c.dl || (c.dl = new Float64Array(NS)); for (var qd = 0; qd < NS; qd++) dl[qd] += ai.io[qd] - (ai._io0 ? ai._io0[qd] : 0); }
         if (ai.nu) { var dl2 = c.dl || (c.dl = new Float64Array(NS)), n0 = ai._nu0 || [0, 0, 0]; dl2[IDX.NH3] -= ai.nu[0] - n0[0]; dl2[IDX.PO4] -= ai.nu[1] - n0[1]; dl2[IDX.H2S] -= ai.nu[2] - n0[2]; }
       }
       if (ai.io) ai._io0 = Float64Array.from(ai.io); if (ai.nu) ai._nu0 = [ai.nu[0], ai.nu[1], ai.nu[2]];
-      c.n++; c.strains[ag[i].g] = 1; c.B += ag[i].B;
+      c.n++; if (ai.rest) c.rest++; c.strains[ag[i].g] = 1; c.B += ag[i].B;
       if (ag[i].io) for (var q9 = 0; q9 <= NS; q9++) { c.io[q9] += ag[i].io[q9]; }
     }
     if (S._flowReady) { var LF = {}; for (var sgf in cur) if (cur[sgf].dl) LF[sgf] = cur[sgf].dl; S._lifeFlow = LF; } else S._lifeFlow = null;
@@ -2761,7 +2780,7 @@ var EvoSim = (function () {
           if (S.lifeSeeded && f.from && !bootstrap) { log(S, 'A new species: ' + (f.sp ? f.sp + ' — ' + f.spd : f.name.toLowerCase()) + ', evolved from ' + (reg[f.from] ? (reg[f.from].sp || reg[f.from].name.toLowerCase()) : 'an earlier form') + '.', 'form');
             var dif = sigDiff(f.from, sg2), ev = S.events[S.events.length - 1]; if (dif && ev) ev.why = 'Compared with ' + (reg[f.from] ? formPlural(reg[f.from].name) : 'its parent form') + ', it ' + dif + '.' + (ev.why ? ' ' + ev.why : ''); } }
       }
-      if (f) { var rt = roleText(roleOf(c2.io)); if (rt) f.role = rt; f.n = c2.n; f.strains = Object.keys(c2.strains).length; f.B = c2.B; f.last = S.t; f.ex = c2.ex; if (c2.n > f.peak) f.peak = c2.n; if (f.extinct) { f.extinct = false; } if (f.said && f.n >= 20) f.said = false; }   // a real comeback: its next end is news again
+      if (f) { var rt = roleText(roleOf(c2.io)); if (rt) f.role = rt; f.n = c2.n; f.rest = c2.rest; f.strains = Object.keys(c2.strains).length; f.B = c2.B; f.last = S.t; f.ex = c2.ex; if (c2.n > f.peak) f.peak = c2.n; if (f.extinct) { f.extinct = false; } if (f.said && f.n >= 20) f.said = false; }   // a real comeback: its next end is news again
     }
     for (var k in reg) if (!cur[k] || cur[k].n === 0) { if (!reg[k].extinct && reg[k].n > 0) { reg[k].extinct = true; reg[k].n = 0; reg[k].strains = 0; reg[k].died = whyText(S) || null; if (reg[k].peak >= 20 && !reg[k].said) { reg[k].said = true; log(S, (reg[k].sp ? reg[k].sp + ' (' + reg[k].spd + ') has died out' : formPlural(reg[k].name).replace(/^./, function (x) { return x.toUpperCase(); }) + ' have died out') + '.', 'event'); } } }   // once — not each time a few stragglers blink in and out
   }
@@ -2776,7 +2795,7 @@ var EvoSim = (function () {
   var SP_EP = { FLAG: ['natans', 'swimming'], GLUE: ['colonialis', 'clustering'], NEUR: ['nervosa', 'nerve-wired'], ELONG: ['longa', 'long-bodied'],
     SYM: ['symbiotica', 'partnered'], SYMLIGHT: ['viridis', 'algae-carrying'], CONJ: ['conjugans', 'gene-swapping'], COMP: ['avida', 'DNA-scavenging'],
     SIG_MAKE: ['loquax', 'signalling'], SW_BACK: ['caudata', 'head-and-tail'], SW_EDGE: ['corporata', 'body-building'], PRED: ['vorax', 'hunting'],
-    E_PHOTO: ['lucifera', 'sunlight-using'], PIG: ['rubra', 'light-catching'], ADH: ['stratosa', 'mat-forming'], CRISPR: ['immunis', 'virus-proof'],
+    E_PHOTO: ['lucifera', 'sunlight-using'], PIG: ['rubra', 'light-catching'], ADH: ['stratosa', 'mat-forming'], CRISPR: ['immunis', 'virus-proof'], REST: ['dormiens', 'resting'],
     SENSE: ['sentiens', 'sensing'], T_DOM: ['saprophila', 'organic-eating'], DIGEST: ['necrophaga', 'scavenging'], E_FERM: ['fermentans', 'fermenting'],
     E_METH: ['methanica', 'methane-making'], OXPROT: ['aerotolerans', 'oxygen-proof'], FIX: ['azotica', 'nitrogen-fixing'], LUX: ['lucens', 'glowing'], WALL: ['murata', 'walled'],
     R16: ['ferruginea', 'iron-using'], R21: ['ferruginea', 'iron-using'], R18: ['ferruginea', 'iron-using'], R20: ['ferruginea', 'iron-using'],
@@ -3092,6 +3111,7 @@ var EvoSim = (function () {
     while (g >= 0 && S.geno[g] && depth < 100000) { g = S.geno[g].parent; depth++; }
     return {
       nutrients: (function () { if (!a.nu) return null; var hrs = Math.max(1, (S.t - a.born) / 3600); return [['ammonia', -a.nu[0] * 1000 / hrs], ['phosphate', -a.nu[1] * 1000 / hrs], ['hydrogen sulfide', -a.nu[2] * 1000 / hrs]].filter(function (x) { return x[1] < 0; }); })(),
+      dormant: a.rest ? { days: (S.t - a.rest) / DAY, max: (4 + 8 * Math.min(1, P.F[FI.WALL])) * YEAR / DAY } : null,
       role: roleText(roleOf(a.io)),
       io: (function () { if (!a.io) return null; var hrs = Math.max(1, (S.t - a.born) / 3600), o = [];   // measured average flow, µmol per hour
         for (var q = 0; q <= NS; q++) { var w = q === NS ? 'organics made' : ROLE_WORD[SPECIES[q].id]; if (w && a.io[q]) o.push([w, a.io[q] * 1000 / hrs]); } return o; })(),
@@ -3259,7 +3279,7 @@ var EvoSim = (function () {
     _doShare: doShare, _setCur: function (A, T) { CUR_A = A; CUR_T = T; },
     formsGallery: function (S) {
       var out = []; for (var k in S.forms) { var f = S.forms[k], ex = f.ex !== undefined && S.geno[f.ex] ? f.ex : null;
-        out.push({ k: f.k, sig: f.sig, name: f.name, sp: f.sp || null, spd: f.spd || null, fromSp: f.from && S.forms[f.from] ? S.forms[f.from].sp || null : null, role: f.role || null, first: f.first, from: f.from, fromName: f.from && S.forms[f.from] ? S.forms[f.from].name : null, n: f.n, strains: f.strains || 0, peak: f.peak, last: f.last, extinct: f.extinct, rare: !!f.rare, died: f.died || null,
+        out.push({ k: f.k, sig: f.sig, name: f.name, sp: f.sp || null, spd: f.spd || null, fromSp: f.from && S.forms[f.from] ? S.forms[f.from].sp || null : null, role: f.role || null, rest: f.extinct ? 0 : f.rest || 0, first: f.first, from: f.from, fromName: f.from && S.forms[f.from] ? S.forms[f.from].name : null, n: f.n, strains: f.strains || 0, peak: f.peak, last: f.last, extinct: f.extinct, rare: !!f.rare, died: f.died || null,
           F: ex !== null ? Array.from(pheno(S, ex).F) : null, hue: ex !== null ? S.geno[ex].hue : 150, ex: ex, rx: f.sig.split('+').filter(function (t) { if (!/^R\d+$/.test(t)) return false; var R = RXP[+t.slice(1)], lab = RX_LABEL[R.name] || (R.rev >= 0 ? RX_LABEL[RXP[R.rev].name] : null); return !(lab && f.sig.split('+').indexOf(lab) >= 0); }).map(function (t) { var R = RXP[+t.slice(1)]; return (R.name ? R.name.charAt(0).toUpperCase() + R.name.slice(1) + ': ' : 'Runs ') + R.text; }) }); }
       return { forms: out, pop: S.agents.length, t: S.t, daily: (S.daily || []).map(function (r) { return [r[0], r[1], r[12] || null, r[11] && r[11][0] ? r[11][0] : null]; }), hist: S.hist.filter(function (h, i) { return i % 6 === 0; }).map(function (h) { return [h[0], h[1]]; }) };
     },
@@ -4023,7 +4043,7 @@ function updateText() {
     document.getElementById('runInfo').textContent = ro.join(' · ') + (rl.length ? '\n' + rl[0] : ''); }
   var cz = F.census;
   var nLive = (F.vents || []).filter(function (vn) { return vn.s > 0; }).length, sunPct = Math.round(E.climate(F.seed, F.t).sun * (F.wx ? (1 - 0.7 * (F.storm || 0)) * (1 - (F.cloud || 0)) : 1) * 100);
-  document.getElementById('lifeLine').textContent = (!F.seeded ? 'No life yet — seeded at the vent on day 2' : cz ? 'Life: ' + cz.pop.toLocaleString() + ' colonies · ' + (F.nRest ? F.nRest.toLocaleString() + ' resting · ' : '') + cz.genotypes.toLocaleString() + ' strains' + (cz.vir ? ' · ' + cz.vir + ' virus strain' + (cz.vir > 1 ? 's' : '') : '') : '') +
+  document.getElementById('lifeLine').textContent = (!F.seeded ? 'No life yet — seeded at the vent on day 2' : cz ? 'Life: ' + cz.pop.toLocaleString() + ' colonies · ' + (F.nRest ? F.nRest.toLocaleString() + ' dormant · ' : '') + cz.genotypes.toLocaleString() + ' strains' + (cz.vir ? ' · ' + cz.vir + ' virus strain' + (cz.vir > 1 ? 's' : '') : '') : '') +
     ' · ' + (nLive ? nLive + (nLive > 1 ? ' vents' : ' vent') : 'no vents') + ' · sun ' + sunPct + '% · ozone ' + Math.round((F.ozone || 0) * 100) + '%' + (F.storm > 0.3 ? ' · STORM' : F.cloud > 0.15 ? ' · overcast' : '');
   var leg = document.getElementById('legend');
   if (view.id === 'natural') leg.style.display = 'none';
@@ -4370,7 +4390,7 @@ function howPlan(d) {
   if (!Object.keys(outs).length) add(outs, 'dead matter', 1);
   var SN = senseOf(d);
   return { ins: Object.keys(ins).slice(0, 6), outs: Object.keys(outs).slice(0, 5), tail: I('FLAG') > 0.3, eye: SN.eyespot, sensor: SN.on && !SN.eyespot, senseNote: SN.note, brain: (d.genes || []).some(function (g) { return g.neu && g.strength * (g.act || 1) >= 0.3; }),
-    wall: I('WALL') > 0.3, mem: I('MEMB') > 0.3, glow: I('LUX') > 0.3, sticky: I('ADH') > 0.3, crispr: I('CRISPR') > 0.3, sleeping: d.sleeping, multi: d.body && d.body.multi, cells: d.body ? d.body.cells : 1, hue: d.hue };
+    wall: I('WALL') > 0.3, mem: I('MEMB') > 0.3, glow: I('LUX') > 0.3, sticky: I('ADH') > 0.3, crispr: I('CRISPR') > 0.3, sleeping: d.sleeping, dormant: d.dormant, multi: d.body && d.body.multi, cells: d.body ? d.body.cells : 1, hue: d.hue };
 }
 function howShow(box, d) {
   if (!howCv) { howCv = document.createElement('div'); howCv.innerHTML = '<div style="font-size:12px;color:#9fd;margin:6px 0 2px;display:flex;align-items:center">How it works<button class="cvOpen" style="margin-left:auto;font-size:11px;padding:2px 8px">⤢ Open cell view</button></div><canvas style="position:static;width:100%;height:150px;display:block;border-radius:8px;background:rgba(10,30,40,.6);cursor:zoom-in"></canvas>';
@@ -4386,7 +4406,7 @@ function howTick(now) {
   var c = howCv.lastChild, w = c.clientWidth, h = c.clientHeight; if (!w) return;
   if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
   var g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-  var P = howParts, t = (now - howT0) / 1000, cx = w / 2, cy = h / 2 + 4, R = 26, col = howD ? modeCol(howD.hue, howD.F, howD.sp && howD.sp.name) : 'hsl(' + P.hue + ',70%,62%)';
+  var P = howParts, t = P.dormant ? 0 : (now - howT0) / 1000, cx = w / 2, cy = h / 2 + 4, R = 26, col = howD ? modeCol(howD.hue, howD.F, howD.sp && howD.sp.name) : 'hsl(' + P.hue + ',70%,62%)';
   g.font = '11px system-ui, sans-serif';
   // what flows in (left) and out (right): little dots travel along each arrow
   function flow(list, side) {
@@ -4396,7 +4416,7 @@ function howTick(now) {
       // inputs run from their label into the cell; outputs leave the cell and fan out to their label
       var ay = side < 0 ? y : cy, by = side < 0 ? cy : y, my = (y + cy) / 2;
       g.strokeStyle = 'rgba(160,220,255,.25)'; g.beginPath(); g.moveTo(x0, ay); g.quadraticCurveTo((x0 + x1) / 2, my, x1, by); g.stroke();
-      for (var k = 0; k < 3; k++) { var u = ((t * 0.45 + k / 3 + i * 0.13) % 1), ax = x0, bx = x1;
+      for (var k = 0; k < (P.dormant ? 0 : 3); k++) { var u = ((t * 0.45 + k / 3 + i * 0.13) % 1), ax = x0, bx = x1;
         var px = (1 - u) * (1 - u) * ax + 2 * (1 - u) * u * (ax + bx) / 2 + u * u * bx, py = (1 - u) * (1 - u) * ay + 2 * (1 - u) * u * my + u * u * by;
         MOL.draw(g, name, px, py, 4, 0.35 + 0.65 * Math.sin(u * 3.1416)); }
       g.fillStyle = side < 0 ? '#bfe3ff' : '#ffd2a8'; g.textAlign = side < 0 ? 'right' : 'left'; g.fillText(name, side < 0 ? 60 : w - 60, y + 4);
@@ -4415,6 +4435,7 @@ function howTick(now) {
   if (P.eye) { g.fillStyle = '#ff6a3d'; g.beginPath(); g.arc(cx + R * 0.62, cy - 6, 4.2, 0, 6.283); g.fill(); g.fillStyle = 'rgba(255,200,150,.8)'; g.beginPath(); g.arc(cx + R * 0.66, cy - 7, 1.6, 0, 6.283); g.fill(); }   // an eyespot: a patch of pigment by a light sensor
   else if (P.sensor) { g.strokeStyle = '#bfe3ff'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(cx + R * 0.95, cy - R * 0.3); g.lineTo(cx + R * 1.2, cy - R * 0.42); g.stroke(); g.fillStyle = '#e6f6ff'; g.beginPath(); g.arc(cx + R * 1.22, cy - R * 0.43, 2, 0, 6.283); g.fill(); }
   if (P.brain) { var pz = 0.5 + 0.5 * Math.sin(t * 6); g.fillStyle = 'rgba(255,210,122,' + (0.5 + 0.5 * pz).toFixed(2) + ')'; g.beginPath(); g.arc(cx - 6, cy + 2, 4 + pz * 1.5, 0, 6.283); g.fill(); }
+  if (P.dormant) { g.fillStyle = '#b9c9dc'; g.font = '600 12px system-ui'; g.textAlign = 'center'; g.fillText('Dormant', cx, cy - R - 10); }
   if (P.sleeping) { g.fillStyle = '#c9a0ff'; g.font = '10px system-ui'; g.fillText('🦠 zz', cx, cy + R + 14); }
   var notes = []; if (P.brain) notes.push('gold: brain'); if (P.senseNote) notes.push(P.senseNote); if (P.tail) notes.push('tail: swims'); if (P.wall) notes.push('wall'); if (P.crispr) notes.push('virus memory'); if (P.multi) notes.push('about ' + P.cells.toLocaleString() + ' cells');
   g.fillStyle = '#8ab'; g.font = '10px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(notes.join(' · '), cx, h - 5);
@@ -4525,7 +4546,7 @@ function cvSetMode(mode, r) {
   document.getElementById('cvBack').style.display = d.body && d.body.multi && d.regions && mode === 'cell' ? '' : 'none';
   cvTitle(); cvInfo(null);
 }
-function cvTitle() { var d = CV.base; document.getElementById('cvTitle').textContent = (CV.anc ? 'Ancestor ' : d.fossil ? 'Extinct · ' : '') + (d.sp ? d.sp.name + ' · strain #' : 'Strain #') + d.gid + (CV.mode === 'body' ? ' — whole body' : CV.region >= 0 ? ' — a cell on the ' + d.regions[CV.region].name : '') + (d.role ? ' · ' + d.role : ''); }
+function cvTitle() { var d = CV.base; document.getElementById('cvTitle').textContent = (CV.anc ? 'Ancestor ' : d.fossil ? 'Extinct · ' : '') + (d.sp ? d.sp.name + ' · strain #' : 'Strain #') + d.gid + (d.dormant ? ' · dormant' : '') + (CV.mode === 'body' ? ' — whole body' : CV.region >= 0 ? ' — a cell on the ' + d.regions[CV.region].name : '') + (d.role ? ' · ' + d.role : ''); }
 function cvOpen(d) {
   if (!d) return; cvWire();
   if (ANC.on) { ANC.on = false; cvAncStop(); document.getElementById('cvAncBar').style.display = 'none'; } CV.anc = false;
@@ -4552,13 +4573,13 @@ function cvTick(now) {
   var c = document.getElementById('cvCanvas'), w = c.clientWidth, h = c.clientHeight; if (!w) return;
   if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
   var g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  var d = CV.d, t = (now - CV.t0) / 1000, FN = E.FUNCS, I = function (id) { var i = FN.findIndex(function (f) { return f.id === id; }); return i >= 0 ? d.F[i] : 0; };
+  var d = CV.d, t = d.dormant ? 5 : (now - CV.t0) / 1000, FN = E.FUNCS, I = function (id) { var i = FN.findIndex(function (f) { return f.id === id; }); return i >= 0 ? d.F[i] : 0; };
   if (CV.auto && !CV.drag) CV.yaw += 0.0015;
   if (now - CV.refresh > 3000 && !CV.gone && !CV.anc) { CV.refresh = now; try { act().postMessage({ cmd: 'inspect', id: d.id, req: inspReq }); } catch (e) {} }
   if (CV.mode === 'body') { cvDrawBody(g, w, h, t); return; }
   var MC = colHSL(modeCol(d.hue, d.F, d.sp && d.sp.name)), hue = MC[0], sat = Math.min(1.4, MC[1] / 60), elong = d.body && d.body.elong > 0.3, cx = w / 2, cy = h / 2 + 6;
   var RY = Math.min(h * 0.34, w * 0.3), RX = Math.min(w * 0.44, RY * (elong ? 1.55 : 1.12)), rot = CV.yaw, pts = [], K = Math.max(0.85, Math.min(1.7, RY / 120));   // parts grow with the cell on big screens
-  var mpts = []; function MD(m, x, y, sz, a, role) { MOL.draw(g, m, x, y, sz, a); if (a === undefined || a > 0.25) mpts.push({ x: x, y: y, m: m, role: role }); }
+  var mpts = []; function MD(m, x, y, sz, a, role) { if (d.dormant) return; MOL.draw(g, m, x, y, sz, a); if (a === undefined || a > 0.25) mpts.push({ x: x, y: y, m: m, role: role }); }
   function ell(a, o) { return [cx + Math.cos(a + rot) * (RX + o), cy + Math.sin(a + rot) * (RY + o)]; }
   function normA(a) { return Math.atan2(Math.sin(a + rot) * RX, Math.cos(a + rot) * RY); }
   // the water
@@ -4774,7 +4795,7 @@ function cvInfo(p) {
   var box = document.getElementById('cvInfo'), d = CV.d;
   if (!p && CV.mode === 'body') { box.innerHTML = cvBodyInfo(); box.querySelectorAll('[data-region]').forEach(function (el) { el.onclick = function () { cvSetMode('cell', +el.dataset.region); }; }); return; }
   CV.legendShown = !p && CV.mode !== 'body';
-  if (!p) { box.innerHTML = '<div class="cvHint">Drag to turn the cell. Tap a part, or a gene on the DNA loop, to see the protein behind it. Tap the DNA loop itself to open the DNA view. Only parts this colony really has are drawn.</div>' + cvLegend(); return; }
+  if (!p) { box.innerHTML = (d.dormant ? '<div class="dormNote"><b>Dormant.</b> Its pumps and enzymes are shut down, so nothing is moving in, out or around inside it.</div>' : '') + '<div class="cvHint">Drag to turn the cell. Tap a part, or a gene on the DNA loop, to see the protein behind it. Tap the DNA loop itself to open the DNA view. Only parts this colony really has are drawn.</div>' + cvLegend(); return; }
   var g = p.g, FN = E.FUNCS, f = g.func !== null && FN[g.func] ? FN[g.func] : null, ph = g.ph || {};
   if (p.k === 'pump' && !p.cargo && f) p.cargo = CARGO[f.id] || 'organics';
   var why = [];
@@ -4921,6 +4942,7 @@ function shareCard(d, m, main) {
     var L = [];
     if (f && f.first !== undefined) L.push('First appeared ' + clockParts(f.first).main.split(' · ').slice(0, 2).join(', ') + (f.from ? ', evolved from ' + (f.fromSp || f.fromName || 'an earlier form') : ', straight from the first ancestor'));
     if (f && f.n) L.push('Now ' + f.n.toLocaleString() + ' colonies' + (lastFormsD.pop ? ', ' + Math.round(f.n / lastFormsD.pop * 100) + '% of all life' : ''));
+    if (d.dormant) L.push('Dormant now: shut down for ' + Math.max(1, Math.round(d.dormant.days)) + ' days, waiting for better conditions');
     L.push(d.lineageDepth.toLocaleString() + ' changes to its DNA since the first cell, ' + d.gen.toLocaleString() + ' generations');
     return L;
   }
@@ -5009,9 +5031,10 @@ function onInspect(m) {
   var h = '<div class="cellbar"><button id="cellPrev" title="Previous colony (←)">◀</button><button id="cellNext" title="Next colony (→)">▶</button><span class="grow">or ← → keys</span><button class="close" id="cellClose">Close</button></div><h3><span class="sw" style="background:' + (lifeMode === 'species' && d.sp && spSlot[d.sp.name] !== undefined && spTop.indexOf(d.sp.name) >= 0 ? PAL().c[spSlot[d.sp.name]] : lifeMode === 'species' && d.sp ? SP_OTHER : col) + '"></span>' + (d.sp ? '<i>' + esc(d.sp.name) + '</i> <small style="font-weight:400;color:#8fb0b3">strain #' + d.gid + '</small>' : 'Strain #' + d.gid) + '</h3>' + (d.sp ? '<div class="spd">' + esc(d.sp.desc.charAt(0).toUpperCase() + d.sp.desc.slice(1)) + '</div>' : '');
   // A cleaner panel (sandbox): the picture, the DNA strip and three key facts first; everything else one tap away
   if (!d.sp) h += '<div class="spd">' + esc(main.join(' · ') || 'barely getting by') + '</div>';
+  if (d.dormant) h += '<div class="dormNote"><b>Dormant</b> for ' + (d.dormant.days < 2 ? Math.round(d.dormant.days * 24) + ' hours' : Math.round(d.dormant.days) + ' days') + '. It has shut down to wait for better conditions: it does not eat, grow, move or divide. Most dormant cells are lost within about a pond year (36 days), and this one cannot last beyond ' + Math.round(d.dormant.max) + ' days.</div>';
   h += '<div id="howSlot"></div>';
   h += '<canvas id="dna" title="Look closer at this DNA in the cell view" style="cursor:pointer"></canvas><div class="note dnaCap">DNA · ' + d.genes.length + ' genes · ' + d.genomeLength.toLocaleString() + ' letters <span style="color:var(--acc)">· tap to read its genes</span></div>';
-  h += '<div class="facts">' + fact('Size', (d.B / 0.005).toFixed(1) + '× newborn') + fact('Age', age < 48 ? age.toFixed(1) + ' h' : (age / 24).toFixed(1) + ' days') + fact('Where', d.att ? 'on the floor' : 'drifting / swimming') + '</div>';
+  h += '<div class="facts">' + fact('Size', (d.B / 0.005).toFixed(1) + '× newborn') + fact('Age', age < 48 ? age.toFixed(1) + ' h' : (age / 24).toFixed(1) + ' days') + fact('Where', d.att === 2 ? 'in the mud' : d.att ? 'on the floor' : d.dormant ? 'in the water' : 'drifting / swimming') + (d.dormant ? fact('State', 'Dormant') : '') + '</div>';
   h += '<div class="cbtns"><button id="camBtn"' + (SHOW_FOLLOW_CAM ? '' : ' hidden') + '>' + (camOn ? 'Hide' : 'Show') + ' follow cam</button><button id="kinBtn">' + (kinOn ? 'Hide' : 'Show') + ' relatives</button><button id="cvBtn">Cell view</button><button id="shBtn" title="Make a picture of this colony to share">Share</button></div>';
   var bars = ''; d.F.forEach(function (v, i) { if (v > 0.03) bars += '<div class="bar" title="' + esc(FN[i].desc) + '"><span class="lab">' + esc(FN[i].name) + '</span><span class="trk"><i style="width:' + Math.min(100, v / 1.5 * 100) + '%"></i></span></div>'; });
   var CAN = { 'photosynthesis': 'makes food from sunlight (photosynthesis)', 'light pump': 'catches light with a pigment to power a pump', 'eats vent hydrogen': 'makes food from vent hydrogen', 'makes methane': 'makes methane for energy', 'eats dissolved organics': 'takes in dissolved organic food', 'feeds on dead organisms': 'feeds on dead cells', 'hunts other cells': 'hunts and swallows other cells' };
@@ -5061,7 +5084,7 @@ function onInspect(m) {
 
 // ---------- Genome view (sandbox) ----------
 var GV = null, GV_CAT = [['Food & energy', '#7fe0c8', /^(E_|ENZ|PIG|FIX|DIGEST|LUX)/], ['Pumps', '#6ea2ee', /^T_/], ['Moving & body', '#eab752', /^(FLAG|ADH|GLUE|ELONG|BODY|WALL|MEMB|PRED|HOST)/],
-  ['Sensing, switches & neurons', '#b98cf0', /^(SENSE|SW_|NEUR|SIG_MAKE)/], ['Defence & DNA care', '#ee6e62', /^(CRISPR|REPAIR|OXPROT|CONJ|COMP)/]];
+  ['Sensing, switches & neurons', '#b98cf0', /^(SENSE|SW_|NEUR|SIG_MAKE)/], ['Defence & DNA care', '#ee6e62', /^(CRISPR|REPAIR|OXPROT|CONJ|COMP|REST)/]];
 function gvCat(g) { var f = g.func !== null && E.FUNCS[g.func] ? E.FUNCS[g.func].id : null; if (!f) return ['No known job', 'rgba(255,255,255,.35)']; for (var i = 0; i < GV_CAT.length; i++) if (GV_CAT[i][2].test(f)) return GV_CAT[i]; return ['Other', '#9fb3b0']; }
 function gvName(g) { return g.enz && g.enz.name ? cap(g.enz.name) : g.func !== null ? E.FUNCS[g.func].name : 'No known job'; }
 function gvOpen(d, gi) {
@@ -6083,7 +6106,7 @@ var SHORT = { E_CHEMO: 'Makes food from CO₂ + hydrogen', E_METH: 'Makes methan
   T_DOM: 'Eats dissolved organics', DIGEST: 'Eats the dead', PRED: 'Hunts other cells', FLAG: 'Swims', SENSE: 'Senses', ADH: 'Forms floor mats', OXPROT: 'Survives oxygen', MEMB: 'Has a tough membrane',
   T_NH3: 'Pumps in ammonia', T_PO4: 'Pumps in phosphate', REPAIR: 'Repairs DNA', SW_LIGHT: 'Switches genes with daylight', SW_FOOD: 'Switches genes near food', SW_O2: 'Switches genes with oxygen', SW_HUNGER: 'Switches genes when hungry',
   SW_SIGNAL: 'Hears signals', SW_NERVE: 'Neurons switch genes', SIG_MAKE: 'Sends signals', CONJ: 'Swaps DNA', GLUE: 'Lives in clusters', COMP: 'Takes up stray DNA', SW_EDGE: 'Has specialised body cells',
-  NEUR: 'Has neurons', LUX: 'Glows', HOST: 'Hosts partners', SW_FRONT: 'Has a front and back', SW_BACK: 'Has a front and back', ELONG: 'Has a long body', WALL: 'Has a cell wall', FIX: 'Fixes nitrogen', CRISPR: 'Remembers viruses' };
+  NEUR: 'Has neurons', LUX: 'Glows', HOST: 'Hosts partners', SW_FRONT: 'Has a front and back', SW_BACK: 'Has a front and back', ELONG: 'Has a long body', WALL: 'Has a cell wall', REST: 'Can rest through hard times', FIX: 'Fixes nitrogen', CRISPR: 'Remembers viruses' };
 function drawTree(m) {
   treeData = m; var nodes = m.nodes, byId = {}, kids = {}, roots = [];
   nodes.forEach(function (n) { byId[n.id] = n; kids[n.id] = []; });
@@ -6156,7 +6179,7 @@ function drawColony(c, F, hue, col) {
   if (F[FI.PRED] > 0.15) { g.lineWidth = 2.5; g.strokeStyle = '#ff5a4a'; g.stroke(); }
   if (F[FI.SENSE] > 0.2) { g.fillStyle = '#ffe28a'; g.beginPath(); g.arc(32 + r * 0.55, 32 - r * 0.35, 3, 0, 6.283); g.fill(); }
 }
-var HOW = { E_CHEMO: 'makes its own food from CO₂ and vent hydrogen', E_METH: 'gets energy by turning hydrogen and CO₂ into methane', E_FERM: 'can ferment stored sugar when energy runs low',
+var HOW = { REST: 'can rest: when it starves, a few of its cells shut down and wait for better times', E_CHEMO: 'makes its own food from CO₂ and vent hydrogen', E_METH: 'gets energy by turning hydrogen and CO₂ into methane', E_FERM: 'can ferment stored sugar when energy runs low',
   E_RESP: 'burns food with oxygen', E_PHOTO: 'makes food from sunlight, releasing oxygen', PIG: 'catches sunlight with a pigment (a small light-powered energy pump)', T_DOM: 'eats dissolved organic matter',
   DIGEST: 'feeds on dead organisms', PRED: 'hunts and swallows other cells', FLAG: 'swims with a tail', SENSE: 'can sense food, oxygen or light (it steers by it only if it can swim)', ADH: 'sticks to the floor in mats', OXPROT: 'survives oxygen',
   MEMB: 'has a tough membrane', T_NH3: 'pumps in ammonia', T_PO4: 'pumps in phosphate', REPAIR: 'repairs its DNA',
@@ -6172,7 +6195,7 @@ var SHORT = { E_CHEMO: 'Makes food from CO₂ + hydrogen', E_METH: 'Makes methan
   T_DOM: 'Eats dissolved organics', DIGEST: 'Eats the dead', PRED: 'Hunts other cells', FLAG: 'Swims', SENSE: 'Senses', ADH: 'Forms floor mats', OXPROT: 'Survives oxygen', MEMB: 'Tough membrane',
   T_NH3: 'Pumps ammonia', T_PO4: 'Pumps phosphate', REPAIR: 'Repairs DNA', SW_LIGHT: 'Genes follow daylight', SW_FOOD: 'Genes follow food', SW_O2: 'Genes follow oxygen', SW_HUNGER: 'Genes follow hunger',
   SW_SIGNAL: 'Hears signals', SW_NERVE: 'Neurons switch genes', SIG_MAKE: 'Sends signals', CONJ: 'Swaps DNA', GLUE: 'Clusters of cells', COMP: 'Takes up stray DNA', SW_EDGE: 'Body cells specialise',
-  NEUR: 'Neurons', LUX: 'Glows', HOST: 'Hosts partners', SW_FRONT: 'Front–back body', SW_BACK: 'Front–back body', ELONG: 'Long body', WALL: 'Cell wall', FIX: 'Fixes nitrogen', CRISPR: 'Remembers viruses' };
+  NEUR: 'Neurons', LUX: 'Glows', HOST: 'Hosts partners', SW_FRONT: 'Front–back body', SW_BACK: 'Front–back body', ELONG: 'Long body', WALL: 'Cell wall', REST: 'Can rest through hard times', FIX: 'Fixes nitrogen', CRISPR: 'Remembers viruses' };
 function traitsOf(f) {   // ability names (as the cards list them) plus its reactions
   var t = {}; if (f.F) E.FUNCS.forEach(function (fn, i) { if (f.F[i] > 0.3 && HOW[fn.id]) t[SHORT[fn.id] || HOW[fn.id]] = 1; });
   (f.rx || []).forEach(function (r) { t[rxName(r)] = 1; }); return t;
@@ -6240,7 +6263,7 @@ function renderCompare(list, fs, pop) {
     if (best >= 0) { var g = fs[best], plus = vary.filter(function (k) { return t[k] && !T[best][k]; }), minus = vary.filter(function (k) { return !t[k] && T[best][k]; });
       ap += bd === 0 ? '<span>Same abilities as <i>' + esc(g.sp || g.name) + '</i> — they differ in how well, not what.</span>'
         : '<span>Closest: <i>' + esc(g.sp || g.name) + '</i>.' + (plus.length ? ' <br>Adds: ' + plus.map(low).map(esc).join(', ') + '.' : '') + (minus.length ? ' <br>Lacks: ' + minus.map(low).map(esc).join(', ') + '.' : '') + '</span>'; }
-    var row = '<tr><td class="sp"><a href="#" class="cmpGo" data-sig="' + esc(f.sig) + '" title="Open its species card"><i style="color:' + cmpNameCol(f) + '">' + esc(f.sp || f.name) + '</i></a><small>' + esc(f.spd || '') + '</small><small>' + f.n.toLocaleString() + ' colonies · ' + pctLife(f.n / Math.max(1, pop) * 100) + '</small></td>';
+    var row = '<tr><td class="sp"><a href="#" class="cmpGo" data-sig="' + esc(f.sig) + '" title="Open its species card"><i style="color:' + cmpNameCol(f) + '">' + esc(f.sp || f.name) + '</i></a><small>' + esc(f.spd || '') + '</small><small>' + f.n.toLocaleString() + ' colonies · ' + (f.rest ? f.rest.toLocaleString() + ' dormant · ' : '') + pctLife(f.n / Math.max(1, pop) * 100) + '</small></td>';
     row += '<td class="apart">' + ap + '</td><td class="io">' + esc((f.role || '—').replace(/^takes in /, '').replace(/, (gives off|makes) /, ' → ')) + '</td>';
     vary.forEach(function (k) { row += t[k] ? '<td class="y' + (names[k] === 1 ? ' only' : '') + '">' + (names[k] === 1 ? '★' : '✓') + '</td>' : '<td></td>'; });
     tb.innerHTML += row + '</tr>';
@@ -6272,7 +6295,7 @@ function renderForms(d) {
     if (f.sp) { var ds = document.createElement('div'); ds.className = 'spd'; ds.textContent = f.spd.charAt(0).toUpperCase() + f.spd.slice(1); body.appendChild(ds); }
     var meta = document.createElement('div'); meta.className = 'meta';
     meta.textContent = f.extinct ? 'Extinct — last seen ' + clockParts(f.last).main + ' · peak ' + f.peak.toLocaleString() + ' colonies'
-      : f.n.toLocaleString() + (f.n === 1 ? ' colony · ' : ' colonies · ') + pctLife(f.n / Math.max(1, d.pop) * 100) + ' of all life · ' + f.strains.toLocaleString() + (f.strains === 1 ? ' strain' : ' strains');
+      : f.n.toLocaleString() + (f.n === 1 ? ' colony · ' : ' colonies · ') + pctLife(f.n / Math.max(1, d.pop) * 100) + ' of all life · ' + (f.rest ? (f.rest >= f.n ? 'all dormant' : f.rest.toLocaleString() + ' dormant') + ' · ' : '') + f.strains.toLocaleString() + (f.strains === 1 ? ' strain' : ' strains');
     body.appendChild(meta);
     if (!f.extinct) { var bar = document.createElement('div'); bar.className = 'share'; bar.innerHTML = '<i style="width:' + Math.min(100, f.n / Math.max(1, d.pop) * 100).toFixed(1) + '%"></i>'; body.appendChild(bar); }
     var origin = document.createElement('div'); origin.className = 'meta';
