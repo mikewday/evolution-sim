@@ -13,7 +13,15 @@
   #wrap { position:fixed; inset:0; display:flex; flex-direction:column; }
   header { display:flex; align-items:center; gap:12px; padding:10px 14px; padding-top:max(10px,env(safe-area-inset-top)); border-bottom:1px solid var(--line); }
   header h1 { font-size:15px; margin:0; font-weight:600; letter-spacing:.02em; }
-  header .sub { color:var(--dim); font-size:12px; }
+  header .sub { color:var(--dim); font-size:12px; } header:not(.expanded) .sub:not(.keep) { display:none; }
+  header h1 a { color:inherit; text-decoration:none; } #topNav { display:flex; gap:12px; margin-top:2px; } #topNav a { color:#8fd6c6; font-size:12px; text-decoration:none; } #topNav a:hover, header h1 a:hover { text-decoration:underline; }
+  #clock { cursor:pointer; } #clockMain::after { content:' ▾'; color:#8ab; font-size:11px; } header.expanded #clockMain::after { content:' ▴'; } header:not(.expanded) #moreLine, header:not(.expanded) #runInfo { display:none !important; }
+  a:focus-visible, button:focus-visible, [tabindex]:focus-visible, summary:focus-visible, input:focus-visible { outline:2px solid #ffd27a; outline-offset:2px; }
+  .gl { border-bottom:1px dotted rgba(127,224,200,.7); cursor:pointer; } #gloss { position:fixed; z-index:10050; display:none; max-width:min(300px,86vw); background:#10262c; border:1px solid #7fe0c8; border-radius:10px; padding:9px 12px; font-size:13px; line-height:1.4; color:#e8f4f1; box-shadow:0 8px 26px #000a; } #gloss b { color:#7fe0c8; }
+  .nums { font-size:12px; } .numt { display:block; margin-top:4px; color:#9fb8b4; font-size:12px; } .numt[hidden] { display:none; } .lnk.nums { background:none; border:0; color:#7fe0c8; padding:2px 0; }
+  #qs { position:absolute; left:50%; top:38%; transform:translate(-50%,-50%); z-index:6; display:none; width:min(400px,86%); background:rgba(8,18,22,.94); border:1px solid rgba(127,224,200,.5); border-radius:14px; padding:14px 18px; text-align:center; font-size:14px; } #qs b { font-size:17px; } #qs .t { height:6px; border-radius:3px; background:rgba(127,224,200,.18); margin:10px 0 8px; overflow:hidden; } #qs .t i { display:block; height:100%; width:0; background:#7fe0c8; }
+  #classBar { display:none; align-items:center; gap:10px; flex-wrap:wrap; padding:6px 14px; background:#12322f; border-bottom:1px solid #2b5a52; font-size:13px; } #classBar a { color:#9fe9d6; }
+  @media (max-height:520px) { #topNav { gap:9px; margin-top:0; } #topNav a { font-size:11px; } #classBar { padding:3px 10px; font-size:11.5px; } #classBar .lg { display:none; } }
   #clock { margin-left:auto; font-variant-numeric:tabular-nums; text-align:right; }
   #clock b { font-weight:600; }
   #clock small { display:block; color:var(--dim); font-size:11px; }
@@ -156,7 +164,7 @@
   @media (max-width:700px), (max-height:520px) {
     #runInfo { display:block; color:var(--dim); font-size:11px; }
     header { padding:6px 10px; } header .sub, header #clockSub, header #lifeLine, header #saveBox { display:none !important; }
-    header.expanded #saveBox { display:flex !important; } header.expanded #clockSub, header.expanded #lifeLine { display:block !important; }
+    header.expanded #saveBox { display:flex !important; } header.expanded #clockSub, header.expanded #lifeLine, header.expanded #moreLine { display:block !important; }
     #clock { cursor:pointer; } #clockMain::after { content:' ▾'; color:#8ab; font-size:11px; }
     #ticker { padding:4px 10px; font-size:12px; }
     footer { flex-wrap:nowrap; overflow-x:auto; }
@@ -217,6 +225,7 @@
   @media (max-height:520px) and (max-width:760px) { #soundBtn .sl { display:none; } footer { gap:3px; padding:3px 5px; } footer button { font-size:11px; padding:3px 6px; } }
   #portraitBlock { display:none; position:fixed; inset:0; z-index:9999; background:#071014; color:#dff3ee; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:30px; gap:14px; }
   #portraitBlock .ic { font-size:64px; color:var(--acc); animation:pbTurn 2.4s ease-in-out infinite; }
+  #portraitBlock img { width:100%; max-width:420px; border-radius:12px; border:1px solid var(--line); } #portraitBlock .pl { display:flex; gap:16px; flex-wrap:wrap; justify-content:center; margin-top:8px; } #portraitBlock a { color:#7fe0c8; font-size:15px; padding:6px 2px; }
   #portraitBlock b { font-size:20px; } #portraitBlock span { color:var(--dim); font-size:14px; max-width:300px; line-height:1.45; }
   @keyframes pbTurn { 0%, 30% { transform:rotate(0); } 55%, 85% { transform:rotate(-90deg); } 100% { transform:rotate(0); } }
   @media (orientation:portrait) and (max-width:700px) { #portraitBlock { display:flex; } }
@@ -325,10 +334,11 @@
 <body>
 <div id="wrap">
   <header>
-    <div><h1>Primordial Pond</h1><div class="sub">v3.3 · TEST BUILD — not the live site yet</div></div>
+    <div id="brand"><h1><a href="../">Primordial Pond</a></h1><nav id="topNav" aria-label="Site"><a href="../">Home</a><a href="../ponds/" id="navStory">Story</a><a href="../#guides">Guides</a><a href="../teachers/">Teachers</a></nav><div class="sub">v3.3 · TEST BUILD — not the live site yet</div></div>
     <div id="saveBox"><span id="saveDot"></span><span id="saveTxt">Not saved yet</span><button id="saveNow">Save now</button><button id="dlBackup" title="Download this pond as a .evo file you can keep and load again later">Download a backup</button><button id="folderBtn" hidden>Folder…</button></div>
-    <div id="clock"><b id="clockMain">—</b><small id="clockSub">—</small><small id="lifeLine"></small><small id="runInfo"></small></div>
+    <div id="clock"><b id="clockMain">—</b><small id="clockSub">—</small><small id="lifeLine"></small><small id="moreLine"></small><small id="runInfo"></small></div>
   </header>
+  <div id="classBar"><b>Classroom pond</b><span>Pond 7, year 35.<span class="lg"> It opens at this same moment for everyone, every time, and starts paused.</span> Press ▶ to run it.</span><button id="classAgain">Back to the start</button></div>
   <div id="ticker" title="Latest news from the pond — tap for Moments"><span id="tickDot">●</span><span id="tickTxt">Waiting for news…</span></div>
   <div id="stage">
     <canvas id="cv"></canvas>
@@ -342,15 +352,16 @@
     <div id="spLeg"></div>
     <div id="nowLine" title="Open the pond's history"></div>
     <div id="rotHint"><span>↻ Tip: turn your phone sideways to see the whole pond</span><button aria-label="Close tip">✕</button></div>
+    <div id="qs"><b>Warming up your pond</b><div class="t"><i></i></div>The water is still empty. Life appears at the vent after the first pond day: <span></span>.</div>
     <div id="cell"></div>
     <div id="replayBar"></div>
     <div id="pausedBanner">Paused — press <b>▶</b> to continue</div>
     <aside id="moments"><button class="closeX" id="closeMoments" style="float:right">Close</button><button id="momToHist" style="float:right;margin-right:6px">← History</button><h2 style="font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:4px 0 6px">Moments</h2>
-      <div class="note">Key events are caught automatically. Each clip starts about half a day before the event and replays it exactly — the same world, the same cells, the same mutations. The diamonds on the pond mark where the last few days’ moments happened (gold: a first, red: a die-off, blue: other news). Click or tap one, or rest the magnifier on it, to replay it.</div><div id="momList"></div></aside>
+      <div class="note">Key events, newest first. A replay starts about half a pond day before the event and shows it exactly as it happened. The diamonds on the pond mark where the last few days’ moments happened (gold: a first, red: a die-off, blue: other news). Click or tap one, or rest the magnifier on it, to replay it.</div><div id="momList"></div></aside>
     <aside id="histBox"><button id="closeHist" style="float:right">Close</button><div id="histBody"><div class="note">Gathering the pond's history…</div></div><div id="labWrap" hidden></div><div id="histSheet"><button id="histSheetX" aria-label="Close">×</button><div id="histSheetC"></div></div></aside>
     <aside id="formsBox"><button id="closeForms" style="float:right">Close</button><button id="refreshForms" style="float:right;margin-right:6px">Refresh</button>
       <h2 style="font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:4px 0 6px">Life forms</h2>
-      <div class="note">Each species is a group of colonies with the same set of abilities. It gets a permanent scientific-style name when it is first recorded — the first word says how it lives (<i>Methanovora</i> = methane eater, <i>Photocystis</i> = sunlight cell), the second its most unusual trait (<i>natans</i> = swims, <i>immunis</i> = virus-proof). A species is recorded once 5 colonies share its abilities, or as soon as one has an ability nothing else has (a rare oddity). Extinct species move to the fossil record with their genes kept, so you can still open them.</div>
+      <div class="note">Each species is a group of colonies with the same set of abilities. It gets a permanent scientific-style name when it is first recorded — the first word says how it lives (<i>Hydrogenovora</i> = hydrogen eater, <i>Photocystis</i> = sunlight cell), the second its most unusual trait (<i>natans</i> = swims, <i>immunis</i> = virus-proof). A species is recorded once 5 colonies share its abilities, or as soon as one has an ability nothing else has (a rare oddity). Extinct species move to the fossil record with their genes kept, so you can still open them.</div>
       <div class="ftabs"><button id="ftLive" class="on">Living</button><button id="ftCmp" title="How the living species differ">Compare</button><button id="ftFossil">Fossil record</button></div>
       <div id="formsList"></div></aside>
     <aside id="treeBox"><button id="closeTree" style="float:right">Close</button><button id="refreshTree" style="float:right;margin-right:6px">Refresh</button>
@@ -362,7 +373,7 @@
       <button id="closeSide">Close</button>
       <h2>Life</h2><div id="lifeBox"><div class="note">Life is seeded at the vent after the first day.</div></div>
       <canvas id="spark"></canvas>
-      <div class="note">Each dot is a colony of roughly a billion identical microbes, drawn about 2,000× larger than life. A colony's DNA is copied with occasional mistakes when it divides, so every new colour drift is a new strain.</div>
+      <div class="note">Each dot is a colony of roughly a billion identical microbes, drawn about 2,000× larger than life. A colony's DNA is copied with occasional mistakes when it divides, so every new color drift is a new strain.</div>
       <h2>Conservation checks</h2>
       <div id="checks"></div>
       <div class="note">Every atom and every joule is accounted for across water, sediment, air and rock. Sunlight in, vent heat in and heat lost at the surface are tracked separately.</div>
@@ -377,9 +388,9 @@
     <div class="group"><button id="play" title="Pause / play">❚❚</button><button id="exitRep" class="exitRep" style="display:none">✕ Exit replay</button></div>
     <button id="histBtn">History</button><button id="formsBtn">Life forms</button><button id="momBtn" hidden>Moments</button>
     <div class="group" id="speedWrap" style="position:relative"><button id="speedBtn" title="How fast pond time runs on your screen">Speed ▾</button><div id="speeds" class="viewMenu" style="width:170px;grid-template-columns:1fr"></div></div>
-    <div class="group" id="viewWrap"><button id="viewBtn" title="Colour the water by temperature, light, a chemical, viruses…">Water: Natural ▾</button>
+    <div class="group" id="viewWrap"><button id="viewBtn" title="Color the water by temperature, light, a chemical, viruses…">Water: Natural ▾</button>
       <div id="views" class="viewMenu"></div></div>
-    <div class="group" id="lifeWrap" style="position:relative"><button id="lifeBtn" title="Colour the colonies by how they use light or by family line">Life: Light use ▾</button><div id="lifeMenu" class="viewMenu"></div></div>
+    <div class="group" id="lifeWrap" style="position:relative"><button id="lifeBtn" title="Color the colonies by how they use light or by family line">Life: Light use ▾</button><div id="lifeMenu" class="viewMenu"></div></div>
     <button id="rewBtn" title="Replay the last few sim-hours exactly as they happened">⟲ Rewind</button><button id="treeBtn" hidden>Family tree</button>
     <button id="info" hidden>Ledger &amp; events</button>
     <button id="tourBtn" title="A quick tour of what you are looking at">Tour</button>
@@ -391,7 +402,7 @@
 <div id="saverNote" style="display:none;position:fixed;left:50%;top:46%;transform:translateX(-50%);background:rgba(8,14,16,0.82);color:#cfe7e2;padding:10px 16px;border-radius:10px;font-size:13px;z-index:30;pointer-events:none">Saver mode — the picture updates every few seconds so the world runs faster. Move the mouse or tap to watch live.</div>
 <div id="startup"><div class="card">
   <h2>Primordial Pond</h2>
-  <p>An early-Earth sea with a hydrothermal vent. Pick up where the world left off, or start a new one.</p>
+  <p id="startLead">An early-Earth sea with a hydrothermal vent. Watch the live pond, open one you saved, or start your own.</p>
   <div id="startOpts"></div>
   <div class="msg" id="startMsg"></div>
   <div style="margin-top:10px;font-size:11px;color:#7a8f99">© 2026 Michael Day · built with Claude (Anthropic) · all rights reserved · <a href="../docs/Primordial-Pond-Visitors-Guide.pdf" target="_blank" style="color:#7fe0c8">Visitor’s guide (PDF)</a></div>
@@ -402,7 +413,7 @@
 // Copyright (c) 2026 Michael Day. All rights reserved. Primordial Pond, built with Claude (Anthropic). No license is granted; see LICENSE at https://github.com/mikewday/evolution-sim
 // ===== Evolution Sim — Phase 1 core: the water world =====
 // Deterministic, mass- and energy-conserving model of a vertical slice of a shallow
-// early-Earth sea with a hydrothermal vent. Units: metres, seconds, mmol, joules, kelvin.
+// early-Earth sea with a hydrothermal vent. Units: meters, seconds, mmol, joules, kelvin.
 // Amounts (mmol) are stored per patch; mmol x (kJ/mol) = J, so chemical enthalpy is in joules.
 var EvoSim = (function () {
   'use strict';
@@ -615,7 +626,7 @@ var EvoSim = (function () {
     return S;
   }
 
-  // An event can carry where it happened (x, y in metres): a 'first' logged while a colony is being worked on is placed at that colony
+  // An event can carry where it happened (x, y in meters): a 'first' logged while a colony is being worked on is placed at that colony
   function log(S, msg, kind, x, y) {
     if (/ take over — /.test(msg)) { S.eraDayAt = S.t + 5 * DAY; S.eraDayMsg = msg.split(' take over')[0]; }   // a new era: catch an ordinary day in it five pond days later
     var e = { t: S.t, msg: msg, kind: kind || 'info' };
@@ -881,7 +892,7 @@ var EvoSim = (function () {
       F.set(TMP);
     }
   }
-  function transportAll(A, skip) { // all species at once: neighbour lookups and coefficients shared
+  function transportAll(A, skip) { // all species at once: neighbor lookups and coefficients shared
     if (!TMPA || TMPA.length !== A.length) TMPA = new Float64Array(A.length);
     for (var n = 0; n < NSUB; n++) {
       for (var k = 0; k < N; k++) {
@@ -1226,9 +1237,9 @@ var EvoSim = (function () {
     { id: 'SW_FOOD', name: 'Food switch', motif: 'HNMEYK', desc: 'turns certain genes on or off with food nearby', sw: 'food' },
     { id: 'SW_O2', name: 'Oxygen switch', motif: 'WPDKTR', desc: 'turns certain genes on or off with oxygen', sw: 'o2' },
     { id: 'SW_HUNGER', name: 'Hunger switch', motif: 'QDFRHG', desc: 'turns certain genes on or off when energy runs low', sw: 'hunger' },
-    { id: 'SW_SIGNAL', name: 'Signal receiver', motif: 'MKYNPE', desc: 'turns certain genes on or off when neighbours signal', sw: 'signal' },
+    { id: 'SW_SIGNAL', name: 'Signal receiver', motif: 'MKYNPE', desc: 'turns certain genes on or off when neighbors signal', sw: 'signal' },
     { id: 'SIG_MAKE', name: 'Signal maker', motif: 'TWEHNR', desc: 'releases signal molecules into the water' },
-    { id: 'CONJ', name: 'Gene-swapping pilus', motif: 'NFKPWS', desc: 'trades pieces of DNA with neighbours' },
+    { id: 'CONJ', name: 'Gene-swapping pilus', motif: 'NFKPWS', desc: 'trades pieces of DNA with neighbors' },
     { id: 'GLUE', name: 'Cell glue', motif: 'CDKHWY', desc: 'daughter cells stay stuck together' },
     { id: 'ENZ', name: 'Enzyme', motif: 'HGEDRK', desc: 'runs a reaction chosen by its binding pockets', enz: true },
     { id: 'COMP', name: 'DNA uptake', motif: 'RWQPYG', desc: 'picks up loose DNA left by dead cells and splices it in' },
@@ -1296,14 +1307,14 @@ var EvoSim = (function () {
     L: [0.92, 0, 0.70, 0, 0], K: [0.07, 1, 0.70, 0, 1], M: [0.71, 0, 0.65, 0, 0], F: [0.81, 0, 0.80, 1, 0], P: [0.32, 0, 0.35, 0, 0],
     S: [0.41, 0, 0.20, 0, 1], T: [0.42, 0, 0.40, 0, 1], W: [0.40, 0, 1, 1, 0.4], Y: [0.36, 0, 0.85, 1, 1], V: [0.97, 0, 0.50, 0, 0] };
   var KD = { A: 1.8, R: -4.5, N: -3.5, D: -3.5, C: 2.5, Q: -3.5, E: -3.5, G: -0.4, H: -3.2, I: 4.5, L: 3.8, K: -3.9, M: 1.9, F: 2.8, P: -1.6, S: -0.8, T: -0.7, W: -0.9, Y: -1.3, V: 4.2 };
-  // per substance: a 4-amino-acid site that holds it well, modelled on real binding sites (hydrogenase and iron-sulfur cysteines,
+  // per substance: a 4-amino-acid site that holds it well, modeled on real binding sites (hydrogenase and iron-sulfur cysteines,
   // the greasy pocket of methane enzymes, the P-loop that holds phosphate, the tryptophan/aspartate of ammonium channels, the
   // aspartate/glutamate/histidine of iron sites, the ring-stacked pocket of a pigment). A site binds a substance as well as its
   // physical properties [water-repelling, charge, size, rings, hydrogen bonds] resemble this ideal site's.
   var SMOTIF = { H2: 'CGVC', O2: 'HFMH', N2: 'MHCV', CH4: 'LVIL', CO2: 'KRTS', H2S: 'CSSC', NH3: 'DWYN', DOM: 'NSWT', PO4: 'GKST',
     SO4: 'RSTN', NO3: 'RNHY', Fe: 'HEDH', FeS: 'CPCK', Fe2O3: 'HWHN', LIGHT: 'FWYF',
     // molecules a cell senses rather than eats: the sugar coat on cell surfaces (what adhesins and contact sensors grip), the
-    // signal molecule neighbours release, two internal gradient molecules that mark head and tail of a body (like bicoid and nanos)
+    // signal molecule neighbors release, two internal gradient molecules that mark head and tail of a body (like bicoid and nanos)
     GLYCAN: 'YQHW', SIGM: 'PMWE', MA: 'KFPQ', MB: 'EGMY',
     NT: 'MWNQ' };   // a transmitter released inside the cell when its neurons fire
   var SPROF = {};
@@ -1384,7 +1395,7 @@ var EvoSim = (function () {
     // v3.1: light from four directions (sun, glow, and the shadows of nearby colonies); how well each is seen depends on where pigment sits
     'see front', 'see left', 'see right', 'see back'];
   var ACTIONS = ['swim', 'chase food', 'chase light', 'flee', 'attack', 'send signal', 'hold on', 'mate', 'turn left', 'turn right', 'send signal 2', 'send signal 3', 'glow',
-    'release transmitter'];   // v3: transmitter switches on whatever genes carry a nerve switch — behaviour beyond this list
+    'release transmitter'];   // v3: transmitter switches on whatever genes carry a nerve switch — behavior beyond this list
   var SMELL = [['H2', 20], ['CO2', 21], ['CH4', 22], ['H2S', 23], ['NH3', 24], ['SO4', 25], ['NO3', 26], ['Fe', 27], ['N2', 28]];
   var NSENS = SENSES.length, NACT = ACTIONS.length;
   // senses that a binding site can provide: [molecule, sense when the protein is inside the cell, sense when it sits in the membrane]
@@ -1511,10 +1522,10 @@ var EvoSim = (function () {
     // a short protein, not in the membrane, that grips RNA with two separate positively charged helices and has no cutting residue beside them.
     out.rest = tm === 0 && !out.sw && p.length <= 80 ? rnaClamp(p) : 0;
     out.comp = tm > 0 && dh[0] > 0 && !dcat ? Math.min(1.5, 2 * tm * dh[0] * motor) : 0;   // a membrane channel that grips DNA, pulled in by a retracting pilus rod (ComEC + type IV pilus)
-    out.conj = tm > 0 && dh[0] > 0 && dcat ? Math.min(1.5, 2 * tm * dh[0] * motor) : 0;   // a pilus plus a DNA-cutting relaxase: pushes a copy of its DNA into a neighbour
+    out.conj = tm > 0 && dh[0] > 0 && dcat ? Math.min(1.5, 2 * tm * dh[0] * motor) : 0;   // a pilus plus a DNA-cutting relaxase: pushes a copy of its DNA into a neighbor
     out.host = tm > 0 ? Math.min(1.5, 2 * tm * Math.min(B.best.GLYCAN, B.best.DOM)) : 0;   // a vacuole membrane that grips a partner's surface and passes it food
     out.elong = tm === 0 ? Math.min(1.5, 2 * motor * B.best.MA) : 0;   // a filament that lines up with the head-tail gradient: new cells added along one axis
-    out.body = tm === 0 ? Math.min(1.5, 2 * Math.min(B.best.GLYCAN, B.best.MB)) : 0;   // keeps dividing while it feels neighbours and the body gradient
+    out.body = tm === 0 ? Math.min(1.5, 2 * Math.min(B.best.GLYCAN, B.best.MB)) : 0;   // keeps dividing while it feels neighbors and the body gradient
     // a neuron: an ion channel — two or more membrane helices with a selectivity filter (T-x-G-Y/F-G, as in potassium channels).
     // The amino acids after the filter wire it: inputs (their binding sites decide what they sense), outputs and links to other neurons.
     out.neu = null; var fm = tc >= 2 ? /[TS].G[YF]G/.exec(p) : null;
@@ -1715,9 +1726,12 @@ var EvoSim = (function () {
     function warmAA(n, r) { var s = '', HOT = 'IVYWREL', REST = 'ACDFGHKMNPQST'; for (var i = 0; i < n; i++) s += r() < 0.42 ? HOT[Math.floor(r() * 7)] : REST[Math.floor(r() * 13)]; return s; }
     // the core proteins depend only on the world's seed, so the 300 tries for a warm-water ancestor reuse them
     var key = (seed % 7919) + (kind === 'meth' ? 'm' : ''), core = NURSERY.get(key);
-    if (!core) { var rc = rng((seed % 7919) ^ 0xB00B5);
+    function runs(p, k) { var e = physInfo('M' + p).enz, q = RXKEY[k]; return !!e && (e.r === q || e.r === RXP[q].rev) && e.act > 0.5; }   // as the cell will read it: every protein starts with M, which can change what the first loop holds
+    if (!core) { var rc = rng((seed % 7919) ^ 0xB00B5), again = 0;
+      do { if (again) rc = rng(((seed % 7919) ^ 0xB00B5) + again * 104729);   // Dec 23 2026: a few seeds drew a first enzyme that did not work, and their ponds died at once; those draw again (every other seed is unchanged)
       core = { fixC: nurseryProtein({ rx: RXKEY['CO2+H2>DOM'] }, 44, warmAA, rc), nh3: nurseryProtein({ pump: 'NH3' }, 36, warmAA, rc), po4: nurseryProtein({ pump: 'PO4' }, 36, warmAA, rc) };
       if (kind === 'meth') core.meth = nurseryProtein({ rx: RXKEY['CO2+H2>CH4'] }, 44, warmAA, rc);
+      } while ((!runs(core.fixC, 'CO2+H2>DOM') || (core.meth && !runs(core.meth, 'CO2+H2>CH4'))) && ++again < 40);
       NURSERY.set(key, core); }
     function gene(motif, keep, sA) { g += makeGene(warmAA(10, r) + partial(motif, keep, r) + warmAA(14, r), sA, r); }
     if (kind === 'meth') { g += makeGene(core.meth, 6, r); g += makeGene(core.fixC, 3, r); }   // a methane maker: energy from CO2 + 4 H2 -> methane, and a weaker carbon-fixing enzyme to build its body
@@ -2003,7 +2017,7 @@ var EvoSim = (function () {
       }
     }
     S._cur = null;
-    // particles break down (faster in sunlight without an ozone layer), and drift to neighbouring water
+    // particles break down (faster in sunlight without an ozone layer), and drift to neighboring water
     if (S.step % VEV !== 0 || !V.length) return;   // decay and drift are also worked out every 5th step
     var uv = 1 - ozoneOf(S), spread = S.step % 10 === 0, tmp = spread ? new Float64Array(N) : null;
     for (v = V.length - 1; v >= 0; v--) {
@@ -2325,7 +2339,7 @@ var EvoSim = (function () {
     var anyPred = !!S.hasPred, anyConj = !!S.hasConj, anyComp = !!S.hasComp, CLN = new Map(), CLB = new Map(), CLMOVE = new Map();
     var anyBrain = !!S.hasBrain, nCl = 0, uvOn = 1 - ozoneOf(S), CLTN = new Map(); if (!S.clT) S.clT = new Map();
     if (!GLOWN || GLOWN.length !== N) GLOWN = new Float64Array(N); GLOWN.fill(0);
-    if (anyPred || anyConj || anyBrain) { // bucket cells by patch so hunters and gene-swappers can find neighbours
+    if (anyPred || anyConj || anyBrain) { // bucket cells by patch so hunters and gene-swappers can find neighbors
       if (!heads) { heads = new Int32Array(N); } heads.fill(-1); nexts = new Int32Array(n);
       for (i = n - 1; i >= 0; i--) { k = patchOf(ag[i].x, ag[i].y); nexts[i] = heads[k]; heads[k] = i; }
     }
@@ -2472,7 +2486,7 @@ var EvoSim = (function () {
       }
       // --- upkeep (protein turnover etc.): bigger, busier genomes cost more ---
       var upkeep = M0 * (1 + EP.cost / 400 + F[FI.FLAG] * 0.5 + 0.03 * (P.glen || 5000) / 5000) * B * DT * (Tk > topt ? 1 + 4 * (1 - tf) : Math.max(0.25, tf)), starving = false;   // cold slows upkeep; heat costs repairs
-      // --- signalling: stored sugar turned into signal molecules and released ---
+      // --- signaling: stored sugar turned into signal molecules and released ---
       if (F[FI.SIG_MAKE] > 0 && a.D > 0) {
         x = Math.min(2e-5 * F[FI.SIG_MAKE] * (BA ? Math.max(0, 1 + 2 * BA[5]) : 1) * B * DT, a.D * 0.2);
         if (x > 0) { a.D -= x; A[iSIG + k] += x; var sc2 = Math.min(a.E, 10 * x); a.E -= sc2; T[k] += sc2 / CAP; }
@@ -2606,7 +2620,7 @@ var EvoSim = (function () {
       // --- division ---
       if (a.B >= 2 * B0 && n + births.length < MAXPOP) {
         var parentG = S.geno[a.g], seq0 = parentG.seq, swapped = false;
-        if (anyConj && F[FI.CONJ] > 0.2 && r() < 0.5 * Math.min(1, F[FI.CONJ])) { // gene swapping: copy a stretch of a neighbour's DNA
+        if (anyConj && F[FI.CONJ] > 0.2 && r() < 0.5 * Math.min(1, F[FI.CONJ])) { // gene swapping: copy a stretch of a neighbor's DNA
           var cnt2 = 0, mate = -1;
           for (var q3 = heads[k]; q3 >= 0; q3 = nexts[q3]) { if (q3 !== i && !ag[q3].dead && ag[q3].g !== a.g) { cnt2++; if (r() * cnt2 < 1) mate = q3; } }
           if (mate >= 0) {
@@ -2687,7 +2701,7 @@ var EvoSim = (function () {
     SW_SIGNAL: 'Cells start listening to each other’s chemical signals.',
     SW_NERVE: 'Nerve switches: neurons now switch genes on and off — the nervous system can control any protein the cell makes.',
     SIG_MAKE: 'Signal makers evolve — cells release the first chemical messages.',
-    CONJ: 'Gene swapping evolves — cells now trade pieces of DNA with their neighbours.',
+    CONJ: 'Gene swapping evolves — cells now trade pieces of DNA with their neighbors.',
     GLUE: 'Cell glue evolves — daughter cells stay stuck together.',
     COMP: 'DNA uptake evolves — cells pick up loose DNA left by the dead and splice it into their own.',
     SW_EDGE: 'Bodies with jobs: cells now switch genes on or off depending on whether they sit on the outside or inside of their body.',
@@ -2746,7 +2760,7 @@ var EvoSim = (function () {
     if (h.T_DOM && core.indexOf('organic eater') !== 0) adj.push('organic-eating');
     if (h.DIGEST && core.indexOf('scavenger') !== 0) adj.push('scavenging');
     if (h.FLAG) adj.push('swimming'); if (h.SENSE) adj.push('sensing'); if (h.ADH) adj.push('mat-forming'); if (h.OXPROT) adj.push('oxygen-proof');
-    if (h.GLUE) adj.push('clustering'); if (h.CONJ) adj.push('gene-swapping'); if (h.COMP) adj.push('DNA-scavenging'); if (h.SW_EDGE) adj.push('body-building'); if (h.NEUR) adj.push('nerve-wired'); if (h.LUX) adj.push('glowing'); if (h.FIX) adj.push('nitrogen-fixing'); if (h.CRISPR) adj.push('virus-proof'); if (h.SYMLIGHT) adj.push('algae-like'); else if (h.SYM) adj.push('partnered'); if (h.SW_FRONT || h.SW_BACK) adj.push('head-and-tail'); if (h.ELONG) adj.push('long-bodied'); if (h.WALL) adj.push('walled'); if (h.SIG_MAKE) adj.push('signalling');
+    if (h.GLUE) adj.push('clustering'); if (h.CONJ) adj.push('gene-swapping'); if (h.COMP) adj.push('DNA-scavenging'); if (h.SW_EDGE) adj.push('body-building'); if (h.NEUR) adj.push('nerve-wired'); if (h.LUX) adj.push('glowing'); if (h.FIX) adj.push('nitrogen-fixing'); if (h.CRISPR) adj.push('virus-proof'); if (h.SYMLIGHT) adj.push('algae-like'); else if (h.SYM) adj.push('partnered'); if (h.SW_FRONT || h.SW_BACK) adj.push('head-and-tail'); if (h.ELONG) adj.push('long-bodied'); if (h.WALL) adj.push('walled'); if (h.SIG_MAKE) adj.push('signaling');
     var n = (adj.length ? adj.join(', ') + ' ' : '') + core; return n.charAt(0).toUpperCase() + n.slice(1);
   }
   function formsCensus(S, ag) {
@@ -2777,7 +2791,7 @@ var EvoSim = (function () {
         gs.forEach(function (x) { var d = depth(x); if (d < bd) { bd = d; g = x; } });
         while (g >= 0 && S.geno[g] && hops++ < 100000) { var ps = signature(pheno(S, g)); if (ps !== sg2) { from = ps; break; } g = S.geno[g].parent; }
         var wasRare = f && f.rare;
-        if (!f) { f = reg[sg2] = { sig: sg2, name: formName(sg2), first: S.t, from: from, peak: 0, last: S.t, n: 0, extinct: false }; nameAllSpecies(S); }
+        if (!f) { f = reg[sg2] = { sig: sg2, name: formName(sg2), first: S.t, from: from, peak: 0, last: S.t, n: 0, extinct: false }; var rt0 = roleText(roleOf(c2.io)); if (rt0) f.role = rt0; nameAllSpecies(S); }
         if (c2.n < 5) { f.rare = 1; nRare++; sg2.split('+').forEach(function (x) { tok[x] = 1; }); }
         else { if (wasRare) delete f.rare;
           if (S.lifeSeeded && f.from && !bootstrap) { log(S, 'A new species: ' + (f.sp ? f.sp + ' — ' + f.spd : f.name.toLowerCase()) + ', evolved from ' + (reg[f.from] ? (reg[f.from].sp || reg[f.from].name.toLowerCase()) : 'an earlier form') + '.', 'form');
@@ -2797,21 +2811,34 @@ var EvoSim = (function () {
     [['R22', 'R7'], 'Sulfovora', 'sulfur user'], [['R1'], 'Nitrovora', 'nitrate breather'], [['R5', 'R12', 'R8', 'R11'], 'Aerovora', 'oxygen breather']];
   var SP_EP = { FLAG: ['natans', 'swimming'], GLUE: ['colonialis', 'clustering'], NEUR: ['nervosa', 'nerve-wired'], ELONG: ['longa', 'long-bodied'],
     SYM: ['symbiotica', 'partnered'], SYMLIGHT: ['viridis', 'algae-carrying'], CONJ: ['conjugans', 'gene-swapping'], COMP: ['avida', 'DNA-scavenging'],
-    SIG_MAKE: ['loquax', 'signalling'], SW_BACK: ['caudata', 'head-and-tail'], SW_EDGE: ['corporata', 'body-building'], PRED: ['vorax', 'hunting'],
+    SIG_MAKE: ['loquax', 'signaling'], SW_BACK: ['caudata', 'head-and-tail'], SW_EDGE: ['corporata', 'body-building'], PRED: ['vorax', 'hunting'],
     E_PHOTO: ['lucifera', 'sunlight-using'], PIG: ['rubra', 'light-catching'], ADH: ['stratosa', 'mat-forming'], CRISPR: ['immunis', 'virus-proof'], REST: ['dormiens', 'resting'],
     SENSE: ['sentiens', 'sensing'], T_DOM: ['saprophila', 'organic-eating'], DIGEST: ['necrophaga', 'scavenging'], E_FERM: ['fermentans', 'fermenting'],
     E_METH: ['methanica', 'methane-making'], OXPROT: ['aerotolerans', 'oxygen-proof'], FIX: ['azotica', 'nitrogen-fixing'], LUX: ['lucens', 'glowing'], WALL: ['murata', 'walled'],
     R16: ['ferruginea', 'iron-using'], R21: ['ferruginea', 'iron-using'], R18: ['ferruginea', 'iron-using'], R20: ['ferruginea', 'iron-using'],
     R22: ['sulfurea', 'sulfur-using'], R24: ['sulfurea', 'sulfur-using'], R26: ['sulfurea', 'sulfur-using'], R7: ['sulfurea', 'sulfur-using'], R1: ['nitrica', 'nitrate-breathing'],
-    R19: ['methanogenes', 'methane-making'], R23: ['methanogenes', 'methane-making'], R34: ['methanophaga', 'methane-eating'], R36: ['methanophaga', 'methane-eating'],
+    R19: ['methanogenes', 'methane-making'], R23: ['methanogenes', 'methane-making'], R34: ['methanophaga', 'methane-using'], R36: ['methanophaga', 'methane-using'],
     R50: ['oxygenifera', 'oxygen-making'], R48: ['oxygenifera', 'oxygen-making'], R51: ['oxygenifera', 'oxygen-making'], R47: ['oxygenifera', 'oxygen-making'], R49: ['oxygenifera', 'oxygen-making'],
     R5: ['aerobia', 'oxygen-breathing'], R12: ['aerobia', 'oxygen-breathing'], R8: ['aerobia', 'oxygen-breathing'], R11: ['aerobia', 'oxygen-breathing'] };
   var SP_ROMAN = ['II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+  // Names follow what a species was measured living on, when there is a measurement (Dec 23 2026); abilities it only could use go in the second word.
+  function measuredWay(f, has) {
+    if (has.PRED) return null; var r = f.role || ''; if (!r) return null;
+    var T = (/takes in ([^,]+)/.exec(r) || [0, ''])[1].split(' + ').filter(function (x) { return x && !/^(CO₂|ammonia|phosphate|oxygen|nitrate|sulfate|rust)$/.test(x); }), G = r.replace(/takes in [^,]+,?/, '');
+    if (/gives off [^,]*oxygen/.test(G)) return has.PHOTO ? ['Photocystis', 'photosynthesizer'] : ['Oxygenia', 'oxygen maker'];
+    if (!T.length) return null;
+    if (T[0] === 'methane') return ['Methanovora', 'methane eater'];
+    if (T[0] === 'hydrogen') return /gives off [^,]*methane/.test(G) ? ['Methanogena', 'methane maker'] : ['Hydrogenovora', 'hydrogen eater'];
+    if (T[0] === 'organics') return ['Saprovora', 'organic eater'];
+    if (T[0] === 'hydrogen sulfide') return ['Sulfovora', 'sulfide eater'];
+    if (T[0] === 'dissolved iron') return ['Ferrovora', 'iron eater'];
+    return null; }
   function nameSpecies(S, f, cnt, used) {
     var t = f.sig.split('+'), has = {}; t.forEach(function (x) { has[x] = 1; }); if (has.E_PHOTO && has.PIG) has.PHOTO = 1;
     var g = 'Hydrogenovora', core = 'hydrogen eater', gtok = {};
     for (var i = 0; i < SP_GENUS.length; i++) { var k = SP_GENUS[i][0], ks = typeof k === 'string' ? [k] : k;
       if (ks.some(function (x) { return has[x]; })) { g = SP_GENUS[i][1]; core = SP_GENUS[i][2]; ks.forEach(function (x) { gtok[x] = 1; }); break; } }
+    var MW = measuredWay(f, has); if (MW) { g = MW[0]; core = MW[1]; gtok = {}; if (g === 'Photocystis') gtok.E_PHOTO = 1; if (g === 'Saprovora') gtok.T_DOM = 1; if (g === 'Methanogena') { gtok.R19 = 1; gtok.R23 = 1; } }
     var tr = Object.keys(has).filter(function (x) { return SP_EP[x] && !gtok[x] && SP_EP[x][1] !== core && !(g === 'Methanogena' && x === 'E_METH'); })
       .sort(function (a, b) { return (cnt[a] || 0) - (cnt[b] || 0) || (a < b ? -1 : a > b ? 1 : 0); });
     var eps = [], seen = {}; tr.forEach(function (x) { if (!seen[SP_EP[x][0]]) { seen[SP_EP[x][0]] = 1; eps.push(x); } });
@@ -3067,7 +3094,7 @@ var EvoSim = (function () {
   // The real history of one gene: walk back from this strain to the first ancestor, comparing each strain's DNA with its parent's.
   // Each step is one copying slip (a changed letter, letters lost or added, a stretch copied twice, or DNA taken in from outside).
   // We follow the gene's place in the DNA and keep the slips that landed inside it or in the letters just before it.
-  function geneHistory(S, gid, at, len) {
+  function geneHistory(S, gid, at, len, max) {
     var chain = [], g = gid, hops = 0; while (g >= 0 && S.geno[g] && hops++ < 200000) { chain.push(g); g = S.geno[g].parent; }
     var a = at, e = at + 3 * len + 3, ev = [], origin = null;
     function count(str, sub) { var n = 0, k = str.indexOf(sub); while (k >= 0) { n++; k = str.indexOf(sub, k + 1); } return n; }
@@ -3080,7 +3107,7 @@ var EvoSim = (function () {
       var ws = a + Math.max(0, Math.floor((c0 - a) / 3) - 3) * 3, cd = c.substr(ws, 36), qd = q.substr(ws, 36);
       return { ci: (ws - a) / 3, at: c0 - ws, bd: qd, ad: cd, ba: tr(qd), aa: tr(cd) }; }
     function push(k, o) { o.t = S.geno[chain[k]].t; o.gid = chain[k]; o.depth = chain.length - 1 - k; ev.push(o); }
-    for (var k = 0; k + 1 < chain.length && ev.length < 40; k++) {
+    for (var k = 0; k + 1 < chain.length && ev.length < (max || 40); k++) {
       var c = S.geno[chain[k]].seq, q = S.geno[chain[k + 1]].seq, lc = c.length, lq = q.length, p = 0, sf = 0;
       while (p < lc && p < lq && c.charCodeAt(p) === q.charCodeAt(p)) p++;
       while (sf < lc - p && sf < lq - p && c.charCodeAt(lc - 1 - sf) === q.charCodeAt(lq - 1 - sf)) sf++;
@@ -3118,7 +3145,7 @@ var EvoSim = (function () {
       role: roleText(roleOf(a.io)),
       io: (function () { if (!a.io) return null; var hrs = Math.max(1, (S.t - a.born) / 3600), o = [];   // measured average flow, µmol per hour
         for (var q = 0; q <= NS; q++) { var w = q === NS ? 'organics made' : ROLE_WORD[SPECIES[q].id]; if (w && a.io[q]) o.push([w, a.io[q] * 1000 / hrs]); } return o; })(),
-      id: a.id, sp: (function () { var fo = S.forms[signature(phx(S, a))]; return fo && fo.sp ? { name: fo.sp, desc: fo.spd, full: fo.name } : null; })(), B: a.B, D: a.D, E: a.E, gen: a.gen, born: a.born, att: a.att, gid: a.g, hue: G.hue, symbiont: a.sym >= 0 && S.geno[a.sym] ? { gid: a.sym, hue: S.geno[a.sym].hue, abilities: FUNCS.filter(function (f, fi) { return pheno(S, a.sym).F[fi] > 0.3 && SYM_SET[fi]; }).map(function (f) { return f.name; }) } : null, lineageDepth: depth - 1, genomeLength: G.seq.length,
+      id: a.id, sp: (function () { var fo = S.forms[signature(phx(S, a))]; return fo && fo.sp ? { name: fo.sp, desc: fo.spd, full: fo.name, role: fo.role || null } : null; })(), B: a.B, D: a.D, E: a.E, gen: a.gen, born: a.born, att: a.att, gid: a.g, hue: G.hue, symbiont: a.sym >= 0 && S.geno[a.sym] ? { gid: a.sym, hue: S.geno[a.sym].hue, abilities: FUNCS.filter(function (f, fi) { return pheno(S, a.sym).F[fi] > 0.3 && SYM_SET[fi]; }).map(function (f) { return f.name; }) } : null, lineageDepth: depth - 1, genomeLength: G.seq.length,
       seq: G.seq, relatives: G.n, F: Array.from(P.F),
       topt: toptOf(phx(S, a)) - 273.15, rec: recOf(phx(S, a)), immune: a.sp ? a.sp.length : 0,
       viruses: (function () { var Pa = phx(S, a), k0 = patchOf(a.x, a.y), o = []; for (var v = 0; v < S.vir.length; v++) { var mm = doorMatch(Pa, S.vir[v]); if (mm > 0.01 && S.vp[v][k0] >= 1) o.push({ id: S.vir[v].id, fit: mm, n: S.vp[v][k0], door: S.vir[v].door >= 0 ? DOOR_NAMES[S.vir[v].door] : 'pump', remembered: !!(a.sp && a.sp.indexOf(S.vir[v].id) >= 0) }); } return o; })(), sleeping: a.pro ? (a.pro[1] >= 0 ? DOOR_NAMES[a.pro[1]] : 'pump') : null,
@@ -3269,7 +3296,7 @@ var EvoSim = (function () {
     if (!S.firsts.up14) { S.firsts.up14 = 1; log(S, 'Upgraded to v1.4: better senses — eyespots and noses that tell which way things are, touch, body size, and two new signal chemicals (a short alarm call and a long-lasting scent mark).', 'info'); }
     if (!S.firsts.up13) { S.firsts.up13 = 1; log(S, 'Upgraded to v1.3: real nervous systems — neurons can now connect to other neurons and to themselves, giving cells memory, rhythms and chains of reflexes.', 'info'); }
     if (!S.firsts.up11) { S.firsts.up11 = 1; log(S, 'Upgraded to v1.1: Earth timeline — vents now fade as the planet cools, the sun brightens, land and rivers rise, ultraviolet burns the surface until an ozone layer forms, and rare catastrophes strike.', 'info'); }
-    if (!S.firsts.up10) { S.firsts.up10 = 1; log(S, 'Upgraded to v1.0: bodies and behaviour — cells in a cluster can take inner and outer jobs, and neurons can wire senses to actions (hunting in packs, fleeing, mating).', 'info'); }
+    if (!S.firsts.up10) { S.firsts.up10 = 1; log(S, 'Upgraded to v1.0: bodies and behavior — cells in a cluster can take inner and outer jobs, and neurons can wire senses to actions (hunting in packs, fleeing, mating).', 'info'); }
     if (!S.firsts.up09) { S.firsts.up09 = 1; log(S, 'Upgraded to v0.9: dead cells now leave fragments of their DNA in the water, and cells can evolve a way to pick them up.', 'info'); }
     if (!S.firsts.up08) { S.firsts.up08 = 1; log(S, 'Upgraded to v0.8: enzymes — cells can now evolve any of 52 balanced chemical reactions, each set by the binding pockets of a protein.', 'info'); }
     if (S.lifeSeeded && S.agents.length) lifeCensus(S);
@@ -3307,6 +3334,83 @@ if (typeof module !== 'undefined') module.exports = EvoSim;
 (function () {
 'use strict';
 var E = EvoSim, NX = E.NX, NY = E.NY, N = E.N, NS = E.SPECIES.length, IDX = E.IDX, VOL = E.VOL_L;
+// Plain words for the pond's own records. Shared by the pond page, the home page and the story pages: it changes how a record is shown,
+// never the record itself, so older ponds read the same way and the engine is untouched.
+const PLAIN = (function () {
+  const cap = t => t ? t.charAt(0).toUpperCase() + t.slice(1) : t, low = t => t ? t.charAt(0).toLowerCase() + t.slice(1) : t;
+  // cells named after a reaction the engine has a name for
+  const WAY = { 'ammonia burning': 'ammonia burners', 'nitrate breathing with organics': 'nitrate breathers', 'nitrate breathing with hydrogen': 'nitrate breathers', 'nitrate to ammonia with hydrogen': 'nitrate breathers',
+    'methane burning': 'methane burners', 'sulfide burning': 'sulfide burners', 'oxygen breathing': 'oxygen breathers', 'sulfate breathing with hydrogen': 'sulfate breathers', 'sulfate breathing with organics': 'sulfate breathers',
+    'iron rusting for energy': 'iron rusters', 'rust breathing with organics': 'rust breathers', 'rust breathing with hydrogen': 'rust breathers', 'methane making': 'methane makers', 'methane eating without oxygen': 'methane eaters',
+    'hydrogen carbon-fixing': 'hydrogen eaters', 'organics splitting': 'fermenters', 'sulfur photosynthesis': 'sulfur light-eaters', 'oxygenic photosynthesis': 'photosynthesizers' };
+  const WORD = { 'H₂': 'hydrogen', 'CO₂': 'carbon dioxide', 'CH₄': 'methane', 'O₂': 'oxygen', 'H₂S': 'hydrogen sulfide', 'NH₃': 'ammonia', 'N₂': 'nitrogen gas', 'organics': 'dissolved food', 'Fe²⁺': 'iron', 'Fe²⁺S': 'iron sulfide', 'rust': 'rust', 'NO₃⁻': 'nitrate', 'SO₄': 'sulfate' };
+  const side = x => x.split('+').map(t => t.trim().replace(/^[0-9.½]+\s*/, '')).filter(t => t && !/^(H₂O|H⁺|H|⁺|e⁻)$/.test(t)).map(t => WORD[t] || t);
+  const and = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+  function parts(r) { const s = r.split('→'); if (s.length !== 2) return null; const f = s[0].replace(/ \+ (\d* ?H⁺)/g, ''), g = s[1].replace(/ \+ (\d* ?H⁺)/g, ''); return { a: side(f), b: side(g) }; }
+  function doing(r) { const p = parts(r); if (!p) return r; let out = p.b.filter(x => x !== 'carbon dioxide'); if (!out.length) out = p.b; return 'making ' + and(out) + (p.a.length ? ' from ' + and(p.a) : ''); }
+  function way(r) { r = r.trim(); if (WAY[r]) return WAY[r]; const p = parts(r); if (!p) return 'cells that live by ' + r; return 'cells ' + doing(r).replace(/^making/, 'that can make'); }
+  const US = [[/colour/g, 'color'], [/Colour/g, 'Color'], [/neighbour/g, 'neighbor'], [/Neighbour/g, 'Neighbor'], [/defence/g, 'defense'], [/Defence/g, 'Defense'], [/signalling/g, 'signaling'], [/metres\b/g, 'meters'], [/\bgrey\b/g, 'gray']];
+  const us = s => { US.forEach(r => { s = s.replace(r[0], r[1]); }); return s; };
+  const sci = s => s.replace(/(\d(?:\.\d+)?)e([+-]\d+)/g, (m, a, b) => { const v = Number(a + 'e' + b); return v >= 1 ? Math.round(v).toLocaleString('en-US') : String(+v.toPrecision(2)); });
+  // one line of news
+  function msg(s) {
+    if (!s) return s; s = us(sci(String(s)));
+    s = s.replace(/^Cells running (.+?) take over — (\d+%).*$/, (m, r, p) => cap(way(r)) + ' take over: now ' + p + ' of all colonies.')
+      .replace(/^Sensing swimmers take over/, 'Sensing cells take over').replace(/ take over — (\d+%) of all colonies now carry this ability\.?$/, ' take over: now $1 of all colonies.')
+      .replace(/^Sensing evolves — .*$/, 'Sensing evolves: cells can now tell what is around them. Those with a tail can steer by it.')
+      .replace(/^A new metabolism evolves: a reaction never seen before — (.+?)\.?$/, (m, r) => 'A new way to live evolves: ' + doing(r) + '.')
+      .replace(/^A new metabolism evolves: ([^(—]+?)(?: \([^)]*\))? — .*$/, 'A new way to live evolves: $1.')
+      .replace(/^A typical day in a new era, five pond days after (.+?) took over\.?$/, (m, w) => 'A typical day, five pond days after ' + low(/^cells running /i.test(w) ? way(w.replace(/^cells running /i, '')) : w.replace(/sensing swimmers/i, 'sensing cells')) + ' took over.')
+      .replace(/^First vivianite dissolving\.?$/, 'Minerals begin to dissolve, freeing phosphate that cells can use.').replace(/vivianite/g, 'phosphate rock')
+      .replace(/^First ([a-z ]+?) forming\.?$/, 'The first $1 forms.');
+    return s;
+  }
+  const formula = s => { const m = /(?:— |running )([^—]*?→[^—]*?)(?: take over|\.?$)/.exec(s || ''); return m ? m[1].trim().replace(/\.$/, '') : ''; };
+  // eras: one plain name, for the biggest change of those that happened together
+  const RANK = ['big-bodied life', 'bodies with heads', 'predators', 'photosynthesizers', 'oxygen-making cells', 'oxygen breathers', 'cells with neurons', 'clustering cells', 'cells with virus memory', 'nitrogen fixers', 'swimmers', 'methane eaters', 'cells living on methane', 'gene swappers', 'light-catching cells', 'methane makers', 'methane-making cells', 'organic eaters', 'scavengers', 'fermenters', 'mat-forming cells', 'cells that can rest', 'walled cells', 'sensing cells', 'a new metabolism'];
+  const SHOW = { 'cells living on methane': 'cells that can use methane', 'a new metabolism': 'a new way to live', 'cells with virus memory': 'virus-proof cells', 'organic eaters': 'cells that eat dissolved food', 'big-bodied life': 'big bodies' };
+  function era(name, starts) {   // starts: the takeovers that began it, which can name a vague one
+    if (/^The age of a new metabolism$/.test(name || '')) { const m = /running nitrate breathing/i.test((starts || []).join(' ')) ? 'nitrate breathers' : ''; if (m) return 'The age of ' + m; }
+    if (!/^The age of /.test(name || '')) return us(name || '');
+    const L = name.replace(/^The age of /, '').replace(/sensing swimmers/g, 'sensing cells').replace(/inner and outer/g, 'inner & outer').split(' and ').map(x => x.replace(' & ', ' and '));
+    const rk = x => { const i = RANK.indexOf(x); return i < 0 ? 15.5 : i; };
+    const top = L.slice().sort((a, b) => rk(a) - rk(b))[0];
+    return us('The age of ' + (SHOW[top] || top));
+  }
+  // a species' description follows what it was measured taking in; its name, given once, stays
+  function diet(desc, role) {
+    if (!desc) return desc; let d = us(desc); if (!role) return d;
+    const T = (/takes in ([^,]+)/.exec(role) || [0, ''])[1], G = role.replace(/takes in [^,]+,?/, ''), m = /(hydrogen eater|methane eater|methane maker)$/.exec(d); if (!m || !T) return d;
+    const ok = m[1] === 'hydrogen eater' ? /\bhydrogen(?! sulfide)/.test(T) : m[1] === 'methane eater' ? /methane/.test(T) : /methane/.test(G) || !/hydrogen(?! sulfide)|organics/.test(T);
+    if (ok) return d;
+    const first = T.split(' + ').filter(x => !/CO₂|ammonia|phosphate/.test(x))[0] || ''; const core = first === 'hydrogen' ? 'hydrogen eater' : first === 'organics' ? 'organic eater' : first === 'methane' ? 'methane eater' : /sulfide/.test(first) ? 'sulfide eater' : /iron/.test(first) ? 'iron eater' : null;
+    if (!core) return d; d = d.slice(0, -m[1].length) + core;
+    if (core === 'organic eater') d = d.replace(/organic-eating, /, '').replace(/, organic-eating (?=organic eater)/, ' ').replace(/organic-eating (?=organic eater)/, '');
+    return d.replace(/^an? (?=[aeiou])/, 'an ').replace(/^an? (?=[^aeiou])/, 'a ').replace(/^a plain /, 'a plain ');
+  }
+  function nameNote(sp, desc) {   // when the name says one thing and the measurements another
+    const g = (sp || '').split(' ')[0], says = { Methanovora: ['methane eater', 'use methane'], Methanogena: ['methane maker', 'make methane'] }[g];
+    return says && desc && !desc.endsWith(says[0]) && !/^Methanogena/.test(sp) ? 'Its name comes from its genes, which let it ' + says[1] + '. What it was measured living on is different.' : says && desc && g === 'Methanogena' && !/methane mak/.test(desc) ? 'Its name comes from its genes, which let it make methane. It was not measured making much.' : '';
+  }
+  // what was happening: one or two plain sentences first; the full figures stay available
+  function why(w) {
+    if (!w) return ''; w = us(sci(w)); const out = [], n = x => +x.replace(/,/g, '');
+    const pop = /population went from ([\d,]+) to ([\d,]+) colonies/.exec(w), dead = /colonies died, mostly from ([a-z ]+?) \((\d+)%\)/.exec(w);
+    const NICE = { 'Dissolved organics': 'Dissolved food', 'Dissolved iron': 'Iron' };
+    const fell = [], rose = []; w.replace(/(Hydrogen sulfide|Hydrogen|Dissolved organics|Ammonia|Phosphate|Oxygen|Methane|Nitrate|Sulfate|Dissolved iron|CO₂) (?:in the water fell (\d+)%|rose (more than 10|[\d.]+)-fold)/g, (m, c, f, r) => { (f ? fell : rose).push(NICE[c] || c); return m; });
+    const food = L => L.filter(c => /^(Hydrogen|Dissolved food|Phosphate|Ammonia|Hydrogen sulfide)$/.test(c)).sort((a, b) => ['Hydrogen', 'Dissolved food', 'Phosphate', 'Ammonia', 'Hydrogen sulfide'].indexOf(a) - ['Hydrogen', 'Dissolved food', 'Phosphate', 'Ammonia', 'Hydrogen sulfide'].indexOf(b))[0];
+    if (pop) { const a = n(pop[1]), b = n(pop[2]), f = food(fell), r = food(rose);
+      if (b < a * 0.7) out.push('Numbers fell from ' + pop[1] + ' to ' + pop[2] + ' colonies in about a day' + (dead && /starv/.test(dead[1]) ? ', and most of the dead starved' : dead ? ', and most of the dead were lost to ' + dead[1] : '') + '.' + (f ? ' ' + f + ' in the water had run low.' : ''));
+      else if (b > a * 1.4) out.push('Numbers grew from ' + pop[1] + ' to ' + pop[2] + ' colonies in about a day.' + (r ? ' ' + r + ' had been building up, so there was more to live on.' : f ? ' The growing crowd used up ' + low(f) + ' quickly.' : ''));
+      else out.push('Overall numbers stayed fairly steady, at about ' + pop[2] + ' colonies.' + (f ? ' ' + f + ' in the water fell.' : r ? ' ' + r + ' in the water rose.' : '')); }
+    const g = /([A-Z][a-z]+ [a-z]+(?: [a-z]+)?(?: [IVX]+)?) grew from (\d+) to (\d+)/.exec(w), l = /([A-Z][a-z]+ [a-z]+(?: [a-z]+)?(?: [IVX]+)?) fell from (\d+) to (\d+)/.exec(w);
+    if (g && +g[3] - +g[2] >= 20) out.push('The biggest gain was ' + g[1] + ', from ' + (+g[2]).toLocaleString('en-US') + ' to ' + (+g[3]).toLocaleString('en-US') + '.'); else if (l && +l[2] - +l[3] >= 20) out.push('The biggest loss was ' + l[1] + ', from ' + (+l[2]).toLocaleString('en-US') + ' to ' + (+l[3]).toLocaleString('en-US') + '.');
+    if (/vent surge had ended/.test(w)) out.push('A surge from the vents had just ended.');
+    return out.length ? out.join(' ') : '';
+  }
+  return { msg, era, diet, nameNote, why, us, sci, way, doing, formula };
+})();
+
 var SEED_ASKED = /seed=\d+/.test(location.search), SEED = (function () { var m = location.search.match(/seed=(\d+)/); return m ? +m[1] : 20261206; })();
 function randSeed() { try { return crypto.getRandomValues(new Uint32Array(1))[0]; } catch (e) { return Math.floor(Math.random() * 4294967296); } }
 
@@ -3426,6 +3530,17 @@ var workerSrc = document.getElementById('simcode').textContent + '\n(' + functio
       if (m.cmd === 'lineage') postMessage({ type: 'lineage', req: m.req, data: EvoSim.lineageOf(S, m.gid), t: S.t });
       else postMessage({ type: 'ancestor', req: m.req, data: EvoSim.describeGeno(S, m.gid, an), t: S.t });
     }
+    else if (m.cmd === 'report' && S) {   // the organism report (sandbox): this colony, every gene's history, and its ancestors' DNA at six moments
+      var ra = null; for (var rq = 0; rq < S.agents.length; rq++) if (S.agents[rq].id === m.id) { ra = S.agents[rq]; break; }
+      var RO = { t: S.t, cap: 400, gone: !ra }; if (S.geno[m.gid]) {
+        RO.d = ra ? EvoSim.describeAgent(S, ra) : EvoSim.describeGeno(S, m.gid, null);
+        RO.hist = RO.d.genes.map(function (g) { return g.at < 0 ? null : EvoSim.geneHistory(S, m.gid, g.at, g.len, RO.cap); }); RO.lin = EvoSim.lineageOf(S, m.gid);
+        var ch = [], cg = m.gid, hp = 0; while (cg >= 0 && S.geno[cg] && hp++ < 200000) { ch.push(cg); cg = S.geno[cg].parent; } ch.reverse();
+        var tA = S.geno[ch[0]].t, pick = [], qi = 0; for (var sk = 0; sk < 6; sk++) { var tw = tA + (S.t - tA) * sk / 5; while (qi + 1 < ch.length && S.geno[ch[qi + 1]].t <= tw) qi++; if (sk === 5) { qi = ch.length - 1; tw = S.t; if (pick.length > 1 && pick[pick.length - 1][0] === qi) pick.pop(); } if (!pick.some(function (q) { return q[0] === qi; })) pick.push([qi, tw]); }
+        RO.snaps = pick.map(function (q) { var dg = EvoSim.describeGeno(S, ch[q[0]], ra); return { gid: ch[q[0]], t: q[1], len: dg.genomeLength, genes: dg.genes.filter(function (g) { return g.at >= 0; }).map(function (g) { return { at: g.at, len: g.len, func: g.func, enz: g.enz, strength: g.strength, act: g.act, acts: g.acts }; }) }; });
+        var fg = EvoSim.formsGallery(S); RO.forms = fg.forms; RO.pop = fg.pop; }
+      postMessage({ type: 'report', req: m.req, data: RO });
+    }
     else if (m.cmd === 'geneHistory' && S) postMessage({ type: 'geneHistory', req: m.req, data: EvoSim.geneHistory ? EvoSim.geneHistory(S, m.gid, m.at, m.len) : null });
     else if (m.cmd === 'inspect' && S) {
       var best = -1, bd = m.r * m.r;
@@ -3457,6 +3572,9 @@ function handle(m, fromReplay) {
   if (m.type === 'loaded') { onLoaded(m); if (m.ok) tourMaybe(); return; }
   if (m.type === 'inspect') { onInspect(m); return; }
   if (m.type === 'lineage' || m.type === 'ancestor') { cvAncestry(m); return; }
+  if (m.type === 'forms' && m.data && m.data.forms) m.data.forms.forEach(function (f) { if (f.spd) { f.spd0 = f.spd; f.spd = PLAIN.diet(f.spd, f.role); } });
+  if (m.data && m.data.sp && m.data.sp.desc) m.data.sp.desc = PLAIN.diet(m.data.sp.desc, m.data.sp.role);
+  if (m.type === 'report') { if (typeof RP !== 'undefined' && RP && m.req === RP.req) { if (m.data.gone && m.data.snaps) { var rd = m.data.d; m.data.d = RP.d; m.data.d.genes = rd.genes; m.data.d.F = rd.F; } RP.done(m.data); } return; }
   if (m.type === 'geneHistory') { if (GA && m.req === GA.req) { GA.hist = m.data || { events: [], origin: null }; } return; }
   if (m.type === 'kin') { if (follow && m.id === follow.id && kinOn) kinSet = new Set(m.ids); return; }
   if (m.type === 'rewind') { startReplay(m.meta, m.buf); return; }
@@ -3480,7 +3598,7 @@ try { if (SPEED_KEY) { var sv = +localStorage.getItem(SPEED_KEY); if (sv >= 0 &&
 var spBox = document.getElementById('speeds');
 SPEEDS.forEach(function (s, i) {
   var b = document.createElement('button'); b.textContent = s[0];
-  b.onclick = function () { speedIdx = i; act().postMessage({ cmd: 'speed', v: s[1] }); syncButtons(); spBox.classList.remove('open'); try { if (SPEED_KEY && !replaying) localStorage.setItem(SPEED_KEY, String(i)); } catch (e) {} };
+  b.onclick = function () { QS = false; document.getElementById('qs').style.display = 'none'; speedIdx = i; act().postMessage({ cmd: 'speed', v: s[1] }); syncButtons(); spBox.classList.remove('open'); try { if (SPEED_KEY && !replaying) localStorage.setItem(SPEED_KEY, String(i)); } catch (e) {} };
   spBox.appendChild(b);
 });
 worker.postMessage({ cmd: 'speed', v: SPEEDS[speedIdx][1] });
@@ -3505,7 +3623,7 @@ var VIEWS = [
   { id: 'vir', name: 'Viruses', fn: function (k) { return F.vtot ? F.vtot[k] / 125 : 0; }, unit: 'per mL', map: 'violet', log: true }
 ];
 var view = VIEWS[0], vBox = document.getElementById('views');
-// Life colouring and the readings panel are remembered on this device
+// Life coloring and the readings panel are remembered on this device
 var LIFE_MODES = [{ id: 'species', name: 'Species' }, { id: 'light', name: 'Light use' }, { id: 'family', name: 'Family line' }], lifeMode = 'species', showReadings = true;
 var PALETTES = [{ id: 'bright', name: 'Bright', c: ['#3fb6c4', '#f28f6b', '#f2c14e', '#8fd16a', '#c77dda', '#5b8def', '#f06c9b', '#e8e3a1', '#7ad1b4'], fs: 60, fl: 60 },
   { id: 'soft', name: 'Soft', c: ['#8fd3dc', '#f5b8a3', '#f3d98f', '#b5dca0', '#d7b0e6', '#9db8f0', '#f2a7c1', '#ece9c6', '#a9e0cd'], fs: 42, fl: 70, a: 0.42 },
@@ -3513,7 +3631,7 @@ var PALETTES = [{ id: 'bright', name: 'Bright', c: ['#3fb6c4', '#f28f6b', '#f2c1
 var SP_OTHER = '#5d6f73', spSlot = {}, spTop = [], spShare = {}, spFocus = null, spLast = 0;
 try { palId = localStorage.getItem('pp-pal') || 'bright'; spSlot = JSON.parse(localStorage.getItem('pp-spslot') || '{}'); } catch (e) {}
 function PAL() { return PALETTES.filter(function (p) { return p.id === palId; })[0] || PALETTES[0]; }
-// the 9 most common species get colours; a species keeps its colour while it stays in the top 9 (remembered on this device)
+// the 9 most common species get colors; a species keeps its color while it stays in the top 9 (remembered on this device)
 function spRank() { if (!F || !F.spi) return; var now = Date.now(); if (now - spLast < 1000) return; spLast = now;
   var c = {}, n = F.spi.length; for (var q = 0; q < n; q++) { var nm = F.spl[F.spi[q]]; if (nm) c[nm] = (c[nm] || 0) + 1; }
   var top = Object.keys(c).sort(function (a, b) { return c[b] - c[a]; }).slice(0, 9), used = {}, ns = {};
@@ -3526,7 +3644,7 @@ function spRank() { if (!F || !F.spi) return; var now = Date.now(); if (now - sp
 function spFocused(q) { return spFocus && F.spl && F.spl[F.spi[q]] === spFocus; }
 function spColour(q) { var nm = F.spl ? F.spl[F.spi[q]] : ''; 
   var k = spTop.indexOf(nm) >= 0 ? spSlot[nm] : undefined; return k !== undefined ? PAL().c[k] : SP_OTHER; }
-// one colour for a colony or species in every picture, following the Life colouring the viewer chose
+// one color for a colony or species in every picture, following the Life coloring the viewer chose
 function modeCol(hue, Fv, spName, fossil) {
   if (lifeMode === 'species' && spName && !fossil) { var k = spTop.indexOf(spName) >= 0 ? spSlot[spName] : undefined; return k !== undefined ? PAL().c[k] : SP_OTHER; }
   if (lifeMode === 'family') return 'hsl(' + hue + ',' + PAL().fs + '%,' + PAL().fl + '%)';
@@ -3534,7 +3652,7 @@ function modeCol(hue, Fv, spName, fossil) {
   return photo ? 'hsl(' + (110 + hue % 30) + ',70%,48%)' : pig ? 'hsl(' + (290 + hue % 30) + ',55%,55%)' : 'hsl(' + hue + ',70%,62%)';
 }
 var _hslCv = null;
-function colHSL(css) {   // any CSS colour -> [hue, sat%, light%]
+function colHSL(css) {   // any CSS color -> [hue, sat%, light%]
   if (!_hslCv) _hslCv = document.createElement('canvas').getContext('2d');
   var m = /^hsl\((\d+(?:\.\d+)?),(\d+)%,(\d+)%\)$/.exec(css.replace(/\s/g, '')); if (m) return [+m[1], +m[2], +m[3]];
   _hslCv.fillStyle = '#000'; _hslCv.fillStyle = css; var x = _hslCv.fillStyle, r = parseInt(x.substr(1, 2), 16) / 255, g = parseInt(x.substr(3, 2), 16) / 255, b = parseInt(x.substr(5, 2), 16) / 255;
@@ -3557,7 +3675,7 @@ VIEWS.forEach(function (v) {
 });
 var lBox = document.getElementById('lifeMenu');
 (function () { var k = document.createElement('div'); k.id = 'spKey'; k.style.gridColumn = '1 / -1'; lBox.appendChild(k); })();
-(function () { var h = document.createElement('h5'); h.textContent = 'Colour colonies by'; h.className = 'vg'; h.style.setProperty('--o', 1); lBox.appendChild(h); })();
+(function () { var h = document.createElement('h5'); h.textContent = 'Color colonies by'; h.className = 'vg'; h.style.setProperty('--o', 1); lBox.appendChild(h); })();
 LIFE_MODES.forEach(function (m) { var b = document.createElement('button'); b.textContent = m.name; b.dataset.life = m.id; b.style.setProperty('--o', 2);
   b.onclick = function () { lifeMode = m.id; spFocus = null; try { localStorage.setItem('pp-life2', m.id); } catch (e) {} syncButtons(); spLast = 0; spRank(); drawSpLegend(); lBox.classList.remove('open'); if (document.getElementById('formsBox').classList.contains('open')) act().postMessage({ cmd: 'forms' }); }; lBox.appendChild(b); });
 (function () { var h = document.createElement('h5'); h.textContent = 'Palette'; h.className = 'vg'; h.style.setProperty('--o', 3); lBox.appendChild(h); })();
@@ -3568,7 +3686,7 @@ vHead('Also show'); vBox.lastChild.className = 'vg'; vBox.lastChild.style.setPro
   var h = document.createElement('h5'); h.className = 'vg vgrp'; h.textContent = g[0]; h.style.setProperty('--o', 10 + gi * 10); vBox.appendChild(h);
   g[1].forEach(function (id, j) { var b = vBox.querySelector('button[data-v="' + id + '"]'); if (b) b.style.setProperty('--o', 11 + gi * 10 + j); }); });
 (function () { var b = document.createElement('button'); b.id = 'rdBtn'; b.style.setProperty('--o', 2); b.onclick = function () { showReadings = !showReadings; try { localStorage.setItem('pp-readings', showReadings ? '1' : '0'); } catch (e) {} syncButtons(); }; vBox.appendChild(b); })();
-(function () { var vb = document.getElementById('viewBtn');   // all the colour views live in one pop-out menu
+(function () { var vb = document.getElementById('viewBtn');   // all the color views live in one pop-out menu
   var lb = document.getElementById('lifeBtn'), lB = document.getElementById('lifeMenu');
   function place(menu, btn) { menu.style.left = menu.style.bottom = '';
     if (!menu.classList.contains('open') || !window.matchMedia('(max-width:700px), (max-height:520px)').matches) return;
@@ -3598,7 +3716,7 @@ function onlyPanel(keep) { ['histBox', 'formsBox', 'moments', 'side', 'treeBox']
 document.getElementById('info').onclick = function () { var o = !side.classList.contains('open'); onlyPanel('side'); side.classList.toggle('open', o); };
 document.getElementById('closeSide').onclick = function () { side.classList.remove('open'); };
 
-// ---------- Colour maps ----------
+// ---------- Color maps ----------
 var MAPS = {
   heat: [[8, 20, 60], [30, 90, 160], [60, 170, 170], [240, 200, 80], [255, 90, 40]],
   light: [[2, 4, 12], [20, 40, 70], [90, 140, 150], [230, 240, 200]],
@@ -3744,7 +3862,7 @@ function paintWater() {
       var c = cmap(view.map, x), o2 = k * 4; d[o2] = c[0]; d[o2 + 1] = c[1]; d[o2 + 2] = c[2]; d[o2 + 3] = 255;
     }
   }
-  if (F.floor) { var dd = img.data; for (var ci = 0; ci < NX; ci++) { var src = (F.floor[ci] * NX + ci) * 4; for (var cj = F.floor[ci] + 1; cj < NY; cj++) { var dst = (cj * NX + ci) * 4; dd[dst] = dd[src]; dd[dst + 1] = dd[src + 1]; dd[dst + 2] = dd[src + 2]; } } }   // rock holds no water: carry the floor water's colour down so nothing glows at the edges
+  if (F.floor) { var dd = img.data; for (var ci = 0; ci < NX; ci++) { var src = (F.floor[ci] * NX + ci) * 4; for (var cj = F.floor[ci] + 1; cj < NY; cj++) { var dst = (cj * NX + ci) * 4; dd[dst] = dd[src]; dd[dst + 1] = dd[src + 1]; dd[dst + 2] = dd[src + 2]; } } }   // rock holds no water: carry the floor water's color down so nothing glows at the edges
   octx.putImageData(img, 0, 0);
 }
 
@@ -3894,7 +4012,7 @@ function drawTerrain(wy, wh, fh) {
   ctx.lineTo(W, wy + wh + fh); ctx.closePath();
   var g = ctx.createLinearGradient(0, wy, 0, wy + wh + fh); g.addColorStop(0, '#4a3c2e'); g.addColorStop(0.5, '#2a221b'); g.addColorStop(1, '#17130f');
   ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = 'rgba(200,170,120,.28)'; ctx.lineWidth = 1.2; ctx.stroke();
-  if (F.mud && F.mudL) {   // v3 living mud: four bands, true to scale, coloured by what they hold (rusty where oxidised, black with sulfide, olive with dead matter)
+  if (F.mud && F.mudL) {   // v3 living mud: four bands, true to scale, colored by what they hold (rusty where oxidised, black with sulfide, olive with dead matter)
     var syM = wh / E.H, z0 = 0;
     for (var lm = 0; lm < 4; lm++) { var th = F.mudL[lm] * syM;
       for (i = 0; i < NX; i++) { var o2 = (lm * NX + i) * 4, fe = F.mud[o2], ru = F.mud[o2 + 1], pm = F.mud[o2 + 2], vv = F.mud[o2 + 3], tot = fe + ru + pm + vv + 1e-9;
@@ -4026,8 +4144,8 @@ function updateText() {
   if (ach < want * 0.7) { if (!slowSince) slowSince = tnow; fastSince = 0; } else { if (!fastSince) fastSince = tnow; slowSince = 0; }
   if (slowSince && tnow - slowSince > 3000) atMax = true; if (fastSince && tnow - fastSince > 3000) atMax = false;
   if (tnow - lastSpeedShown > 1000) { shownAch = ach; lastSpeedShown = tnow; }
-  var speedTxt = (paused ? 'paused' : atMax ? 'max speed here: ' + speedLabel(shownAch) : SPEEDS[speedIdx][0]) + (coresInUse > 1 && !replaying ? ' · ' + coresInUse + ' cores' : '');
-  document.getElementById('clockSub').textContent = cp.season + ' · ' + F.stats.meanT.toFixed(1) + ' °C · ' + speedTxt;
+  var speedTxt = (paused ? 'paused' : atMax ? 'max speed here: ' + speedLabel(shownAch) : SPEEDS[speedIdx][0]);
+  document.getElementById('clockSub').textContent = cp.season + ' · ' + F.stats.meanT.toFixed(0) + ' °C' + (F.storm > 0.3 ? ' · storm' : F.cloud > 0.15 ? ' · overcast' : '') + ' · ' + speedTxt; quickStep();
   // when this world was started (wall clock), and for watchers when the snapshot they are seeing was taken on the PC
   if (tnow - (window.lastRunInfo || 0) > 5000) { window.lastRunInfo = tnow;
     var fmtD = function (ms) { return new Date(ms).toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); }, ri = [];
@@ -4045,8 +4163,8 @@ function updateText() {
     document.getElementById('runInfo').textContent = ro.join(' · ') + (rl.length ? '\n' + rl[0] : ''); }
   var cz = F.census;
   var nLive = (F.vents || []).filter(function (vn) { return vn.s > 0; }).length, sunPct = Math.round(E.climate(F.seed, F.t).sun * (F.wx ? (1 - 0.7 * (F.storm || 0)) * (1 - (F.cloud || 0)) : 1) * 100);
-  document.getElementById('lifeLine').textContent = (!F.seeded ? 'No life yet — seeded at the vent on day 2' : cz ? 'Life: ' + cz.pop.toLocaleString() + ' colonies · ' + (F.nRest ? F.nRest.toLocaleString() + ' dormant · ' : '') + cz.genotypes.toLocaleString() + ' strains' + (cz.vir ? ' · ' + cz.vir + ' virus strain' + (cz.vir > 1 ? 's' : '') : '') : '') +
-    ' · ' + (nLive ? nLive + (nLive > 1 ? ' vents' : ' vent') : 'no vents') + ' · sun ' + sunPct + '% · ozone ' + Math.round((F.ozone || 0) * 100) + '%' + (F.storm > 0.3 ? ' · STORM' : F.cloud > 0.15 ? ' · overcast' : '');
+  document.getElementById('lifeLine').textContent = !F.seeded ? 'No life yet' : cz ? cz.pop.toLocaleString() + (cz.pop === 1 ? ' colony' : ' colonies') + (F.nRest ? ' · ' + F.nRest.toLocaleString() + ' dormant' : '') : '';
+  document.getElementById('moreLine').textContent = (cz ? cz.genotypes.toLocaleString() + ' strains' + (cz.vir ? ' · ' + cz.vir + ' kinds of virus' : '') + ' · ' : '') + (nLive ? nLive + (nLive > 1 ? ' vents' : ' vent') : 'no vents') + ' · sunlight ' + sunPct + '% · ozone ' + Math.round((F.ozone || 0) * 100) + '%' + ' · seed ' + F.seed + ' · engine v' + (E.ENGINE || '3.3') + (coresInUse > 1 && !replaying ? ' · ' + coresInUse + ' cores' : '');
   var leg = document.getElementById('legend');
   if (view.id === 'natural') leg.style.display = 'none';
   else {
@@ -4106,7 +4224,7 @@ function renderEvents() {
   var list = events.filter(function (e) { return all || !ROUT.test(e.msg); });
   var sm = document.getElementById('evSum'); if (sm) sm.textContent = 'Full event log (' + list.length.toLocaleString() + (all ? '' : ' notable') + ' events)';
   document.getElementById('events').innerHTML = list.slice().reverse().map(function (e) {
-    return '<div class="' + e.kind + '"><small>' + clockParts(e.t).main + '</small>' + e.msg + '</div>';
+    return '<div class="' + e.kind + '"><small>' + clockParts(e.t).main + '</small>' + esc(all ? e.msg : pmsg(e.msg)) + '</div>';
   }).join('');
 }
 var toastT = 0;
@@ -4115,7 +4233,7 @@ function onNewEvents() {
   var e = events[events.length - 1];
   if (e && e !== shownEvents) {
     if (e.kind !== 'info' || shownEvents === 0) {
-      var t = document.getElementById('toast'); t.textContent = e.msg; t.style.opacity = 1;
+      var t = document.getElementById('toast'); t.textContent = pmsg(e.msg); t.style.opacity = 1;
       clearTimeout(toastT); toastT = setTimeout(function () { t.style.opacity = 0; }, 4500);
     }
     shownEvents = e;
@@ -4128,6 +4246,7 @@ var hereK = -1, hereAt = 0, rdHist = [], rdLast = 0, rdTab = 'pond', rdBack = 'p
 try { rdTab = rdBack = localStorage.getItem('pp-rdtab') || 'pond'; if (rdTab === 'here') rdTab = rdBack = 'pond'; } catch (e) {}
 var RSHORT = { H2: 'H₂', O2: 'O₂', CO2: 'CO₂', CH4: 'CH₄', H2S: 'H₂S', Fe: 'Iron', NH3: 'NH₃', PO4: 'PO₄', DOM: 'Organics' };
 document.getElementById('readout').addEventListener('pointerdown', function (ev) {   // pointerdown: the card is redrawn often, so a click could land on a replaced row
+  if (ev.target.closest('[data-num]')) { rdNum = !rdNum; try { localStorage.setItem('pp-rdnum', rdNum ? '1' : '0'); } catch (e) {} drawReadout(true); ev.preventDefault(); return; }
   if (!ev.target.closest('[data-more]')) return; rdMore = !rdMore; try { localStorage.setItem('pp-rdmore', rdMore ? '1' : '0'); } catch (e) {} drawReadout(true); ev.preventDefault(); });
 document.getElementById('readout').addEventListener('click', function (ev) { var b = ev.target.closest('[data-t]'); if (!b) return; var t = b.getAttribute('data-t');
   if (t === 'here' && !(hereK >= 0 && Date.now() - hereAt < 30000)) { toast('Press and hold on the water, then slide: the magnifier shows what is in that spot here.'); return; }
@@ -4139,6 +4258,9 @@ function isWater(x, y) { if (!F || y < layout.wy || y > layout.wy + layout.wh) r
 function rockAll(x0, y0, w, h) { var n = 0, r = 0; for (var a = 0; a <= 6; a++) for (var b = 0; b <= 6; b++) { var x = panX + x0 + w * a / 6, y = y0 - 3 + (h + 6) * b / 6; n++; if (y > layout.wy && !isWater(x, y)) r++; } return r / n; }   // like rockShare, but checks the edges too, with a little margin
 function rockShare(x0, y0, w, h) { var n = 0, r = 0; for (var a = 0; a < 5; a++) for (var b = 0; b < 6; b++) { var x = panX + x0 + w * (a + 0.5) / 5, y = y0 + h * (b + 0.5) / 6; n++; if (y > layout.wy && !isWater(x, y)) r++; } return r / n; }
 var VFLUX = { H2: 4e-4, CO2: 4e-4, H2S: 3e-4, Fe: 3e-4, PO4: 1e-5 }, VNAME = { NO3: 'Nitrate', N2: 'Nitrogen gas', NH3: 'Ammonia', H2: 'Hydrogen', CO2: 'CO₂', H2S: 'Sulfide', Fe: 'Iron', PO4: 'Phosphate', O2: 'Oxygen', CH4: 'Methane', DOM: 'Organics' };
+// what is usual, from 19 saved moments of Ponds 6, 7 and 8 (mM): below the first number is low, above the second is high
+var USUAL = { H2: [7e-4, 2e-3], CH4: [1e-2, 2.6e-2], DOM: [4e-4, 0.1], CO2: [0.7, 0.87], H2S: [6e-3, 9e-3], NH3: [0.3, 1.1], NO3: [1e-5, 0.25], PO4: [7.5e-5, 1.6e-4], Fe: [0.2, 0.33] }, rdNum = false; try { rdNum = localStorage.getItem('pp-rdnum') === '1'; } catch (e) {}
+function rdW(id, x) { if (rdNum) return rdF(x); if (id === 'O2') return x < 1e-6 ? 'none' : x < 1e-3 ? 'a trace' : x < 0.05 ? 'some' : 'plenty'; if (id === 'N2') return 'normal'; var u = USUAL[id]; return !u ? rdF(x) : x < u[0] * 0.1 ? 'very low' : x < u[0] ? 'low' : x > u[1] * 5 ? 'very high' : x > u[1] ? 'high' : 'normal'; }
 function rdF(v) { return v > 0 && v < 1e-6 ? 'trace' : fmt(v, 'mM'); }   // below a nanomolar it is effectively none
 function rdRow(lbl, frac, val, cls) { return '<div class="rw"><span>' + lbl + '</span><i><b style="width:' + Math.max(2, Math.min(100, frac * 100)).toFixed(0) + '%"></b></i><span class="' + (cls || '') + '">' + val + '</span></div>'; }
 function drawReadout(force) {
@@ -4159,7 +4281,7 @@ function drawReadout(force) {
     if (best && !narrow) { var surge = F.surge || 1, mx = 0, out = {};
       for (var id in VFLUX) { out[id] = VFLUX[id] * best.s * surge * 3600; mx = Math.max(mx, out[id]); }
       h += '<div class="sec" data-s="vent"><h6>Vent ' + (best.i + 1) + ' output</h6>' + rdRow('Strength', best.s, Math.round(best.s * 100) + '%');
-      for (var id2 in out) h += rdRow(VNAME[id2], Math.sqrt(out[id2] / (VFLUX.H2 * 3600 * 1.5)), (out[id2] >= 0.1 ? out[id2].toFixed(2) : out[id2].toPrecision(2)) + ' mmol/h');
+      for (var id2 in out) h += rdRow(VNAME[id2], Math.sqrt(out[id2] / (VFLUX.H2 * 3600 * 1.5)), rdNum ? (out[id2] >= 0.1 ? out[id2].toFixed(2) : out[id2].toPrecision(2)) + ' mmol/h' : out[id2] > 0.9 ? 'a lot' : out[id2] > 0.3 ? 'some' : 'a little');
       h += '<div class="nt">' + (surge > 1 ? 'Surging ×' + surge.toFixed(1) : best.s < 0.98 && best.s > 0 ? 'Fading' : 'Steady') + (vs.length > 1 ? ' · ' + vs.length + ' vents active' : '') + '</div></div>'; }
     // whole-pond averages, with which way each is heading over the last pond day
     var ids = ['H2', 'O2', 'CH4', 'DOM', 'CO2'], more = [['Food and energy', ['H2S']], ['Building materials', ['NH3', 'NO3', 'PO4']], ['Gases', ['N2']], ['Minerals', ['Fe']]], all = ids.concat(['H2S', 'NH3', 'NO3', 'PO4', 'N2', 'Fe']).filter(function (id) { return IDX[id] !== undefined; }), av = {}, cnt = 0;
@@ -4171,15 +4293,16 @@ function drawReadout(force) {
     if (narrow) { h += '<div class="sec"><div class="grid2">'; } else h += '<div class="sec" data-s="pond"><h6>Whole pond</h6>';
     var mxv = 0; ids.forEach(function (id) { mxv = Math.max(mxv, av[id]); });
     (side && rdMore ? [] : ids).forEach(function (id) { var tr = '', c = ''; if (ref && ref.t < F.t)   /* on a sideways phone, More swaps the list instead of growing the card */ { var a = ref.v[id], b2 = av[id]; if (b2 > a * 1.05 + 1e-12) { tr = ' ↑'; c = 'up'; } else if (b2 < a * 0.95 - 1e-12) { tr = ' ↓'; c = 'dn'; } }
-      h += narrow ? '<div>' + VNAME[id] + ' <span class="' + c + '">' + rdF(av[id]) + tr + '</span></div>' : rdRow(VNAME[id], Math.sqrt(av[id] / Math.max(1e-12, mxv)), rdF(av[id]) + tr, c); });
+      h += narrow ? '<div>' + VNAME[id] + ' <span class="' + c + '">' + rdW(id, av[id]) + tr + '</span></div>' : rdRow(VNAME[id], Math.sqrt(av[id] / Math.max(1e-12, mxv)), rdW(id, av[id]) + tr, c); });
     if (!narrow) {
       // what is holding growth back, from the engine's own growth rule (share of colony-steps in the last pond hour)
       var L = F.census && F.census.lim, LN = { N: 'nitrogen (ammonia)', P: 'phosphate', S: 'sulfide', food: 'stored food', energy: 'energy' };
       if (L && L.n && !(side && rdMore)) { var top = null; ['N', 'P', 'S', 'food', 'energy', 'none'].forEach(function (k2) { if (!top || L[k2] > L[top]) top = k2; });
         h += '<div class="lim">' + (top === 'none' ? 'Growth: most colonies are growing freely or full-grown' : 'Holding growth back: <b>' + LN[top] + '</b> (' + Math.round(100 * L[top] / L.n) + '% of colonies)') + '</div>'; }
-      h += '<div class="more" data-more>' + (rdMore ? 'Less ▴' : 'More ▾') + '</div>';
+      else if (!(side && rdMore) && F.agents !== 0) h += '<div class="lim">Press ▶ to measure what is holding growth back</div>';
+      h += '<div class="more" data-more>' + (rdMore ? 'Less ▴' : 'More ▾') + '</div><div class="more" data-num style="margin-left:14px" title="Low, normal and high are compared with earlier ponds">' + (rdNum ? 'Show words' : 'Show numbers') + '</div>';
       if (rdMore) more.forEach(function (g2) { var rows = g2[1].filter(function (id) { return IDX[id] !== undefined; }); if (!rows.length) return;
-        if (!side) h += '<div class="mg">' + g2[0] + '</div>'; rows.forEach(function (id) { h += rdRow(VNAME[id] || id, Math.sqrt(av[id] / Math.max(1e-12, mxv, av[id])), rdF(av[id])); }); }); }
+        if (!side) h += '<div class="mg">' + g2[0] + '</div>'; rows.forEach(function (id) { h += rdRow(VNAME[id] || id, Math.sqrt(av[id] / Math.max(1e-12, mxv, av[id])), rdW(id, av[id])); }); }); }
     h += narrow ? '</div></div>' : '</div>'; }
   if (!el.firstChild || el.firstChild.className !== 'tabs') { el.innerHTML = '<div class="tabs">' + [['pond', 'Pond'], ['vent', 'Vent'], ['here', 'Here']].map(function (t) { return '<b data-t="' + t[0] + '">' + t[1] + '</b>'; }).join('') + '</div><div class="rdb"></div>'; }
   el.lastChild.innerHTML = h; el.style.display = h ? 'block' : 'none';   // the tabs stay put (so a tap on them always lands); only the readings are redrawn
@@ -4269,7 +4392,7 @@ function lookLens(sx, wy, sy, now) {
       ctx.beginPath(); ctx.arc(mx, my, LENS_R + 5, -Math.PI / 2, -Math.PI / 2 + fp * 6.283); ctx.stroke(); ctx.restore(); }
     var lead = !touchLook ? 'Click to ' + act2 : now - hlPin.since >= DWELL_MS ? 'Lift your finger to ' + act2 : 'Hold still on the ring…';
     var room = VIEWW < 500 ? 0 : 60;
-    lens(mx, my, sx, wy, sy, now, null, room ? lead + ': ' + pin.e.msg.slice(0, room) + (pin.e.msg.length > room ? '…' : '') : lead, '#ffd27a');
+    lens(mx, my, sx, wy, sy, now, null, room ? lead + ': ' + pmsg(pin.e.msg).slice(0, room) + (pmsg(pin.e.msg).length > room ? '…' : '') : lead, '#ffd27a');
     var ox = mx + (pin.x - mx) * LENS_Z, oy = my + (pin.y - my) * LENS_Z, pc = /die-off/.test(pin.e.msg) ? '#ff6b6b' : pin.e.kind === 'first' ? '#ffd27a' : '#9fd0ff';   // the pin itself, magnified
     ctx.save(); ctx.strokeStyle = pc; ctx.lineWidth = 3; if (pin.q === undefined) ctx.setLineDash([5, 6]); ctx.beginPath(); ctx.arc(ox, oy, pin.q === undefined ? 30 : 22, 0, 6.2832); ctx.stroke(); ctx.restore();
     return; }
@@ -4315,7 +4438,7 @@ if (/[?&]pintest\b/.test(location.search)) window.__look = function () { return 
 if (/[?&]pintest\b/.test(location.search)) window.__addPin = function (msg, x, y, onColony) { var e = { t: F.t, x: x, y: y, kind: 'first', msg: msg }; if (onColony && F.ids && F.ids.length) { var q = (F.ids.length / 2) | 0; e.id = F.ids[q]; e.x = F.cells[q * 19]; e.y = F.cells[q * 19 + 1]; } events.push(e); return e.id; };   // test pages only
 function pinAt(x, y, rad) { var best = null, bd = rad * rad; for (var i = 0; i < pinHits.length; i++) { var d = (pinHits[i].x - x) * (pinHits[i].x - x) + (pinHits[i].y - y) * (pinHits[i].y - y); if (d < bd) { bd = d; best = pinHits[i]; } } return best; }
 function momentFor(e) { return moments.find(function (mo) { return Math.abs(mo.tEvent - e.t) < 1 && mo.seed === curSeed && (!mo.live || mo.clip); }); }
-function openPin(e) { var mm = momentFor(e); if (mm) { playMoment(mm); return; } toast(e.msg); if (e.id !== undefined && F && F._idMap && F._idMap.has(e.id)) act().postMessage({ cmd: 'inspect', id: e.id, req: ++inspReq }); }
+function openPin(e) { var mm = momentFor(e); if (mm) { playMoment(mm); return; } toast(pmsg(e.msg)); if (e.id !== undefined && F && F._idMap && F._idMap.has(e.id)) act().postMessage({ cmd: 'inspect', id: e.id, req: ++inspReq }); }
 function pinsDraw(sx, wy, sy, now) {
   // v3.2: an event that happened to one colony is marked by a ring that stays on that colony as it moves; an event in a place (a die-off) by a faint circle there.
   // Both fade over three pond days. Tap one to replay it, or to open that colony.
@@ -4368,6 +4491,7 @@ cv.addEventListener('click', function (ev) {
   if (document.getElementById('cell').style.display === 'block') closeCellIfMiss = true;
 });
 var lastClick = null, closeCellIfMiss = false;
+var pmsg = PLAIN.msg;
 function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
 // ---------- "How it works": a small animation of what this colony takes in, what it gives off, and its working parts ----------
 var howCv = null, howD = null, howT0 = 0, howParts = null;
@@ -4537,7 +4661,7 @@ function cvBuild(d) {   // place each working protein on the membrane or inside,
 }
 // A many-celled body: every cell has the same DNA, but switches turn genes on or off by where the cell sits.
 // cvRegionD makes the colony's description as seen from one part of the body (its switched-on genes and abilities there).
-var REGION_COL = ['#ffd27a', null, '#c9a0ff', '#7f9aa6'];   // front surface, middle surface (strain colour), back surface, core
+var REGION_COL = ['#ffd27a', null, '#c9a0ff', '#7f9aa6'];   // front surface, middle surface (strain color), back surface, core
 function cvRegionD(d, r) {
   var R = d.regions[r], FN = E.FUNCS;
   return Object.assign({}, d, { F: R.F, region: r, regionName: R.name, genes: d.genes.map(function (g, gi) { return Object.assign({}, g, { strength: R.lv[gi], base: g.strength, job0: cvKind(g, FN) }); }) });
@@ -4597,7 +4721,7 @@ function cvTick(now) {
   CV.parts.forEach(function (p) { if (p.k !== 'motor') return; var e = ell(p.a, 6), na = normA(p.a), ux = Math.cos(na), uy = Math.sin(na);
     g.strokeStyle = 'hsla(' + hue + ',' + Math.round(25 * sat) + '%,82%,.8)'; g.lineWidth = 1.8; g.beginPath();
     for (var s = 0; s <= 50; s++) { var dd = s * 3, wv = Math.sin(t * 9 - s * 0.4 + p.phase) * Math.min(s, 16) * 0.45, x = e[0] + ux * dd - uy * wv, y = e[1] + uy * dd + ux * wv; s ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); });
-  // the cell: tinted with this strain's colour
+  // the cell: tinted with this strain's color
   var body = g.createRadialGradient(cx - RX * 0.3, cy - RY * 0.35, RY * 0.1, cx, cy, RX * 1.05); body.addColorStop(0, 'hsla(' + hue + ',' + Math.round(45 * sat) + '%,58%,.42)'); body.addColorStop(1, 'hsla(' + hue + ',' + Math.round(50 * sat) + '%,30%,.30)');
   g.fillStyle = body; g.beginPath(); g.ellipse(cx, cy, RX, RY, 0, 0, 6.283); g.fill();
   // DNA
@@ -4783,6 +4907,24 @@ function fmTips(root) {   // wrap chemical formulas in the text with their plain
       sp.className = 'fm'; sp.textContent = m[1]; sp.title = nm; sp.dataset.nm = nm; frag.appendChild(sp); last = m.index + m[1].length; }
     frag.appendChild(document.createTextNode(str.slice(last))); t.parentNode.replaceChild(frag, t); }); }
 document.addEventListener('click', function (ev) { var f = ev.target.closest && ev.target.closest('.fm'); if (f) toast(f.textContent + ' is ' + f.dataset.nm); });
+var GLOSS = { 'strains?': 'Colonies with exactly the same DNA.', 'colon(?:y|ies)': 'One dot: about a billion identical cells living together.', 'species': 'Colonies that share the same set of abilities.', 'organics': 'Dissolved food: small carbon molecules, such as simple sugars and acids, drifting in the water.', 'dissolved food': 'Small carbon molecules, such as simple sugars and acids, drifting in the water.',
+  'metabolism': 'The chemical reactions a cell uses to get energy and build itself.', 'ferment(?:ing|ers?|s)?': 'Getting energy by splitting food without using oxygen.', 'pigment': 'A colored molecule that catches light.', 'proteins?': 'A chain of amino acids that folds up and does a job in the cell.', 'amino acids?': 'The building blocks of proteins. There are 20 kinds.', 'genes?': 'A stretch of DNA that is the recipe for one protein.', 'mutations?': 'A change in the DNA, usually a copying mistake.', 'enzymes?': 'A protein that makes a chemical reaction happen.',
+  'eras?': 'A stretch of time that begins when a new way of living spreads to more than half of all colonies.', 'vents?': 'A crack in the floor where hot, mineral-rich water comes up. It feeds the first life.', 'dormant': 'Shut down to wait for better conditions: not eating, growing, moving or dividing.', 'eyespot': 'A light sensor with pigment beside it: the first step toward an eye.', 'promoter': 'The switch letters before a gene. They set how strongly it is read.', 'CRISPR': 'A memory of past viruses that lets a cell cut them up if they return. Real bacteria have it.',
+  'virus-proof': 'Able to recognize and cut up viruses it has met before.', 'mat-forming': 'Sticks to the floor and to its neighbors, forming a layer.', 'scaveng(?:ing|ers?)': 'Feeding on dead organisms.', '[µμ]M|mM': 'A measure of how much is dissolved in the water. 1 mM is 1,000 \u00b5M. In a full bathtub, 1 \u00b5M of sugar is about 40 grains.', 'ancestors?': 'An earlier cell that this one descends from.', 'membrane': 'The thin, oily skin around a cell.', 'phosphate': 'A mineral that holds phosphorus. Every cell needs it for DNA and energy.', 'sulfide': 'A sulfur chemical from the vents. Cells need a little sulfur to build proteins.' };
+var GLK = Object.keys(GLOSS), GLRE = new RegExp('(^|[^A-Za-z-])(' + GLK.join('|') + ')(?![A-Za-z-])', 'g');
+function glossOf(w) { for (var i = 0; i < GLK.length; i++) if (new RegExp('^(?:' + GLK[i] + ')$', 'i').test(w)) return GLK[i]; return null; }
+// the first time each word appears in a panel it can be tapped for its meaning
+function glossTips(root) { if (!root) return; var used = {}, w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), L = [], n;
+  while ((n = w.nextNode())) { if (n.parentNode.closest('.fm, .gl, button, canvas, h1, h2, h3, h4, i, a, svg, summary, .notip')) continue; GLRE.lastIndex = 0; if (GLRE.test(n.nodeValue)) L.push(n); }
+  root.querySelectorAll('.gl').forEach(function (e) { used[e.dataset.g] = 1; });
+  L.forEach(function (t) { var str = t.nodeValue, m, last = 0, fr = null; GLRE.lastIndex = 0;
+    while ((m = GLRE.exec(str))) { var k = glossOf(m[2]); if (!k || used[k]) continue; used[k] = 1; fr = fr || document.createDocumentFragment(); var at = m.index + m[1].length; fr.appendChild(document.createTextNode(str.slice(last, at)));
+      var sp = document.createElement('span'); sp.className = 'gl'; sp.textContent = m[2]; sp.dataset.g = k; sp.tabIndex = 0; sp.setAttribute('role', 'button'); sp.title = 'Tap for its meaning'; fr.appendChild(sp); last = at + m[2].length; }
+    if (fr) { fr.appendChild(document.createTextNode(str.slice(last))); t.parentNode.replaceChild(fr, t); } }); }
+function glossShow(el) { var b = document.getElementById('gloss'); if (!b) { b = document.createElement('div'); b.id = 'gloss'; b.setAttribute('role', 'status'); document.body.appendChild(b); }
+  b.innerHTML = '<b>' + esc(cap(el.textContent)) + '</b><br>' + esc(GLOSS[el.dataset.g]); b.style.display = 'block'; var q = el.getBoundingClientRect(), W0 = b.offsetWidth, H0 = b.offsetHeight; b.style.left = Math.max(8, Math.min(innerWidth - W0 - 8, q.left)) + 'px'; b.style.top = (q.bottom + H0 + 10 < innerHeight ? q.bottom + 6 : Math.max(8, q.top - H0 - 6)) + 'px'; }
+document.addEventListener('click', function (ev) { var g = ev.target.closest && ev.target.closest('.gl'), b = document.getElementById('gloss'); if (g) { ev.stopPropagation(); ev.preventDefault(); glossShow(g); } else if (b) b.style.display = 'none'; }, true);
+document.addEventListener('keydown', function (ev) { var g = ev.target.closest && ev.target.closest('.gl'), b = document.getElementById('gloss'); if (g && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); ev.stopPropagation(); glossShow(g); } else if (ev.key === 'Escape' && b) b.style.display = 'none'; }, true);
 var MOLNAME = { 'CO₂': 'carbon dioxide (CO₂)', 'O₂': 'oxygen (O₂)', oxygen: 'oxygen (O₂)', 'H₂': 'hydrogen (H₂)', hydrogen: 'hydrogen (H₂)', 'CH₄': 'methane (CH₄)', methane: 'methane (CH₄)',
   'NH₃': 'ammonia (NH₃)', ammonia: 'ammonia (NH₃)', phosphate: 'phosphate (PO₄)', 'PO₄': 'phosphate (PO₄)', sulfate: 'sulfate (SO₄)', 'SO₄²⁻': 'sulfate (SO₄)', 'H₂S': 'hydrogen sulfide (H₂S)', 'hydrogen sulfide': 'hydrogen sulfide (H₂S)',
   nitrate: 'nitrate (NO₃)', 'NO₃⁻': 'nitrate (NO₃)', 'N₂': 'nitrogen gas (N₂)', 'nitrogen gas': 'nitrogen gas (N₂)', 'dissolved iron': 'dissolved iron (Fe²⁺)', 'Fe²⁺': 'dissolved iron (Fe²⁺)', rust: 'rust (iron oxide)', 'Fe₂O₃': 'rust (iron oxide)',
@@ -4791,7 +4933,7 @@ function nameFm(t) { var m = /^(.*) \(([^)]*)\)$/.exec(t); return m && /[₀-₉
 function molLabel(k) { var m = /^(.*) \(([^)]*)\)$/.exec(MOLNAME[k] || ''); return m && /[₀-₉A-Z]/.test(m[2]) ? esc(m[1]) + ' <small class="fmla">' + esc(m[2]) + '</small>' : esc(k); }
 function cvMolInfo(q, nm) {
   var box = document.getElementById('cvInfo'), ic = '<canvas class="molIcon" data-m="' + esc(q.m) + '" width="44" height="28"></canvas>';
-  box.innerHTML = '<h4>' + ic + ' ' + esc(nm.charAt(0).toUpperCase() + nm.slice(1)) + '</h4><div class="cvSub">' + esc(q.role.charAt(0).toUpperCase() + q.role.slice(1)) + '.</div><div class="cvSub" style="margin-top:8px">Atoms: grey carbon, red oxygen, white hydrogen, blue nitrogen, orange phosphorus, yellow sulfur, brown iron. Tap empty water to go back.</div>' + cvLegend();
+  box.innerHTML = '<h4>' + ic + ' ' + esc(nm.charAt(0).toUpperCase() + nm.slice(1)) + '</h4><div class="cvSub">' + esc(q.role.charAt(0).toUpperCase() + q.role.slice(1)) + '.</div><div class="cvSub" style="margin-top:8px">Atoms: gray carbon, red oxygen, white hydrogen, blue nitrogen, orange phosphorus, yellow sulfur, brown iron. Tap empty water to go back.</div>' + cvLegend();
 }
 function cvInfo(p) {
   var box = document.getElementById('cvInfo'), d = CV.d;
@@ -4867,8 +5009,8 @@ function cvWire() {
 // share of all life: whole numbers from 1%, up to two decimals below that, and '<0.01%' for the very rarest
 function pctLife(p) { if (p >= 1) return Math.round(p) + '%'; if (p >= 0.01) return (+p.toFixed(p >= 0.1 ? 1 : 2)) + '%'; return p > 0 ? '<0.01%' : '0%'; }
 var TOUR = [   // [chapter, screen it belongs on, target to point at, text]. Screens are set up by tourScreen(), so Back works too.
-  ['The pond', 'pond', null, '<b>Welcome to Primordial Pond.</b> This is a slice of sea on the early Earth, about 4 billion years ago: no oxygen, no plants, no animals. Everything alive here evolved on its own from one kind of microbe. The tour takes about three minutes, and you can <b>Skip</b> any time.'],
-  ['The pond', 'pond', '#stage', '<b>Each dot is a colony</b> of millions of microbes. There are sunlit shallows and a deep basin with a hot vent, which pours out hydrogen and minerals, the first food. Move over the water, or slide a finger, for a <b>magnifier</b>. Drag to move around; scroll or pinch to zoom.'],
+  ['The pond', 'pond', null, '<b>Welcome to Primordial Pond.</b> This is a slice of sea on the early Earth, about 4 billion years ago: no oxygen, no plants, no animals. Everything alive here evolved on its own from one kind of microbe. Take the one-minute tour, or the full one: about five minutes, with DNA and the inside of a cell.'],
+  ['The pond', 'pond', '#stage', '<b>Each dot is a colony</b> of about a billion microbes. There are sunlit shallows and a deep basin with a hot vent, which pours out hydrogen and minerals, the first food. Move over the water, or slide a finger, for a <b>magnifier</b>. Drag to move around; scroll or pinch to zoom.'],
   ['The pond', 'pond', '#clock', '<b>The clock.</b> A pond year is 36 days of pond life. Below it: how many colonies are alive or dormant, the weather, and when this world was started. On a phone, tap the clock to see it all.'],
   ['The pond', 'pond', '#play', '<b>Pause</b> and <b>Speed</b> set how fast time runs on your screen. <b>⟲ Rewind</b> replays the last few pond-hours if you missed something.'],
   ['The pond', 'views', '#views', '<b>Water</b> shows one thing at a time: temperature, light, oxygen, hydrogen, viruses and more. <b>Life</b>, next to it, changes how colonies are colored.'],
@@ -4886,11 +5028,11 @@ var TOUR = [   // [chapter, screen it belongs on, target to point at, text]. Scr
   ['The big picture', 'hist', '#histBox', '<b>History</b> tells the pond’s story era by era. <b>Play</b> replays a key moment. <b>Lab data</b> has the numbers behind it.'],
   ['The big picture', 'tree', '#histBox', '<b>The family tree</b> shows which species evolved from which.'],
   ['Your turn', 'share', '#shBtn', '<b>Share</b> turns a colony into a picture card with its story and the pond’s seed, ready for social media. The card is made on your device; nothing is uploaded.'],
-  ['Your turn', 'pond', '#tourBtn', '<b>That’s the tour.</b> Run it again any time from <b>Tour</b>.<br><br>' + (/[?&]watch\b/.test(location.search) ? '<b>Want your own pond?</b> <a href="./" target="_blank">Start one</a>, choose a saves folder, and it carries on from there whenever you open it.' : '<b>Keep your pond safe:</b> choose a saves folder with <b>Folder…</b>, or press <b>Download a backup</b> now and then.') + '<br><br><b>Teaching?</b> Lesson plans and student sheets are on the <a href="../teachers/" target="_blank">For teachers</a> page.']
+  ['Your turn', 'pond', '#tourBtn', '<b>That’s the tour.</b> Run it again any time from <b>Tour</b>.<br><br>' + (/[?&]watch\b/.test(location.search) ? '<b>Want your own pond?</b> <a href="./" target="_blank">Start one</a>, and it is saved on your own computer.' : '<b>Keep your pond safe:</b> choose a saves folder with <b>Folder…</b>, or press <b>Download a backup</b> now and then.') + '<br><br><b>Teaching?</b> Lesson plans and student sheets are on the <a href="../teachers/" target="_blank">For teachers</a> page.']
 ];
 var TOUR_COL = { colony: 1, dna: 1, gene: 1, build: 1, story: 1, cv: 1, part: 1, anc: 1, share: 1 };   // screens that need a colony
 var tourScr = null;
-var tourI = -1, tourOpened = false;
+var tourI = -1, tourOpened = false, TOUR_ALL = TOUR, TOUR_QUICK = [0, 1, 5, 14, 16].map(function (i) { return TOUR[i]; }).concat([['Your turn', 'pond', '#tourBtn', '<b>That\u2019s the quick tour.</b> Tap any dot and explore. The full tour, with DNA, the inside of a cell and ancestry, is under <b>Tour</b>.']]);
 // pick a colony for the tour: a typical one (middle of the pack by size), not a random speck
 function tourPick() { if (!F || !F.ids || !F.ids.length) return; var n = F.ids.length, o = []; for (var q = 0; q < n; q++) o.push(q);
   o.sort(function (a, b) { return F.cells[a * 19 + 2] - F.cells[b * 19 + 2]; }); var q2 = o[Math.floor(n * 0.6)]; tourOpened = true;
@@ -4944,6 +5086,7 @@ function tourPlace(i, back) {
   el.style.display = 'block';
   box.querySelector('.tch').innerHTML = '<span>' + step[0] + '</span><span>' + (i + 1) + ' of ' + TOUR.length + '</span>'; box.querySelector('.tbar i').style.width = (i + 1) / TOUR.length * 100 + '%';
   box.querySelector('.ttxt').innerHTML = step[3]; box.querySelector('.tnext').textContent = i === TOUR.length - 1 ? 'Done' : 'Next'; box.querySelector('.tback').style.visibility = i ? '' : 'hidden'; box.querySelector('.tskip').style.display = i === TOUR.length - 1 ? 'none' : '';
+  var q0 = box.querySelector('.tquick'); q0.style.display = i === 0 ? '' : 'none'; if (i === 0) { box.querySelector('.tch').innerHTML = '<span>Welcome</span><span></span>'; box.querySelector('.tbar i').style.width = '0'; box.querySelector('.tnext').textContent = 'Full tour'; box.querySelector('.tback').style.display = 'none'; } else box.querySelector('.tback').style.display = '';
   var W0 = innerWidth, H0 = innerHeight, bw = Math.min(H0 < 480 ? 300 : 330, W0 - 24); box.style.width = bw + 'px'; var bh = box.offsetHeight;
   if (!r) { ring.style.display = 'none'; box.style.left = (W0 - bw) / 2 + 'px'; box.style.top = Math.max(12, (H0 - bh) * 0.42) + 'px'; return; }
   var x0 = Math.max(2, r.left - 4), y0 = Math.max(2, r.top - 4), x1 = Math.min(W0 - 2, r.right + 4), y1 = Math.min(H0 - 2, r.bottom + 4), bx, by;
@@ -4955,14 +5098,16 @@ function tourPlace(i, back) {
   else if (x0 >= bw + 20) { bx = x0 - bw - 12; by = (y0 + y1) / 2 - bh / 2; }
   else if (y1 - y0 < H0 * 0.45) { bx = x1 - bw; by = H0 - y1 >= y0 ? H0 - bh - 8 : 8; }   // a low, wide thing on a short screen: keep to the far edge
   else { bx = x1 - bw - 14; by = H0 < 480 ? H0 - bh - 8 : y1 - bh - 14; }
+  // on a screen with room, these steps keep clear of the thing they describe
+  if (H0 >= 600 && W0 >= 900) { if (step[1] === 'dna' || step[1] === 'build' || step[1] === 'story') { bx = W0 - bw - 24; by = H0 - bh - 16; } else if (step[1] === 'cv') { bx = 14; by = H0 - bh - 14; } else if (step[1] === 'part') { bx = r.right - bw - 14; by = H0 - bh - 14; } }
   box.style.left = Math.max(12, Math.min(W0 - bw - 12, bx)) + 'px'; box.style.top = Math.max(12, Math.min(H0 - bh - 12, by)) + 'px';
 }
 function tourWire() { if (tourWire.done) return; tourWire.done = true; var el = document.getElementById('tour');
-  el.querySelector('.tnext').onclick = function () { tourShow(tourI + 1); }; el.querySelector('.tback').onclick = function () { tourShow(tourI - 1, true); }; el.querySelector('.tskip').onclick = tourEnd;
-  document.getElementById('tourBtn').onclick = function () { var f = document.querySelector('footer'); if (f.classList.contains('open')) document.getElementById('moreBtn').onclick(); tourScr = null; tourShow(0); };
+  el.querySelector('.tnext').onclick = function () { if (tourI === 0) TOUR = TOUR_ALL; tourShow(tourI + 1); }; el.querySelector('.tquick').onclick = function () { TOUR = TOUR_QUICK; tourShow(1); }; el.querySelector('.tback').onclick = function () { tourShow(tourI - 1, true); }; el.querySelector('.tskip').onclick = tourEnd;
+  document.getElementById('tourBtn').onclick = function () { var f = document.querySelector('footer'); if (f.classList.contains('open')) document.getElementById('moreBtn').onclick(); tourScr = null; TOUR = TOUR_ALL; tourShow(0); };
   window.addEventListener('resize', function () { if (tourI >= 0 && el.style.display !== 'none') tourPlace(tourI); }); }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tourWire); else setTimeout(tourWire, 0);
-function tourMaybe() { var seen = false; try { seen = !!localStorage.getItem('pp-tour3'); } catch (e) {} if (!seen) setTimeout(function () { if (tourI < 0) tourShow(0); }, 2500); }
+function tourMaybe() { var seen = false; try { seen = !!localStorage.getItem('pp-tour3'); } catch (e) {} if (!seen) (function go() { setTimeout(function () { if (QS) return go(); if (tourI < 0) tourShow(0); }, 2500); })(); }
 // the colony panel is redrawn several times a second while it follows a colony, so a tap could land on a button that was
 // replaced mid-tap and be lost (iPhone Safari drops such taps); one listener on the panel presses Close and the arrows as soon as they are touched
 (function () { var box = document.getElementById('cell');   // acts on press: the button under the finger exists then, even if the panel is redrawn before the finger lifts
@@ -4974,10 +5119,11 @@ function tourMaybe() { var seen = false; try { seen = !!localStorage.getItem('pp
     if (b.id === 'cellClose') closeCell(); else stepCell(b.id === 'cellPrev' ? -1 : 1); });
   var eatClick = 0;   // the same tap's click would otherwise land on the pond under a closed panel and open another colony
   document.addEventListener('click', function (ev) { if (Date.now() < eatClick) { eatClick = 0; ev.stopPropagation(); ev.preventDefault(); } }, true); })();
+
 // ---------- Share a colony: an image card drawn on this device (nothing is uploaded) ----------
 function shareCard(d, m, main) {
   var nm = d.sp ? d.sp.name : 'Strain #' + d.gid, tag = d.sp ? d.sp.desc.charAt(0).toUpperCase() + d.sp.desc.slice(1) : (main.join(' · ') || 'A colony in the pond');
-  var when = clockParts(m.t).main.split(' · ').slice(0, 2).join(', '), where = WATCH ? 'the live Primordial Pond' : 'my Primordial Pond';
+  var when = clockParts(m.t).main.split(' · ').slice(0, 2).join(', '), where = WATCH ? 'the live Primordial Pond' : CLASSROOM ? 'the Primordial Pond classroom pond' : 'my Primordial Pond';
   var pic = howCv && howCv.lastChild, fmt = '45', box = document.getElementById('shareBox');
   var caption = 'Found ' + nm + ' in ' + where + ', ' + when + '. ' + tag + '. Seed ' + curSeed + ' if you want to watch it evolve yourself. primordialpond.com #evolution #biology #science #primordialpond';
   function wrap(g, txt, x, y, w, lh, max) { var words = txt.split(' '), line = '', n = 0; for (var i = 0; i < words.length; i++) { var t = line ? line + ' ' + words[i] : words[i]; if (g.measureText(t).width > w && line) { g.fillText(line, x, y); y += lh; line = words[i]; if (++n >= max - 1) { line = words.slice(i).join(' '); if (g.measureText(line).width > w) { while (g.measureText(line + '…').width > w && line.length > 4) line = line.slice(0, -1); line += '…'; } break; } } else line = t; } g.fillText(line, x, y); return y + lh; }
@@ -4998,7 +5144,7 @@ function shareCard(d, m, main) {
     var seed = d.gid || 7; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
     for (var i = 0; i < 60; i++) { g.globalAlpha = 0.06 + rnd() * 0.14; g.fillStyle = '#7fe0c8'; g.beginPath(); g.arc(rnd() * W2, rnd() * H2, 4 + rnd() * 14, 0, 7); g.fill(); } g.globalAlpha = 1;
     var F0 = 'system-ui, -apple-system, Segoe UI, sans-serif', X = 80, CW = W2 - 160, y = tall ? 200 : 96;
-    g.fillStyle = '#7fe0c8'; g.font = '600 28px ' + F0; g.fillText('PRIMORDIAL POND · ' + (WATCH ? 'THE LIVE POND' : 'MY POND'), X, y);
+    g.fillStyle = '#7fe0c8'; g.font = '600 28px ' + F0; g.fillText('PRIMORDIAL POND · ' + (WATCH ? 'THE LIVE POND' : CLASSROOM ? 'CLASSROOM POND' : 'MY POND'), X, y);
     // the colony itself, drawn large
     var ic = document.createElement('canvas'), keep = dpr; dpr = 6; try { drawColony(ic, d.F, d.hue, modeCol(d.hue, d.F, d.sp && d.sp.name)); } catch (e) {} dpr = keep;
     var isz = tall ? 300 : 200, ix = W2 - X - isz, iy = y + 24;
@@ -5051,7 +5197,7 @@ function shareCard(d, m, main) {
   }
   show();
 }
-function closeCell() { follow = null; inspReq++; document.getElementById('cell').style.display = 'none'; }
+function closeCell() { follow = null; inspReq++; document.getElementById('cell').style.display = 'none'; drawNowLine(); }
 function onInspect(m) {
   var box = document.getElementById('cell');
   if (m.req !== inspReq) return;                       // an older answer, or the panel was closed
@@ -5073,13 +5219,14 @@ function onInspect(m) {
   if (d.F[E.FI.T_DOM] > 0.2) main.push('eats dissolved organics'); if (d.F[E.FI.DIGEST] > 0.2) main.push('feeds on dead organisms'); if (d.F[E.FI.PRED] > 0.15) main.push('hunts other cells');
   var age = (m.t - d.born) / 3600;
   var h = '<div class="cellbar"><button id="cellPrev" title="Previous colony (←)">◀</button><button id="cellNext" title="Next colony (→)">▶</button><span class="grow">or ← → keys</span><button class="close" id="cellClose">Close</button></div><h3><span class="sw" style="background:' + (lifeMode === 'species' && d.sp && spSlot[d.sp.name] !== undefined && spTop.indexOf(d.sp.name) >= 0 ? PAL().c[spSlot[d.sp.name]] : lifeMode === 'species' && d.sp ? SP_OTHER : col) + '"></span>' + (d.sp ? '<i>' + esc(d.sp.name) + '</i> <small style="font-weight:400;color:#8fb0b3">strain #' + d.gid + '</small>' : 'Strain #' + d.gid) + '</h3>' + (d.sp ? '<div class="spd">' + esc(d.sp.desc.charAt(0).toUpperCase() + d.sp.desc.slice(1)) + '</div>' : '');
+  var nmN = d.sp ? PLAIN.nameNote(d.sp.name, d.sp.desc) : '';
   // A cleaner panel (sandbox): the picture, the DNA strip and three key facts first; everything else one tap away
   if (!d.sp) h += '<div class="spd">' + esc(main.join(' · ') || 'barely getting by') + '</div>';
   if (d.dormant) h += '<div class="dormNote"><b>Dormant</b> for ' + (d.dormant.days < 2 ? Math.round(d.dormant.days * 24) + ' hours' : Math.round(d.dormant.days) + ' days') + '. It has shut down to wait for better conditions: it does not eat, grow, move or divide. Most dormant cells are lost within about a pond year (36 days), and this one cannot last beyond ' + Math.round(d.dormant.max) + ' days.</div>';
   h += '<div id="howSlot"></div>';
   h += '<canvas id="dna" title="Look closer at this DNA in the cell view" style="cursor:pointer"></canvas><div class="note dnaCap">DNA · ' + d.genes.length + ' genes · ' + d.genomeLength.toLocaleString() + ' letters <span style="color:var(--acc)">· tap to read its genes</span></div>';
   h += '<div class="facts">' + fact('Size', (d.B / 0.005).toFixed(1) + '× newborn') + fact('Age', age < 48 ? age.toFixed(1) + ' h' : (age / 24).toFixed(1) + ' days') + fact('Where', d.att === 2 ? 'in the mud' : d.att ? 'on the floor' : d.dormant ? 'in the water' : 'drifting / swimming') + (d.dormant ? fact('State', 'Dormant') : '') + '</div>';
-  h += '<div class="cbtns"><button id="camBtn"' + (SHOW_FOLLOW_CAM ? '' : ' hidden') + '>' + (camOn ? 'Hide' : 'Show') + ' follow cam</button><button id="kinBtn">' + (kinOn ? 'Hide' : 'Show') + ' relatives</button><button id="cvBtn">Cell view</button><button id="shBtn" title="Make a picture of this colony to share">Share</button></div>';
+  h += '<div class="cbtns"><button id="camBtn"' + (SHOW_FOLLOW_CAM ? '' : ' hidden') + '>' + (camOn ? 'Hide' : 'Show') + ' follow cam</button><button id="kinBtn">' + (kinOn ? 'Hide' : 'Show') + ' relatives</button><button id="cvBtn">Cell view</button><button id="shBtn" title="Make a picture of this colony to share">Share</button>' + (typeof orgReport === 'function' ? '<button id="rpBtn" title="Make a PDF report about this organism">Report</button>' : '') + '</div>';
   var bars = ''; d.F.forEach(function (v, i) { if (v > 0.03) bars += '<div class="bar" title="' + esc(FN[i].desc) + '"><span class="lab">' + esc(FN[i].name) + '</span><span class="trk"><i style="width:' + Math.min(100, v / 1.5 * 100) + '%"></i></span></div>'; });
   var CAN = { 'photosynthesis': 'makes food from sunlight (photosynthesis)', 'light pump': 'catches light with a pigment to power a pump', 'eats vent hydrogen': 'makes food from vent hydrogen', 'makes methane': 'makes methane for energy', 'eats dissolved organics': 'takes in dissolved organic food', 'feeds on dead organisms': 'feeds on dead cells', 'hunts other cells': 'hunts and swallows other cells' };
   var canTxt = main.map(function (k) { return CAN[k] || k; });
@@ -5087,11 +5234,11 @@ function onInspect(m) {
   var HP = howPlan(d), BUILD = { 'NH₃': 'ammonia (for nitrogen)', 'phosphate': 'phosphate (for DNA and energy carriers)', 'N₂': 'nitrogen gas from the air (for nitrogen)' };
   var inFood = HP.ins.filter(function (k) { return !BUILD[k]; }), inBuild = HP.ins.filter(function (k) { return BUILD[k]; }).map(function (k) { return BUILD[k]; });
   var takesTxt = (inFood.length ? 'For food and energy: ' + esc(andList(inFood)) + '.' : '') + (inBuild.length ? (inFood.length ? ' ' : '') + 'To build its body: ' + esc(andList(inBuild)) + '.' : '');
-  h += sec('life', 'How it lives', (canTxt.length ? it('What it can do', cap(andList(canTxt)) + '.') : it('What it can do', 'Not much: it is barely getting by.')) + (takesTxt ? it('What it takes in', takesTxt + ' <span class="dimn">(the arrows going in, in the picture above)</span>') : '') + (d.role ? it('What it\u2019s actually been doing', cap(esc(d.role).replace(', makes ', ' and makes ').replace(', gives off ', ' and gives off ')) + ' <span class="dimn">(counted by the simulation as it lives)</span>.') : '') + (d.topt !== undefined ? it('Comfortable at', 'About ' + d.topt.toFixed(0) + ' °C, set by how its proteins are built.') : '') + (function (b) { if (!b) return ''; var L = b.len * 1000, Ls = L >= 10 ? (L / 10).toFixed(1) + ' cm' : L >= 1 ? L.toFixed(1) + ' mm' : (L * 1000).toFixed(0) + ' µm';
+  h += sec('life', 'How it lives', (canTxt.length ? it('What it can do', cap(andList(canTxt)) + '.') : it('What it can do', 'Not much: it is barely getting by.')) + (takesTxt ? it('What it takes in', takesTxt + ' <span class="dimn">(the arrows going in, in the picture above)</span>') : '') + (d.role ? it('What it\u2019s actually been doing', cap(esc(d.role).replace(', makes ', ' and makes ').replace(', gives off ', ' and gives off ')) + ' <span class="dimn">(counted by the simulation as it lives)</span>.' + (nmN ? ' ' + esc(nmN) : '')) : '') + (d.topt !== undefined ? it('Comfortable at', 'About ' + d.topt.toFixed(0) + ' °C, set by how its proteins are built.') : '') + (function (b) { if (!b) return ''; var L = b.len * 1000, Ls = L >= 10 ? (L / 10).toFixed(1) + ' cm' : L >= 1 ? L.toFixed(1) + ' mm' : (L * 1000).toFixed(0) + ' µm';
     var kind = !b.D ? 'a single cell' : !b.multi ? 'a small clump of ' + b.cells + ' cells' : b.upright ? 'an upright frond of about ' + b.cells.toLocaleString() + ' cells' : 'a body of about ' + b.cells.toLocaleString() + ' cells' + (b.elong > 0.3 ? ', long and thin' : '');
     return it('Body', cap(kind) + ', about ' + Ls + ' long.') + (b.multi ? it('Body plan', Math.round(b.sf * 100) + '% of its cells are on the surface, where they catch light and food. A body lives about ' + (b.life / 86400).toFixed(1) + ' days.') : ''); })(d.body) + (d.symbiont ? it('A partner inside', 'It carries a captured partner cell (strain #' + d.symbiont.gid + ') living inside it' + (d.symbiont.abilities.length ? ', which adds: ' + esc(d.symbiont.abilities.join(', ').toLowerCase()) : '') + '.') : ''));
   h += sec('abil', 'What its proteins can do', bars);
-  if (d.rec !== undefined) h += sec('virus', 'Virus defences', d.rec ? it('How viruses get in', 'A virus has to latch onto one of its pumps. Its pump has the shape \u201c' + d.rec + '\u201d, so only viruses that fit that shape can infect it.') + (d.immune ? it('Virus memory', 'It remembers ' + d.immune + ' virus' + (d.immune > 1 ? 'es' : '') + ' it has met before and cuts them up if they come back (like CRISPR in real bacteria).') : '') + it('Danger right now', d.viruses && d.viruses.length ? d.viruses.length + ' virus strain' + (d.viruses.length > 1 ? 's' : '') + ' near it fit' + (d.viruses.length > 1 ? '' : 's') + ' its pump.' : 'No virus near it fits its pump.') + (d.sleeping ? it('Sleeping virus', 'It carries a virus\u2019s DNA lying dormant in its own. It came in through the ' + esc(d.sleeping) + ' and can wake if the cell is stressed.') : '') : it('Viruses can\u2019t get in', 'It has no pump they can latch onto.'));
+  if (d.rec !== undefined) h += sec('virus', 'Virus defenses', d.rec ? it('How viruses get in', 'A virus has to latch onto one of its pumps. Its pump has the shape \u201c' + d.rec + '\u201d, so only viruses that fit that shape can infect it.') + (d.immune ? it('Virus memory', 'It remembers ' + d.immune + ' virus' + (d.immune > 1 ? 'es' : '') + ' it has met before and cuts them up if they come back (like CRISPR in real bacteria).') : '') + it('Danger right now', d.viruses && d.viruses.length ? d.viruses.length + ' virus strain' + (d.viruses.length > 1 ? 's' : '') + ' near it fit' + (d.viruses.length > 1 ? '' : 's') + ' its pump.' : 'No virus near it fits its pump.') + (d.sleeping ? it('Sleeping virus', 'It carries a virus\u2019s DNA lying dormant in its own. It came in through the ' + esc(d.sleeping) + ' and can wake if the cell is stressed.') : '') : it('Viruses can\u2019t get in', 'It has no pump they can latch onto.'));
   h += sec('fam', 'Family', it('Changes since the first cell', d.lineageDepth.toLocaleString() + ' mutations in its DNA since the very first ancestor.') + it('Generation', d.gen.toLocaleString() + ' cell divisions back to the start of the pond.') + it('Same DNA', d.relatives > 1 ? d.relatives.toLocaleString() + ' colonies share exactly this DNA.' : 'No other colony has exactly this DNA.') + '<div style="margin-top:2px"><button id="ancBtn">How did it evolve?</button></div>');
   h += sec('food', 'Stored food & energy', it('Stored sugar', (d.D * 1000).toFixed(0) + ' µmol: food it can ferment when energy runs low.') + it('Energy reserve', d.E.toFixed(1) + ' J: ready energy for pumping, building and moving.'));
   var gl = '<div class="genes">';
@@ -5106,7 +5253,7 @@ function onInspect(m) {
     if (g.ctl && g.ctl.length) nm += ' <small style="color:#ffd38a">· controlled by ' + g.ctl.map(function (c) { return SWN[c.sw]; }).join(', ') + '</small>';
     gl += '<div><span>' + nm + '</span><span>' + g.len + ' amino acids · ' + Math.round(g.strength * 100) + '% on</span></div>'; });
   h += sec('genes', 'Genes (' + d.genes.length + ')', '<div style="margin-bottom:6px"><button class="gvBtn">Open the DNA view</button></div>' + gl + '</div><div class="note">DNA map above: each column is a stretch of letters (A green, C blue, G amber, T red); bright bands are genes.</div>');
-  box.innerHTML = h; box.style.display = 'block'; fmTips(box);
+  box.innerHTML = h; box.style.display = 'block'; document.getElementById('nowLine').style.display = 'none'; fmTips(box); glossTips(box);
   howShow(box, d);
   box.querySelectorAll('details').forEach(function (dt) { dt.addEventListener('toggle', function () { CELL_OPEN[dt.dataset.k] = dt.open; }); });
   document.getElementById('cvBtn').onclick = function () { cvOpen(d); };
@@ -5115,6 +5262,7 @@ function onInspect(m) {
   var ab = document.getElementById('ancBtn'); if (ab) ab.onclick = function () { cvOpen(d); cvAncOpen(); ANC.autoplay = true; };
   document.getElementById('camBtn').onclick = function () { camOn = !camOn; this.textContent = (camOn ? 'Hide' : 'Show') + ' follow cam'; };
   document.getElementById('shBtn').onclick = function () { shareCard(d, m, main); };
+  var rpB = document.getElementById('rpBtn'); if (rpB) rpB.onclick = function () { orgReport(d); };
   document.getElementById('kinBtn').onclick = function () { kinOn = !kinOn; kinSet = null; this.textContent = (kinOn ? 'Hide' : 'Show') + ' relatives'; if (kinOn) act().postMessage({ cmd: 'kin', id: d.id }); };
   if (kinOn && (!kinSet || performance.now() - kinAt > 3000)) { kinAt = performance.now(); act().postMessage({ cmd: 'kin', id: d.id }); }
 
@@ -5128,7 +5276,7 @@ function onInspect(m) {
 
 // ---------- Genome view (sandbox) ----------
 var GV = null, GV_CAT = [['Food & energy', '#7fe0c8', /^(E_|ENZ|PIG|FIX|DIGEST|LUX)/], ['Pumps', '#6ea2ee', /^T_/], ['Moving & body', '#eab752', /^(FLAG|ADH|GLUE|ELONG|BODY|WALL|MEMB|PRED|HOST)/],
-  ['Sensing, switches & neurons', '#b98cf0', /^(SENSE|SW_|NEUR|SIG_MAKE)/], ['Defence & DNA care', '#ee6e62', /^(CRISPR|REPAIR|OXPROT|CONJ|COMP|REST)/]];
+  ['Sensing, switches & neurons', '#b98cf0', /^(SENSE|SW_|NEUR|SIG_MAKE)/], ['Defense & DNA care', '#ee6e62', /^(CRISPR|REPAIR|OXPROT|CONJ|COMP|REST)/]];
 function gvCat(g) { var f = g.func !== null && E.FUNCS[g.func] ? E.FUNCS[g.func].id : null; if (!f) return ['No known job', 'rgba(255,255,255,.35)']; for (var i = 0; i < GV_CAT.length; i++) if (GV_CAT[i][2].test(f)) return GV_CAT[i]; return ['Other', '#9fb3b0']; }
 function gvName(g) { return g.enz && g.enz.name ? cap(g.enz.name) : g.func !== null ? E.FUNCS[g.func].name : 'No known job'; }
 function gvOpen(d, gi) {
@@ -5143,7 +5291,7 @@ function gvRender() {
   var box = document.getElementById('gv'), d = GV.d, sel = GV.sel;
   var h = '<div class="in"><div class="top"><h3>' + (d.sp ? '<i>' + esc(d.sp.name) + '</i>' : 'Strain #' + d.gid) + ' · its DNA</h3><button id="gvX">Close</button></div>'
     + '<div class="sub">' + d.genomeLength.toLocaleString() + ' letters · ' + d.genes.length + ' genes</div>'
-    + '<div class="intro">A cell\u2019s DNA is one long string of four letters: A, C, G and T. The coloured blocks are its <b>genes</b>, the stretches the cell reads to build proteins. The grey between them is DNA that isn\u2019t read. Tap a gene to read it.</div>'
+    + '<div class="intro">A cell\u2019s DNA is one long string of four letters: A, C, G and T. The colored blocks are its <b>genes</b>, the stretches the cell reads to build proteins. The gray between them is DNA that isn\u2019t read. Tap a gene to read it.</div>'
     + '<canvas id="gvStrip"></canvas><div class="key">' + GV_CAT.concat([['No known job', 'rgba(255,255,255,.35)']]).map(function (c) { return '<span><i style="background:' + c[1] + '"></i>' + c[0] + '</span>'; }).join('') + '</div><div class="chips">';
   GV.own.forEach(function (x, n) { h += '<button data-n="' + n + '" class="' + (x === sel ? 'on' : '') + '" style="border-left-color:' + gvCat(x.g)[1] + '">' + (n + 1) + '. ' + esc(gvName(x.g)) + (x.spare ? ' <small>· spare copy</small>' : '') + '</button>'; });
   h += '</div>';
@@ -5468,8 +5616,8 @@ function gaHist(g, w, h, t, D) {   // the gene's real history: where each change
   g.font = '10px system-ui'; g.fillStyle = '#9fb7bd'; g.textAlign = 'left'; g.fillText(o ? (o.how === 'dup' ? 'gene copied ' : 'gene appears ') + clockParts(t0).main.replace(/ · \d\d:\d\d$/, '') : full ? 'pond starts' : clockParts(t0).main.replace(/ · \d\d:\d\d$/, ''), lx0 - 4, yL + 20);
   g.textAlign = 'right'; g.fillText(clockParts(t1).main.replace(/ · \d\d:\d\d$/, ''), lx1 + 4, yL + 20); g.textAlign = 'center';
   if (cur < 0) gaLabel(g, 'changes over time', w / 2, yL - 14, '#9fb7bd', 10);
-  // colour key
-  var keys = [['A', 'oily'], ['K', '+ charged'], ['D', '− charged'], ['S', 'water-loving']], kx = w / 2 - 165, yK2 = yL + 20;   // the colour key sits between the timeline's end dates
+  // color key
+  var keys = [['A', 'oily'], ['K', '+ charged'], ['D', '− charged'], ['S', 'water-loving']], kx = w / 2 - 165, yK2 = yL + 20;   // the color key sits between the timeline's end dates
   keys.forEach(function (kk, q) { var x = kx + q * 88, yK = yK2; g.fillStyle = aaCol(kk[0]); g.beginPath(); g.arc(x, yK - 4, 5, 0, 6.283); g.fill(); g.font = '10px system-ui'; g.fillStyle = '#9fb7bd'; g.textAlign = 'left'; g.fillText(kk[1], x + 9, yK); }); g.textAlign = 'center';
   if (k < 0) { gaLabel(g, o ? (o.how === 'dup' ? 'Born as a spare copy of another gene' : 'First appeared') + ' · ' + clockParts(o.t).main : full ? 'Here since the pond began: the first cells already had it' : 'Older than the ' + H.events.length + ' most recent changes traced here', w / 2, yT, '#ffd27a', 14);
     gaLabel(g, ev.length ? 'Next: each change it went through, oldest first' : 'No changes inside this gene since then', w / 2, (yB + yA) / 2, '#cfe8f0', 13);
@@ -5507,7 +5655,7 @@ function gaHist(g, w, h, t, D) {   // the gene's real history: where each change
       : 'A letter changed (' + e.was + ' → ' + e.codon + '), so amino acid ' + (ci + 1) + ' went from <b>' + AANAME[e.wasAa] + '</b> to <b>' + AANAME[e.aa] + '</b>' + (kind0 === kind1 ? ', a similar ' + kind0 + ' one, so the change is mild.' : ': from ' + kind0 + ' to ' + kind1 + ', which can change how that part of the protein behaves.'))
     : e.where === 'before' ? (upWhere(e.up) ? 'A slip in the gene\u2019s <b>' + upWhere(e.up) + '</b>, just before it (boxed). The protein stays the same, but these switch letters set <b>how strongly</b> the gene is read' : 'A slip in the letters just before the gene (boxed), outside its switch. The protein stays the same, and so does <b>how strongly</b> the gene is read') + (e.up && e.up.sb != null && e.up.sa != null ? (Math.abs(e.up.sa - e.up.sb) < 0.02 ? ', and here it stayed about the same (' + Math.round(e.up.sb * 100) + '% on).' : ': it went from ' + Math.round(e.up.sb * 100) + '% to ' + Math.round(e.up.sa * 100) + '% on, so the cell now makes ' + (e.up.sa > e.up.sb ? 'more' : 'less') + ' of this protein.') : '.')
     : e.kind === 'insert' || e.kind === 'delete' ? (e.n || 1) + ' letter' + ((e.n || 1) > 1 ? 's were' : ' was') + (e.kind === 'insert' ? ' <b>added</b> inside the gene (boxed in gold). Every letter after it moved over' : ' <b>lost</b> inside the gene (boxed in red). Every letter after it moved back') + ((e.n || 1) % 3 === 0 ? ' by a whole codon, so ' + (e.kind === 'insert' ? 'one amino acid was added' : 'one amino acid was lost') + ' and the rest read the same.' : ', so from there on the gene is read in <b>different groups of three</b>. The amino acids after that point changed (circled), a <b>frameshift</b>.')
-    : 'Part of the gene was <b>replaced by a piece of DNA from another cell</b> (purple). Cells can trade stretches of DNA with neighbours, or pick up loose DNA left by dead cells; the new piece takes the place of their own letters. The amino acids that changed are circled.';
+    : 'Part of the gene was <b>replaced by a piece of DNA from another cell</b> (purple). Cells can trade stretches of DNA with neighbors, or pick up loose DNA left by dead cells; the new piece takes the place of their own letters. The amino acids that changed are circled.';
   return '<b>' + when + ':</b> ' + txt + multi;
 }
 
@@ -5646,7 +5794,7 @@ function setSaveStatus(kind, msg) {
   document.getElementById('saveTxt').textContent = msg || ('Saved ' + ago(lastSaveAt) + (lastSaveWhere === 'saves folder' ? ' to ' + folderLabel() : ' in this browser only'));
 }
 var LIVE_POND = 'pond8', LIVE_LABEL = 'Pond 8';   // the world published from the PC for watchers
-var WATCH = /[?&]watch\b/.test(location.search), LIVE = null, VIEW_ONLY = WATCH || /[?&]load=/.test(location.search); // watching a published save: never write over this browser's own saves
+var WATCH = /[?&]watch\b/.test(location.search), LIVE = null, CLASSROOM = /[?&]classroom\b/.test(location.search), VIEW_ONLY = WATCH || CLASSROOM || /[?&]load=/.test(location.search); // watching a published save: never write over this browser's own saves
 function saveNow() { if (!worldOn || saving || VIEW_ONLY) return; saving = true; document.getElementById('saveTxt').textContent = 'Saving…'; worker.postMessage({ cmd: 'save' }); }
 document.getElementById('saveNow').onclick = saveNow;
 // a backup file the visitor keeps themselves (the safe way for browsers that cannot save to a folder)
@@ -5682,7 +5830,7 @@ async function persistMoment(m) {
   try { await idb.set('clip:' + meta.file, bytes); } catch (e) {}
   moments.push(meta); await idb.set(momKey(), moments.filter(function (x) { return !x.live; }));
   if (md) { await adoptWhys(md); try { await writeFile(md, 'moments.json', new TextEncoder().encode(JSON.stringify(mine(), null, 1)).buffer); } catch (e) {} }
-  renderMoments(); toast('Moment captured: ' + meta.title);
+  renderMoments(); toast('Moment captured: ' + pmsg(meta.title));
 }
 async function adoptWhys(md) {   // explanations added to moments.json on the PC (e.g. filled in later for older moments) are kept, never written over
   try { var f = await (await md.getFileHandle('moments.json')).getFile(), arr = JSON.parse(await f.text()), w = {}, n = 0;
@@ -5734,6 +5882,10 @@ function mergeLive() {
 }
 function mine() { var out = []; moments.forEach(function (m) { if (m.seed !== curSeed) return; var i = out.findIndex(function (x) { return sameMoment(x, m); });
   if (i < 0) out.push(m); else if (out[i].live && !out[i].clip && (!m.live || m.clip)) out[i] = m; }); return out; }   // one entry per event, the playable copy if there is one
+// what was happening, in a sentence or two; the pond's own figures are one tap away
+function whyHTML(w, title) { var p = PLAIN.why(w), fm = PLAIN.formula(title || ''); w = PLAIN.us(PLAIN.sci(w)); if (!p) return esc(w);
+  return '<span>' + esc(p) + '</span> <button class="lnk nums" type="button">Show the numbers ▾</button><span class="numt" hidden>' + (fm ? 'The reaction: ' + esc(fm) + '. ' : '') + esc(w) + '</span>'; }
+document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('.nums'); if (!b) return; ev.stopPropagation(); var t = b.nextElementSibling; t.hidden = !t.hidden; b.textContent = t.hidden ? 'Show the numbers ▾' : 'Hide the numbers ▴'; }, true);
 function momentWhy(m) {   // stored with the moment; older moments look it up in the event log
   if (m.why) return m.why; var L = (replaying ? liveEvents : events) || [];
   for (var i = L.length - 1; i >= 0; i--) if (Math.abs(L[i].t - m.tEvent) < 1 && L[i].msg === m.title) return L[i].why || null; return null;
@@ -5744,13 +5896,14 @@ function renderMoments() {
   var hmb = document.getElementById('hMoms'); if (hmb) hmb.textContent = 'All moments (' + own.length + ') →';
   var box = document.getElementById('momList');
   box.innerHTML = list.length ? '' : '<div class="note" style="margin-top:12px">' + (VIEW_ONLY ? 'No moments caught on this device yet. Moments are recorded by the computer running the pond; while you watch here, new ones are caught as they happen.' : 'No moments in this world yet. They appear here as they happen.') + '</div>';
+  if (list.some(function (m) { return m.live && !m.clip; }) && list.some(function (m) { return !m.live || m.clip; })) box.innerHTML = '<div class="note" style="margin:8px 0">The newest moments can be replayed: press <b>Play</b>. Older ones are kept as a record.</div>';
   list.slice().reverse().forEach(function (m) {
     var d = document.createElement('div'); d.className = 'mom';
     d.innerHTML = '<span class="kind ' + (m.kind === 'event' || m.kind === 'earth' ? m.kind : '') + '"></span><div></div><button>Play</button>';
-    var playable = !m.live || m.clip; if (!playable) { d.children[2].textContent = 'On PC'; d.children[2].disabled = true; d.children[2].title = 'Only the newest few moments can be replayed here'; d.children[2].style.opacity = .5; }
-    d.children[1].textContent = m.title; var sm = document.createElement('small'); sm.textContent = clockParts(m.tEvent).main; d.children[1].appendChild(sm);
-    var wy = momentWhy(m); if (wy) { var wb = document.createElement('button'); wb.className = 'whyBtn'; wb.textContent = 'What was happening ▾'; var wt = document.createElement('div'); wt.className = 'why'; wt.textContent = wy;
-      wb.onclick = function () { var o = wt.classList.toggle('open'); wb.textContent = 'What was happening ' + (o ? '▴' : '▾'); }; d.children[1].appendChild(wb); d.children[1].appendChild(wt); }
+    var playable = !m.live || m.clip; var pb = d.children[2]; if (!playable) pb.style.display = 'none';
+    d.children[1].textContent = pmsg(m.title); var sm = document.createElement('small'); sm.textContent = clockParts(m.tEvent).main; d.children[1].appendChild(sm);
+    var wy = momentWhy(m); if (wy) { var wb = document.createElement('button'); wb.className = 'whyBtn'; wb.textContent = 'What was happening ▾'; var wt = document.createElement('div'); wt.className = 'why'; wt.innerHTML = whyHTML(wy, m.title);
+      wb.onclick = function () { var o = wt.classList.toggle('open'); wb.textContent = 'What was happening ' + (o ? '▴' : '▾'); if (o) glossTips(wt); }; d.children[1].appendChild(wb); d.children[1].appendChild(wt); }
     d.children[2].onclick = function () { playMoment(m); };
     box.appendChild(d);
   });
@@ -5765,7 +5918,7 @@ function nowEra() { var Y = E.YEAR, tk = [];
   (liveEvents || []).forEach(function (e) { if (/take over/.test(e.msg) && !tk.some(function (x) { return Math.abs(x.t - e.t) < 3600; })) tk.push({ t: e.t, title: e.msg }); });
   if (!tk.length) return null; tk.sort(function (a, b) { return a.t - b.t; });
   var g = [tk[tk.length - 1]]; for (var i = tk.length - 2; i >= 0; i--) { if ((g[0].t - tk[i].t) / Y < 0.5) g.unshift(tk[i]); else break; }
-  var nm = []; g.forEach(function (x) { var k = eraNameOf(x.title); if (nm.indexOf(k) < 0) nm.push(k); }); return { name: 'The age of ' + nm.join(' and '), since: Math.floor(g[0].t / Y) + 1 }; }
+  var nm = []; g.forEach(function (x) { var k = eraNameOf(x.title); if (nm.indexOf(k) < 0) nm.push(k); }); return { name: PLAIN.era('The age of ' + nm.join(' and '), g.map(function (x) { return x.title; })), since: Math.floor(g[0].t / Y) + 1 }; }
 // When every colony has died: the Now line and a notice on the pond say so plainly, with the date, and point to what happened.
 // (the event log keeps only the latest few hundred events, so the saved moments, which are kept for good, are checked too)
 function extEvent() { var x = null; (liveEvents || events || []).forEach(function (e) { if (/^Life has gone extinct/.test(e.msg || '')) x = e; });
@@ -5789,7 +5942,7 @@ function drawDeadNote() {
   document.getElementById('deadX').onclick = function () { deadHidden = true; el.style.display = 'none'; };
 }
 setInterval(drawDeadNote, 3000);
-function drawNowLine() { var el = document.getElementById('nowLine'); if (!el || !F) return; var e = nowEra();
+function drawNowLine() { var el = document.getElementById('nowLine'); if (!el || !F) return; if (document.getElementById('cell').style.display === 'block') { el.style.display = 'none'; return; } var e = nowEra();
   if (pondDead() && !replaying && !CV.on) { var w = deadWhen(); el.className = 'dead'; el.innerHTML = '<b>Now:</b> life has died out' + (w ? ' · since ' + esc(w) : '') + ' <span>›</span>'; el.style.display = 'block'; return; }
   el.className = '';
   if (!e || replaying || CV.on) { el.style.display = 'none'; return; }
@@ -5824,7 +5977,7 @@ function postmortem(EXT, CR, D, MS, fy, dd) {
   var h = '';
   // 1. the trigger: changes to the world in the run-up
   var trig = ev.filter(function (e) { return e.t >= t0 - 3 * Y && e.t <= tC && /new vent opens|vent at .*(fades|shuts|closes|stops)|planet is cooling|ice age|impact|eruption|asteroid|volcan/i.test(e.msg); });
-  h += '<h4>What changed first</h4>' + (trig.length ? '<ul>' + trig.map(function (e) { return '<li>' + esc(dd(e.t)) + ': ' + esc(e.msg) + '</li>'; }).join('') + '</ul>' : (ev.length && ev[0].t <= t0 - 3 * Y ? '<p class="note">No change to the vents, climate or sky was recorded in the run-up; the decline came from inside the pond.</p>' : '<p class="note">The event log does not reach back far enough to show what changed first.</p>'));
+  h += '<h4>What changed first</h4>' + (trig.length ? '<ul>' + trig.map(function (e) { return '<li>' + esc(dd(e.t)) + ': ' + esc(pmsg(e.msg)) + '</li>'; }).join('') + '</ul>' : (ev.length && ev[0].t <= t0 - 3 * Y ? '<p class="note">No change to the vents, climate or sky was recorded in the run-up; the decline came from inside the pond.</p>' : '<p class="note">The event log does not reach back far enough to show what changed first.</p>'));
   // 2. the chemistry, a year before the crash, at the crash and at the end
   var A = at(tC - Y), B = at(tC), C = at(EXT.t), CH = [['Iron', 0], ['Phosphate', 1], ['Sulfide', 2], ['Ammonia', 3]];
   if (A && A[2] && B && B[2]) {
@@ -5864,7 +6017,7 @@ function renderHistory(D) {
   // eras: each starts when a new way of life passes half of all colonies (takeovers within half a year merge)
   var st = []; MS.filter(function (m) { return m.kind === 'o'; }).forEach(function (m) { var l = st[st.length - 1]; if (l && (m.t - l.t) / Y < 0.5) l.more.push(m); else st.push({ t: m.t, more: [m] }); });
   var nameOf = eraNameOf;
-  var ER = [{ t0: 0, name: 'The first colonies', start: null }].concat(st.map(function (x) { var nm = []; x.more.forEach(function (m) { var k = nameOf(m.title); if (nm.indexOf(k) < 0) nm.push(k); }); return { t0: x.t, name: 'The age of ' + nm.join(' and '), start: x.more }; }));
+  var ER = [{ t0: 0, name: 'The first colonies', start: null }].concat(st.map(function (x) { var nm = []; x.more.forEach(function (m) { var k = nameOf(m.title); if (nm.indexOf(k) < 0) nm.push(k); }); return { t0: x.t, name: PLAIN.era('The age of ' + nm.join(' and '), x.more.map(function (m) { return m.title; })), start: x.more, also: x.more.map(function (m) { return pmsg(m.title); }) }; }));
   ER.forEach(function (e, i) { e.i = i; e.t1 = i + 1 < ER.length ? ER[i + 1].t0 : END; e.c = 'hsl(' + HIST_HUES[i % 16] + ' 50% 42%)';
     e.mom = MS.filter(function (m) { return m.t >= e.t0 && m.t < e.t1; });
     // the era's main species: big, and living mostly inside this era (not just passing through)
@@ -5873,25 +6026,24 @@ function renderHistory(D) {
     e.born = FS.filter(function (f) { return f.first >= e.t0 && f.first < e.t1; }); e.gone = FS.filter(function (f) { return f.ext && f.last >= e.t0 && f.last < e.t1; });
     var mid = (e.t0 + e.t1) / 2, calm = e.mom.filter(function (m) { return m.kind !== 'd' && m.m; }), typ = e.mom.filter(function (m) { return /typical day/.test(m.title) && m.m; })[0];
     e.typical = !!typ; e.clip = typ || calm.slice().sort(function (a, b) { return Math.abs(a.t - mid) - Math.abs(b.t - mid); })[0] || null; });
-  var WHY = function (w) { if (!w) return ''; w = w.replace(/^Over the past (day|\d+ hours?) /, '').replace(/^the population/, 'The population'); var p = w.split(/(?<=\.)\s+(?=[A-Z0-9])/), a = p.slice(0, 2).join(' '), b = p.slice(2).join(' ');
-    return '<p class="hw">' + esc(a) + (b ? '<span hidden> ' + esc(b) + '</span> <button class="lnk" data-hx>more ▾</button>' : '') + '</p>'; };
-  var chip = function (f) { return '<button class="chip" data-hf="' + FS.indexOf(f) + '"><i>' + esc(f.sp) + '</i> <small>· ' + f.share + '%</small></button>'; };
+  var WHY = function (w, ti) { return w ? '<div class="hw">' + whyHTML(w, ti) + '</div>' : ''; };
+  var chip = function (f) { return '<button class="chip" data-hf="' + FS.indexOf(f) + '"><i>' + esc(f.sp) + '</i> <small>· peak ' + f.share + '%</small></button>'; };
   // chart
   var W0 = 680, H0 = 140, pad = 26, x = function (t) { return pad + (W0 - pad - 6) * t / END; }, pm = Math.max.apply(null, PS.map(function (p) { return p[1]; }).concat([1])), y = function (p) { return H0 - 18 - (H0 - 30) * p / pm; };
   var svg = '<svg viewBox="0 0 ' + W0 + ' ' + H0 + '">'; ER.forEach(function (e) { svg += '<rect data-he="' + e.i + '" x="' + x(e.t0) + '" y="4" width="' + Math.max(1, x(e.t1) - x(e.t0)) + '" height="' + (H0 - 22) + '" fill="' + e.c + '" opacity="' + (e.i % 2 ? 0.24 : 0.14) + '" style="cursor:pointer"><title>' + esc(e.name) + '</title></rect>'; });
   svg += '<polyline fill="none" stroke="#e3f1ef" stroke-width="1.5" points="' + PS.map(function (p) { return x(p[0]).toFixed(1) + ',' + y(p[1]).toFixed(1); }).join(' ') + '"/>';
   var stepY = END / Y > 150 ? 50 : 20; for (var k = 0; k <= END / Y; k += stepY) svg += '<text x="' + x(k * Y) + '" y="' + (H0 - 3) + '" font-size="11" fill="#8fb0b3" text-anchor="middle">' + (k ? 'yr ' + k : 'start') + '</text>';
   svg += '<text x="' + (pad - 4) + '" y="' + (y(pm) + 4) + '" font-size="10" fill="#8fb0b3" text-anchor="end">' + (pm >= 1000 ? (pm / 1000).toFixed(1) + 'k' : pm) + '</text></svg>';
-  var h = '<button class="hb" id="hMoms" style="float:right;margin:2px 8px 0 0">All moments (' + mine().length + ') →</button><h1>How life in this pond changed over ' + Math.floor(END / Y) + ' years</h1><div class="hk">' + [[ER.length, 'eras'], [FS.length, 'species'], [FS.filter(function (f) { return f.ext; }).length, 'extinct'], [MS.filter(function (m) { return m.kind === 'd'; }).length, 'die-offs']].map(function (a) { return '<div><b>' + a[0] + '</b><span>' + a[1] + '</span></div>'; }).join('') + '</div>';
+  var h = '<button class="hb" id="hMoms" style="float:right;margin:2px 8px 0 0">All moments (' + mine().length + ') →</button><h1>How life in this pond changed over ' + Math.floor(END / Y) + ' years</h1><div class="hk">' + [[ER.length, 'eras'], [FS.length, 'species *'], [FS.filter(function (f) { return f.ext; }).length, 'died out'], [MS.filter(function (m) { return m.kind === 'd'; }).length, 'die-offs']].map(function (a) { return '<div><b>' + a[0] + '</b><span>' + a[1] + '</span></div>'; }).join('') + '</div>';
   h += '<div class="htabs"><button class="hb on" data-ht="eras">Eras</button><button class="hb" data-ht="tree">Family tree</button><button class="hb" data-ht="lab">Lab data</button></div><div id="hTree" hidden></div><div id="hEras">';
-  h += '<div class="hchart">' + svg + '</div><div class="note" style="margin:2px 2px 0">Colonies over time; shaded bands are eras. Tap a band to jump to it. ' + ((D.daily || []).length < 30 ? 'The chart sharpens as daily records build up.' : '') + '</div>';
+  h += '<div class="hchart">' + svg + '</div><div class="note" style="margin:2px 2px 0">* Species that reached at least 8 colonies. Life forms also lists rarer ones. The chart shows colonies over time; tap a shaded band to jump to that era. ' + ((D.daily || []).length < 30 ? 'The chart sharpens as daily records build up.' : '') + '</div>';
   var EXT = MS.filter(function (m) { return /^Life has gone extinct/.test(m.title); })[0], CR = MS.filter(function (m) { return /^Population crash/.test(m.title) && (!EXT || m.t <= EXT.t); }).pop();
   if (EXT) h += '<div class="era" style="--c:#8a3b3b"><h3>The end of life</h3><div class="yrs">' + esc(dd(EXT.t)) + '</div><div>The last colony died in year ' + fy(EXT.t) + '.' + (CR ? ' The decline was flagged in year ' + fy(CR.t) + ': ' + esc(CR.title.replace(/^Population crash: /, '')) : '') + '</div><p class="note" style="margin-top:6px">Life began once, from the first colonies at the vent, and the pond has no way to start it again: it stays empty. The water, the vents and the weather carry on.</p>'
     + '<button class="hb" id="hPmB" style="margin-top:6px">What happened ▾</button><div id="hPm" hidden>' + postmortem(EXT, CR, D, MS, fy, dd) + '</div></div>';
   h += ER.slice().reverse().map(function (e) { var dn = e.mom.filter(function (m) { return m.kind === 'd'; }).length;
-    return '<div class="era" id="hera' + e.i + '" style="--c:' + e.c + '"><h3>' + esc(e.name) + '</h3><div class="yrs">Years ' + fy(e.t0) + '–' + (e.i === ER.length - 1 ? (EXT ? fy(EXT.t) : 'now') : fy(e.t1)) + ' · ' + e.born.length + ' new species · ' + e.gone.length + ' died out · ' + dn + ' die-off' + (dn === 1 ? '' : 's') + '</div>'
-      + '<div>' + (e.start ? 'Began ' + dd(e.t0).replace('Year', 'in year') + ', when ' + esc(e.name.replace('The age of ', '')) + ' passed half of all colonies.' : 'Life starts at the warm vent; everything later descends from these first colonies.') + (e.top[0] ? ' Led by <i>' + esc(e.top[0].sp) + '</i>, ' + esc(e.top[0].desc) + '.' : '') + '</div>'
-      + '<div class="chips">' + e.top.map(chip).join('') + '</div><div class="row"><button class="hb play" data-hp="' + e.i + '">▶ ' + (e.typical ? 'Watch a typical day' : 'Watch a moment from this era') + '</button><button class="hb" data-hm="' + e.i + '">More detail ▾</button></div><div class="detail" hidden></div></div>'; }).join('');
+    return '<div class="era" id="hera' + e.i + '" style="--c:' + e.c + '"><h3>' + esc(e.name) + '</h3><div class="yrs">' + (e.i === ER.length - 1 ? 'Since year ' + fy(e.t0) + (EXT ? ', until year ' + fy(EXT.t) : '') : fy(e.t0) === fy(e.t1) ? 'Year ' + fy(e.t0) : 'Years ' + fy(e.t0) + '–' + fy(e.t1)) + ' · ' + e.born.length + ' new species · ' + e.gone.length + ' died out · ' + dn + ' die-off' + (dn === 1 ? '' : 's') + '</div>'
+      + '<div>' + (e.start ? 'Began ' + dd(e.t0).replace('Year', 'in year') + ', when ' + esc(e.name.replace('The age of ', '')) + ' passed half of all colonies.' + (e.also && e.also.length > 1 ? ' Other changes took over within half a year: see More detail.' : '') : 'Life starts at the warm vent; everything later descends from these first colonies.') + (e.top[0] ? ' Led by <i>' + esc(e.top[0].sp) + '</i>, ' + esc(e.top[0].desc) + '.' : '') + '</div>'
+      + '<div class="note" style="margin-top:6px">Main species, with each one\u2019s largest ever share of the pond:</div><div class="chips">' + e.top.map(chip).join('') + '</div><div class="row">' + (e.clip && (!e.clip.m.live || e.clip.m.clip) ? '<button class="hb play" data-hp="' + e.i + '">▶ ' + (e.typical ? 'Watch a typical day' : 'Watch a moment from this era') + '</button>' : '<span></span>') + '<button class="hb" data-hm="' + e.i + '">More detail ▾</button></div><div class="detail" hidden></div></div>'; }).join('');
   h += '<button class="hb" id="hAllB" style="margin-top:14px">All species ▾</button><div id="hAll" hidden></div></div>';
 
   // Family tree: one branch per species, placed in time; a child branches off its parent where it first appeared
@@ -5913,11 +6065,11 @@ function renderHistory(D) {
       sv += '<g data-hf="' + i + '" style="cursor:pointer"><rect x="' + x0 + '" y="' + (y0 - 8) + '" width="' + Math.max(40, x1 - x0) + '" height="16" fill="transparent"/><line x1="' + x0 + '" y1="' + y0 + '" x2="' + x1 + '" y2="' + y0 + '" stroke="' + col + '" stroke-width="' + w.toFixed(1) + '" stroke-linecap="round"/>';
       var inside = x1 + 4 > W1 - 150, lx = inside ? x0 + 4 : x1 + 4, ly = inside ? y0 - 4 : y0 + 3.5, anc = 'start';   // long-lived lines carry their name just above
       sv += '<text x="' + lx + '" y="' + ly + '" font-size="10" font-style="italic" fill="' + (f.ext ? '#8a9a9d' : '#d8ece8') + '" text-anchor="' + anc + '">' + esc(f.sp) + (f.ext ? ' †' : '') + '</text></g>'; });
-    return '<div class="note" style="margin:8px 2px">Each line is a species, from when it appeared to when it died out (grey, †) or now (green). Thicker = more colonies at its peak. A species branches off the one it evolved from. Tap a line for its card.</div><div class="hchart" style="padding:4px">' + sv + '</svg></div>'; };
-  var body = document.getElementById('histBody'); body.innerHTML = h; document.getElementById('labWrap').hidden = true; labOn = false;
-  var momH = function (m) { return '<div class="hm ' + m.kind + '"><div class="y">' + dd(m.t) + (m.kind === 'd' ? ' · die-off' : m.kind === 'b' ? ' · boom' : '') + '</div>' + esc(m.title) + (m.why ? '<div><button class="lnk" data-hw>What was happening ▾</button><div hidden>' + WHY(m.why) + '</div></div>' : '') + (m.m ? ' <button class="lnk" data-hpm="' + MS.indexOf(m) + '">▶ Play</button>' : '') + '</div>'; };
+    return '<div class="note" style="margin:8px 2px">Each line is a species, from when it appeared to when it died out (gray, †) or now (green). Thicker = more colonies at its peak. A species branches off the one it evolved from. Tap a line for its card.</div><div class="hchart" style="padding:4px">' + sv + '</svg></div>'; };
+  var body = document.getElementById('histBody'); body.innerHTML = h; glossTips(document.getElementById('hEras')); document.getElementById('labWrap').hidden = true; labOn = false;
+  var momH = function (m) { return '<div class="hm ' + m.kind + '"><div class="y">' + dd(m.t) + (m.kind === 'd' ? ' · die-off' : m.kind === 'b' ? ' · boom' : '') + '</div>' + esc(pmsg(m.title)) + (m.why ? '<div><button class="lnk" data-hw>What was happening ▾</button><div hidden>' + WHY(m.why, m.title) + '</div></div>' : '') + (m.m ? ' <button class="lnk" data-hpm="' + MS.indexOf(m) + '">▶ Play</button>' : '') + '</div>'; };
   var detail = function (e) { var nx = ER[e.i + 1], bw = e.start && e.start.map(function (m) { return m.why; }).filter(Boolean)[0], ew = nx && nx.start && nx.start.map(function (m) { return m.why; }).filter(Boolean)[0];
-    return (bw ? '<h4>How it began · ' + dd(e.t0) + '</h4><div class="note">The pond day before the takeover:</div>' + WHY(bw) : '') + (ew ? '<h4>How it ended · ' + dd(nx.t0) + '</h4><div class="note">' + esc(nx.start[0].title) + '</div>' + WHY(ew) : '')
+    return (e.also && e.also.length ? '<h4>What took over</h4><ul style="margin:2px 0;padding-left:18px">' + e.also.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') + (bw ? '<h4>How it began · ' + dd(e.t0) + '</h4><div class="note">The pond day before the takeover:</div>' + WHY(bw) : '') + (ew ? '<h4>How it ended · ' + dd(nx.t0) + '</h4><div class="note">' + esc(pmsg(nx.start[0].title)) + '</div>' + WHY(ew) : '')
       + (e.born.length ? '<h4>New species (' + e.born.length + ')</h4><div class="chips">' + e.born.slice().sort(function (a, b) { return b.peak - a.peak; }).slice(0, 8).map(chip).join('') + '</div>' : '')
       + (e.gone.length ? '<h4>Died out (' + e.gone.length + ')</h4><div class="chips">' + e.gone.slice().sort(function (a, b) { return b.peak - a.peak; }).slice(0, 8).map(chip).join('') + '</div>' : '')
       + '<h4>Moments (' + e.mom.length + ', newest first)</h4>' + e.mom.slice().reverse().map(momH).join('') + '<p class="note" style="margin-top:8px">The full event log and the matter-and-energy books are under <b>Ledger &amp; events</b>.</p>'; };
@@ -5926,7 +6078,7 @@ function renderHistory(D) {
     return '<h3 style="margin:0 28px 2px 0"><i>' + esc(f.sp) + '</i></h3><div class="spd">' + esc(f.desc.charAt(0).toUpperCase() + f.desc.slice(1)) + '</div>'
       + '<p style="margin:8px 0 0"><b>' + (f.ext ? 'Lived year ' + fy(f.first) + '–' + fy(f.last) : 'Alive since year ' + fy(f.first)) + '</b> · peak ' + f.peak.toLocaleString() + ' colonies (≈' + f.share + '% of the pond)' + (f.ext ? '' : ' · ' + f.n.toLocaleString() + ' now') + '</p>'
       + '<div class="life">' + ER.map(function (e) { return '<span style="left:' + L(e.t0) + '%;width:' + (L(e.t1) - L(e.t0)) + '%;background:' + e.c + ';opacity:.3"></span>'; }).join('') + '<span style="left:' + L(f.first) + '%;width:' + Math.max(0.8, L(f.last) - L(f.first)) + '%;background:#e3f1ef"></span></div><div class="lifeax"><span>start</span><span>year ' + fy(END) + '</span></div>'
-      + (f.role ? '<p style="margin:8px 0 0"><b>Lives by:</b> ' + esc(f.role) + '</p>' : '') + (f.ext && f.died ? '<p style="margin:8px 0 0"><b>Died out · ' + dd(f.last) + '</b></p>' + WHY(f.died) : '')
+      + (f.role ? '<p style="margin:8px 0 0"><b>Measured:</b> it ' + esc(f.role) + '. ' + esc(PLAIN.nameNote(f.sp, f.desc)) + '</p>' : '') + (f.ext && f.died ? '<p style="margin:8px 0 0"><b>Died out · ' + dd(f.last) + '</b></p>' + WHY(f.died) : '')
       + '<p style="margin:8px 0 0"><button class="lnk" data-hw>All its traits ▾</button></p><div hidden><p class="hw">' + esc(f.full) + '</p></div>'; };
   body.onclick = sheet.onclick = function (ev) { var b = ev.target.closest('[data-hf], [data-he], [data-ht], button'); if (!b) return; var dsb = b.dataset;
     if (dsb.ht !== undefined) { var tr = document.getElementById('hTree'), er = document.getElementById('hEras'), lw = document.getElementById('labWrap'); if (dsb.ht === 'tree' && !tr.innerHTML) tr.innerHTML = treeSVG(); tr.hidden = dsb.ht !== 'tree'; er.hidden = dsb.ht !== 'eras';
@@ -5939,7 +6091,7 @@ function renderHistory(D) {
     else if (dsb.hpm !== undefined) { var mm = MS[+dsb.hpm]; document.getElementById('histBox').classList.remove('open'); playMoment(mm.m); }
     else if (dsb.hp !== undefined) { var e1 = ER[+dsb.hp], c1 = e1.clip;
       if (c1 && (!c1.m.live || c1.m.clip)) { document.getElementById('histBox').classList.remove('open'); playMoment(c1.m); }
-      else open('<h3 style="margin:0 28px 4px 0">' + esc(e1.name) + '</h3><p>' + (c1 ? 'The closest saved moment from this era (' + dd(c1.t) + ': ' + esc(c1.title) + ') is kept on the computer running the pond and can’t be replayed here yet.' : 'No replay was saved from this era.') + ' From the next update on, each era keeps a typical day you can watch.</p><p><b>Who you’d see:</b></p><div class="chips">' + e1.top.map(chip).join('') + '</div>'); }
+      else open('<h3 style="margin:0 28px 4px 0">' + esc(e1.name) + '</h3><p>' + (c1 ? 'The closest saved moment from this era (' + dd(c1.t) + ': ' + esc(pmsg(c1.title)) + ') is kept on the computer running the pond and can’t be replayed here yet.' : 'No replay was saved from this era.') + ' From the next update on, each era keeps a typical day you can watch.</p><p><b>Who you’d see:</b></p><div class="chips">' + e1.top.map(chip).join('') + '</div>'); }
     else if (b.id === 'hMoms') { document.getElementById('histBox').classList.remove('open'); document.getElementById('moments').classList.add('open'); }
     else if (b.id === 'hPmB') { var pm = document.getElementById('hPm'); pm.hidden = !pm.hidden; b.textContent = pm.hidden ? 'What happened ▾' : 'What happened ▴'; }
     else if (b.id === 'hAllB') { var l = document.getElementById('hAll'); if (!l.innerHTML) l.innerHTML = FS.slice().sort(function (a, c) { return c.first - a.first; }).map(function (f) { return '<button class="sprow" data-hf="' + FS.indexOf(f) + '"><span><i>' + esc(f.sp) + '</i>' + (f.ext ? ' †' : '') + '<br><span class="note">' + esc(f.desc) + '</span></span><span class="note" style="white-space:nowrap">yr ' + fy(f.first) + (f.ext ? '–' + fy(f.last) : '–now') + '</span></button>'; }).join(''); l.hidden = !l.hidden; b.textContent = 'All species ' + (l.hidden ? '▾' : '▴'); } };
@@ -5987,7 +6139,7 @@ function replayFeed() { var el = document.getElementById('replayFeed'); if (!el)
   if (!replaying || !F || !events) { el.style.display = 'none'; return; }
   var rec = events.filter(function (e) { return e.t <= F.t && F.t - e.t < 5 * 86400 && !/^Ledger/.test(e.msg); }).slice(-3).reverse();
   if (!rec.length) { el.style.display = 'none'; return; }
-  el.innerHTML = '<b>Happening now</b>' + rec.map(function (e) { return '<div><span>' + esc(clockParts(e.t).main.replace(/^Year \d+ · /, '')) + '</span> ' + esc(e.msg.length > 110 ? e.msg.slice(0, 108) + '…' : e.msg) + '</div>'; }).join(''); el.style.display = 'block'; }
+  el.innerHTML = '<b>Happening now</b>' + rec.map(function (e) { return '<div><span>' + esc(clockParts(e.t).main.replace(/^Year \d+ · /, '')) + '</span> ' + esc(pmsg(e.msg).length > 110 ? pmsg(e.msg).slice(0, 108) + '…' : pmsg(e.msg)) + '</div>'; }).join(''); el.style.display = 'block'; }
 setInterval(replayFeed, 700);
 function replayMarks(sx, wy, sy, now) {
   drawLifeMarks(sx, wy, now);
@@ -5996,8 +6148,8 @@ function replayMarks(sx, wy, sy, now) {
   cap.style.display = 'block';
   var hrs = dt / 3600;
   if (m.rewind) { cap.textContent = 'Rewound — ' + (dt > 0 ? (dt / 3600).toFixed(1) + ' sim-hours until the moment you pressed Rewind. Everything replays exactly as it happened.' : 'This is where you pressed Rewind.'); return; }
-  cap.textContent = dt > 0 ? 'Coming up in ' + (hrs >= 1 ? hrs.toFixed(1) + ' sim-hours' : Math.max(1, Math.round(dt / 60)) + ' sim-minutes') + ': ' + m.title + (m.x !== undefined ? ' Watch the ring.' : '')
-                           : 'This is the moment: ' + m.title + (momentWhy(m) && dt > -2 * 3600 ? ' — ' + momentWhy(m) : '');
+  cap.textContent = dt > 0 ? 'Coming up in ' + (hrs >= 1 ? hrs.toFixed(1) + ' sim-hours' : Math.max(1, Math.round(dt / 60)) + ' sim-minutes') + ': ' + pmsg(m.title) + (m.x !== undefined ? ' Watch the ring.' : '')
+                           : 'This is the moment: ' + pmsg(m.title) + (momentWhy(m) && dt > -2 * 3600 ? ' ' + (PLAIN.why(momentWhy(m)) || momentWhy(m)) : '');
   if (m.x === undefined || dt > 3 * 3600) return;
   var px = m.x * sx, py = wy + m.y * sy, ph = (now / 600) % 1, rr = 14 + 26 * ph;
   ctx.save(); ctx.strokeStyle = 'rgba(127,224,200,' + (0.9 - 0.8 * ph).toFixed(2) + ')'; ctx.lineWidth = 3;
@@ -6009,7 +6161,7 @@ function showReplayBar(done) {
   var bar = document.getElementById('replayBar'); bar.style.display = 'flex'; bar.innerHTML = '';
   if (replayMeta.rewind) { var tr = document.createElement('span'); tr.innerHTML = done ? '<b>Caught up</b> with where the pond was when you pressed Rewind' : '<b>Rewind:</b> the last few sim-hours, exactly as they happened'; bar.appendChild(tr);
     var bk = document.createElement('button'); bk.className = 'live'; bk.textContent = '✕ Back to live'; bk.onclick = backToLive; bar.appendChild(bk); document.getElementById('exitRep').style.display = ''; return; }
-  var t = document.createElement('span'); t.innerHTML = (done ? 'Replay finished: ' : 'Replay: ') + '<b></b>'; t.lastChild.textContent = replayMeta.title; bar.appendChild(t);
+  var t = document.createElement('span'); t.innerHTML = (done ? 'Replay finished: ' : 'Replay: ') + '<b></b>'; t.lastChild.textContent = pmsg(replayMeta.title); bar.appendChild(t);
   if (done) { var again = document.createElement('button'); again.textContent = 'Watch again'; again.onclick = function () { playMoment(replayMeta); }; bar.appendChild(again); }
   var back = document.createElement('button'); back.className = 'live'; back.textContent = '✕ Back to live'; back.onclick = backToLive; bar.appendChild(back);
   document.getElementById('exitRep').style.display = '';
@@ -6023,7 +6175,9 @@ function backToLive() {
   document.getElementById('replayBar').style.display = 'none'; hideReplayCap(); document.getElementById('exitRep').style.display = 'none';
 }
 // ---------- Phones: tap the clock for details; "More" opens every other control in a sheet ----------
-document.getElementById('clock').onclick = function () { if (innerWidth <= 700 || innerHeight <= 520) document.querySelector('header').classList.toggle('expanded'); };
+(function () { var c = document.getElementById('clock'), h = document.querySelector('header'); c.tabIndex = 0; c.setAttribute('role', 'button'); c.setAttribute('aria-expanded', 'false'); c.title = 'More about this pond';
+  c.onclick = function () { h.classList.toggle('expanded'); c.setAttribute('aria-expanded', h.classList.contains('expanded')); }; c.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.click(); } };
+  var s = h.querySelector('.sub'); if (/TEST|SANDBOX/i.test(s.textContent)) s.classList.add('keep'); if (WATCH || CLASSROOM) document.getElementById('navStory').href = '../ponds/' + (CLASSROOM ? '7' : LIVE_POND.replace('pond', '')) + '/'; })();
 document.getElementById('moreBtn').onclick = function () { var f = document.querySelector('footer'); f.classList.toggle('open'); this.textContent = f.classList.contains('open') ? 'Close ▾' : 'More ▴'; };
 document.querySelector('footer').addEventListener('click', function (ev) { if (ev.target.id !== 'moreBtn' && ev.target.tagName === 'BUTTON' && this.classList.contains('open') && /formsBtn|treeBtn|info|rewBtn|momBtn/.test(ev.target.id)) { this.classList.remove('open'); document.getElementById('moreBtn').textContent = 'More ▴'; } });
 (function () { var t = document.getElementById('turnTip'); try { if (!localStorage.getItem('pp-turn')) t.classList.add('show'); } catch (e) {} document.getElementById('turnX').onclick = function () { t.classList.remove('show'); try { localStorage.setItem('pp-turn', '1'); } catch (e) {} }; })();
@@ -6032,7 +6186,7 @@ var tickLast = null;
 function tickerUpdate() {
   if (!events || !events.length) return;
   for (var i = events.length - 1; i >= 0; i--) { var e = events[i]; if (e.kind === 'first' || e.kind === 'event' || e.kind === 'earth') {
-    if (tickLast !== e) { tickLast = e; var el = document.getElementById('ticker'); document.getElementById('tickTxt').textContent = (pondDead() ? 'Life has died out' + (deadWhen() ? ' (' + deadWhen() + ')' : '') + '. Latest: ' : '') + clockParts(e.t).main + ' — ' + e.msg; el.classList.remove('fresh'); void el.offsetWidth; el.classList.add('fresh'); }
+    if (tickLast !== e) { tickLast = e; var el = document.getElementById('ticker'); document.getElementById('tickTxt').textContent = (pondDead() ? 'Life has died out' + (deadWhen() ? ' (' + deadWhen() + ')' : '') + '. Latest: ' : '') + clockParts(e.t).main + ' — ' + pmsg(e.msg); el.classList.remove('fresh'); void el.offsetWidth; el.classList.add('fresh'); }
     return; } }
 }
 document.getElementById('ticker').onclick = function () { onlyPanel('moments'); document.getElementById('moments').classList.add('open'); };   // the latest news → its moment
@@ -6062,9 +6216,9 @@ function vitalsUpdate() {
   });
 }
 // ---------- "While you were away": what happened since this browser last looked at this pond ----------
-var awayDone = false, awaySavedAt = 0, AWAY_KEY = 'pp-last-' + (/[?&]pond=(\w+)/.exec(location.search) || [0, WATCH ? 'watch' : 'main'])[1];
+var awayDone = false, awaySavedAt = 0, AWAY_KEY = 'pp-last-' + (/[?&]pond=(\w+)/.exec(location.search) || [0, CLASSROOM ? 'class' : WATCH ? 'watch' : 'main'])[1];
 function awayCheck() {
-  if (awayDone || !F || !F.census || replaying) return; awayDone = true;
+  if (awayDone || CLASSROOM || !F || !F.census || replaying) return; awayDone = true;
   var last = null; try { last = JSON.parse(localStorage.getItem(AWAY_KEY) || 'null'); } catch (e) {}
   if (!last || last.seed !== F.seed || F.t - last.t < 6 * 3600) return;
   var evs = (events || []).filter(function (e) { return e.t > last.t && (e.kind === 'first' || e.kind === 'event' || e.kind === 'earth'); });
@@ -6075,9 +6229,9 @@ function awayCheck() {
   var pri = function (e) { return e.kind === 'first' ? 3 : /die-off|Fading out|Comeback|extinct/.test(e.msg) || e.kind === 'earth' ? 2 : /have died out|has died out/.test(e.msg) ? 0 : 1; };
   var shown = evs.map(function (e, i) { return [e, i]; }).sort(function (a, b) { return pri(b[0]) - pri(a[0]) || b[1] - a[1]; }).slice(0, 8).map(function (x) { return x[0]; }).sort(function (a, b) { return b.t - a.t; });
   if (!shown.length) h += '<div class="note">A quiet stretch: no big events.</div>';
-  box.innerHTML = h; document.getElementById('awayOk').onclick = function () { box.style.display = 'none'; };
+  box.innerHTML = h; glossTips(box); document.getElementById('awayOk').onclick = function () { box.style.display = 'none'; };
   shown.forEach(function (e) {
-    var row = document.createElement('div'); row.className = 'ev'; var s = document.createElement('span'); s.textContent = clockParts(e.t).main + ' — ' + e.msg; row.appendChild(s);
+    var row = document.createElement('div'); row.className = 'ev'; var s = document.createElement('span'); s.textContent = clockParts(e.t).main + ' — ' + pmsg(e.msg); row.appendChild(s);
     var mm = moments.find(function (mo) { return Math.abs(mo.tEvent - e.t) < 1 && mo.seed === curSeed; });
     if (mm) { var b = document.createElement('button'); b.textContent = 'Play'; b.onclick = function () { box.style.display = 'none'; playMoment(mm); }; row.appendChild(b); }
     box.appendChild(row); });
@@ -6227,8 +6381,8 @@ var HOW = { REST: 'can rest: when it starves, a few of its cells shut down and w
   DIGEST: 'feeds on dead organisms', PRED: 'hunts and swallows other cells', FLAG: 'swims with a tail', SENSE: 'can sense food, oxygen or light (it steers by it only if it can swim)', ADH: 'sticks to the floor in mats', OXPROT: 'survives oxygen',
   MEMB: 'has a tough membrane', T_NH3: 'pumps in ammonia', T_PO4: 'pumps in phosphate', REPAIR: 'repairs its DNA',
   SW_LIGHT: 'switches some genes on or off with daylight', SW_FOOD: 'switches some genes on or off when food is near', SW_O2: 'switches some genes on or off with oxygen',
-  SW_HUNGER: 'switches some genes on or off when hungry', SW_SIGNAL: 'listens for neighbours’ chemical signals', SW_NERVE: 'lets its neurons switch genes on and off', SIG_MAKE: 'releases chemical signals',
-  CONJ: 'swaps pieces of DNA with neighbours', GLUE: 'lives in clusters of cells stuck together', ENZ: '', COMP: 'picks up DNA from dead cells and splices it in', SW_EDGE: 'inner and outer cells of its body do different jobs', NEUR: 'has neurons linking senses to actions', LUX: 'glows by burning food with oxygen', HOST: 'can keep a swallowed cell alive inside', SW_FRONT: 'cells at the front of its body do a different job', SW_BACK: 'cells at the back of its body do a different job', ELONG: 'grows a long body', WALL: 'has stiff cell walls', FIX: 'pulls nitrogen from the air (nitrogenase)', CRISPR: 'remembers viruses and cuts them up (CRISPR)' };
+  SW_HUNGER: 'switches some genes on or off when hungry', SW_SIGNAL: 'listens for neighbors’ chemical signals', SW_NERVE: 'lets its neurons switch genes on and off', SIG_MAKE: 'releases chemical signals',
+  CONJ: 'swaps pieces of DNA with neighbors', GLUE: 'lives in clusters of cells stuck together', ENZ: '', COMP: 'picks up DNA from dead cells and splices it in', SW_EDGE: 'inner and outer cells of its body do different jobs', NEUR: 'has neurons linking senses to actions', LUX: 'glows by burning food with oxygen', HOST: 'can keep a swallowed cell alive inside', SW_FRONT: 'cells at the front of its body do a different job', SW_BACK: 'cells at the back of its body do a different job', ELONG: 'grows a long body', WALL: 'has stiff cell walls', FIX: 'pulls nitrogen from the air (nitrogenase)', CRISPR: 'remembers viruses and cuts them up (CRISPR)' };
 var FORMS_TAB = 'live', lastFormsD = null;
 document.getElementById('ftLive').onclick = function () { FORMS_TAB = 'live'; if (lastFormsD) renderForms(lastFormsD); };
 document.getElementById('ftFossil').onclick = function () { FORMS_TAB = 'fossil'; if (lastFormsD) renderForms(lastFormsD); };
@@ -6306,7 +6460,7 @@ function renderCompare(list, fs, pop) {
     if (best >= 0) { var g = fs[best], plus = vary.filter(function (k) { return t[k] && !T[best][k]; }), minus = vary.filter(function (k) { return !t[k] && T[best][k]; });
       ap += bd === 0 ? '<span>Same abilities as <i>' + esc(g.sp || g.name) + '</i> — they differ in how well, not what.</span>'
         : '<span>Closest: <i>' + esc(g.sp || g.name) + '</i>.' + (plus.length ? ' <br>Adds: ' + plus.map(low).map(esc).join(', ') + '.' : '') + (minus.length ? ' <br>Lacks: ' + minus.map(low).map(esc).join(', ') + '.' : '') + '</span>'; }
-    var row = '<tr><td class="sp"><a href="#" class="cmpGo" data-sig="' + esc(f.sig) + '" title="Open its species card"><i style="color:' + cmpNameCol(f) + '">' + esc(f.sp || f.name) + '</i></a><small>' + esc(f.spd || '') + '</small><small>' + f.n.toLocaleString() + ' colonies · ' + (f.rest ? f.rest.toLocaleString() + ' dormant · ' : '') + pctLife(f.n / Math.max(1, pop) * 100) + '</small></td>';
+    var row = '<tr><td class="sp"><a href="#" class="cmpGo" data-sig="' + esc(f.sig) + '" title="Open its species card"><i style="color:' + cmpNameCol(f) + '">' + esc(f.sp || f.name) + '</i></a><small>' + esc(f.spd || '') + '</small><small>' + f.n.toLocaleString() + (f.n === 1 ? ' colony · ' : ' colonies · ') + (f.rest ? f.rest.toLocaleString() + ' dormant · ' : '') + pctLife(f.n / Math.max(1, pop) * 100) + '</small></td>';
     row += '<td class="apart">' + ap + '</td><td class="io">' + esc((f.role || '—').replace(/^takes in /, '').replace(/, (gives off|makes) /, ' → ')) + '</td>';
     vary.forEach(function (k) { row += t[k] ? '<td class="y' + (names[k] === 1 ? ' only' : '') + '">' + (names[k] === 1 ? '★' : '✓') + '</td>' : '<td></td>'; });
     tb.innerHTML += row + '</tr>';
@@ -6344,9 +6498,9 @@ function renderForms(d) {
     var origin = document.createElement('div'); origin.className = 'meta';
     origin.textContent = 'First recorded ' + clockParts(f.first).main + ' · ' + (f.from ? 'evolved from ' + (f.fromSp || f.fromName || 'an earlier form') : 'descends directly from the first ancestor');
     body.appendChild(origin);
-    if (f.role) { var rl = document.createElement('div'); rl.className = 'meta'; rl.style.color = '#9fd0ff'; rl.textContent = 'Measured: ' + f.role; body.appendChild(rl); }
+    if (f.role) { var rl = document.createElement('div'); rl.className = 'meta'; rl.style.color = '#9fd0ff'; rl.textContent = 'Measured: ' + f.role; body.appendChild(rl); var nn = PLAIN.nameNote(f.sp, f.spd); if (nn) { var n2 = document.createElement('div'); n2.className = 'meta'; n2.textContent = nn; body.appendChild(n2); } }
     if (f.extinct) { var why = document.createElement('div'); why.className = 'whyGone'; var lo = lostOut(f, all);
-      why.innerHTML = '<b>Why it died out</b>' + (lo ? '<p>' + lo + '</p>' : '') + (f.died ? '<p class="pond">What the pond was like: ' + esc(f.died) + '</p>' : '');
+      why.innerHTML = '<b>Why it died out</b>' + (lo ? '<p>' + lo + '</p>' : '') + (f.died ? '<div class="pond">What the pond was like: ' + whyHTML(f.died) + '</div>' : '');
       if (lo || f.died) body.insertBefore(why, body.children[1] || null); }
     if (f.F) {
       var ul = document.createElement('ul'), any = false;
@@ -6371,8 +6525,9 @@ function onLoaded(m) {
   coresInUse = m.cores || 1;
   curSeed = m.seed; worldOn = true; F = null; events = []; shownEvents = 0; loadMomentsList();
   document.getElementById('startup').style.display = 'none';
-  worker.postMessage({ cmd: 'speed', v: SPEEDS[speedIdx][1] }); worker.postMessage({ cmd: 'pause', v: paused });
-  if (pendingLoad === 'new') saveNow(); else { lastSaveAt = Date.now(); lastSaveWhere = dirHandle ? 'saves folder' : 'browser'; setSaveStatus(dirHandle ? 'ok' : 'warn', VIEW_ONLY ? 'Watching only — nothing is saved' : 'Resumed — fingerprint ' + m.fp); }
+  if (pendingLoad !== 'new') QS = false; if (CLASSROOM) { paused = true; document.getElementById('play').textContent = '▶'; classReady(); }
+  worker.postMessage({ cmd: 'speed', v: QS ? 1e9 : SPEEDS[speedIdx][1] }); worker.postMessage({ cmd: 'pause', v: paused });
+  if (pendingLoad === 'new') saveNow(); else { lastSaveAt = Date.now(); lastSaveWhere = dirHandle ? 'saves folder' : 'browser'; setSaveStatus(dirHandle ? 'ok' : 'warn', CLASSROOM ? 'Classroom pond · nothing is saved' : VIEW_ONLY ? 'Watching only — nothing is saved' : 'Resumed — fingerprint ' + m.fp); }
   try { if (FS_OK && navigator.wakeLock) navigator.wakeLock.request('screen').catch(function () {}); } catch (e) {}
   if (!VIEW_ONLY && /[?&]pond=\w+/.test(location.search)) { guardTab(); }
 }
@@ -6387,7 +6542,13 @@ function guardTab() {
 }
 function inReplay() { return !!replaying; }
 function load(buf) { pendingLoad = 'load'; prevBuf = buf.slice(0); worker.postMessage({ cmd: 'load', buf: buf }, [buf]); }
-function startNew(seed) { pendingLoad = 'new'; worker.postMessage({ cmd: 'new', seed: seed }); }
+// a new pond has no life for its first day: run that day as fast as this device can, with a clear note, then go to normal speed
+var QS = false;
+function quickStop(done) { if (!QS) return; QS = false; document.getElementById('qs').style.display = 'none'; worker.postMessage({ cmd: 'speed', v: SPEEDS[speedIdx][1] }); if (done) toast('Life has appeared at the vent. Its first cells are the ancestors of everything to come.'); }
+function quickStep() { if (!QS || !F || replaying) return; if (F.seeded && F.census && F.census.pop) return quickStop(true);
+  var el = document.getElementById('qs'), p = Math.min(1, F.t / E.DAY); el.style.display = 'block'; el.querySelector('i').style.width = (p * 100).toFixed(0) + '%'; el.querySelector('span').textContent = Math.max(0, Math.ceil((1 - p) * 24)) + ' pond hours to go'; }
+function classReady() { var st = document.createElement('style'); st.textContent = '#pausedBanner{top:auto;bottom:14px;transform:translate(-50%,0);padding:6px 14px;font-size:13px}'; document.head.appendChild(st); var b = document.getElementById('classBar'); b.style.display = 'flex'; document.getElementById('classAgain').onclick = function () { location.reload(); }; setTimeout(function () { mergeLive(); }, 500); }
+function startNew(seed) { pendingLoad = 'new'; QS = true; worker.postMessage({ cmd: 'new', seed: seed }); }
 
 async function chooseFolder() {
   try { dirHandle = await window.showDirectoryPicker({ id: 'evo-saves', mode: 'readwrite', startIn: 'documents' }); await idb.set('dir', dirHandle); await verifyFolder(dirHandle); return true; }
@@ -6429,11 +6590,11 @@ async function buildStartup() {
     if (autoPick) { msgEl.textContent = 'Carrying on where this pond left off\u2026'; load(autoPick); }
   }
   if (localH) opt('Resume save in this browser', describe(localH) + ' · saved ' + ago(localH.saved), !dirHandle, function () { load(local); });
-  opt('Open a save file…', 'Any .evo file, e.g. from the history saves', false, function () { document.getElementById('fileIn').click(); });
-  var nb = opt('Start a new world', '', !dirHandle && !localH, async function () {
+  opt('Open a save file…', 'A pond you downloaded, or one a friend or teacher sent you (.evo)', false, function () { document.getElementById('fileIn').click(); });
+  var nb = opt('Start a new pond', '', !dirHandle && !localH, async function () {
     var sv = document.getElementById('seedIn').value.trim(), seed = +sv;
     if (!/^\d+$/.test(sv) || seed > 4294967295) { msgEl.textContent = 'The seed needs to be a whole number from 0 to 4,294,967,295.'; return; }
-    if ((dirHandle || localH) && !nb.dataset.confirmed) { nb.dataset.confirmed = '1'; msgEl.textContent = 'A new world replaces latest.evo (older history saves are kept). Click again to confirm.'; return; }
+    if ((dirHandle || localH) && !nb.dataset.confirmed) { nb.dataset.confirmed = '1'; msgEl.textContent = dirHandle ? 'A new pond takes the place of the current one in your folder (older history copies are kept). Click again to confirm.' : 'A new pond takes the place of the one saved in this browser. Click again to confirm.'; return; }
     startNew(seed);
   });
   var row2 = document.createElement('div'); row2.className = 'seedrow'; row2.innerHTML = '<span style="color:var(--dim);font-size:12px">Seed</span><input type="number" id="seedIn" min="0" max="4294967295" step="1"><button id="seedNew" type="button" style="font-size:12px;padding:5px 9px">New number</button>';
@@ -6448,14 +6609,14 @@ async function buildStartup() {
     var fbtn = document.createElement('button'); fbtn.textContent = dirHandle ? 'Change saves folder' : 'Choose saves folder';
     fbtn.onclick = async function () { if (await chooseFolder()) buildStartup(); };
     var t = document.createElement('div'); t.style.marginBottom = '8px';
-    t.textContent = dirHandle ? 'Saves folder: ' + folderLabel() + (folderOK === null ? ' — checked after you allow access' : '') + '. Saves every 5 minutes, plus a history save every 30 minutes.' : 'Choose Documents\\evolution-sim\\saves-' + LIVE_POND + ' (the official world) so the world is saved to your PC every 5 minutes.';
+    t.textContent = dirHandle ? 'Saves folder: ' + folderLabel() + (folderOK === null ? ' — checked after you allow access' : '') + '. Saves every 5 minutes, plus a history save every 30 minutes.' : 'To keep a pond for good, pick an empty folder on this computer. It saves there every 5 minutes. Without one, it is kept in this browser.';
     if (folderOK === false) t.style.color = 'var(--warn)';
     foot.appendChild(t); foot.appendChild(fbtn);
-  } else foot.textContent = 'Saving to a folder needs Chrome or Edge opened from the file on your PC. Here, the world is saved in this browser only.';
+  } else foot.textContent = 'Your pond is saved in this browser every 5 minutes. To keep a copy of your own, press Download a backup once it is running.';
 }
 document.getElementById('fileIn').onchange = async function () { var f = this.files[0]; if (f) load(await f.arrayBuffer()); this.value = ''; };
 if (WATCH) { // ?watch: the live pond — the newest snapshot published from the PC, played forward in this browser
-  document.getElementById('startMsg').textContent = 'Fetching the live pond…';
+  document.getElementById('startMsg').textContent = 'Loading the live pond…'; document.getElementById('startLead').textContent = 'You are about to see a slice of sea about 8 meters wide. Each dot is a colony of about a billion microbes, and all of them descend from one kind of cell.';
   fetch('../../live/' + LIVE_POND + '.json?' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
     LIVE = j; fetchLiveMoments(j);
     return fetch('../../live/' + j.file + '?' + j.saved, { cache: 'no-store' });
@@ -6466,17 +6627,25 @@ if (WATCH) { // ?watch: the live pond — the newest snapshot published from the
       if (j.t > F.t + 3600) { var tb = document.getElementById('catchUp'); if (!tb) { tb = document.createElement('button'); tb.id = 'catchUp'; tb.style.cssText = 'position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:30;background:#7fe0c8;color:#04141a;border:0;border-radius:16px;padding:6px 14px;font-size:13px;cursor:pointer'; document.body.appendChild(tb); }
         tb.textContent = 'The live pond has moved ahead to ' + clockParts(j.t).main + ' — catch up'; tb.onclick = function () { location.reload(); }; }
       else LIVE = j; }).catch(function () {}); }, 600000);
+} else if (CLASSROOM) { // ?classroom: one saved moment of Pond 7, the same for everyone, every day; it opens paused and nothing is saved
+  document.getElementById('startMsg').textContent = 'Loading the classroom pond…'; document.getElementById('startLead').textContent = 'The classroom pond always opens at the same moment, so everyone starts with the same organisms.';
+  fetch('../live/classroom-pond7-y35.evo').then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(load).catch(function (e) { document.getElementById('startMsg').textContent = 'The classroom pond could not be loaded (' + e.message + '). Check the connection and reload the page.'; });
+  fetch('../live/classroom-pond7-moments.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (!d) return; liveMoments = d.moments.map(function (m) { m.live = true; return m; }); mergeLive(); }).catch(function () {});
 } else if (VIEW_ONLY) { // ?load=<url of an .evo file>: open that world to watch (nothing is saved)
   var lu = decodeURIComponent(location.search.match(/[?&]load=([^&]+)/)[1]);
   document.getElementById('startMsg').textContent = 'Loading ' + lu + '…';
   fetch(lu).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(load).catch(function (e) { document.getElementById('startMsg').textContent = 'Could not load that world (' + e.message + ').'; });
 } else buildStartup();
 
+(function () { var ids = ['moments', 'histBox', 'formsBox', 'treeBox', 'side'], last = null;
+  ids.forEach(function (id) { var e = document.getElementById(id); if (!e) return; var was = false, set = function () { var on = e.classList.contains('open'); e.inert = !on; if (on && !was) { last = document.activeElement; var c = e.querySelector('button'); if (c && last && last.matches && last.matches(':focus-visible')) c.focus(); } if (!on && was && last && last.isConnected && e.contains(document.activeElement)) last.focus(); was = on; };
+    set(); new MutationObserver(set).observe(e, { attributes: true, attributeFilter: ['class'] }); });
+  document.addEventListener('keydown', function (ev) { if (ev.key !== 'Escape') return; ids.forEach(function (id) { var e = document.getElementById(id); if (e && e.classList.contains('open')) e.classList.remove('open'); }); }); })();
 requestAnimationFrame(draw);
 })();
 </script>
-<div id="tour"><div class="ring"></div><div class="tbox"><div class="tch"></div><div class="tbar"><i></i></div><div class="ttxt"></div><div class="tbtn"><button class="tskip">Skip</button><span style="flex:1"></span><button class="tback">Back</button><button class="tnext">Next</button></div></div></div>
+<div id="tour"><div class="ring"></div><div class="tbox"><div class="tch"></div><div class="tbar"><i></i></div><div class="ttxt"></div><div class="tbtn"><button class="tskip">Skip</button><span style="flex:1"></span><button class="tback">Back</button><button class="tquick">One-minute tour</button><button class="tnext">Next</button></div></div></div>
 <div id="cellView"><div class="cvMain"><canvas id="cvCanvas"></canvas><div id="cvAncBar" style="display:none"><div style="display:flex;gap:8px;align-items:center"><button id="cvPlay">▶ Play</button><input type="range" id="cvSlider" min="0" max="0" value="0" style="flex:1"><button id="cvNow">Now</button></div><div id="cvAncTxt"></div><canvas id="cvTicks" height="14"></canvas></div><div id="cvTop"><b id="cvTitle"></b><button id="cvBack" style="display:none">← Whole body</button><button id="cvAnc">Ancestry</button><button id="cvLabels">Hide labels</button><button id="cvSpin">Spin</button><button id="cvClose">✕ Close</button></div></div><div id="cvInfo"></div></div>
-<div id="portraitBlock"><div class="ic">▯</div><b>Turn your phone sideways</b><span>The pond is built for a wide screen. Hold your phone sideways to watch it and use all the controls.</span></div>
+<div id="portraitBlock"><img src="../img/pond.jpg" alt="The pond: thousands of colonies in the water above a glowing vent"><b>Turn your phone sideways</b><span>The pond is wide, so it needs a wide screen. If nothing happens when you turn your phone, switch off its rotation lock.</span><div class="pl"><a href="../">Home</a><a href="../ponds/">Read the pond’s story</a><a href="../teachers/">Teachers</a></div></div>
 </body>
 </html>
