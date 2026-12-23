@@ -5,7 +5,7 @@ src = open('./build.py').read()
 exec(src[:src.index('H = f"""')])
 today = datetime.date.today().strftime('%B %-d, %Y')
 S = SITE.split('//')[1]
-EDITION = 'Edition 1'
+EDITION = 'Edition 2'
 
 def cell(x, y, r=13, col='#57c2a8', tail=False, spot=None):
     t = f"<path d='M{x-r} {y} q -10 -6 -20 0 t -20 0' stroke='#2a7d72' stroke-width='2.4' fill='none'/>" if tail else ''
@@ -80,7 +80,7 @@ table.cmp {{ width: 100%; border-collapse: collapse; font-size: 13pt; }} table.c
 <h1>2 · My favorite colony</h1>
 <div class='step'><b class='n'>1</b><div>Press <b>❚❚</b> (pause) at the bottom left so the dots stop moving.</div></div>
 <div class='step'><b class='n'>2</b><div><b>Tap a dot</b> you like. A box opens with its name.</div></div>
-<div class='step'><b class='n'>3</b><div>Press <b>Show follow cam</b> so you can keep watching it. Then press ▶ to play.</div></div>
+<div class='step'><b class='n'>3</b><div>Keep the box open. The <b>magnifier</b> follows your colony. Then press ▶ to play.</div></div>
 <p style='margin-top:6pt'><b>Its name</b>: copy the first word, or give it a nickname.</p>{lines(1)}
 <p class='small' style='font-size:11pt'>Parts of the name tell you something. <i>Hydro-</i> means hydrogen, <i>photo-</i> means light, <i>-vora</i> means eater.</p>
 <p><b>Draw it.</b> Label its tail, color or clump if it has them.</p>

@@ -2,7 +2,7 @@
 import datetime, sys
 sys.path.insert(0, '.')
 from gene_bits import *
-EDITION = 'Edition 3'
+EDITION = 'Edition 4'
 src = open('./build.py').read()
 exec(src[:src.index('H = f"""')])
 today = datetime.date.today().strftime('%B %-d, %Y')
@@ -39,7 +39,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <li><b>The pond’s story pages:</b> <code>{S}/ponds/8</code> — eras and species as ordinary web pages, handy for reading or homework without running anything. <code>{S}/ponds</code> keeps every earlier pond with its seed, including Ponds 6 and 7, which both died out.</li>
 <li><b>Student ponds (optional):</b> students can start their own world from a seed number (see the high-school and AP plans). A new pond only runs while its browser tab is open.</li>
 <li>Student sheets on the home page, free to copy and usable with any pond: <b>Pond Explorer</b> (grades 3–5), <b>Student guide</b> (6–10) and <b>Seed experiment lab</b> (AP, college). Notes and answers are at the end of this guide.</li>
-<li>The <b>Visitor’s guide</b> (PDF on the home page) explains every button. The <b>Tour</b> button in the pond gives a two-minute walk-through.</li></ul>
+<li>The <b>Visitor’s guide</b> (PDF on the home page) explains every button. The <b>Tour</b> button in the pond gives a three-minute walk-through, including how to read a colony’s DNA.</li></ul>
 <h2>Where things are</h2>
 <table class='tbl'><tr><th>To show…</th><th>Use</th></tr>
 <tr><td class='fn'>Variation and species</td><td><b>Life ▾</b> menu (species key; tap one to highlight it) and <b>Life forms</b> → <b>Living</b></td></tr>

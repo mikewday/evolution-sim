@@ -6,7 +6,7 @@ src = open('./build.py').read()
 exec(src[:src.index('H = f"""')])
 today = datetime.date.today().strftime('%B %-d, %Y')
 S = SITE.split('//')[1]
-EDITION = 'Edition 1'
+EDITION = 'Edition 2'
 
 def mark(n, x, y):   # numbered marker over a screenshot, x/y in % of the picture
     return f"<span class='mk' style='left:{x}%;top:{y}%'>{n}</span>"
@@ -142,7 +142,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <li><b class='n'>9</b><b>Speed</b>: slow to watch swimming, fast to watch change.</li>
 <li><b class='n'>10</b><b>Water</b>: see light, heat, oxygen and food in the water.</li>
 <li><b class='n'>11</b><b>Life</b>: color the colonies by species and highlight one.</li>
-<li><b class='n'>12</b><b>Tour</b>: a two-minute walk through everything.</li></ol>
+<li><b class='n'>12</b><b>Tour</b>: a three-minute walk through everything.</li></ol>
 <h2 style='margin-top:8pt'>Copy, change, survive: how natural selection works</h2>
 <div class='cards'>
 <div class='card'>{ICON_COPY}<h4>1 · Copy</h4><p>A colony grows, copies its DNA and splits in two. The copies get the same DNA, so they share the same abilities.</p></div>
@@ -152,9 +152,9 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 
 <section class='chapter'>
 <div class='kicker' style='display:flex;justify-content:space-between'><span>Mission 1</span>{NAME}</div><h1>Choose your organism</h1>
-<p class='lede'>Look around the pond and pick a colony that interests you: one that swims, one by the vent, one with an unusual color. Tap it. This is <b>your organism</b> for the rest of the booklet. Press <b>Show follow cam</b> so you don’t lose it.</p>
+<p class='lede'>Look around the pond and pick a colony that interests you: one that swims, one by the vent, one with an unusual color. Tap it. This is <b>your organism</b> for the rest of the booklet. Keep its box open so you don’t lose it: the magnifier follows it.</p>
 <div class='two' style='align-items:center'>
-<figure class='pic' style='flex:0 0 30%;margin:0 0 0 14pt'><img src='img/g7-colony.jpg'>{mark(1, -6, 11)}{mark(2, -6, 19.4)}{mark(3, -6, 31)}{mark(4, -6, 51.5)}{mark(5, -6, 66)}{mark(6, 104, 75)}{mark(7, -6, 81.8)}</figure>
+<figure class='pic' style='flex:0 0 30%;margin:0 0 0 14pt'><img src='img/g8-colony.jpg'>{mark(1, -6, 11)}{mark(2, -6, 19.4)}{mark(3, -6, 31)}{mark(4, -6, 51.5)}{mark(5, -6, 66)}{mark(6, 104, 75)}{mark(7, -6, 81.8)}</figure>
 <div style='margin-left:6pt'><ol class='keyl' style='columns:1'>
 <li><b class='n'>1</b><b>Species name and strain number.</b> Names are made up by the program in the style scientists use; the first word says how it lives.</li>
 <li><b class='n'>2</b><b>How it works.</b> What goes in and what comes out.</li>

@@ -8,7 +8,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <section class='cover'>{SVG_COVER}
 <div class='inner'><div class='tag'>Visitor’s guide</div><h1>Primordial Pond</h1>
 <div class='sub'>A pond on the early Earth, a hot vent at the bottom, and life that evolves on its own from a single simple cell. Watch it, explore it — or start your own.</div></div>
-<div class='foot'><div><b>Michael Day</b><br>developed with Claude (Anthropic) as co-developer</div><div style='text-align:right'>Edition 3 · {today}<br>{S}</div></div>
+<div class='foot'><div><b>Michael Day</b><br>developed with Claude (Anthropic) as co-developer</div><div style='text-align:right'>Edition 4 · {today}<br>{S}</div></div>
 </section>
 
 <section>
@@ -35,7 +35,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <li><b>The news strip</b> shows the latest event; the <b>Now</b> line under it names the current era (tap it to open History); <b>rings</b> mark recent moments: a ring that follows the colony a moment happened to (gold for a first), or a dashed circle on the spot for something that happened in a place (red for a die-off). They fade over three pond days; tap one to replay it.</li>
 <li><b>The readings panel</b>, on the rock at the side, shows what the nearest vent is putting out and the whole pond’s chemistry, with arrows for rising and falling. Under the pond’s readings, <b>Holding growth back</b> names what is limiting growth for most colonies right now (nitrogen, phosphate, sulfide, stored food or energy), and <b>More ▾</b> opens every other substance: sulfide, ammonia, nitrate, phosphate, nitrogen gas and iron. On a phone held sideways it is a small card on the rock with three tabs — <b>Pond</b>, <b>Vent</b> and <b>Here</b>; press and hold on the water for the magnifier and the card shows that spot.</li>
 <li><b>The tiles</b> count colonies, strains, oxygen in the air and viruses.</li></ul>
-<p><b>New here?</b> Press <b>Tour</b> at the bottom for a walk-through of every button and panel.</p>
+<p><b>New here?</b> Press <b>Tour</b> at the bottom for a three-minute walk through the pond, a colony, its DNA, the inside of a cell and the pond’s history.</p>
 </div></div><figure style='width:84%;margin-left:auto;margin-right:auto'><img class='shot' src='img/p7-phone-side.jpg'><figcaption><b>On a phone, turn it sideways</b>: the whole pond fits, with the same buttons as on a computer. Held upright, the page asks you to turn the phone. The pond is easiest to enjoy on a larger screen: a computer or tablet.</figcaption></figure>
 <h2>The buttons along the bottom</h2>
 <ul><li><b>History</b> — the pond’s story: eras, species, the family tree and the numbers behind it (chapter 3).</li>
@@ -56,9 +56,9 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <div class='kicker'>Chapter 2</div><h1>Exploring life</h1>
 <div class='two'><div>
 <p><b>Tap any colony</b> to open its panel: its species and strain, how many mutations separate it from the first ancestor, what it measurably takes in and gives off, its age, where it lives, its best temperature, how viruses can get in, and a bar for everything its proteins can do. The <b>How it works</b> diagram animates the molecules going in and out.</p>
-<p>Use ◀ ▶ (or the arrow keys) to step through colonies, <b>Show follow cam</b> to keep it in view, and <b>Show relatives</b> to light up its kin.</p>
-<p><b>Is that an eye?</b> Only if the panel says <i>eyespot</i>: a light-sensing protein with pigment beside it — the first step toward an eye, and it evolved on its own. The one shown here senses light but has no tail or nerves to act on it yet. Evolution often builds a part before anything uses it.</p>
-</div><figure style='flex:0.58'><img class='shot' src='img/p6-colony.jpg'><figcaption><b>A colony panel</b> for <i>Methanovora natans</i>. “zz” means a virus is asleep in its DNA.</figcaption></figure></div>
+<p>Use ◀ ▶ (or the arrow keys) to step through colonies, and <b>Show relatives</b> to light up its kin. While the panel is open, the magnifier follows the colony around the pond. <b>Share</b> makes a picture card of it (chapter 5).</p>
+<p><b>Is that an eye?</b> Only if the panel says <i>eyespot</i>: a light-sensing protein with pigment beside it — the first step toward an eye, and it evolved on its own. The one shown here also has a tail, so it can steer toward the light. Others sense light with no tail or nerves to act on it yet: evolution often builds a part before anything uses it.</p>
+</div><figure style='flex:0.58'><img class='shot' src='img/g8-colony.jpg'><figcaption><b>A colony panel</b> for <i>Hydrogenovora immunis</i> from Pond 7. “zz” means a virus is asleep in its DNA.</figcaption></figure></div>
 <h2>The cell view</h2>
 <p>Press <b>Open cell view</b> for a full-screen cutaway of one cell. Only parts the colony really has are drawn: pumps and sensors in the membrane, enzymes inside, the DNA as a figure-eight loop with one arc per gene. Molecules move in and out at the colony’s measured rates. Drag to turn the cell; <b>tap a part or a gene</b> to see the protein behind it — its chain of amino acids, coloured by what each stretch does; <b>tap a molecule</b> to name it and see what it is doing.</p>
 <h2>The DNA view and How a gene works</h2>
@@ -162,7 +162,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <p>To move a pond to another computer, copy the whole folder, then choose <b>Resume from saves folder</b> there. The home page’s <i>Keeping your pond going</i> section covers the same ground.</p>
 <div class='callout'><b>Tip:</b> to run more than one world, open the site with <code>?pond=</code> and a name, for example <code>{S}/watch/?pond=mine</code> — each name keeps its own saves, moments and speed.</div>
 <h2>Sharing what you find</h2>
-<p>Found an organism you haven’t seen before, or a moment worth keeping? Post it on Instagram and tag <b>@primordialpond</b>, or use <b>#primordialpond</b>. Say which pond and year it is from, and for your own pond add its seed, so anyone can grow the same pond.</p>
+<p>Found an organism you haven’t seen before, or a moment worth keeping? Open the colony and press <b>Share</b>: the pond makes a picture card with its story, what it can do and the pond’s seed, in a size for feed posts or for stories. The card is made on your device; nothing is uploaded. Post it on Instagram and tag <b>@primordialpond</b>, or use <b>#primordialpond</b>. Say which pond and year it is from, and for your own pond add its seed, so anyone can grow the same pond.</p>
 </section>
 
 <section class='chapter'>
