@@ -820,10 +820,13 @@ var EvoSim = (function () {
       for (var k = k0; k < k1; k++) {
         var rate = R.k * VOL_L, lim = Infinity, q2;
         for (q2 = 0; q2 < nri; q2++) { var a2 = A[R.ri[q2][0] * N + k]; rate *= a2 / VOL_L; var L2 = a2 / R.ri[q2][1]; if (L2 < lim) lim = L2; }
-        var x = rate * DT; if (x > lim * 0.5) x = lim * 0.5; if (!(x > 1e-15)) continue;
+        var x = rate * DT; if (x > lim * 0.5) x = lim * 0.5;
         // thermodynamics: only runs downhill, and slows to a stop as it nears equilibrium
+        // v3.3: a reaction too slow to count at the refresh is marked (-1) and worked out when it next matters. Before, it kept an old
+        // value that saves do not hold, so a reloaded pond slowly drifted from one that never stopped.
         var ti = r * N + k;
-        if (CUR_STEP % 10 === 0) {
+        if (!(x > 1e-15)) { if (CUR_STEP % 10 === 0) THF[ti] = -1; continue; }
+        if (CUR_STEP % 10 === 0 || THF[ti] < 0) {
           var Tk = T[k], lnQ = 0; for (q2 = 0; q2 < R.qt.length; q2++) lnQ += R.qt[q2][1] * DM.log(act(A[R.qt[q2][0] * N + k]));
           var dG = dGT(R.dH, R.dG0, Tk) + RGAS * Tk * lnQ;
           THF[ti] = dG >= 0 ? 0 : 1 - DM.exp(dG / (RGAS * Tk));
@@ -986,8 +989,8 @@ var EvoSim = (function () {
         for (var r = 0; r < NR; r++) {
           var R = REACTIONS[r], rate = R.k * V2, lim = Infinity, q2, nri = R.ri.length;
           for (q2 = 0; q2 < nri; q2++) { var a2 = M[base + R.ri[q2][0] * NX + i]; rate *= a2 / V2; var L2 = a2 / R.ri[q2][1]; if (L2 < lim) lim = L2; }
-          var x = rate * DT; if (x > lim * 0.5) x = lim * 0.5; if (!(x > 1e-15)) continue;
-          var ti = (l * NX + i) * NR + r;
+          var x = rate * DT; if (x > lim * 0.5) x = lim * 0.5; var ti = (l * NX + i) * NR + r;
+          if (!(x > 1e-15)) { if (refresh) THM[ti] = 0; continue; }
           if (refresh || THM[ti] === 0) { var lnQ = 0;
             for (q2 = 0; q2 < R.qt.length; q2++) { var mol = M[base + R.qt[q2][0] * NX + i] / (V2 * 1000); lnQ += R.qt[q2][1] * DM.log(mol > 1e-12 ? mol : 1e-12); }
             var dG = dGT(R.dH, R.dG0, Tk) + RGAS * Tk * lnQ; THM[ti] = dG >= 0 ? -1 : 1 - DM.exp(dG / (RGAS * Tk)); }
@@ -1736,7 +1739,7 @@ var EvoSim = (function () {
   var B0 = 0.005, BMAX = 3 * B0, MAXPOP = 4000, BIG = 64 * B0;   // when the pond is full, colonies keep growing (to ~10^10 cells) instead of stopping          // birth biomass (mmol C), size cap, population cap
   var ETA = 0.4;                                          // share of reaction energy captured as usable energy
   var EC = 100;                                           // J to build 1 mmol of biomass (ATP cost)
-  var REST_AFTER = 6 * 3600, E_SOL = 200, REST_SLOW = 0.0125, REST_ODDS = 0.25, REST_KEEP = 0.2;   // v3.3: seconds without useful growth before a colony may rest; J to free 1 mmol of vivianite; growth (share of full speed) too slow to be worth staying awake; chance that some cells shut down in time; share of the colony that does
+  var REST_AFTER = 6 * 3600, E_SOL = 200, REST_SLOW = 0.05, REST_ODDS = 0.25, REST_KEEP = 0.2;   // v3.3: seconds without useful growth before a colony may rest; J to free 1 mmol of vivianite; growth (share of full speed) too slow to be worth staying awake; chance that some cells shut down in time; share of the colony that does
   var M0 = 6e-4;                                          // upkeep, J per mmol biomass per s
   var EBUF = 60;                                          // energy reserve a cell tries to keep, J per mmol biomass
   var KM = 0.002;                                         // half-saturation, mM
@@ -2517,7 +2520,7 @@ var EvoSim = (function () {
           if (lim[1] < 0.8) LA[lim[0]]++; else LA.none++; }
         if (F[FI.REST] > 0) g *= 1 - 0.05 * Math.min(1, F[FI.REST]);   // the price: a few ribosomes are always clamped shut
         g = Math.min(g, a.D, Math.max(0, (a.E - 0.3 * EBUF * B) / EC), A[iNH3 + k] * 0.4 / 0.2, A[iPO4 + k] * 0.4 / 0.02, A[iH2S + k] * 0.4 / 0.01, bmax - a.B);
-        if (g < REST_SLOW * 1.2e-4 * Bt * DT) idleNow = true;   // v3.3: growing more slowly than everyday hazards kill: not worth staying awake
+        if (g < REST_SLOW * 1.2e-4 * Bt * DT) idleNow = true;   // v3.3: hardly growing, for whatever reason (food, energy, phosphate, nitrogen)
         if (g > 0) {
           a.D -= g; A[iNH3 + k] -= 0.2 * g; A[iPO4 + k] -= 0.02 * g; A[iH2S + k] -= 0.01 * g; S.water += 0.5 * g; a.B += g;
           if (PHYS) { var nuT = a.nu || (a.nu = new Float64Array(3)); nuT[0] += 0.2 * g; nuT[1] += 0.02 * g; nuT[2] += 0.01 * g; }   // building materials taken in (display only, not saved)
@@ -2561,7 +2564,7 @@ var EvoSim = (function () {
           if (r() < REST_ODDS * Math.min(1, F[FI.REST])) { var lose = 1 - REST_KEEP * Math.min(1, F[FI.REST]), dBr = a.B * lose;
             A[iPOM + k] += dBr; A[iDOM + k] += a.D * lose; T[k] += a.E * lose / CAP; a.B -= dBr; a.D -= a.D * lose; a.E -= a.E * lose;
             a.rest = S.t; S.stats.rested = (S.stats.rested || 0) + 1; continue; } } }
-      else if (a.idle) a.idle = Math.max(0, a.idle - 2 * DT);
+      else if (a.idle) a.idle = Math.max(0, a.idle - DT);
       hazard += hzO;
       if (uvOn) { var lf0 = S.light[k] / 1000; hzU = BP.sf * UV_K * uvOn * lf0 * lf0 * lf0 * (1 - 0.7 * Math.min(1, F[FI.MEMB])) * (1 - 0.5 * Math.min(1, F[FI.PIG])); hazard += hzU; } // ultraviolet near the surface
       if (r() < hazard * DT) { var hzS = starving ? 1e-4 : 0; kill(S, a, k, hzS >= hzO && hzS >= hzU && hzS > 0 ? 'starved' : hzO >= hzU && hzO > 1.5e-6 ? 'oxygen' : hzU > 1.5e-6 ? 'uv' : 'died'); continue; }
