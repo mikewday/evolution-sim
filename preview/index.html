@@ -51,7 +51,7 @@ footer { padding:26px 0 40px; border-top:1px solid var(--line); color:var(--dim)
 </head>
 <body>
 <div class="wrap">
-<header class="top"><b>Primordial Pond</b><nav><a href="#now">The live pond</a><a href="#how">How it works</a><a href="#own">Run your own</a><a href="ponds/8/">Story</a><a href="ponds/">Past ponds</a><a href="teachers/">Teachers</a><a href="contact/">Contact</a><a href="support/">Support</a><a class="keep" href="watch/?watch">Watch</a></nav></header>
+<header class="top"><b>Primordial Pond</b><nav><a href="#now">The live pond</a><a href="#how">How it works</a><a href="#dna">Its DNA</a><a href="#own">Run your own</a><a href="ponds/8/">Story</a><a href="ponds/">Past ponds</a><a href="teachers/">Teachers</a><a href="contact/">Contact</a><a href="support/">Support</a><a class="keep" href="watch/?watch">Watch</a></nav></header>
 
 <div class="hero">
   <h1>Primordial Pond: an open-ended evolution simulation</h1>
@@ -94,7 +94,6 @@ footer { padding:26px 0 40px; border-top:1px solid var(--line); color:var(--dim)
     <div class="t">
       <h3>Look as closely as you like</h3>
       <p>Tap any colony to see its species, what it takes in and gives off (measured from the simulation, not guessed), and the proteins its genes make. Run the magnifier over the water to read its temperature and chemistry, or recolour the water to show one substance at a time.</p>
-      <p>Tap the DNA strip to read a colony's genes one by one, and watch <b>How a gene works</b>: short animated scenes, built from that colony's real gene, showing how DNA is read, how a protein is built and folds, how DNA is copied, and the actual changes that gene went through over its ancestors.</p>
       <p>History lists every era, species and key moment, and any saved moment can be replayed exactly as it happened.</p>
     </div>
     <figure class="narrow"><img src="img/colony.jpg" alt="A colony panel showing a species name, what it takes in and gives off, and its proteins"><figcaption>A colony up close.</figcaption></figure>
@@ -108,12 +107,36 @@ footer { padding:26px 0 40px; border-top:1px solid var(--line); color:var(--dim)
     <li>The chemistry is simplified to a few dozen substances and reactions, and proteins are modelled by their main properties rather than atom by atom.</li>
   </ul>
   <p class="muted">More detail is in the <a href="docs/Primordial-Pond-Visitors-Guide.pdf" target="_blank">visitor's guide (PDF)</a>.</p>
-  <p class="muted"><b>Teachers:</b> everything is gathered on the <a href="teachers/">For teachers</a> page. the <a href="docs/Primordial-Pond-Teachers-Guide.pdf" target="_blank">teacher's guide (PDF)</a> has lesson plans for grades 3 to college, linked to NGSS and AP Biology, with answers. Student sheets, free to copy and usable with any pond: the <a href="docs/Primordial-Pond-Pond-Explorer.pdf" target="_blank">Pond Explorer</a> for grades 3–5, the <a href="docs/Primordial-Pond-Student-Guide.pdf" target="_blank">student guide</a> for grades 6–10, and the <a href="docs/Primordial-Pond-Seed-Experiment-Lab.pdf" target="_blank">seed experiment lab</a> for AP and college (all PDF). <a href="docs/archive/">Earlier editions</a> of every guide stay available.</p>
+  <p class="muted"><b>Teachers:</b> everything is gathered on the <a href="teachers/">For teachers</a> page. The <a href="docs/Primordial-Pond-Teachers-Guide.pdf" target="_blank">teacher's guide (PDF)</a> has lesson plans for grades 3 to college, linked to NGSS and AP Biology, with answers. Student sheets, free to copy and usable with any pond: the <a href="docs/Primordial-Pond-Pond-Explorer.pdf" target="_blank">Pond Explorer</a> for grades 3–5, the <a href="docs/Primordial-Pond-Student-Guide.pdf" target="_blank">student guide</a> for grades 6–10, and the <a href="docs/Primordial-Pond-Seed-Experiment-Lab.pdf" target="_blank">seed experiment lab</a> for AP and college (all PDF). <a href="docs/archive/">Earlier editions</a> of every guide stay available.</p>
+</section>
+
+<section id="dna">
+  <h2>Read its DNA</h2>
+  <p>Every colony has its own DNA, and you can read all of it. Nothing here is a stock drawing: each picture is made from that colony's real genes.</p>
+  <div class="how">
+    <div class="t">
+      <h3>1. See its genes</h3>
+      <p>Tap any colony, then tap the DNA strip in its panel. Each colored block is a gene, and the color shows what kind of job it does: food and energy, pumps, movement, senses or defense. Gray blocks have no known job. They are raw material: a few mutations can turn one into something new.</p>
+    </div>
+    <figure><img src="img/dna-view.jpg" alt="The DNA view: a strip of colored gene blocks, a list of the genes, and one gene read letter by letter" loading="lazy"><figcaption>All 19 genes of one colony from Pond 7.</figcaption></figure>
+    <div class="t">
+      <h3>2. Watch a gene work</h3>
+      <p>Pick a gene and press <b>Watch how this gene works</b>. Six short scenes show the DNA being read three letters at a time, the protein being built and folded, the DNA being copied, and what a copying slip does.</p>
+    </div>
+    <figure><img src="img/gene-build.jpg" alt="A ribosome moves along the gene's letters while a chain of amino acids grows from it" loading="lazy"><figcaption>A protein being built, one amino acid for every three letters.</figcaption></figure>
+    <div class="t">
+      <h3>3. Follow its real history</h3>
+      <p>The last scene replays the changes that gene really went through, with the pond year of each: letters swapped, added or lost, or DNA taken from another cell. <b>Ancestry</b>, in the cell view, does the same for the whole cell, back to the first microbe.</p>
+    </div>
+    <figure><img src="img/gene-story.jpg" alt="One real change to a gene, with the letters before and after and a timeline of pond years" loading="lazy"><figcaption>One of four changes this gene went through, in year 64 of Pond 7.</figcaption></figure>
+  </div>
+  <p style="margin-top:14px"><a class="btn alt" href="watch/?watch">Open the live pond and tap a colony →</a></p>
+  <p class="muted">Simplified: a pond cell has a few thousand letters of DNA, while a real bacterium has millions. The letters, the three-letter code and the kinds of mutation are the real ones.</p>
 </section>
 
 <section id="own">
   <h2>Run your own pond</h2>
-  <p>Your pond runs entirely in your web browser, on your own computer. It starts from the same first microbe as the live pond but evolves its own way.</p>
+  <p>Your pond runs entirely in your web browser, on your own computer. It starts from one simple hydrogen-eating microbe, set by its seed number, and evolves its own way.</p>
   <ol class="steps">
     <li><b>Use Chrome or Edge on a computer.</b> They can save straight to a folder on your computer, which is the safest way to keep a pond. Other browsers and phones work too (see below).</li>
     <li>Open <a href="watch/">the pond page</a> and choose <b>Start a new world</b>.</li>
@@ -137,7 +160,8 @@ footer { padding:26px 0 40px; border-top:1px solid var(--line); color:var(--dim)
 
 <section id="share">
   <h2>Share what you find</h2>
-  <p>Found an organism you haven't seen before, or a moment worth keeping, in the live pond or your own? Post it on Instagram and tag <a href="https://www.instagram.com/primordialpond/" target="_blank" rel="noopener">@primordialpond</a>, or use <b>#primordialpond</b>. The pond is also on <a href="https://www.facebook.com/share/1GQeNfKDWX/" target="_blank" rel="noopener">Facebook</a>, <a href="https://www.youtube.com/@PrimordialPond" target="_blank" rel="noopener">YouTube</a>, <a href="https://www.tiktok.com/@primordialpond" target="_blank" rel="noopener">TikTok</a> and <a href="https://x.com/Primordial_Pond" target="_blank" rel="noopener">X</a>.</p>
+  <p>Found an organism you haven't seen before, or a moment worth keeping, in the live pond or your own? Tap the colony and press <b>Share</b>: the pond makes a picture card with its story and the pond's seed. Post it on Instagram and tag <a href="https://www.instagram.com/primordialpond/" target="_blank" rel="noopener">@primordialpond</a>, or use <b>#primordialpond</b>. The pond is also on <a href="https://www.facebook.com/share/1GQeNfKDWX/" target="_blank" rel="noopener">Facebook</a>, <a href="https://www.youtube.com/@PrimordialPond" target="_blank" rel="noopener">YouTube</a>, <a href="https://www.tiktok.com/@primordialpond" target="_blank" rel="noopener">TikTok</a> and <a href="https://x.com/Primordial_Pond" target="_blank" rel="noopener">X</a>.</p>
+  <figure class="narrow" style="max-width:300px;margin:0 0 14px"><img src="img/share-card.jpg" alt="A share card: a species name, its story, what it can do, and the pond's seed" loading="lazy"><figcaption>A share card from Pond 8. It is made on your device; nothing is uploaded.</figcaption></figure>
   <p class="muted">Say which pond and year it's from. For your own pond, add its seed number (shown when you start it) so anyone can grow the same pond.</p>
 </section>
 
@@ -151,13 +175,13 @@ footer { padding:26px 0 40px; border-top:1px solid var(--line); color:var(--dim)
   var YEAR = 3110400, esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var dd = function (t) { return 'Year ' + (Math.floor(t / YEAR) + 1) + ', day ' + (Math.floor((t % YEAR) / 86400) + 1); };
   var ago = function (ms) { var m = Math.round((Date.now() - ms) / 60000); return m < 2 ? 'just now' : m < 90 ? m + ' minutes ago' : Math.round(m / 60) + ' hours ago'; };
-  fetch('live/pond8.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (p) {
+  fetch('../live/pond8.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (p) {
     var st = document.getElementById('nowStats').children;
     st[0].firstChild.textContent = p.year; st[1].firstChild.textContent = (p.pop || 0).toLocaleString(); st[2].firstChild.textContent = p.species != null ? p.species : '—'; st[3].firstChild.textContent = (p.strains || 0).toLocaleString();
     document.getElementById('nowEra').innerHTML = p.era ? '<b>' + esc(p.era) + '</b>, since year ' + p.eraSince + '.' + (p.topSp ? ' The most common species is <i>' + esc(p.topSp) + '</i>' + (p.topSpd ? ', ' + esc(p.topSpd) : '') + ' (' + p.topShare + '% of colonies).' : '') : 'The live pond is running.';
     document.getElementById('nowUpd').textContent = 'Snapshot from the computer running the pond, taken ' + ago(p.saved || p.published) + '. This pond started on December 22, 2026.' + (p.rate ? ' It currently runs at about ' + (p.rate >= 10 ? Math.round(p.rate) : p.rate >= 1 ? p.rate.toFixed(1) : String(Math.round(p.rate * 100) / 100)) + ' pond years an hour' + (p.hw ? ' on a PC with ' + (/^[AEIOU8]/i.test(p.hw.cpu) ? 'an ' : 'a ') + p.hw.cpu + ' (' + p.hw.threads + ' threads, ' + p.hw.ramGB + ' GB of memory)' : '') + '.' : '');
     window.__ppDead = !p.pop;
-    if (p.moments) return fetch('live/' + p.moments, { cache: 'no-store' }).then(function (r) { return r.json(); });
+    if (p.moments) return fetch('../live/' + p.moments, { cache: 'no-store' }).then(function (r) { return r.json(); });
   }).then(function (m) {
     if (!m || !m.moments) return; var list = m.moments.slice(-4).reverse();
     if (window.__ppDead) { var x = m.moments.filter(function (y) { return /^Life has gone extinct/.test(y.title); }).pop();

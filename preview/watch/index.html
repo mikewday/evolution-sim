@@ -300,7 +300,7 @@
  #cvAncBar{position:absolute;left:12px;right:12px;bottom:10px;padding:8px 10px;border-radius:10px;background:rgba(6,20,27,.86);border:1px solid rgba(255,255,255,.08);z-index:2}
 #cvAncBar input{accent-color:#7fe3c0}#cvAncTxt{color:#cfe8f0;margin-top:6px;line-height:1.4}#cvAncTxt b{color:#fff}#cvAncTxt .g{color:#7fe3c0}#cvAncTxt .l{color:#ff9a8a}
 #cvTicks{position:static!important;display:block;width:100%!important;height:14px!important;margin-top:4px}
- #tour{position:fixed;inset:0;z-index:70;display:none}#tour .tbox{position:fixed;max-width:320px;background:rgba(8,20,26,.97);border:1px solid rgba(127,227,192,.5);border-radius:12px;padding:12px 14px;color:#dfe;font:14px system-ui,sans-serif;line-height:1.45}
+ #tour{position:fixed;inset:0;z-index:80;display:none}#tour .tch{display:flex;justify-content:space-between;font-size:11.5px;color:#8fb0b3}#tour .tbar{height:3px;background:rgba(127,227,192,.18);border-radius:2px;margin:6px 0 9px}#tour .tbar i{display:block;height:3px;border-radius:2px;background:#7fe3c0;transition:width .25s}#tour .tnext{border-color:#7fe3c0;color:#7fe3c0}#tour a{color:#7fe3c0}@media (max-height:480px){#tour .tbox{font-size:13px;padding:9px 12px;line-height:1.38}#tour .tbtn{margin-top:7px}#tour .tbar{margin:4px 0 7px}}#tour .tbox{position:fixed;max-width:320px;background:rgba(8,20,26,.97);border:1px solid rgba(127,227,192,.5);border-radius:12px;padding:12px 14px;color:#dfe;font:14px system-ui,sans-serif;line-height:1.45}
 #tour .tbox b{color:#fff}#tour .tbtn{display:flex;gap:8px;margin-top:10px;justify-content:flex-end}#tour .ring{position:fixed;border:2px solid #7fe3c0;border-radius:10px;pointer-events:none}
 .cvParts span{display:inline-block;margin:2px 6px 2px 0;padding:2px 6px;border-radius:10px;background:rgba(255,255,255,.07)}
 @media (max-width:760px),(max-height:500px) and (orientation:landscape){#cellView{flex-direction:column}#cvInfo{width:auto;max-width:none;height:42%;border-left:0;border-top:1px solid rgba(255,255,255,.08)}
@@ -4292,7 +4292,7 @@ var camOn = false, kinOn = false, kinSet = null, kinAt = 0, DRAWZ = 1;
 window.__pondDebug = function () { var c = F && F.cells ? [F.cells[0] * W / E.L, layout.wy + F.cells[1] * layout.wh / E.H] : null; return { pins: pinHits.map(function (p) { return [p.x, p.y, p.e.msg.slice(0, 30)]; }), panX: panX, kin: kinSet ? kinSet.size : null, kinOn: kinOn, follow: follow && follow.id, cell0: c }; };
 // Follow cam: a picture-in-picture in the top-right corner, six times closer, tracking the chosen colony.
 // Its button is hidden for now (the magnifier on a tapped colony does much the same); set true to bring it back.
-var SHOW_FOLLOW_CAM = true;
+var SHOW_FOLLOW_CAM = false;
 function followCam(sx, wy, sy, now) {
   var p = cellPos(follow.id); if (!p) return;
   var bw = Math.min(320, VIEWW * 0.32), bh = bw * 0.62, bx = VIEWX + VIEWW - bw - 12, by = wy + 10 + (panMode ? 30 : 0), Z = 6;
@@ -4866,59 +4866,101 @@ function cvWire() {
 // ---- A quick tour for first-time visitors (also under "Tour") ----
 // share of all life: whole numbers from 1%, up to two decimals below that, and '<0.01%' for the very rarest
 function pctLife(p) { if (p >= 1) return Math.round(p) + '%'; if (p >= 0.01) return (+p.toFixed(p >= 0.1 ? 1 : 2)) + '%'; return p > 0 ? '<0.01%' : '0%'; }
-var TOUR = [   // [target, text, optional action run first, wait (ms) after it]
-  [null, '<b>Welcome to Primordial Pond.</b> This is a slice of sea on the early Earth, about 4 billion years ago: no oxygen, no plants, no animals. Everything you will see evolves on its own from one simple microbe. This tour walks through every part of the site — <b>Skip</b> any time.'],
-  ['#stage', '<b>The pond.</b> Sunlit shallows on one side, a deep basin with a hot vent on the other. The vent pours out hydrogen and minerals — the first food. Colours in the water show its chemistry and warmth. Drag to move around; pinch or scroll to zoom.'],
-  ['#mini', '<b>The map</b> shows the whole pond and the part you are looking at. Tap it to jump there, or use <b>Shallows</b> and <b>Vent</b> to fly to either end.'],
-  ['#clock', '<b>The clock</b> shows pond time (a year here is 36 days of pond life). Underneath: when this world was started and when this snapshot was last updated. Evolution is slow — check back in a day or a week.'],
-  ['#ticker', '<b>The news line</b> shows the latest thing that happened. Tap it to open Moments.'],
-  ['#stage', '<b>Each dot is a colony</b> of millions of microbes; its size shows how much life it holds. Tap or click one to look at it — here is one picked for you.'],
-  ['#cell', '<b>A colony up close.</b> What it takes in and gives off (measured, not guessed), what it is made of, how strongly each gene is switched on, and its DNA. <b>◀ ▶</b> steps through other colonies; <b>How it works</b> animates what flows in and out.', function () { tourPick(); }, 1200],
-  ['#cvTop', '<b>The cell view</b> (from <b>Open cell view</b>): one of its cells, cut open — the DNA loop, the proteins in the membrane and inside, and molecules moving in and out. Drag to turn it.', function () { if (howD) cvOpen(howD); }, 1500],
-  ['#cvInfo', '<b>Tap any part</b> to see the protein behind it: what it does, the amino-acid chain it is built from, and which bits matter (the colour key explains them). Here one is tapped for you.', function () { tourTap('part'); }, 900],
-  ['#cvInfo', '<b>Tap a molecule</b> to name it and see where it is going — food coming in, waste going out, or a molecule docking on an enzyme to be changed.', function () { tourTap('mol'); }, 900],
-  ['#cvAncBar', '<b>Ancestry</b> replays how this cell’s line evolved from the first microbe. <b>▶ Play</b> runs it, the slider moves through time, the ticks mark inventions, and <b>Now</b> jumps back to today.', function () { if (CV.on) cvAncOpen(); }, 1800],
-  ['#cvTop', '<b>Spin</b> turns the cell by itself, <b>Hide labels</b> clears the names, and for many-celled bodies <b>← Whole body</b> shows all its cells together. <b>✕ Close</b> goes back to the pond.'],
-  ['#formsBox', '<b>Life forms</b> lists every kind of life that has evolved: how many colonies, what it measurably does, where it came from. <b>Inspect a member</b> finds one in the pond; <b>How did it evolve?</b> replays its ancestry.', function () { tourTidy(); tourOpen('formsBtn'); }, 1300],
-  ['#ftFossil', '<b>Fossil record</b>: every life form that has died out, with when it lived and why it disappeared. Fossils can be opened in the cell view too.'],
-  ['#histBox', '<b>History</b> tells the pond’s story era by era, newest first: who lived when, how each era began and ended, and every key moment — firsts, takeovers, booms and die-offs. <b>Play</b> replays a moment; <b>All moments</b> lists them all; the <b>Family tree</b> tab shows which species evolved from which. “On PC” clips are kept on the computer running the pond.', function () { tourTidy(); tourOpen('histBtn'); }, 1300],
-  ['#views', '<b>Water</b> recolours the water to show one thing at a time: temperature, light, oxygen, hydrogen, other chemicals, viruses and more — and turns the readings panel on or off. <b>Life</b>, next to it, changes how colonies are coloured.', function () { tourTidy(); tourOpen('viewBtn'); }, 700],
-  ['#rewBtn', '<b>⟲ Rewind</b> replays the last few pond-hours exactly as they happened — handy when you just missed something.', function () { tourTidy(); }, 300],
-  ['#histBox', '<b>Lab data</b>, the third tab in History: the numbers behind the pond — life, the air, the water, the mud, checks that no matter or energy is created from nothing, and the full event log.', function () { tourTidy(); tourOpen('histBtn'); setTimeout(function () { var lb = document.querySelector('#histBox [data-ht=lab]'); if (lb) lb.click(); }, 1200); }, 1700],
-  ['#play', '<b>Pause / play</b>, and <b>Speed</b> next to it, control how fast pond time runs on your screen.', function () { tourTidy(); }, 300],
-  ['#tourBtn', '<b>That’s everything.</b> Run this tour again any time from <b>Tour</b>. Found something interesting? Share it on Instagram and tag <b>@primordialpond</b>.']
+var TOUR = [   // [chapter, screen it belongs on, target to point at, text]. Screens are set up by tourScreen(), so Back works too.
+  ['The pond', 'pond', null, '<b>Welcome to Primordial Pond.</b> This is a slice of sea on the early Earth, about 4 billion years ago: no oxygen, no plants, no animals. Everything alive here evolved on its own from one kind of microbe. The tour takes about three minutes, and you can <b>Skip</b> any time.'],
+  ['The pond', 'pond', '#stage', '<b>Each dot is a colony</b> of millions of microbes. There are sunlit shallows and a deep basin with a hot vent, which pours out hydrogen and minerals, the first food. Move over the water, or slide a finger, for a <b>magnifier</b>. Drag to move around; scroll or pinch to zoom.'],
+  ['The pond', 'pond', '#clock', '<b>The clock.</b> A pond year is 36 days of pond life. Below it: how many colonies are alive or dormant, the weather, and when this world was started. On a phone, tap the clock to see it all.'],
+  ['The pond', 'pond', '#play', '<b>Pause</b> and <b>Speed</b> set how fast time runs on your screen. <b>⟲ Rewind</b> replays the last few pond-hours if you missed something.'],
+  ['The pond', 'views', '#views', '<b>Water</b> shows one thing at a time: temperature, light, oxygen, hydrogen, viruses and more. <b>Life</b>, next to it, changes how colonies are colored.'],
+  ['One colony', 'colony', '#cell', '<b>Tap any dot to meet a colony.</b> Here is one picked for you: its species, what it takes in and gives off (measured, not guessed), and where it lives. <b>◀ ▶</b> steps through others.'],
+  ['Its DNA', 'colony', '#dna', '<b>This strip is its DNA.</b> The blocks are genes. Tap it to read them.'],
+  ['Its DNA', 'dna', '#gvStrip', '<b>The DNA view.</b> One long string of four letters: A, C, G and T. Each colored block is a gene, and the color shows its kind of job. Many genes have <b>no known job</b>: they are raw material for new abilities.'],
+  ['Its DNA', 'gene', '#gv .read', '<b>Reading a gene.</b> Every three letters stand for one amino acid, from the start sign to the stop. The chain they spell folds into a protein, and the protein does the job.'],
+  ['Its DNA', 'build', '#gaCv', '<b>How a gene works.</b> Six short scenes, made from this colony’s real gene. In this one, a protein is being built from its letters.'],
+  ['Its DNA', 'story', '#gaCv', '<b>This gene’s real story.</b> The last scene shows the changes this gene really went through, passed down over generations: letters swapped, added or lost.'],
+  ['Inside the cell', 'cv', '#cvTop', '<b>The cell view.</b> One of its cells, cut open: the DNA loop, the proteins in and under the membrane, and molecules moving in and out. Drag to turn it.'],
+  ['Inside the cell', 'part', '#cvInfo', '<b>Tap any part</b> to see the protein behind it and why it works. Tap a molecule to see where it is going.'],
+  ['Inside the cell', 'anc', '#cvAncBar', '<b>Ancestry</b> replays how this cell’s line evolved from the first microbe. Press <b>▶ Play</b>, or drag the slider. The ticks mark new abilities.'],
+  ['The big picture', 'forms', '#formsBox', '<b>Life forms</b> lists every species alive. <b>Compare</b> puts their abilities side by side.'],
+  ['The big picture', 'fossil', '#formsBox', '<b>The fossil record</b> keeps every species that died out, newest first, with why it disappeared and which rival shared its food.'],
+  ['The big picture', 'hist', '#histBox', '<b>History</b> tells the pond’s story era by era. <b>Play</b> replays a key moment. <b>Lab data</b> has the numbers behind it.'],
+  ['The big picture', 'tree', '#histBox', '<b>The family tree</b> shows which species evolved from which.'],
+  ['Your turn', 'share', '#shBtn', '<b>Share</b> turns a colony into a picture card with its story and the pond’s seed, ready for social media. The card is made on your device; nothing is uploaded.'],
+  ['Your turn', 'pond', '#tourBtn', '<b>That’s the tour.</b> Run it again any time from <b>Tour</b>.<br><br>' + (/[?&]watch\b/.test(location.search) ? '<b>Want your own pond?</b> <a href="./" target="_blank">Start one</a>, choose a saves folder, and it carries on from there whenever you open it.' : '<b>Keep your pond safe:</b> choose a saves folder with <b>Folder…</b>, or press <b>Download a backup</b> now and then.') + '<br><br><b>Teaching?</b> Lesson plans and student sheets are on the <a href="../teachers/" target="_blank">For teachers</a> page.']
 ];
-var tourI = -1, tourRan = {}, tourOpened = false;
+var TOUR_COL = { colony: 1, dna: 1, gene: 1, build: 1, story: 1, cv: 1, part: 1, anc: 1, share: 1 };   // screens that need a colony
+var tourScr = null;
+var tourI = -1, tourOpened = false;
 // pick a colony for the tour: a typical one (middle of the pack by size), not a random speck
 function tourPick() { if (!F || !F.ids || !F.ids.length) return; var n = F.ids.length, o = []; for (var q = 0; q < n; q++) o.push(q);
-  o.sort(function (a, b) { return F.cells[a * 19] - F.cells[b * 19]; }); var q2 = o[Math.floor(n * 0.6)]; tourOpened = true;
+  o.sort(function (a, b) { return F.cells[a * 19 + 2] - F.cells[b * 19 + 2]; }); var q2 = o[Math.floor(n * 0.6)]; tourOpened = true;
   act().postMessage({ cmd: 'inspect', id: F.ids[q2], req: ++inspReq }); }
-function tourTidy() { if (CV.on) cvClose(); if (tourOpened) { tourOpened = false; closeCell(); }
+function tourOver() { if (GA) gaClose(); if (GV) gvClose(); if (CV.on) cvClose();   // everything that opens on top of the pond, except the colony panel
   ['formsBox', 'moments', 'histBox', 'treeBox', 'side', 'views', 'lifeMenu'].forEach(function (id) { var e = document.getElementById(id); if (e) e.classList.remove('open'); });
   var f = document.querySelector('footer'); if (f && f.classList.contains('open')) document.getElementById('moreBtn').onclick(); }
+function tourTidy() { tourOver(); if (tourOpened) { tourOpened = false; closeCell(); } }
+// puts the page on the screen a step belongs to, from wherever it is now, then calls done
+function tourScreen(s, done) {
+  if (s === tourScr) return done();
+  var was = tourScr; tourScr = s;
+  function later(ms) { setTimeout(done, ms); }
+  if (!TOUR_COL[s]) { tourTidy();
+    if (s === 'views') { tourOpen('viewBtn'); return later(600); }
+    if (s === 'forms' || s === 'fossil') { if (s === 'fossil') FORMS_TAB = 'fossil'; else FORMS_TAB = 'live'; tourOpen('formsBtn'); return later(1300); }
+    if (s === 'hist' || s === 'tree') { tourOpen('histBtn'); return setTimeout(function () { var b = document.querySelector('#histBox [data-ht=' + (s === 'tree' ? 'tree' : 'eras') + ']'); if (b) b.click(); later(400); }, 1200); }
+    return later(was ? 250 : 0); }
+  var tries = 0;
+  (function ready() {   // a colony first (the panel is filled in when the pond answers)
+    var open = document.getElementById('cell').style.display === 'block';
+    if (!open || !howD) { if (tries % 8 === 0) tourPick(); if (tries++ < 24) return setTimeout(ready, 250); return done(); }
+    tourOver();
+    if (s === 'colony') { document.getElementById('cell').scrollTop = 0; return later(200); }
+    if (s === 'share') { var sh = document.getElementById('shBtn'); if (sh) sh.scrollIntoView({ block: 'nearest' }); return later(250); }
+    if (s === 'cv' || s === 'part' || s === 'anc') { cvOpen(howD); if (s === 'cv') return later(900);
+      return setTimeout(function () { if (s === 'part') tourTap('part'); else cvAncOpen(); later(s === 'part' ? 300 : 1300); }, 1100); }
+    var best = 0, hi = -1; howD.genes.forEach(function (g, i) { var w = g.at >= 0 && g.func !== null ? g.strength * (g.act || 0) * (g.enz ? 1.5 : 1) : 0; if (w > hi) { hi = w; best = i; } });   // a gene that clearly does a job
+    gvOpen(howD, best);
+    if (s === 'gene') { var rd = document.querySelector('#gv .read'); if (rd) rd.scrollIntoView({ block: 'center' }); }
+    if (s === 'build' || s === 'story') { gaOpen(GV.sel); gaGo(s === 'build' ? 2 : GA_SC.length - 1); }
+    later(400); })();
+}
 function tourOpen(id) { var b = document.getElementById(id); if (!b) return; if (b.offsetParent === null) { var f = document.querySelector('footer'); if (f && !f.classList.contains('open')) document.getElementById('moreBtn').onclick(); } setTimeout(function () { b.click(); }, 0); }
 function tourTap(kind) { if (!CV.on) return; var q = kind === 'mol' ? (CV.mpts || []).filter(function (z) { return /dock/.test(z.role || ''); })[0] || (CV.mpts || [])[0] : CV.pts.filter(function (z) { return z.p.k === 'enzyme'; })[0] || CV.pts[0]; if (q) cvPick(q.x, q.y); }
-function tourShow(i) {
-  tourWire(); var el = document.getElementById('tour'), box = el.querySelector('.tbox'), ring = el.querySelector('.ring');
-  if (i < 0 || i >= TOUR.length) { el.style.display = 'none'; tourI = -1; tourRan = {}; tourTidy(); try { localStorage.setItem('pp-tour3', '1'); } catch (e) {} return; }
-  if (TOUR[i][2] && !tourRan[i]) { tourRan[i] = 1; tourI = i; el.style.display = 'none'; TOUR[i][2](); setTimeout(function () { if (tourI === i) tourShow(i); }, TOUR[i][3] || 900); return; }
-  if (/^#cv/.test(TOUR[i][0] || '') && !CV.on) return tourShow(i + 1);
-  if (TOUR[i][0]) { var tg0 = document.querySelector(TOUR[i][0]); if (tg0 && tg0.offsetParent === null && tg0.closest('footer')) { var f0 = document.querySelector('footer'); if (!f0.classList.contains('open')) document.getElementById('moreBtn').onclick(); } }
-  tourI = i; el.style.display = 'block'; var step = TOUR[i], tgt = step[0] ? document.querySelector(step[0]) : null, r = tgt && tgt.offsetParent !== null ? tgt.getBoundingClientRect() : null;
-  if (tgt && tgt.id === 'formsBtn' || tgt && tgt.id === 'momBtn') { if (r && (!r.width)) r = null; }
-  box.querySelector('.ttxt').innerHTML = step[1]; box.querySelector('.tnext').textContent = i === TOUR.length - 1 ? 'Done' : 'Next';
-  var W0 = innerWidth, H0 = innerHeight, bw = Math.min(320, W0 - 24);
-  box.style.width = bw + 'px';
-  if (!r || r.width > W0 * 0.8 && r.height > H0 * 0.5) { ring.style.display = r ? 'block' : 'none'; if (r) { ring.style.left = r.left + 4 + 'px'; ring.style.top = r.top + 4 + 'px'; ring.style.width = r.width - 8 + 'px'; ring.style.height = r.height - 8 + 'px'; }
-    box.style.left = (W0 - bw) / 2 + 'px'; box.style.top = H0 * 0.32 + 'px'; return; }
-  ring.style.display = 'block'; ring.style.left = r.left - 4 + 'px'; ring.style.top = r.top - 4 + 'px'; ring.style.width = r.width + 8 + 'px'; ring.style.height = r.height + 8 + 'px';
-  var bx = Math.max(12, Math.min(W0 - bw - 12, r.left + r.width / 2 - bw / 2)), by = r.top > H0 / 2 ? r.top - 14 - box.offsetHeight : r.bottom + 14;
-  box.style.left = bx + 'px'; box.style.top = Math.max(12, Math.min(H0 - box.offsetHeight - 12, by)) + 'px';
+function tourEnd() { document.getElementById('tour').style.display = 'none'; tourI = -1; tourScr = null; tourTidy(); try { localStorage.setItem('pp-tour3', '1'); } catch (e) {} }
+function tourShow(i, back) {
+  tourWire(); var el = document.getElementById('tour');
+  while (i >= 0 && i < TOUR.length && TOUR_COL[TOUR[i][1]] && !(F && F.ids && F.ids.length)) i += back ? -1 : 1;   // nothing alive: leave out the steps about a colony
+  if (i < 0 || i >= TOUR.length) return tourEnd();
+  tourI = i; if (TOUR[i][1] !== tourScr) el.style.display = 'none';
+  tourScreen(TOUR[i][1], function () { if (tourI === i) tourPlace(i, back); });
+}
+function tourPlace(i, back) {
+  var el = document.getElementById('tour'), box = el.querySelector('.tbox'), ring = el.querySelector('.ring'), step = TOUR[i];
+  var tgt = step[2] ? document.querySelector(step[2]) : null;
+  if (tgt && tgt.offsetParent === null && tgt.closest('footer')) { var f0 = document.querySelector('footer'); if (!f0.classList.contains('open')) document.getElementById('moreBtn').onclick(); }
+  if (step[1] === 'colony' && tgt && tgt.id === 'dna') tgt.scrollIntoView({ block: 'nearest' });
+  var r = tgt && (tgt.offsetParent !== null || getComputedStyle(tgt).position === 'fixed') ? tgt.getBoundingClientRect() : null; if (r && !r.width) r = null;
+  if (step[2] && !r && TOUR_COL[step[1]]) return tourShow(i + (back ? -1 : 1), back);   // that part is not on this screen: move on
+  el.style.display = 'block';
+  box.querySelector('.tch').innerHTML = '<span>' + step[0] + '</span><span>' + (i + 1) + ' of ' + TOUR.length + '</span>'; box.querySelector('.tbar i').style.width = (i + 1) / TOUR.length * 100 + '%';
+  box.querySelector('.ttxt').innerHTML = step[3]; box.querySelector('.tnext').textContent = i === TOUR.length - 1 ? 'Done' : 'Next'; box.querySelector('.tback').style.visibility = i ? '' : 'hidden'; box.querySelector('.tskip').style.display = i === TOUR.length - 1 ? 'none' : '';
+  var W0 = innerWidth, H0 = innerHeight, bw = Math.min(H0 < 480 ? 300 : 330, W0 - 24); box.style.width = bw + 'px'; var bh = box.offsetHeight;
+  if (!r) { ring.style.display = 'none'; box.style.left = (W0 - bw) / 2 + 'px'; box.style.top = Math.max(12, (H0 - bh) * 0.42) + 'px'; return; }
+  var x0 = Math.max(2, r.left - 4), y0 = Math.max(2, r.top - 4), x1 = Math.min(W0 - 2, r.right + 4), y1 = Math.min(H0 - 2, r.bottom + 4), bx, by;
+  ring.style.display = 'block'; ring.style.left = x0 + 'px'; ring.style.top = y0 + 'px'; ring.style.width = x1 - x0 + 'px'; ring.style.height = y1 - y0 + 'px';
+  // beside it if there is room, else under or over it, else in its lower right corner
+  if (H0 - y1 >= bh + 20) { bx = (x0 + x1) / 2 - bw / 2; by = y1 + 12; }
+  else if (y0 >= bh + 20) { bx = (x0 + x1) / 2 - bw / 2; by = y0 - bh - 12; }
+  else if (W0 - x1 >= bw + 20) { bx = x1 + 12; by = (y0 + y1) / 2 - bh / 2; }
+  else if (x0 >= bw + 20) { bx = x0 - bw - 12; by = (y0 + y1) / 2 - bh / 2; }
+  else if (y1 - y0 < H0 * 0.45) { bx = x1 - bw; by = H0 - y1 >= y0 ? H0 - bh - 8 : 8; }   // a low, wide thing on a short screen: keep to the far edge
+  else { bx = x1 - bw - 14; by = H0 < 480 ? H0 - bh - 8 : y1 - bh - 14; }
+  box.style.left = Math.max(12, Math.min(W0 - bw - 12, bx)) + 'px'; box.style.top = Math.max(12, Math.min(H0 - bh - 12, by)) + 'px';
 }
 function tourWire() { if (tourWire.done) return; tourWire.done = true; var el = document.getElementById('tour');
-  el.querySelector('.tnext').onclick = function () { tourShow(tourI + 1); }; el.querySelector('.tskip').onclick = function () { tourShow(-1); };
-  document.getElementById('tourBtn').onclick = function () { var f = document.querySelector('footer'); if (f.classList.contains('open')) document.getElementById('moreBtn').onclick(); tourShow(0); };
-  window.addEventListener('resize', function () { if (tourI >= 0) tourShow(tourI); }); }
+  el.querySelector('.tnext').onclick = function () { tourShow(tourI + 1); }; el.querySelector('.tback').onclick = function () { tourShow(tourI - 1, true); }; el.querySelector('.tskip').onclick = tourEnd;
+  document.getElementById('tourBtn').onclick = function () { var f = document.querySelector('footer'); if (f.classList.contains('open')) document.getElementById('moreBtn').onclick(); tourScr = null; tourShow(0); };
+  window.addEventListener('resize', function () { if (tourI >= 0 && el.style.display !== 'none') tourPlace(tourI); }); }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tourWire); else setTimeout(tourWire, 0);
 function tourMaybe() { var seen = false; try { seen = !!localStorage.getItem('pp-tour3'); } catch (e) {} if (!seen) setTimeout(function () { if (tourI < 0) tourShow(0); }, 2500); }
 // the colony panel is redrawn several times a second while it follows a colony, so a tap could land on a button that was
@@ -5037,7 +5079,7 @@ function onInspect(m) {
   h += '<div id="howSlot"></div>';
   h += '<canvas id="dna" title="Look closer at this DNA in the cell view" style="cursor:pointer"></canvas><div class="note dnaCap">DNA · ' + d.genes.length + ' genes · ' + d.genomeLength.toLocaleString() + ' letters <span style="color:var(--acc)">· tap to read its genes</span></div>';
   h += '<div class="facts">' + fact('Size', (d.B / 0.005).toFixed(1) + '× newborn') + fact('Age', age < 48 ? age.toFixed(1) + ' h' : (age / 24).toFixed(1) + ' days') + fact('Where', d.att === 2 ? 'in the mud' : d.att ? 'on the floor' : d.dormant ? 'in the water' : 'drifting / swimming') + (d.dormant ? fact('State', 'Dormant') : '') + '</div>';
-  h += '<div class="cbtns"><button id="camBtn"' + (SHOW_FOLLOW_CAM ? '' : ' hidden') + '>' + (camOn ? 'Hide' : 'Show') + ' follow cam</button><button id="kinBtn">' + (kinOn ? 'Hide' : 'Show') + ' relatives</button><button id="cvBtn">Cell view</button><button id="shBtn" hidden title="Make a picture of this colony to share">Share</button></div>';
+  h += '<div class="cbtns"><button id="camBtn"' + (SHOW_FOLLOW_CAM ? '' : ' hidden') + '>' + (camOn ? 'Hide' : 'Show') + ' follow cam</button><button id="kinBtn">' + (kinOn ? 'Hide' : 'Show') + ' relatives</button><button id="cvBtn">Cell view</button><button id="shBtn" title="Make a picture of this colony to share">Share</button></div>';
   var bars = ''; d.F.forEach(function (v, i) { if (v > 0.03) bars += '<div class="bar" title="' + esc(FN[i].desc) + '"><span class="lab">' + esc(FN[i].name) + '</span><span class="trk"><i style="width:' + Math.min(100, v / 1.5 * 100) + '%"></i></span></div>'; });
   var CAN = { 'photosynthesis': 'makes food from sunlight (photosynthesis)', 'light pump': 'catches light with a pigment to power a pump', 'eats vent hydrogen': 'makes food from vent hydrogen', 'makes methane': 'makes methane for energy', 'eats dissolved organics': 'takes in dissolved organic food', 'feeds on dead organisms': 'feeds on dead cells', 'hunts other cells': 'hunts and swallows other cells' };
   var canTxt = main.map(function (k) { return CAN[k] || k; });
@@ -5681,7 +5723,7 @@ async function splitOldMoments() {   // older versions kept every world's moment
 // Watching the live pond: the moments the PC recorded, published with the snapshot (the newest few playable, the rest as text)
 var liveMoments = [];
 function fetchLiveMoments(j) {
-  fetch('../live/' + (j.moments || j.file.replace(/\.evo$/, '') + '-moments.json') + '?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
+  fetch('../../live/' + (j.moments || j.file.replace(/\.evo$/, '') + '-moments.json') + '?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
     .then(function (d) { if (!d || !d.moments) return; liveMoments = d.moments.map(function (m) { m.live = true; return m; }); mergeLive(); }).catch(function () {});
 }
 function mergeLive() {
@@ -5906,7 +5948,7 @@ var replayMeta = null, liveSpeedIdx = 1, livePaused = false;
 async function playMoment(meta) {
   var bytes = await idb.get('clip:' + meta.file);
   if (!bytes) { var md = await momentsDir(); if (md) { try { bytes = await (await (await md.getFileHandle(meta.file)).getFile()).arrayBuffer(); } catch (e) {} } }
-  if (!bytes && meta.clip) { toast('Loading the clip…'); try { var rr = await fetch('../live/' + meta.clip, { cache: 'force-cache' }); if (rr.ok) bytes = await rr.arrayBuffer(); } catch (e) {} }
+  if (!bytes && meta.clip) { toast('Loading the clip…'); try { var rr = await fetch('../../live/' + meta.clip, { cache: 'force-cache' }); if (rr.ok) bytes = await rr.arrayBuffer(); } catch (e) {} }
   if (!bytes) { toast(meta.live ? 'Only the newest few moments can be replayed here; the full clips stay on the PC.' : 'That clip’s file isn’t available here.'); return; }
   var c; try { c = clipParse(bytes); } catch (e) { toast('That clip file is damaged.'); return; }
   startReplay(c.meta, c.buf);
@@ -6371,7 +6413,7 @@ async function buildStartup() {
       load(pick);
     });
   }
-  fetch('../live/' + LIVE_POND + '.json?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+  fetch('../../live/' + LIVE_POND + '.json?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
     if (!j || WATCH) return; var b = document.createElement('button'); b.className = 'opt' + (!dirHandle && !localH ? ' primary' : ''); b.innerHTML = '<b></b><small></small>';
     b.firstChild.textContent = 'Watch the live pond'; b.lastChild.textContent = (j.name || 'The pond') + ' running on the creator\u2019s PC · Year ' + j.year + ' · ' + j.pop.toLocaleString() + ' colonies · updated ' + ago(j.saved);
     b.onclick = function () { location.href = location.pathname + '?watch'; }; opts.insertBefore(b, opts.firstChild);
@@ -6414,12 +6456,12 @@ async function buildStartup() {
 document.getElementById('fileIn').onchange = async function () { var f = this.files[0]; if (f) load(await f.arrayBuffer()); this.value = ''; };
 if (WATCH) { // ?watch: the live pond — the newest snapshot published from the PC, played forward in this browser
   document.getElementById('startMsg').textContent = 'Fetching the live pond…';
-  fetch('../live/' + LIVE_POND + '.json?' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
+  fetch('../../live/' + LIVE_POND + '.json?' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
     LIVE = j; fetchLiveMoments(j);
-    return fetch('../live/' + j.file + '?' + j.saved, { cache: 'no-store' });
+    return fetch('../../live/' + j.file + '?' + j.saved, { cache: 'no-store' });
   }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(load).catch(function (e) { document.getElementById('startMsg').innerHTML = 'The live pond (' + LIVE_LABEL + ') is not available right now (' + e.message + '). If it has only just started, try again in a few minutes. Earlier ponds are in the <a href="../ponds/" style="color:#7fe0c8">Past ponds</a> archive.'; buildStartup(); });
   setInterval(function () { if (!LIVE || !F || replaying) return;
-    fetch('../live/' + LIVE_POND + '.json?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    fetch('../../live/' + LIVE_POND + '.json?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       if (!j || j.saved === LIVE.saved) return; fetchLiveMoments(j);
       if (j.t > F.t + 3600) { var tb = document.getElementById('catchUp'); if (!tb) { tb = document.createElement('button'); tb.id = 'catchUp'; tb.style.cssText = 'position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:30;background:#7fe0c8;color:#04141a;border:0;border-radius:16px;padding:6px 14px;font-size:13px;cursor:pointer'; document.body.appendChild(tb); }
         tb.textContent = 'The live pond has moved ahead to ' + clockParts(j.t).main + ' — catch up'; tb.onclick = function () { location.reload(); }; }
@@ -6433,7 +6475,7 @@ if (WATCH) { // ?watch: the live pond — the newest snapshot published from the
 requestAnimationFrame(draw);
 })();
 </script>
-<div id="tour"><div class="ring"></div><div class="tbox"><div class="ttxt"></div><div class="tbtn"><button class="tskip">Skip</button><button class="tnext">Next</button></div></div></div>
+<div id="tour"><div class="ring"></div><div class="tbox"><div class="tch"></div><div class="tbar"><i></i></div><div class="ttxt"></div><div class="tbtn"><button class="tskip">Skip</button><span style="flex:1"></span><button class="tback">Back</button><button class="tnext">Next</button></div></div></div>
 <div id="cellView"><div class="cvMain"><canvas id="cvCanvas"></canvas><div id="cvAncBar" style="display:none"><div style="display:flex;gap:8px;align-items:center"><button id="cvPlay">▶ Play</button><input type="range" id="cvSlider" min="0" max="0" value="0" style="flex:1"><button id="cvNow">Now</button></div><div id="cvAncTxt"></div><canvas id="cvTicks" height="14"></canvas></div><div id="cvTop"><b id="cvTitle"></b><button id="cvBack" style="display:none">← Whole body</button><button id="cvAnc">Ancestry</button><button id="cvLabels">Hide labels</button><button id="cvSpin">Spin</button><button id="cvClose">✕ Close</button></div></div><div id="cvInfo"></div></div>
 <div id="portraitBlock"><div class="ic">▯</div><b>Turn your phone sideways</b><span>The pond is built for a wide screen. Hold your phone sideways to watch it and use all the controls.</span></div>
 </body>
