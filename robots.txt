@@ -6,5 +6,24 @@ Disallow: /demo/
 Disallow: /v2.4-preview/
 Disallow: /v3-preview/
 Disallow: /v3.1-preview/
+# addresses that never existed, left over from a link loop (closed Dec 23 2026)
+Disallow: /ponds/*/ponds/
+Disallow: /ponds/*/watch/
+Disallow: /ponds/*/teachers/
+Disallow: /ponds/*/contact/
+Disallow: /ponds/*/support/
+Disallow: /ponds/*/docs/
+Disallow: /ponds/*/live/
+Disallow: /ponds/*/img/
+Disallow: /ponds/*/privacy/
+Disallow: /ponds/ponds/
+Disallow: /ponds/watch/
+Disallow: /ponds/teachers/
+Disallow: /ponds/contact/
+Disallow: /ponds/support/
+Disallow: /ponds/docs/
+Disallow: /ponds/live/
+Disallow: /ponds/img/
+Disallow: /ponds/privacy/
 Sitemap: https://primordialpond.com/sitemap.xml
 Sitemap: https://primordialpond.com/ponds/sitemap.xml
