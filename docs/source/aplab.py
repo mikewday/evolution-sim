@@ -5,7 +5,7 @@ src = open('./build.py').read()
 exec(src[:src.index('H = f"""')])
 today = datetime.date.today().strftime('%B %-d, %Y')
 S = SITE.split('//')[1]
-EDITION = 'Edition 1'
+EDITION = 'Edition 2'
 def lines(n): return "<div class='line'></div>" * n
 def table(cols, rows, h=19, fs=8.6):
     th = ''.join(f"<th style='width:{w}'>{c}</th>" for c, w in cols)
@@ -28,7 +28,7 @@ body {{ font-size: 9.6pt; }} .line {{ border-bottom: 0.7pt solid #8aa3a0; height
 <section>
 <div class='header'><h1>Chance or necessity? A seed experiment</h1><p>Primordial Pond · lab sheet for AP Biology, IB and intro college · {EDITION}</p></div>
 <p class='nm'>Names <u style='width:220pt'></u> Group <u style='width:40pt'></u> Date <u style='width:70pt'></u></p>
-<p style='font-size:9pt;line-height:1.42'><b>Background.</b> If we could replay the history of life, would it come out the same? Stephen Jay Gould argued that chance events (<b>contingency</b>) would send it somewhere different each time. Simon Conway Morris argued that the same solutions would keep turning up because they work (<b>convergence</b>). Every Primordial Pond grows from a <b>seed number</b> that fixes its random numbers: the mutations, the weather and the vents. The same seed on the same engine version replays exactly the same chance events, like rewatching a recording. That does not mean evolution is fixed; it lets you rerun history with fresh chance by changing the seed. Every pond starts from the same ancestor, a hydrogen-eating microbe at the vent, so abilities that appear again and again are strictly <i>parallel</i> evolution from one ancestor.</p>
+<p style='font-size:9pt;line-height:1.42'><b>Background.</b> If we could replay the history of life, would it come out the same? Stephen Jay Gould argued that chance events (<b>contingency</b>) would send it somewhere different each time. Simon Conway Morris argued that the same solutions would keep turning up because they work (<b>convergence</b>). Every Primordial Pond grows from a <b>seed number</b> that fixes its random numbers: the mutations, the weather and the vents. The same seed on the same engine version replays the same chance events, like rewatching a recording. That does not mean evolution is fixed; it lets you rerun history with fresh chance by changing the seed. Ponds start from one of two similar hydrogen-eating microbes, set by the seed, so abilities that keep appearing are strictly <i>parallel</i> evolution.</p>
 <h2 style='margin-top:6pt'>1 · Question and hypothesis</h2>
 <p class='q'>Question: “When history is replayed with different chance events, how often do the same abilities evolve, and in the same order?” (or write your own)</p>{lines(1)}
 <p class='q'>Hypothesis and prediction: which abilities will evolve in most ponds by year N? Which will be rare? Will the order be the same?</p>{lines(2)}
@@ -40,7 +40,7 @@ body {{ font-size: 9.6pt; }} .line {{ border-bottom: 0.7pt solid #8aa3a0; height
 <li>Enter your results in the class spreadsheet. The class aims for 15 or more ponds.</li></ol>
 <p class='q' style='margin-top:4pt'>Ability checklist (as named in All moments):</p>
 <ol class='chk'>{''.join(f'<li>{c}</li>' for c in CHK)}</ol>
-<p style='font-size:9pt'><b>Variables.</b> Varied: the chance history (seed). Measured: whether and when each ability appears, and whether it persists. Held constant: starting ancestor, rules, engine version <span class='f' style='width:40pt'></span>, endpoint year N <span class='f' style='width:30pt'></span>.</p>
+<p style='font-size:9pt'><b>Variables.</b> Varied: the chance history (seed). Measured: whether and when each ability appears, and whether it persists. Also set by the seed: first microbe and first vent strength (record both). Held constant: rules, engine version <span class='f' style='width:40pt'></span>, endpoint year N <span class='f' style='width:30pt'></span>.</p>
 <p style='font-size:9pt'><b>Optional demo:</b> two groups run the <i>same</i> seed on different computers. Compare the clock time to reach year N with the pond-year history. What does this show about the right time axis?</p>
 </section>
 

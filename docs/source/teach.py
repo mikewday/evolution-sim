@@ -2,7 +2,7 @@
 import datetime, sys
 sys.path.insert(0, '.')
 from gene_bits import *
-EDITION = 'Edition 2'
+EDITION = 'Edition 3'
 src = open('./build.py').read()
 exec(src[:src.index('H = f"""')])
 today = datetime.date.today().strftime('%B %-d, %Y')
@@ -35,8 +35,8 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <div class='stats'><div class='stat'><div class='n'>Free</div><div class='l'>no accounts, no ads</div></div><div class='stat'><div class='n'>Browser</div><div class='l'>nothing to install</div></div><div class='stat'><div class='n'>Private</div><div class='l'>no student data collected</div></div><div class='stat'><div class='n'>Grades 3+</div><div class='l'>demo to college</div></div></div>
 <h2>What you need</h2>
 <ul><li><b>Devices:</b> any up-to-date browser. Computers and laptops give the best view; a phone works held sideways. For whole-class lessons, one projected screen is enough.</li>
-<li><b>The live pond:</b> <code>{S}/watch</code> → <b>Watch the live pond</b>. This is the official world, Pond 7, running continuously on the creator’s PC; each visitor gets its latest snapshot, which then plays forward. Every student sees the same world.</li>
-<li><b>The pond’s story pages:</b> <code>{S}/ponds/7</code> — eras and species as ordinary web pages, handy for reading or homework without running anything. <code>{S}/ponds</code> keeps every earlier pond with its seed, including Pond 6, which died out in year 216.</li>
+<li><b>The live pond:</b> <code>{S}/watch</code> → <b>Watch the live pond</b>. This is the official world, Pond 8, running continuously on the creator’s PC; each visitor gets its latest snapshot, which then plays forward. Every student sees the same world.</li>
+<li><b>The pond’s story pages:</b> <code>{S}/ponds/8</code> — eras and species as ordinary web pages, handy for reading or homework without running anything. <code>{S}/ponds</code> keeps every earlier pond with its seed, including Ponds 6 and 7, which both died out.</li>
 <li><b>Student ponds (optional):</b> students can start their own world from a seed number (see the high-school and AP plans). A new pond only runs while its browser tab is open.</li>
 <li>Student sheets on the home page, free to copy and usable with any pond: <b>Pond Explorer</b> (grades 3–5), <b>Student guide</b> (6–10) and <b>Seed experiment lab</b> (AP, college). Notes and answers are at the end of this guide.</li>
 <li>The <b>Visitor’s guide</b> (PDF on the home page) explains every button. The <b>Tour</b> button in the pond gives a two-minute walk-through.</li></ul>
@@ -130,7 +130,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
    'collect and compare data across replicate and non-replicate runs;',
    'distinguish contingency (chance mutations) from convergence (similar solutions to the same environment);',
    'relate observed metabolisms to cellular energetics (Unit 3), gene expression and mutation (Unit 6), natural selection (Unit 7) and population and community change (Unit 8).'],
-  [('10 min', 'Pose the question: “If we restarted the tape of life, would it come out the same?” (S. J. Gould). Introduce seeds: the same seed always grows exactly the same pond.'),
+  [('10 min', 'Pose the question: “If we restarted the tape of life, would it come out the same?” (S. J. Gould). Introduce seeds: the same seed on the same version grows the same pond.'),
    ('15 min', '<b>Set up.</b> Each group opens <code>' + S + '/watch</code> → <b>Start a new world</b>. Two groups use the <b>same seed</b> (the control); the rest press <b>New number</b> for different seeds. Everyone records their seed. Set speed to <b>Max</b>, and in Chrome or Edge choose a saves folder so the pond is kept.'),
    ('15 min', '<b>Predictions.</b> Groups predict: which ability will appear first after the starting ones? Will oxygen-making photosynthesis appear? When?'),
    ('Check-ins', 'Over the week, leave the tabs running (school or home computers) and record at the same pond years: number of colonies, number of species, current era, the first appearance of each new ability (<b>History</b> → <b>All moments</b> lists firsts).'),
@@ -145,7 +145,8 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <li>At the end of term, graph colonies and species over pond years and write up the biggest change.</li></ul>
 <h2>Two natural experiments</h2>
 <ul><li><b>A storm.</b> Storms are real in the pond: they dim the sunlight, lightning makes nitrate, and rain washes phosphate and iron in from the banks. Before a storm (watch the sky), note the sunlight, nitrate and phosphate in the readings panel (open <b>More ▾</b>) and magnifier, and what the panel says is <b>holding growth back</b>; check again during and a day after. Which colonies dip, and which do well?</li>
-<li><b>Pond 6 and Pond 7.</b> Pond 7 grows from the same seed as Pond 6, so the two started identical; only the engine differs (Pond 7 has weather). In Pond 6 an iron-rich vent opened in year 210, iron locked away the phosphate cells need, and life died out by year 216. Pond 7 meets the same vent. Predict what will happen, then compare the two ponds’ story pages.</li></ul>
+<li><b>Pond 6 and Pond 7.</b> Both grew from the same seed; only the engine differed (Pond 7 had weather). Evolution took different paths: methane eaters filled Pond 6 and hydrogen eaters filled Pond 7. In year 210 the same iron-rich vent opened in both, iron made phosphate too scarce for cells to grow, and life died out (around year 216 in Pond 6, year 214 in Pond 7). Compare the two story pages: what was the same, what differed, and why did neither path save them?</li>
+<li><b>Pond 8 and dormancy.</b> In the live pond, cells can evolve a protein that lets a few of a starving colony’s cells shut down and wait, as real bacteria do. It slows growth a little. Predict when natural selection would favor it, then look in Life forms for species that can rest.</li></ul>
 <h2>How a gene works</h2>
 <p>Open any colony, tap its DNA strip, pick a gene and press <b>Watch how this gene works</b>: six short animated scenes, built from that gene’s real letters, show reading, building and folding a protein, growing and dividing, a copying slip and the gene’s real history. Grades 3–5 can stop after the first scene; grades 6–8 can follow one codon to its amino acid; high school and AP can compare scene 5 (a made-up slip) with scene 6 (the gene’s real changes), which shows each change before and after, including frameshifts, DNA taken in from other cells and changes to how strongly the gene is read. The lesson <i>Read a real gene</i> and student guide Missions 2–5 are built on it.</p>
 <figure style='width:64%;margin:6pt auto'><img class='shot' src='img/g7-tu.jpg'><figcaption><b>Scene 2</b>: the messenger copy, with the T → U note. The pond’s engine reads genes straight into protein; the messenger is shown because real cells use it.</figcaption></figure>

@@ -1,10 +1,13 @@
 # Earlier editions of the guides: each superseded PDF is kept in doc/archive/ with its edition and date; this writes doc/archive/index.html.
 # When a guide is updated: copy the outgoing PDF here as <name>-edition-N-YYYY-MM-DD.pdf, add a line to ARCHIVE, bump EDITION in its .py, run this.
 ARCHIVE = [  # newest first within each guide
+  ("Teacher’s guide", 2, "December 22, 2026", "Primordial-Pond-Teachers-Guide-edition-2-2026-12-22.pdf", "Written for Pond 7, before the live pond became Pond 8."),
+  ("Visitor’s guide", 2, "December 22, 2026", "Primordial-Pond-Visitors-Guide-edition-2-2026-12-22.pdf", "Written for Pond 7, before dormancy was added."),
+  ("Seed experiment lab", 1, "December 22, 2026", "Primordial-Pond-Seed-Experiment-Lab-edition-1-2026-12-22.pdf", "For engine v3.2, where every pond started from the same kind of microbe."),
   ("Teacher’s guide", 1, "December 18, 2026", "Primordial-Pond-Teachers-Guide-edition-1-2026-12-18.pdf", "Lesson plans for grades 3 to college and the observation sheet, before the student guide, the gene lesson and the answer key were added."),
   ("Visitor’s guide", 1, "December 18, 2026", "Primordial-Pond-Visitors-Guide-edition-1-2026-12-18.pdf", "Before the gene’s real story pictures were added."),
 ]
-CURRENT = [("Visitor’s guide", "Primordial-Pond-Visitors-Guide.pdf", "Edition 2"), ("Teacher’s guide", "Primordial-Pond-Teachers-Guide.pdf", "Edition 2"), ("Student guide", "Primordial-Pond-Student-Guide.pdf", "Edition 1"), ("Pond Explorer (grades 3–5)", "Primordial-Pond-Pond-Explorer.pdf", "Edition 1"), ("Seed experiment lab", "Primordial-Pond-Seed-Experiment-Lab.pdf", "Edition 1")]
+CURRENT = [("Visitor’s guide", "Primordial-Pond-Visitors-Guide.pdf", "Edition 3"), ("Teacher’s guide", "Primordial-Pond-Teachers-Guide.pdf", "Edition 3"), ("Student guide", "Primordial-Pond-Student-Guide.pdf", "Edition 1"), ("Pond Explorer (grades 3–5)", "Primordial-Pond-Pond-Explorer.pdf", "Edition 1"), ("Seed experiment lab", "Primordial-Pond-Seed-Experiment-Lab.pdf", "Edition 2")]
 t = open('/home/claude/evo/home/contact.html').read()
 head = t[:t.index('<body>')].replace('<title>Contact — Primordial Pond</title>', '<title>Earlier editions of the guides — Primordial Pond</title>').replace('How to contact Primordial Pond: questions, problem reports, ideas, and enquiries about sponsorship or exhibiting the live pond.', 'Every earlier edition of the Primordial Pond guides, kept so lessons built on them still work.').replace('https://primordialpond.com/contact/', 'https://primordialpond.com/docs/archive/').replace('<head>', '<head><meta name="robots" content="noindex">', 1)
 head = head.replace('</style>', '.ed { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin:10px 0; } .ed b { font-size:17px; } .ed p { margin:4px 0 0; }\n</style>')

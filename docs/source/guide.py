@@ -8,14 +8,14 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <section class='cover'>{SVG_COVER}
 <div class='inner'><div class='tag'>Visitor’s guide</div><h1>Primordial Pond</h1>
 <div class='sub'>A pond on the early Earth, a hot vent at the bottom, and life that evolves on its own from a single simple cell. Watch it, explore it — or start your own.</div></div>
-<div class='foot'><div><b>Michael Day</b><br>developed with Claude (Anthropic) as co-developer</div><div style='text-align:right'>Edition 2 · {today}<br>{S}</div></div>
+<div class='foot'><div><b>Michael Day</b><br>developed with Claude (Anthropic) as co-developer</div><div style='text-align:right'>Edition 3 · {today}<br>{S}</div></div>
 </section>
 
 <section>
 <div class='kicker'>Welcome</div><h1>What this is</h1>
 <p class='lede'>Primordial Pond is a slice of an early-Earth pond, about the size of a garden pond, simulated in your web browser. Nothing about the life in it is scripted. Cells carry real-style DNA; their proteins do whatever their chemistry allows; they mutate, compete, eat each other, share genes, catch viruses — and over simulated years, new ways of living appear that nobody designed.</p>
 <div class='stats'><div class='stat'><div class='n'>8 × 2.4 m</div><div class='l'>pond slice</div></div><div class='stat'><div class='n'>1 cell</div><div class='l'>to start</div></div><div class='stat'><div class='n'>0</div><div class='l'>scripted outcomes</div></div><div class='stat'><div class='n'>7</div><div class='l'>elements tracked</div></div><div class='stat'><div class='n'>Free</div><div class='l'>in your browser</div></div></div>
-<figure style='width:72%;margin-left:auto;margin-right:auto'><img class='shot' src='img/p6-desktop.jpg'><figcaption><b>Pond 6 at year 175</b> — 4,000 colonies of thousands of strains, all descended from one ancestor, coloured by species. The official world runs day and night on the creator’s PC; you watch a copy. Pond 6 has ended; Pond 7 now grows from the same seed with real weather.</figcaption></figure>
+<figure style='width:72%;margin-left:auto;margin-right:auto'><img class='shot' src='img/p6-desktop.jpg'><figcaption><b>Pond 6 at year 175</b> — 4,000 colonies of thousands of strains, all descended from one ancestor, coloured by species. The official world runs day and night on the creator’s PC; you watch a copy. Ponds 6 and 7 have both died out and are kept as archives; Pond 8 is the live pond now.</figcaption></figure>
 <h2>Four ways to enjoy it</h2>
 <ul><li><b>Watch the live pond</b> at <code>{S}/watch</code> (or press <b>Watch the live pond</b> on the home page, <code>{S}</code>). You get the newest snapshot of the official world (updated every 30 minutes) and your browser plays it forward from there.</li>
 <li><b>Explore any organism</b>: tap a colony to see its species and what it eats and makes, open its cell to see the proteins inside, and step back through the mutations that made it.</li>
@@ -131,7 +131,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <li><b>Gene sharing:</b> cells picking up DNA from the dead, or passing it to neighbours.</li>
 <li><b>Bodies, nerves and eyespots:</b> stuck-together colonies with regions, nerve cells that <b>learn</b> from reward, and light sensors that can tell which way the light comes from.</li></ul>
 <h2>Same seed, same world</h2>
-<p>The simulation is exactly repeatable: the same starting number (the <i>seed</i>) on the same version always grows the same world, on any computer. That is why you can watch the live pond: your browser plays the PC’s snapshot forward and gets exactly what the PC got. Each save carries a <i>fingerprint</i> of the whole world, so this is checked, not hoped. Pond 7 uses Pond 6’s seed on the newer engine: the two start identical, so the differences between them show what the weather changes.</p>
+<p>The simulation is repeatable: the same starting number (the <i>seed</i>) on the same version grows the same world. That is why you can watch the live pond: your browser takes the PC’s latest snapshot and plays it forward by the same rules. Each save carries a <i>fingerprint</i> of the whole world, so two copies can be compared. In versions before v3.3, a pond reopened from a save could drift slightly from one that never stopped; that is fixed in v3.3. The seed also sets the vents, the weather, the strength of the first vent and which of two hydrogen-eating microbes starts life.</p>
 <h2>How close to real life?</h2>
 <p>Closer than most simulations, but still a model. Cells are tracked as colonies rather than one by one; the water is a grid of patches; time runs millions of times faster than on Earth; and the pond is tiny compared with an ocean. The chemistry, energy accounting and genetics are where it is most faithful. The full documentation has an honest scorecard.</p>
 </section>
@@ -170,6 +170,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <p><b>Why does nothing move at the slowest speed?</b> At 1 min/s a simulated minute passes each second; colonies drift a few centimetres, so look closely — swimmers move most.</p>
 <p><b>Is the live pond really live?</b> It is a copy, refreshed from the creator’s PC every 30 minutes. If you leave the page open and the real pond gets more than an hour ahead, a <b>catch up</b> button appears.</p>
 <p><b>Can I change the live pond?</b> No — anything you do while watching happens only in your copy. Start your own pond to experiment.</p>
+<p><b>What does “dormant” mean?</b> The colony has shut down to wait for better conditions. It does not eat, grow, move or divide, and it is drawn faded. Cells can only do this if they have evolved a protein that switches them off, only a few of a colony’s cells survive the change, and most dormant cells are lost within about a pond year (36 days).</p>
 <p><b>Why did everything die?</b> Open the moment and tap <b>What was happening</b>. Usually a boom used up the vent’s supply, or a vent surge ended. Sometimes almost everything dies — and the survivors are often the most interesting.</p>
 <p><b>I printed an older copy of a guide. Is it still available?</b> Yes. Earlier editions of every guide stay at <code>{S}/docs/archive/</code>, so lessons built on them keep working.</p>
 <p><b>Does it work offline?</b> Once the page has loaded, your own pond runs without the internet.</p>
