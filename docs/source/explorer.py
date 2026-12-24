@@ -5,7 +5,7 @@ src = open('./build.py').read()
 exec(src[:src.index('H = f"""')])
 today = datetime.date.today().strftime('%B %-d, %Y')
 S = SITE.split('//')[1]
-EDITION = 'Edition 2'
+EDITION = 'Edition 3'
 
 def cell(x, y, r=13, col='#57c2a8', tail=False, spot=None):
     t = f"<path d='M{x-r} {y} q -10 -6 -20 0 t -20 0' stroke='#2a7d72' stroke-width='2.4' fill='none'/>" if tail else ''
@@ -60,14 +60,15 @@ table.cmp {{ width: 100%; border-collapse: collapse; font-size: 13pt; }} table.c
 {NAME}
 <div class='ican'><b>I can</b> explain why some living things survive when their home changes.</div>
 <p class='lede'>Long, long ago, before there were plants or animals, all life on Earth was tiny cells. This pond is a <b>computer model</b> of that time. The dots are tiny living things. They make copies of themselves, and sometimes a copy comes out a little different.</p>
-<figure style='width:60%;margin:4pt auto'><img class='shot' src='img/g7-pond.jpg'><figcaption>Your pond will look different from this one. Every pond is different.</figcaption></figure>
+<p><b>Open the classroom pond:</b> <span class='where'>{S}/watch/?classroom</span></p>
+<figure style='width:56%;margin:4pt auto'><img class='shot' src='img/cp-pond.jpg'><figcaption>The classroom pond. Other ponds look different: every pond is different.</figcaption></figure>
 <h2>Words to know</h2>
 <div class='words'>{''.join(f"<div><svg viewBox='0 0 64 36'>{svg}</svg><span><b>{w}</b>: {d}</span></div>" for w, d, svg in WORDS)}</div>
 </section>
 
 <section class='chapter'>{NAME}
 <h1>1 · Look closely</h1>
-<p>Watch the pond for two minutes (use a timer). Check every box you see. It’s OK if you don’t see all of them: every pond is different.</p>
+<p>Press ▶ and watch the pond for two minutes (use a timer). Check every box you see. It’s OK if you don’t see all of them: every pond is different.</p>
 <div class='icons'>{''.join(f"<div>{svg}<br><span class='ck'></span>{t}</div>" for t, svg in ICONS)}</div>
 <p><b>Which did you see the most?</b></p>{lines(2, 'I saw the most …')}
 <h2>Count them</h2>
@@ -104,7 +105,7 @@ table.cmp {{ width: 100%; border-collapse: collapse; font-size: 13pt; }} table.c
 
 <section class='chapter'>{NAME}
 <h1>4 · When the pond changes</h1>
-<div class='teach'><b>Do this part together with your teacher.</b> <span class='where' style='margin:0'>History → All moments → pick one → What was happening</span> If your pond has no events yet, use the live pond.</div>
+<div class='teach'><b>Do this part together with your teacher.</b> <span class='where' style='margin:0'>History → All moments → pick one → What was happening</span> If your pond has no events yet, use the classroom pond.</div>
 <p><b>What happened?</b> Check one or more.</p>
 <p>{ch('a storm')}{ch('the vent got stronger')}{ch('the vent got weaker')}{ch('food ran out')}{ch('many colonies died')}{ch('something new appeared')}</p>
 <p><b>Before and after</b>: draw dots where the colonies were.</p>

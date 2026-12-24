@@ -1,6 +1,11 @@
 # Earlier editions of the guides: each superseded PDF is kept in doc/archive/ with its edition and date; this writes doc/archive/index.html.
 # When a guide is updated: copy the outgoing PDF here as <name>-edition-N-YYYY-MM-DD.pdf, add a line to ARCHIVE, bump EDITION in its .py, run this.
 ARCHIVE = [  # newest first within each guide
+  ("Teacher’s guide", 4, "December 23, 2026", "Primordial-Pond-Teachers-Guide-edition-4-2026-12-23.pdf", "Before the classroom pond and its answer key."),
+  ("Visitor’s guide", 4, "December 23, 2026", "Primordial-Pond-Visitors-Guide-edition-4-2026-12-23.pdf", "Before the one-minute tour, plainer wording and the classroom pond."),
+  ("Student guide", 2, "December 23, 2026", "Primordial-Pond-Student-Guide-edition-2-2026-12-23.pdf", "Before the classroom pond; Mission 8 checks the live pond once a week."),
+  ("Pond Explorer (grades 3–5)", 2, "December 23, 2026", "Primordial-Pond-Pond-Explorer-edition-2-2026-12-23.pdf", "Before the classroom pond."),
+  ("Seed experiment lab", 2, "December 23, 2026", "Primordial-Pond-Seed-Experiment-Lab-edition-2-2026-12-23.pdf", "Suggests an endpoint around year 30."),
   ("Teacher’s guide", 3, "December 23, 2026", "Primordial-Pond-Teachers-Guide-edition-3-2026-12-23.pdf", "Before the tour was rebuilt to include DNA."),
   ("Visitor’s guide", 3, "December 23, 2026", "Primordial-Pond-Visitors-Guide-edition-3-2026-12-23.pdf", "Before share cards; uses the old follow cam."),
   ("Student guide", 1, "December 23, 2026", "Primordial-Pond-Student-Guide-edition-1-2026-12-23.pdf", "Uses the old follow cam."),
@@ -11,7 +16,7 @@ ARCHIVE = [  # newest first within each guide
   ("Teacher’s guide", 1, "December 18, 2026", "Primordial-Pond-Teachers-Guide-edition-1-2026-12-18.pdf", "Lesson plans for grades 3 to college and the observation sheet, before the student guide, the gene lesson and the answer key were added."),
   ("Visitor’s guide", 1, "December 18, 2026", "Primordial-Pond-Visitors-Guide-edition-1-2026-12-18.pdf", "Before the gene’s real story pictures were added."),
 ]
-CURRENT = [("Visitor’s guide", "Primordial-Pond-Visitors-Guide.pdf", "Edition 4"), ("Teacher’s guide", "Primordial-Pond-Teachers-Guide.pdf", "Edition 4"), ("Student guide", "Primordial-Pond-Student-Guide.pdf", "Edition 2"), ("Pond Explorer (grades 3–5)", "Primordial-Pond-Pond-Explorer.pdf", "Edition 2"), ("Seed experiment lab", "Primordial-Pond-Seed-Experiment-Lab.pdf", "Edition 2")]
+CURRENT = [("Visitor’s guide", "Primordial-Pond-Visitors-Guide.pdf", "Edition 5"), ("Teacher’s guide", "Primordial-Pond-Teachers-Guide.pdf", "Edition 5"), ("Student guide", "Primordial-Pond-Student-Guide.pdf", "Edition 3"), ("Pond Explorer (grades 3–5)", "Primordial-Pond-Pond-Explorer.pdf", "Edition 3"), ("Seed experiment lab", "Primordial-Pond-Seed-Experiment-Lab.pdf", "Edition 3")]
 t = open('/home/claude/evo/home/contact.html').read()
 head = t[:t.index('<body>')].replace('<title>Contact — Primordial Pond</title>', '<title>Earlier editions of the guides — Primordial Pond</title>').replace('How to contact Primordial Pond: questions, problem reports, ideas, and enquiries about sponsorship or exhibiting the live pond.', 'Every earlier edition of the Primordial Pond guides, kept so lessons built on them still work.').replace('https://primordialpond.com/contact/', 'https://primordialpond.com/docs/archive/').replace('<head>', '<head><meta name="robots" content="noindex">', 1)
 head = head.replace('</style>', '.ed { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin:10px 0; } .ed b { font-size:17px; } .ed p { margin:4px 0 0; }\n</style>')

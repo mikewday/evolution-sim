@@ -4,6 +4,7 @@
   <url><loc>https://primordialpond.com/watch/</loc><changefreq>hourly</changefreq><priority>0.8</priority></url>
   <url><loc>https://primordialpond.com/ponds/</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>
   <url><loc>https://primordialpond.com/teachers/</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://primordialpond.com/privacy/</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
   <url><loc>https://primordialpond.com/contact/</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
   <url><loc>https://primordialpond.com/support/</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
   <url><loc>https://primordialpond.com/docs/Primordial-Pond-Visitors-Guide.pdf</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>

@@ -6,7 +6,7 @@ src = open('./build.py').read()
 exec(src[:src.index('H = f"""')])
 today = datetime.date.today().strftime('%B %-d, %Y')
 S = SITE.split('//')[1]
-EDITION = 'Edition 2'
+EDITION = 'Edition 3'
 
 def mark(n, x, y):   # numbered marker over a screenshot, x/y in % of the picture
     return f"<span class='mk' style='left:{x}%;top:{y}%'>{n}</span>"
@@ -103,12 +103,12 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 
 <section>
 <div class='kicker'>Before you start</div><h1>How to use this booklet</h1>
-<p class='lede'>You will choose one organism from the pond and follow it through every mission. Every mission works in any pond, on any day: your answers will be different from your classmates’, and that is the point.</p>
+<p class='lede'>You will choose one organism from the pond and follow it through every mission. Every mission works in any pond. You will each pick a different organism, so your answers will differ from your classmates’, and that is the point.</p>
 <div class='two'><div>
 <h3 style='margin-top:0'>Pick a track</h3>
 <p style='margin:0 0 3pt'><b>Genetics:</b> Missions 1 → 5 (DNA, protein, mutations).<br><b>Evolution:</b> Missions 1, 6, 7, 8 (ancestry, survival, change over time).<br><b>Short on time:</b> Missions 1, 2–3 and 7.<br><b>Challenge:</b> the <i>Challenge</i> boxes in Missions 4, 5 and 6.</p>
 <h3>I can…</h3><ul class='goals'><li>explain how the letters of DNA set the order of amino acids in a protein;</li><li>tell what kind of mutation happened and predict its effect;</li><li>use evidence from the pond to explain why a species does well or badly.</li></ul>
-<h3>Good habits</h3><ul class='goals'><li>Write the <b>pond year</b> on every answer.</li><li>Work in pairs: one <b>navigator</b> at the screen, one <b>recorder</b>. Swap each mission.</li><li>Use the <b>live pond</b> for the journal (Mission 8). A pond you start yourself runs only while its tab is open, and school computers may clear it: press <b>Download a backup</b> to keep it.</li></ul>
+<h3>Good habits</h3><ul class='goals'><li>Write the <b>pond year</b> on every answer.</li><li>Work in pairs: one <b>navigator</b> at the screen, one <b>recorder</b>. Swap each mission.</li><li>Use the <b>classroom pond</b> unless your teacher says otherwise. It opens at the same moment every time, so your organism’s species is always there. Pressed ▶ by mistake? Press <b>Back to the start</b>.</li><li>The <b>live pond</b> moves very fast: most of its organisms change within a day.</li></ul>
 </div><div>
 <h3 style='margin-top:0'>Words to know</h3>
 <ul class='words'>
@@ -127,14 +127,14 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 
 <section class='chapter'>
 <div class='kicker'>Start here</div><h1>Welcome to the pond</h1>
-<p class='lede' style='margin-bottom:6pt'>This pond is set on the early Earth, about 4 billion years ago. Every dot is a colony of tiny cells, and all of them descend from one simple cell. Open <b>{S}</b> and press <b>Watch the live pond</b>, or start your own pond.</p>
-<figure class='pic' style='width:70%;margin:12pt auto 18pt'><img src='img/g7-pond.jpg'>{mark(1, 84, -3)}{mark(2, 25.5, 14.6)}{mark(3, -3, 43)}{mark(4, -3, 76)}{mark(5, 62, 52)}{mark(6, 67.3, 87.4)}{mark(7, 7.2, 105)}{mark(8, 13.4, 105)}{mark(9, 21.9, 105)}{mark(10, 31.9, 105)}{mark(11, 41, 105)}{mark(12, 54.3, 105)}</figure>
-<p class='small' style='text-align:center;margin:0 0 4pt'>Example screen. Your pond will look different.</p>
+<p class='lede' style='margin-bottom:6pt'>This pond is set on the early Earth, about 4 billion years ago. Every dot is a colony of tiny cells, and all of them descend from one simple cell. Open <b>{S}/watch/?classroom</b> for the classroom pond, or use the pond your teacher chooses.</p>
+<figure class='pic' style='width:70%;margin:12pt auto 18pt'><img src='img/cp-pond.jpg'>{mark(1, 92, -3)}{mark(2, 70, 16.4)}{mark(3, -3, 44.8)}{mark(4, -3, 78)}{mark(5, 62, 52)}{mark(6, 67.3, 86)}{mark(7, 6.8, 105)}{mark(8, 13, 105)}{mark(9, 21.5, 105)}{mark(10, 31.4, 105)}{mark(11, 40.7, 105)}{mark(12, 53.9, 105)}</figure>
+<p class='small' style='text-align:center;margin:0 0 4pt'>The classroom pond a moment after pressing ▶. Other ponds look different.</p>
 <ol class='keyl'>
-<li><b class='n'>1</b><b>Pond date.</b> Years pass in minutes. Write the year on every answer.</li>
+<li><b class='n'>1</b><b>Pond date.</b> Write the year on every answer. Tap it to see more about the pond.</li>
 <li><b class='n'>2</b><b>Latest event</b>, such as a vent surge or a storm.</li>
 <li><b class='n'>3</b><b>The vent</b>: hot water at the bottom bringing food chemicals.</li>
-<li><b class='n'>4</b><b>Holding growth back</b>: the limiting resource right now.</li>
+<li><b class='n'>4</b><b>Holding growth back</b>: the limiting resource right now (press ▶ to see it).</li>
 <li><b class='n'>5</b><b>Colonies.</b> Tap one to meet it (Mission 1).</li>
 <li><b class='n'>6</b><b>Counts</b> of colonies, strains, oxygen and viruses.</li>
 <li><b class='n'>7</b><b>History</b>: eras, family tree and every big moment.</li>
@@ -142,7 +142,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <li><b class='n'>9</b><b>Speed</b>: slow to watch swimming, fast to watch change.</li>
 <li><b class='n'>10</b><b>Water</b>: see light, heat, oxygen and food in the water.</li>
 <li><b class='n'>11</b><b>Life</b>: color the colonies by species and highlight one.</li>
-<li><b class='n'>12</b><b>Tour</b>: a three-minute walk through everything.</li></ol>
+<li><b class='n'>12</b><b>Tour</b>: one minute for the basics, or five for everything.</li></ol>
 <h2 style='margin-top:8pt'>Copy, change, survive: how natural selection works</h2>
 <div class='cards'>
 <div class='card'>{ICON_COPY}<h4>1 · Copy</h4><p>A colony grows, copies its DNA and splits in two. The copies get the same DNA, so they share the same abilities.</p></div>
@@ -154,9 +154,9 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <div class='kicker' style='display:flex;justify-content:space-between'><span>Mission 1</span>{NAME}</div><h1>Choose your organism</h1>
 <p class='lede'>Look around the pond and pick a colony that interests you: one that swims, one by the vent, one with an unusual color. Tap it. This is <b>your organism</b> for the rest of the booklet. Keep its box open so you don’t lose it: the magnifier follows it.</p>
 <div class='two' style='align-items:center'>
-<figure class='pic' style='flex:0 0 30%;margin:0 0 0 14pt'><img src='img/g8-colony.jpg'>{mark(1, -6, 11)}{mark(2, -6, 19.4)}{mark(3, -6, 31)}{mark(4, -6, 51.5)}{mark(5, -6, 66)}{mark(6, 104, 75)}{mark(7, -6, 81.8)}</figure>
+<figure class='pic' style='flex:0 0 30%;margin:0 0 0 14pt'><img src='img/cp-colony.jpg'>{mark(1, -6, 11.9)}{mark(2, -6, 20.3)}{mark(3, -6, 37)}{mark(4, -6, 55.9)}{mark(5, -6, 66.9)}{mark(6, 104, 79.2)}{mark(7, -6, 86.6)}</figure>
 <div style='margin-left:6pt'><ol class='keyl' style='columns:1'>
-<li><b class='n'>1</b><b>Species name and strain number.</b> Names are made up by the program in the style scientists use; the first word says how it lives.</li>
+<li><b class='n'>1</b><b>Species name and strain number.</b> Names are made up by the program in the style scientists use; the first word usually says how it lives.</li>
 <li><b class='n'>2</b><b>How it works.</b> What goes in and what comes out.</li>
 <li><b class='n'>3</b><b>The cell</b> with its parts: tail, eyespot, pumps.</li>
 <li><b class='n'>4</b><b>Its DNA.</b> Every colored block is a gene. Tap the strip to read them (Mission 2).</li>
@@ -170,7 +170,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <div class='row'><span class='lab'>Gives off</span><span class='fill' style='flex:1'></span></div>
 <div class='row'><span class='lab'>Can do</span><span class='fill' style='flex:1'></span></div>
 <div class='row'><span class='lab'>Lives</span><span class='fill' style='flex:1'></span><span class='lab' style='width:auto;margin-left:6pt'>Number of genes</span><span class='fill' style='min-width:44pt'></span></div>
-<p class='small' style='margin:3pt 0 0'>Word bank: hydrogen, carbon dioxide (CO₂), methane, oxygen, sunlight, phosphate, iron, sulfide, sugar, dead cells. Tap a chemical formula in the panel to see its name.</p>
+<p class='small' style='margin:3pt 0 0'>Word bank: hydrogen, carbon dioxide (CO₂), methane, oxygen, sunlight, phosphate, iron, sulfide, sugar, dead cells. Tap a chemical formula or an underlined word in the panel to see what it means.</p>
 <div class='two' style='margin-top:6pt'><div><p class='small' style='margin:0 0 3pt'><b>Sketch it.</b> Label at least two parts.</p><div class='box' style='height:80pt'></div></div>
 <div><p class='small' style='margin:0 0 3pt'><b>Why might it live where it does?</b> Check the <b>Water</b> menu for light, heat or food. <i>It lives … because …</i></p><div class='line'></div><div class='line'></div><div class='line'></div><div class='line'></div></div></div>
 </div>
@@ -269,11 +269,11 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <section class='chapter'>
 <div class='kicker' style='display:flex;justify-content:space-between'><span>Mission 7</span>{NAME}</div><h1>Survival detectives</h1>
 <p class='lede'>Some species take over the pond; others vanish. Is your organism’s species winning or losing? Explain why with evidence.</p>
-<div class='two'><figure style='flex:0 0 42%;margin-top:0'><img class='shot' src='img/g7-forms.jpg'><figcaption><b>Life forms</b> (example): every living species with what it can do. <b>Compare</b> puts them side by side; <b>Fossil record</b> keeps the extinct ones.</figcaption></figure>
+<div class='two'><figure style='flex:0 0 42%;margin-top:0'><img class='shot' src='img/cp-forms.jpg'><figcaption><b>Life forms</b> (example): every living species with what it can do. <b>Compare</b> puts them side by side; <b>Fossil record</b> keeps the extinct ones.</figcaption></figure>
 <div>
 <p><span class='chk'></span>In <b>Life forms</b> → <b>Living</b>, find your species. How many colonies, and what share of all life?</p><div class='line'></div>
 <p style='margin-top:5pt'><span class='chk'></span>In <b>Compare</b>, name one ability it has that another species lacks, or the other way round.</p><div class='line'></div>
-<p style='margin-top:5pt'><span class='chk'></span>Look at <b>Holding growth back</b> on the pond screen. What is the limiting resource?</p><div class='line'></div>
+<p style='margin-top:5pt'><span class='chk'></span>Press ▶ and look at <b>Holding growth back</b> on the pond screen. What is the limiting resource?</p><div class='line'></div>
 <p style='margin-top:5pt'><span class='chk'></span>In <b>Fossil record</b>, pick an extinct species. In <b>History</b> → <b>All moments</b>, what was happening when it died out?</p><div class='line'></div></div></div>
 <div class='task'><span class='tt'>Make your case</span>
 <p style='margin:0 0 2pt'><b>Claim</b>: <i>My species is doing well / badly because …</i></p><div class='line'></div>
@@ -285,12 +285,12 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 
 <section class='chapter'>
 <div class='kicker' style='display:flex;justify-content:space-between'><span>Mission 8</span>{NAME}</div><h1>Pond journal</h1>
-<p class='lede'>Check the live pond once a week. Record what you see, then graph it. Is your organism’s species still there?</p>
+<p class='lede'>Watch a pond change. <b>Live pond:</b> check it once a day, or in every class, for a week. It passes 40 to 110 pond years a day, so your species may soon be gone. If it is, write 0% and keep recording. <b>Classroom pond:</b> record, run it at <b>Max</b> for a few minutes, pause, and record again.</p>
 <table class='tbl' style='font-size:9pt'><tr><th style='width:11%'>Date</th><th style='width:10%'>Pond year</th><th style='width:11%'>All colonies</th><th style='width:10%'>Species</th><th style='width:17%'>My species: share of all life (%)</th><th>Limiting resource / big event</th></tr>
 {''.join("<tr><td style='height:21pt'></td><td></td><td></td><td></td><td></td><td></td></tr>" for _ in range(5))}</table>
 <p class='small' style='margin:0 0 2pt'>Graph your species’ share of all life (0–100%) over the pond years. Label the axes with a scale that fits your numbers.</p>
 <div class='grid'>{grid_svg()}</div>
-<div class='task'><span class='tt'>Predict</span><p style='margin:0'>What will your organism’s species look like 50 pond years from now? What would change if the vent stopped?</p><div class='line'></div><div class='line'></div></div>
+<div class='task'><span class='tt'>Predict</span><p style='margin:0'>What will your organism’s species look like the next time you check? What would change if the vent stopped?</p><div class='line'></div><div class='line'></div></div>
 <p class='small'>Found something surprising? Ask your teacher about sharing it with the site. This booklet may be copied freely for classroom use.</p>
 </section>
 </body></html>"""

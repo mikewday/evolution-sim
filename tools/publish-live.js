@@ -43,7 +43,7 @@ const info = { name: name, file: slug + '.evo', seed: S.seed, saved: h.saved, pu
 // for the home page: how many species are alive, the biggest one, and the era the pond is in (named after its latest takeover)
 try {
   const live = Object.values(S.forms || {}).filter(f => !f.extinct && f.n > 0); info.species = live.length;
-  const top = live.filter(f => f.sp).sort((a, b) => b.n - a.n)[0]; if (top) { info.topSp = top.sp; info.topSpd = top.spd || null; info.topShare = Math.round(100 * top.n / Math.max(1, S.agents.length)); }
+  const top = live.filter(f => f.sp).sort((a, b) => b.n - a.n)[0]; if (top) { info.topSp = top.sp; info.topSpd = top.spd || null; info.topRole = top.role || null; info.topShare = Math.round(100 * top.n / Math.max(1, S.agents.length)); }
   let tk = (S.events || []).filter(e => / take over/.test(e.msg)).map(e => ({ t: e.t, msg: e.msg }));
   if (!tk.length && momDir) { try { const ml = JSON.parse(fs.readFileSync(path.join(momDir, 'moments.json'), 'utf8')); tk = ml.filter(m => m && m.seed === S.seed && / take over/.test(m.title || '')).map(m => ({ t: m.tEvent, msg: m.title })).sort((a, b) => a.t - b.t); } catch (err) {} }   // older takeovers have left the event log but are kept as moments
   if (tk.length) { const e = tk[tk.length - 1], s0 = e.msg.split(' take over')[0];
