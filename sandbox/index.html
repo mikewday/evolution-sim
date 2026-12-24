@@ -6976,7 +6976,7 @@ function sumText(d) {
       if (eT) Z1.push(li < 0.03 ? 'Almost all the energy life uses here comes from chemical reactions, not sunlight.' : li >= 0.97 ? 'Sunlight provides nearly all the energy life uses here.' : 'Sunlight provides ' + sumShare(li) + ' of the energy life uses here. The rest comes from chemical reactions.');
       if (hT && G[3] > 0) { var cl = G[2] / hT; Z1.push(cl >= 0.45 ? 'The vent adds hydrogen and minerals, but ' + (cl >= 0.97 ? 'nearly all' : sumShare(cl) + ' of') + ' the hydrogen now comes from other cells.' : 'The vent adds minerals and ' + (G[3] / hT >= 0.97 ? 'nearly all' : sumShare(G[3] / hT) + ' of') + ' the hydrogen.'); }
       if (fT) { var fl = G[5] / fT; Z1.push(fl < 0.03 ? 'The little dissolved food there is came in from the sea.' : (fl >= 0.97 ? 'Nearly all' : cap(sumShare(fl)) + ' of') + ' the dissolved food was released by other colonies, living or dead.'); } }
-    Z1.push(S.sym ? 'Symbiosis: ' + num(S.sym) + (S.sym === 1 ? ' colony has' : ' colonies have') + ' a partner cell living inside.' : 'No colony has a partner living inside it yet.');
+    if (S.sym) Z1.push('Symbiosis: ' + num(S.sym) + (S.sym === 1 ? ' colony has' : ' colonies have') + ' a partner cell living inside.');
     out.push(['Where their food and energy come from', Z1.join(' ')]);
     // ---- variety and risk ----
     var V = [], sh1 = L.length ? L[0].n / pop : 0, sh3 = L.slice(0, 3).reduce(function (t, f) { return t + f.n; }, 0) / pop, pc = function (x) { return x > 0.995 ? 'over 99%' : Math.round(100 * x) + '%'; };
