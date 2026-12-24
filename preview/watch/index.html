@@ -6936,6 +6936,7 @@ function list0(on) { document.getElementById('formsList').classList.toggle('sum'
 function sumShare(p, quarter) {   // a share of all colonies, in words
   if (p >= 0.97) return 'nearly all'; if (p >= 0.45 && p <= 0.55) return 'about half'; if (p < 0.03) return 'a few'; if (p < 0.15) { var q = 1 / p; return 'about 1 in ' + (q < 11 ? Math.round(q) : Math.round(q / 5) * 5); }
   if (quarter && p > 0.22 && p < 0.28) return 'about 1 in 4'; return 'about ' + Math.min(9, Math.max(2, Math.round(p * 10))) + ' in 10'; }
+function sumCol(p) { var w = sumShare(p); return w + (w === 'about half' ? ' the colonies' : ' colonies'); }
 var SUM_FOOD = { H2: 'hydrogen', DOM: 'dissolved food', CH4: 'methane', H2S: 'hydrogen sulfide', Fe: 'iron', O2: 'oxygen', NO3: 'nitrate', SO4: 'sulfate' };
 function sumWay(f, net) {   // how a species lived over the past pond day, from what it took in and gave off: [way, foods]
   if (!net) return null; var tot = 0, k, T, G, sig = '+' + f.sig + '+'; for (k in SUM_FOOD) tot += Math.abs(net[k] || 0); if (!(tot > 0)) return null;
@@ -6963,8 +6964,8 @@ function sumText(d) {
     else if (L.length) { V.push(sh1 >= 0.8 ? 'Variety is low: one species, ' + link(L[0]) + ', makes up ' + pc(sh1) + ' of the pond.' : sh1 >= 0.5 ? 'One species leads: ' + link(L[0]) + ' makes up ' + pc(sh1) + ' of the pond, and the other ' + (L.length - 1) + ' share the rest.' : 'No single species rules. The largest, ' + link(L[0]) + ', has ' + pc(sh1) + (L.length > 3 ? ', and the top three together have ' + pc(sh3) : '') + '.');
       var fd = {}, two = 0, kn = 0; L.forEach(function (f) { var w = sumWay(f, (S.net || {})[f.sig]); if (!w || !w[1].length) return; kn += f.n; if (w[1].length > 1) two += f.n; w[1].forEach(function (x) { fd[x] = (fd[x] || 0) + f.n; }); });
       if (kn > 0.5 * pop && S.hrs >= 12) { var tf = Object.keys(fd).sort(function (a, b) { return fd[b] - fd[a]; })[0], tp1 = fd[tf] / pop;
-        if (tp1 >= 0.75) V.push(cap(sumShare(tp1)) + ' colonies use ' + SUM_FOOD[tf] + (two / pop < 0.25 ? ' and little else, so a shortage of it would hit almost everyone.' : ', so a shortage of it would be felt across the pond, though many use a second food too.'));
-        else V.push('They do not all eat the same things: the most widely used food, ' + SUM_FOOD[tf] + ', feeds ' + sumShare(tp1) + ' colonies. A shortage of one food would not hit everyone.'); }
+        if (tp1 >= 0.75) V.push(cap(sumCol(tp1)) + ' use ' + SUM_FOOD[tf] + (two / pop < 0.25 ? ' and little else, so a shortage of it would hit almost everyone.' : ', so a shortage of it would be felt across the pond, though many use a second food too.'));
+        else V.push('They do not all eat the same things: the most widely used food, ' + SUM_FOOD[tf] + ', feeds ' + sumCol(tp1) + '. A shortage of one food would not hit everyone.'); }
       var fall = S.dayAgo ? L.filter(function (f) { return (S.dayAgo[f.sig] || 0) >= 50 && f.n <= 0.5 * S.dayAgo[f.sig]; }).sort(function (a, b) { return S.dayAgo[b.sig] - b.n - S.dayAgo[a.sig] + a.n; }).slice(0, 2) : [];
       if (fall.length) V.push('Falling fast: ' + and(fall.map(function (f) { return link(f) + ', from ' + num(S.dayAgo[f.sig]) + ' to ' + num(f.n) + ' colonies in a pond day'; })) + '.');
       var few = L.filter(function (f) { return f.n <= 10; }).length; if (few) V.push(few === 1 ? 'One species has 10 colonies or fewer, so it could easily vanish.' : num(few) + ' species have 10 colonies or fewer, so they could easily vanish.');
