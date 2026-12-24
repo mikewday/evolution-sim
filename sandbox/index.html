@@ -5084,6 +5084,7 @@ function cvWire() {
 // ---- A quick tour for first-time visitors (also under "Tour") ----
 // share of all life: whole numbers from 1%, up to two decimals below that, and '<0.01%' for the very rarest
 function pctLife(p) { if (p >= 1) return Math.round(p) + '%'; if (p >= 0.01) return (+p.toFixed(p >= 0.1 ? 1 : 2)) + '%'; return p > 0 ? '<0.01%' : '0%'; }
+var VIEW_ONLY_T = /[?&](watch|classroom|load=)/.test(location.search);   // nothing is saved here, so the tour does not talk about saving
 var TOUR = [   // [chapter, screen it belongs on, target to point at, text]. Screens are set up by tourScreen(), so Back works too.
   ['The pond', 'pond', null, '<b>Welcome to Primordial Pond.</b> This is a slice of sea on the early Earth, about 4 billion years ago: no oxygen, no plants, no animals. Everything alive here evolved on its own from one kind of microbe. Take the one-minute tour, or the full one: about five minutes, with DNA and the inside of a cell.'],
   ['The pond', 'pond', '#stage', '<b>Each dot is a colony</b> of about a billion microbes. There are sunlit shallows and a deep basin with a hot vent, which pours out hydrogen and minerals, the first food. Move over the water, or slide a finger, for a <b>magnifier</b>. Drag to move around; scroll or pinch to zoom.'],
@@ -5099,12 +5100,12 @@ var TOUR = [   // [chapter, screen it belongs on, target to point at, text]. Scr
   ['Inside the cell', 'cv', '#cvTop', '<b>The cell view.</b> One of its cells, cut open: the DNA loop, the proteins in and under the membrane, and molecules moving in and out. Drag to turn it.'],
   ['Inside the cell', 'part', '#cvInfo', '<b>Tap any part</b> to see the protein behind it and why it works. Tap a molecule to see where it is going.'],
   ['Inside the cell', 'anc', '#cvAncBar', '<b>Ancestry</b> replays how this cell’s line evolved from the first microbe. Press <b>▶ Play</b>, or drag the slider. The ticks mark new abilities.'],
-  ['The big picture', 'forms', '#formsBox', '<b>Life forms</b> lists every species alive. <b>Summary</b> describes the whole pond in a few sentences, and <b>Compare</b> puts their abilities side by side.'],
+  ['The big picture', 'forms', '#formsBox', '<b>Life forms</b> opens on a <b>Summary</b>: the whole pond in a few sentences. <b>Living</b> lists every species, <b>Compare</b> puts their abilities side by side, and <b>Dormant</b>, when there are any, shows colonies that have shut down to wait.'],
   ['The big picture', 'fossil', '#formsBox', '<b>The fossil record</b> keeps every species that died out, newest first, with why it disappeared and which rival shared its food.'],
   ['The big picture', 'hist', '#histBox', '<b>History</b> tells the pond’s story era by era. <b>Play</b> replays a key moment. <b>Lab data</b> has the numbers behind it.'],
   ['The big picture', 'tree', '#histBox', '<b>The family tree</b> shows which species evolved from which.'],
-  ['Your turn', 'share', '#shBtn', '<b>Share</b> turns a colony into a picture card with its story and the pond’s seed, ready for social media. The card is made on your device; nothing is uploaded.'],
-  ['Your turn', 'pond', '#tourBtn', '<b>That’s the tour.</b> Run it again any time from <b>Tour</b>.<br><br>' + (/[?&]watch\b/.test(location.search) ? '<b>Want your own pond?</b> <a href="./" target="_blank">Start one</a>, and it is saved on your own computer.' : '<b>Keep your pond safe:</b> choose a saves folder with <b>Folder…</b>, or press <b>Download a backup</b> now and then.') + '<br><br><b>Teaching?</b> Lesson plans and student sheets are on the <a href="../teachers/" target="_blank">For teachers</a> page.']
+  ['Your turn', 'share', '#shBtn', '<b>Share</b> turns a colony into a picture card with its story and the pond’s seed, ready for social media. <b>Report</b>, beside it, makes a PDF about the colony: its parts, its ancestors and the DNA changes that made it. Both are made on your device; nothing is uploaded.'],
+  ['Your turn', 'pond', '#tourBtn', '<b>That’s the tour.</b> Run it again any time from <b>Tour</b>.<br><br>' + (VIEW_ONLY_T ? '<b>Want your own pond?</b> <a href="./" target="_blank">Start one</a>, and it is saved on your own computer.' : '<b>Keep your pond safe:</b> choose a saves folder with <b>Folder…</b>, or press <b>Download a backup</b> now and then.') + '<br><br><b>Teaching?</b> Lesson plans, student sheets and a classroom pond that always opens at the same moment are on the <a href="../teachers/" target="_blank">For teachers</a> page.']
 ];
 var TOUR_COL = { colony: 1, dna: 1, gene: 1, build: 1, story: 1, cv: 1, part: 1, anc: 1, share: 1 };   // screens that need a colony
 var tourScr = null;
@@ -5124,7 +5125,7 @@ function tourScreen(s, done) {
   function later(ms) { setTimeout(done, ms); }
   if (!TOUR_COL[s]) { tourTidy();
     if (s === 'views') { tourOpen('viewBtn'); return later(600); }
-    if (s === 'forms' || s === 'fossil') { if (s === 'fossil') FORMS_TAB = 'fossil'; else FORMS_TAB = 'live'; tourOpen('formsBtn'); return later(1300); }
+    if (s === 'forms' || s === 'fossil') { FORMS_TAB = s === 'fossil' ? 'fossil' : 'sum'; tourOpen('formsBtn'); return later(1300); }
     if (s === 'hist' || s === 'tree') { tourOpen('histBtn'); return setTimeout(function () { var b = document.querySelector('#histBox [data-ht=' + (s === 'tree' ? 'tree' : 'eras') + ']'); if (b) b.click(); later(400); }, 1200); }
     return later(was ? 250 : 0); }
   var tries = 0;
@@ -5144,7 +5145,7 @@ function tourScreen(s, done) {
 }
 function tourOpen(id) { var b = document.getElementById(id); if (!b) return; if (b.offsetParent === null) { var f = document.querySelector('footer'); if (f && !f.classList.contains('open')) document.getElementById('moreBtn').onclick(); } setTimeout(function () { b.click(); }, 0); }
 function tourTap(kind) { if (!CV.on) return; var q = kind === 'mol' ? (CV.mpts || []).filter(function (z) { return /dock/.test(z.role || ''); })[0] || (CV.mpts || [])[0] : CV.pts.filter(function (z) { return z.p.k === 'enzyme'; })[0] || CV.pts[0]; if (q) cvPick(q.x, q.y); }
-function tourEnd() { document.getElementById('tour').style.display = 'none'; tourI = -1; tourScr = null; tourTidy(); try { localStorage.setItem('pp-tour3', '1'); } catch (e) {} }
+function tourEnd() { document.getElementById('tour').style.display = 'none'; tourI = -1; tourScr = null; FORMS_TAB = 'sum'; tourTidy(); try { localStorage.setItem('pp-tour3', '1'); } catch (e) {} }
 function tourShow(i, back) {
   tourWire(); var el = document.getElementById('tour');
   while (i >= 0 && i < TOUR.length && TOUR_COL[TOUR[i][1]] && !(F && F.ids && F.ids.length)) i += back ? -1 : 1;   // nothing alive: leave out the steps about a colony
