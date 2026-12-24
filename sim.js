@@ -649,7 +649,7 @@ var EvoSim = (function () {
       for (i = VN[vi].x0; i < VN[vi].x1; i++) {
         k = FB[i] * NX + i;
         var h = VENT_HEAT * vs * S.surge * DT / nv; T[k] += h / CAP; S.ledger.ventHeat += h;
-        for (var id in VENT_FLUX) { s = IDX[id]; var amt = VENT_FLUX[id] * (vmix[id] || 1) * vs * S.surge * DT / nv; A[s * N + k] += amt; acct(S.crust, S.crustC, s, -amt); (S._vadd || (S._vadd = new Float64Array(NS)))[s] += amt; }
+        for (var id in VENT_FLUX) { s = IDX[id]; var amt = VENT_FLUX[id] * (vmix[id] || 1) * vs * S.surge * DT / nv; A[s * N + k] += amt; acct(S.crust, S.crustC, s, -amt); (S._vadd || (S._vadd = new Float64Array(NS)))[s] += amt; if (s === IDX.H2) srcOf(S)[3] += amt; }
       }
     }
     // Rivers: once land rises, weathered rock washes in at the left shore
@@ -676,6 +676,7 @@ var EvoSim = (function () {
         var ref = (SEAWATER[SPECIES[s].id] || (SPECIES[s].id === 'Hp' ? 1e-5 : 0)) * VOL_L, o = s * N, net = 0;
         for (k = 0; k < N; k++) { if (TERR && !WET[k]) continue; var dq = (ref - A[o + k]) * fl; A[o + k] += dq; net += dq; }
         acct(S.ocean, S.oceanC, s, -net);
+        if (net > 0) { if (s === IDX.H2) srcOf(S)[4] += net; else if (s === IDX.DOM) srcOf(S)[6] += net; }
       }
     }
 
@@ -689,7 +690,7 @@ var EvoSim = (function () {
         var f = KGAS * kBoost * AREA * 1000 * (csat - c) * DT;       // mmol into the water
         if (f < 0 && -f > A[s * N + i] * 0.5) f = -A[s * N + i] * 0.5;
         if (f > 0 && f > S.atm[s] * 0.5) f = S.atm[s] * 0.5;
-        A[s * N + i] += f; acct(S.atm, S.atmC, s, -f);   // the air is a big total: keep the rounding
+        A[s * N + i] += f; if (f > 0 && s === IDX.H2) srcOf(S)[4] += f; acct(S.atm, S.atmC, s, -f);   // the air is a big total: keep the rounding
       }
     }
     // v3.2 weather, step 2: lightning in a storm fixes nitrogen from the air into nitrate, and the rain washes it into the surface water.
@@ -1551,7 +1552,7 @@ var EvoSim = (function () {
     var pr = a.pro, V = S.vir, vi = -1;
     for (var q = 0; q < V.length; q++) if (V[q].id === pr[0]) { vi = q; break; }
     var f = 0.3, dB = a.B * f, made = BURST * (dB / CELL_MMOL);
-    S.A[IDX.POM * N + k] += dB; S.A[IDX.DOM * N + k] += a.D * f; S.T[k] += a.E * f / CAP;
+    S.A[IDX.POM * N + k] += dB; S.A[IDX.DOM * N + k] += a.D * f; srcOf(S)[5] += a.D * f; S.T[k] += a.E * f / CAP;
     a.B -= dB; a.D -= a.D * f; a.E -= a.E * f; S.stats.lysed = (S.stats.lysed || 0) + dB;
     if (vi >= 0) S.vp[vi][k] += made; else { var nid = newVirus(S, pr[2], pr[0], k, made, pr[1], pr[3], null); a.pro = [nid, pr[1], pr[2], pr[3]]; }
     if (!S.firsts.induce) { S.firsts.induce = 1; log(S, 'A sleeping virus wakes: under stress, part of a colony bursts and releases a virus it had carried quietly for generations.', 'first'); }
@@ -1593,7 +1594,7 @@ var EvoSim = (function () {
         }
         var f = Math.min(0.5, p), dB = a.B * f, made = BURST * hit * Math.min(1, 0.2 + a.E / (EBUF * a.B + 1e-30));
         if (r() < 0.02) V[v].cargo = geneChunk(S, a, r);   // now and then a shell packs a piece of the host's DNA by mistake
-        S.A[IDX.POM * N + k] += dB; S.A[IDX.DOM * N + k] += a.D * f; S.T[k] += a.E * f / CAP;
+        S.A[IDX.POM * N + k] += dB; S.A[IDX.DOM * N + k] += a.D * f; srcOf(S)[5] += a.D * f; S.T[k] += a.E * f / CAP;
         a.B -= dB; a.D -= a.D * f; a.E -= a.E * f; S.stats.lysed = (S.stats.lysed || 0) + dB;
         vp[k] = Math.max(0, Vk - hit) + made;
         var mu = made * V_MUT;                                    // fibre mutants: a new strain now and then
@@ -1736,7 +1737,7 @@ var EvoSim = (function () {
   }
   function kill(S, a, k, why) {
     noteDeath(S, why, a.x, a.y);
-    var A = S.A; A[IDX.POM * N + k] += a.B; A[IDX.DOM * N + k] += a.D; S.T[k] += a.E / CAP;
+    var A = S.A; A[IDX.POM * N + k] += a.B; A[IDX.DOM * N + k] += a.D; srcOf(S)[5] += a.D; S.T[k] += a.E / CAP;
     a.dead = why === 'eaten' ? 2 : why === 'starved' ? 3 : why === 'oxygen' ? 4 : 1;
     if (why !== 'eaten') releaseDNA(S, a, k);
   }
@@ -1773,6 +1774,10 @@ var EvoSim = (function () {
     if (R.h) q += R.h * DM.log(act(A[IDX.Hp * N + k]));
     return dGT(R.dH, R.dG0, Tk) + RGAS * Tk * q;
   }
+  // Where energy and food come from: an hourly tally for the Summary tab. It only adds up what has already happened; nothing in the world reads it.
+  // [0 energy from light, 1 energy from reactions, 2 hydrogen made by cells, 3 hydrogen from vents, 4 hydrogen from air and sea,
+  //  5 dissolved food let out by colonies, 6 dissolved food from the sea]
+  function srcOf(S) { return S._src || (S._src = new Float64Array(7)); }
   function runEnzymes(S, a, k, EZ, Tk, B, anaer, Pabs, lightUsed) {
     var A = S.A, T = S.T, iHp = IDX.Hp * N, iCO2 = IDX.CO2 * N, iHCO3 = IDX.HCO3 * N;
     for (var z = 0; z < EZ.length; z++) {
@@ -1805,7 +1810,7 @@ var EvoSim = (function () {
       // measured, not assumed: what this colony actually took in and gave off (for its name and the inspector; not saved)
       var io = a.io || (a.io = new Float64Array(NS + 1));
       for (j = 0; j < R.si.length; j++) io[R.si[j][0] < 0 ? NS : R.si[j][0]] -= R.si[j][1] * x;
-      for (j = 0; j < R.pi.length; j++) io[R.pi[j][0] < 0 ? NS : R.pi[j][0]] += R.pi[j][1] * x;
+      for (j = 0; j < R.pi.length; j++) { io[R.pi[j][0] < 0 ? NS : R.pi[j][0]] += R.pi[j][1] * x; if (R.pi[j][0] === IDX.H2) srcOf(S)[2] += R.pi[j][1] * x; }
       S.water += R.w * x;
       var hq = 0;
       if (R.h > 0) A[iHp + k] += R.h * x;
@@ -1813,7 +1818,7 @@ var EvoSim = (function () {
         var hneed = -R.h * x, hfree = Math.min(hneed, A[iHp + k] * 0.9); A[iHp + k] -= hfree; hneed -= hfree;
         if (hneed > 0) { A[iCO2 + k] -= hneed; S.water -= hneed; A[iHCO3 + k] += hneed; hq = HCO3_DH * hneed; }
       }
-      if (!light) { var gm = ETA_G * -dG * x; a.E += gm; T[k] += (-R.dH * x - gm - hq) / CAP; }
+      if (!light) { var gm = ETA_G * -dG * x; a.E += gm; srcOf(S)[1] += gm; T[k] += (-R.dH * x - gm - hq) / CAP; }
       else { T[k] += (-R.dH * x - hq) / CAP; lightUsed += Math.max(0, R.dH * x); }
     }
     return lightUsed;
@@ -2046,14 +2051,14 @@ var EvoSim = (function () {
         var gain = (ph > 0 ? 0.2 : 0.05) * Pabs;
         T[k] -= Pabs / CAP;                                  // light that would have warmed the water
         if (x > 0) { A[iCO2 + k] -= x; S.water -= x; a.D += x; A[iO2 + k] += x; }
-        a.E += gain; T[k] += (Pabs - gain - DH_PHOTO * x) / CAP; lightUsed = gain + Math.max(0, DH_PHOTO * x);
+        a.E += gain; srcOf(S)[0] += gain; T[k] += (Pabs - gain - DH_PHOTO * x) / CAP; lightUsed = gain + Math.max(0, DH_PHOTO * x);
       }
       // --- enzymes: each runs one reaction from the library, chosen by its binding pockets ---
       var EZ = EP.enz; if (EZ && EZ.length) lightUsed = runEnzymes(S, a, k, EZ, Tk, Bt * acc, anaer, Pabs, lightUsed);
       if (F[FI.T_DOM] > 0) { c = A[iDOM + k] / VOL_L; x = Math.min(1e-4 * F[FI.T_DOM] * acc * Bt * DT * c / (KM + c), A[iDOM + k] * 0.4); if (x > 0) { A[iDOM + k] -= x; a.D += x; if (PHYS) { var ioT = a.io || (a.io = new Float64Array(NS + 1)); ioT[IDX.DOM] -= x; } } }
       // v3: leakage. Small organic molecules seep out through the membrane, as real microbes release a few % of the carbon they fix
       // (exudation) — food for organic-eaters. About 2e-6 of the store a second (~0.7% an hour); a tough membrane halves it.
-      if (PHYS && a.D > 0) { x = a.D * LEAK * DT * (1 - 0.5 * Math.min(1, F[FI.MEMB])); a.D -= x; A[iDOM + k] += x; var ioL = a.io || (a.io = new Float64Array(NS + 1)); ioL[IDX.DOM] += x; }
+      if (PHYS && a.D > 0) { x = a.D * LEAK * DT * (1 - 0.5 * Math.min(1, F[FI.MEMB])); a.D -= x; A[iDOM + k] += x; srcOf(S)[5] += x; var ioL = a.io || (a.io = new Float64Array(NS + 1)); ioL[IDX.DOM] += x; }
       if (F[FI.DIGEST] > 0) { c = A[iPOM + k] / VOL_L; x = Math.min(1e-4 * F[FI.DIGEST] * Math.max(acc, BP.multi ? 0.3 : 1) * Bt * DT * c / (KM + c), A[iPOM + k] * 0.4); if (x > 0) { A[iPOM + k] -= x; digestInto(S, a, k, x); } }
       // --- burn stored sugar for energy when the reserve is low ---
       if (a.E < EBUF * B && a.D > 0) {
@@ -2156,7 +2161,7 @@ var EvoSim = (function () {
         }
       }
       // --- ageing: in a many-celled population, old bodies die all the time and fall as dead matter ---
-      if (BP.multi) { var lost = a.B * DT / BP.life; a.B -= lost; A[iPOM + k] += lost; var lD = a.D * DT / BP.life; a.D -= lD; A[iDOM + k] += lD; }
+      if (BP.multi) { var lost = a.B * DT / BP.life; a.B -= lost; A[iPOM + k] += lost; var lD = a.D * DT / BP.life; a.D -= lD; A[iDOM + k] += lD; srcOf(S)[5] += lD; }
       // --- dangers ---
       var hazard = 1.5e-6, hzO = Math.min(5e-4, (o2 / 0.002) * 6e-5) * (1 - Math.min(1, F[FI.OXPROT])), hzU = 0;   // background (viruses, grazing); oxygen poisoning
       if (starving) hazard += 1e-4;
@@ -2495,7 +2500,7 @@ var EvoSim = (function () {
         var va = S._vadd ? S._vadd[si] : 0;
         if (use || make || va) flw[wc] = { u: use, m: make, v: va, U: U.slice(0, 3), M: M.slice(0, 3) }; } }
     if (S._vadd) S._vadd.fill(0);
-    S.dcs = S.dcs || []; S.dcs.push([S.t, JSON.parse(JSON.stringify(S.dc || {})), envM, fcM, flw]); if (S.dcs.length > 30) S.dcs.shift();
+    S.dcs = S.dcs || []; S.dcs.push([S.t, JSON.parse(JSON.stringify(S.dc || {})), envM, fcM, flw, Array.from(srcOf(S), function (x) { return +x.toPrecision(4); })]); S._src.fill(0); if (S.dcs.length > 30) S.dcs.shift();
     // a permanent once-a-day summary for whole-history charts: [t, colonies, strains, living carbon, H2, O2, CH4, organics, CO2, temp, vent, [[form id, colonies]…]]
     // Display only — it changes nothing in the world. Older rows are thinned (every other one dropped) so the record stays small however long the pond runs.
     var dayNo = Math.floor(S.t / DAY);
@@ -2899,6 +2904,27 @@ var EvoSim = (function () {
     serialize: serialize, deserialize: deserialize, readHeader: readHeader, familyTree: familyTree,
     lineageOf: lineageOf, describeGeno: describeGeno, makeShared: makeShared, signatureOf: function (S, a) { return signature(phx(S, a)); }, _body: function (P) { return bodyOf(P); }, bodyInfo: function (S, a) { var P = phx(S, a); return P.body || bodyOf(P); }, phenoFull: function (S, a) { return phx(S, a).F; }, _setSweep: function (v) { P_SWEEP = v; }, _setMutShare: function (v) { MUT_SHARE = v; }, _enzTest: { dieOffNews: dieOffNews, kill: kill, newVirus: newVirus, recOf: recOf, toptOf: toptOf, makeGene: function (p, sA, r) { return makeGene(p, sA, r); }, newGeno: newGeno, RXP: RXP, POCKET: POCKET, readGenome: readGenome, enzymeReaction: enzymeReaction }, formName: formName, attachShared: attachShared, setParallel: function (ctrl, helpers) { PAR = helpers > 0 ? { ctrl: ctrl, helpers: helpers } : null; },
     _doShare: doShare, _setCur: function (A, T) { CUR_A = A; CUR_T = T; },
+    // read-only: the numbers behind the Summary tab (who is dormant and what they lack, why colonies died in the past day, which abilities are common)
+    pondSummary: function (S) {
+      var A = S.A, R = { n: 0, ok: 0, food: 0, P: 0, N: 0, days: 0, by: {}, at: [0, 0, 0], vent: 0 }, VN = ventsNow(S.seed, S.t, S.firsts.ventRand), ag = S.agents, days = [];
+      for (var i = 0; i < ag.length; i++) { var a = ag[i]; if (!a.rest || a.dead) continue; R.n++; R.at[a.att || 0]++; if (a.att && VN.some(function (v) { return a.x > v.x0 * DX - 4 * DX && a.x < v.x1 * DX + 4 * DX; })) R.vent++; days.push(Math.max(0, S.t - a.rest) / DAY);
+        var Fr = phx(S, a).F, k = patchOf(a.x, a.y), p = A[IDX.PO4 * N + k] / VOL_L, nh = A[IDX.NH3 * N + k] / VOL_L;   // the same test the engine uses for waking
+        var okP = p / (0.0002 + p) * (0.02 + 0.98 * Math.min(1, Fr[FI.T_PO4])) > 0.12, okN = nh / (0.002 + nh) * Math.min(1, Fr[FI.T_NH3]) > 0.12 || nh > 0.01,
+          okF = (A[IDX.H2 * N + k] / VOL_L > 0.0005 && (Fr[FI.E_CHEMO] > 0.3 || Fr[FI.E_METH] > 0.3)) || A[IDX.DOM * N + k] / VOL_L > 0.01 || (Fr[FI.PIG] > 0.3 && S.light[k] > 30);
+        var sg = signature(phx(S, a)), mx = (4 + 8 * Math.min(1, Fr[FI.WALL])) * YEAR / DAY; var b = R.by[sg] || (R.by[sg] = { n: 0, ok: 0, food: 0, P: 0, N: 0, days: [], life: mx, old: null }); b.n++; b.life = Math.max(b.life, mx); if (!b.old || mx - days[days.length - 1] < b.old.max - b.old.days) b.old = { id: a.id, days: days[days.length - 1], max: mx }; b.days.push(days[days.length - 1]);
+        [R, b].forEach(function (z) { if (okP && okN && okF) z.ok++; if (!okF) z.food++; if (!okP) z.P++; if (!okN) z.N++; }); }
+      for (var bk in R.by) { var bd = R.by[bk].days.sort(function (x, y) { return x - y; }); R.by[bk].days = bd[bd.length >> 1]; R.by[bk].max = bd[bd.length - 1]; }
+      days.sort(function (x, y) { return x - y; }); R.days = days.length ? days[days.length >> 1] : 0;
+      var D = S.dcs || [], dead = null; if (D.length > 1) { var now = D[D.length - 1], old = D[0]; for (var j = D.length - 1; j >= 0; j--) if (now[0] - D[j][0] >= DAY - 1) { old = D[j]; break; }
+        dead = {}; for (var c in CAUSE) dead[c] = Math.max(0, ((now[1] || {})[c] || 0) - ((old[1] || {})[c] || 0)); dead.hours = Math.round((now[0] - old[0]) / 3600); }
+      // what each main species took in (-) and gave off (+) over the past day, from the hourly records
+      var net = {}, hrs = 0; D.forEach(function (h) { if (h[0] <= S.t - DAY - 1 || !h[4]) return; hrs++; for (var w in h[4]) { h[4][w].U.forEach(function (x) { var o = net[x[0]] || (net[x[0]] = {}); o[w] = (o[w] || 0) - x[1]; }); h[4][w].M.forEach(function (x) { var o = net[x[0]] || (net[x[0]] = {}); o[w] = (o[w] || 0) + x[1]; }); } });
+      // where energy and food came from over the same day, and how many colonies carry a living partner inside
+      var src = null, srcH = 0, sym = 0; D.forEach(function (h) { if (h[0] <= S.t - DAY - 1 || !h[5]) return; srcH++; src = src || [0, 0, 0, 0, 0, 0, 0]; for (var w = 0; w < 7; w++) src[w] += h[5][w]; });
+      for (i = 0; i < ag.length; i++) if (ag[i].sym >= 0 && !ag[i].dead) sym++;
+      var dayAgo = null; for (var j2 = D.length - 1; j2 >= 0; j2--) if (S.t - D[j2][0] >= DAY - 3600) { dayAgo = D[j2][3]; break; }
+      var C = S.census, fn = {}; if (C && C.pop && C.funcs) FUNCS.forEach(function (f, q) { fn[f.id] = C.funcs[q] / C.pop; });
+      return { rest: R, dead: dead, lim: C && C.lim || null, fn: fn, cap: MAXPOP, dayAgo: dayAgo, net: net, hrs: hrs, src: src, srcH: srcH, sym: sym }; },
     formsGallery: function (S) {
       var out = []; for (var k in S.forms) { var f = S.forms[k], ex = f.ex !== undefined && S.geno[f.ex] ? f.ex : null;
         out.push({ k: f.k, sig: f.sig, name: f.name, sp: f.sp || null, spd: f.spd || null, fromSp: f.from && S.forms[f.from] ? S.forms[f.from].sp || null : null, role: f.role || null, rest: f.extinct ? 0 : f.rest || 0, first: f.first, from: f.from, fromName: f.from && S.forms[f.from] ? S.forms[f.from].name : null, n: f.n, strains: f.strains || 0, peak: f.peak, last: f.last, extinct: f.extinct, rare: !!f.rare, died: f.died || null,

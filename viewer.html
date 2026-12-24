@@ -49,6 +49,7 @@
   .spk { display:grid !important; grid-template-columns:14px 1fr auto; gap:6px; align-items:center; text-align:left; font-size:12px; } .spk b { width:10px; height:10px; border-radius:50%; display:inline-block; } .spk span { color:#8fb0b3; } .spk.oth { padding:4px 10px; color:#9fb8b4; }
   #lifeMenu { width:300px; }
   #spLeg { position:absolute; left:10px; bottom:10px; z-index:3; display:none; flex-wrap:wrap; gap:4px; max-width:min(62%, 760px); }
+  body.restOn #vitals, body.restOn #readout { display:none !important; }   /* the floor by the vent is what people need to see while dormant colonies are shown */
   #spLeg button { display:flex; align-items:center; gap:5px; font-size:11px; padding:3px 8px; border-radius:14px; background:rgba(6,14,18,.72); border:1px solid rgba(127,224,200,.18); color:#d8ece8; }
   #spLeg button b { width:10px; height:10px; border-radius:50%; display:inline-block; } #spLeg button.dim { opacity:.45; } #spLeg button.on { border-color:#7fe0c8; }
   @media (max-width:760px) { #spLeg { top:46px; bottom:auto; max-width:calc(100% - 20px); flex-wrap:nowrap; overflow-x:auto; } }
@@ -247,6 +248,7 @@
   #histBox .lnk { background:none; border:0; padding:0; color:#7fe0c8; font-size:12px; } #histBox .hw { color:#9fb8b4; margin:3px 0 0; font-size:12.5px; }
   #formsList .form .whyGone { background:rgba(232,119,107,.08); border-left:3px solid rgba(232,119,107,.6); border-radius:6px; padding:6px 9px; margin:6px 0; font-size:13px; } #formsList .form .whyGone b { color:#f0a38f; } #formsList .form .whyGone p { margin:3px 0; } #formsList .form .whyGone .pond { color:#9fb3b5; font-size:12px; }
   #formsList .form.flash { outline:2px solid #7fe0c8; outline-offset:2px; } a.cmpGo { text-decoration:none; } a.cmpGo:hover i { text-decoration:underline; }
+  .dcl { margin:7px 0 2px; font-size:13px; } .dcl .t { display:flex; justify-content:space-between; gap:3px 10px; flex-wrap:wrap; } .dcl .t span { white-space:nowrap; } .dcl .t b { color:#e8f3f0; } .dcl .b { height:7px; border-radius:4px; background:rgba(159,179,200,.2); margin-top:4px; overflow:hidden; } .dcl .b i { display:block; height:100%; background:#9fb3c8; } .dcl .b i.late { background:#ffb36b; }
   .dormNote { background:rgba(159,179,200,.12); border-left:3px solid #9fb3c8; border-radius:6px; padding:6px 9px; margin:6px 0; font-size:13px; } .dormTag { color:#b9c9dc; }
   #histSheet { position:sticky; bottom:-60px; margin:0 -14px; background:#0f2328; border-top:1px solid var(--line); border-radius:14px 14px 0 0; padding:14px 16px 20px; box-shadow:0 -8px 24px rgba(0,0,0,.4); display:none; max-height:70vh; overflow:auto; }
   #histSheet.on { display:block; } #histSheetX { position:absolute; right:8px; top:6px; border:0; background:none; font-size:22px; }
@@ -280,7 +282,11 @@
   table.cmp td.y { color:var(--acc); font-weight:700; } table.cmp td.y.only { color:#f2c14e; }
   table.cmp tr:hover td:not(.sp) { background:rgba(127,224,200,.05); }
   .cmpShared { font-size:12.5px; color:var(--dim); margin:4px 0 8px; line-height:1.45; } .cmpShared b { color:#d8ece8; font-weight:600; }
-  .ftabs { display:flex; gap:6px; margin:8px 0; } .ftabs button.on { background:var(--acc); color:#04141a; }
+  #formsBox { -webkit-text-size-adjust:100%; text-size-adjust:100%; }   /* iPhones enlarge long paragraphs when turned sideways; sizes here are already set for reading */
+  .fmWhat summary { cursor:pointer; color:var(--acc); padding:4px 0; } .fmWhat { font-size:13px; line-height:1.5; margin:2px 0 6px; }
+  #formsList.sum { display:block; max-width:680px; } .sumB { padding:10px 0 12px; border-top:1px solid var(--line); } .sumB:first-child { border-top:0; padding-top:2px; } .sumB h3 { margin:0 0 4px; font-size:15px; color:#e8f3f0; } .sumB p { margin:0; font-size:15px; line-height:1.55; color:#c9dcd8; }
+  .sumB a { color:#7fe0c8; } @media (max-height:520px) { #formsList.sum .sumB p { padding-right:62px; } #formsList.sum { max-width:760px; } #refreshForms { position:static !important; } }
+  .ftabs { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; } .ftabs button.on { background:var(--acc); color:#04141a; }
   .form .died { color:#ffcf9a; font-size:12px; margin:4px 0; line-height:1.4; } .form .rare { display:inline-block; font-size:11px; color:#04141a; background:#d9b8ff; border-radius:8px; padding:0 6px; margin-left:6px; vertical-align:middle; }
   .mom div { flex:1; } .mom small { color:var(--dim); display:block; font-size:11.5px; margin-top:2px; }
   .mom .kind { width:8px; height:8px; border-radius:50%; background:var(--acc); margin-top:6px; flex:none; } .mom .kind.event { background:#ffd38a; } .mom .kind.earth { background:#ff9f6e; }
@@ -361,8 +367,8 @@
     <aside id="histBox"><button id="closeHist" style="float:right">Close</button><div id="histBody"><div class="note">Gathering the pond's history…</div></div><div id="labWrap" hidden></div><div id="histSheet"><button id="histSheetX" aria-label="Close">×</button><div id="histSheetC"></div></div></aside>
     <aside id="formsBox"><button id="closeForms" style="float:right">Close</button><button id="refreshForms" style="float:right;margin-right:6px">Refresh</button>
       <h2 style="font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:4px 0 6px">Life forms</h2>
-      <div class="note">Each species is a group of colonies with the same set of abilities. It gets a permanent scientific-style name when it is first recorded — the first word says how it lives (<i>Hydrogenovora</i> = hydrogen eater, <i>Photocystis</i> = sunlight cell), the second its most unusual trait (<i>natans</i> = swims, <i>immunis</i> = virus-proof). A species is recorded once 5 colonies share its abilities, or as soon as one has an ability nothing else has (a rare oddity). Extinct species move to the fossil record with their genes kept, so you can still open them.</div>
-      <div class="ftabs"><button id="ftLive" class="on">Living</button><button id="ftCmp" title="How the living species differ">Compare</button><button id="ftFossil">Fossil record</button></div>
+      <details class="note fmWhat"><summary>What is a species?</summary>Each species is a group of colonies with the same set of abilities. It gets a permanent scientific-style name when it is first recorded — the first word says how it lives (<i>Hydrogenovora</i> = hydrogen eater, <i>Photocystis</i> = sunlight cell), the second its most unusual trait (<i>natans</i> = swims, <i>immunis</i> = virus-proof). A species is recorded once 5 colonies share its abilities, or as soon as one has an ability nothing else has (a rare oddity). Extinct species move to the fossil record with their genes kept, so you can still open them.</details>
+      <div class="ftabs"><button id="ftSum" class="on" title="The whole pond in a few sentences">Summary</button><button id="ftLive">Living</button><button id="ftRest" title="Colonies that have shut down to wait" hidden>Dormant</button><button id="ftCmp" title="How the living species differ">Compare</button><button id="ftFossil">Fossil record</button></div>
       <div id="formsList"></div></aside>
     <aside id="treeBox"><button id="closeTree" style="float:right">Close</button><button id="refreshTree" style="float:right;margin-right:6px">Refresh</button>
       <h2 style="font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:4px 0 6px">Living family tree</h2>
@@ -613,9 +619,9 @@ var workerSrc = document.getElementById('simcode').textContent + '\n(' + functio
       var meta = { title: 'Back to the present', rewind: true, tEvent: S.t, tStart: sn.t, startStep: sn.step, endStep: S.step, seed: S.seed };
       EvoSim.pack(sn.buf.slice(0)).then(function (z) { postMessage({ type: 'rewind', meta: meta, buf: z }, [z]); });
     }
-    else if (m.cmd === 'forms' && S) postMessage({ type: 'forms', data: EvoSim.formsGallery(S) });
+    else if (m.cmd === 'forms' && S) { var fg = EvoSim.formsGallery(S); fg.sum = EvoSim.pondSummary(S); postMessage({ type: 'forms', data: fg }); }
     else if (m.cmd === 'inspectForm' && S) {
-      for (var q1 = 0; q1 < S.agents.length; q1++) if (EvoSim.signatureOf(S, S.agents[q1]) === m.sig) {
+      for (var q1 = 0; q1 < S.agents.length; q1++) if ((!m.rest || S.agents[q1].rest) && !S.agents[q1].dead && EvoSim.signatureOf(S, S.agents[q1]) === m.sig) {
         var a1 = S.agents[q1]; postMessage({ type: 'inspect', req: m.req, data: EvoSim.describeAgent(S, a1), x: a1.x, y: a1.y, t: S.t }); return; }
     }
     else if (m.cmd === 'fossil' && S) { var fd = EvoSim.describeGeno(S, m.gid, null); if (fd) { fd.fossil = true; postMessage({ type: 'fossil', data: fd, anc: m.anc }); } }
@@ -658,6 +664,7 @@ worker.onmessage = function (e) { handle(e.data, false); };
 function handle(m, fromReplay) {
   if (m.type === 'moment') { if (!fromReplay) persistMoment(m); return; }
   if (m.type === 'tree') { if (fromReplay === replaying) drawTree(m); return; }
+  if (m.type === 'forms' && m.data && m.data.forms) m.data.forms.forEach(function (f) { if (f.spd) { f.spd0 = f.spd; f.spd = PLAIN.diet(f.spd, f.role); } });
   if (m.type === 'forms') { if (fromReplay === replaying) { renderForms(m.data); if (document.getElementById('histBox').classList.contains('open')) renderHistory(m.data); } return; }
   if (m.type === 'fossil') { if (fromReplay === replaying) { cvOpen(m.data); if (m.anc) { cvAncOpen(); ANC.autoplay = true; } } return; }
   if (m.type === 'replayEnd') { if (fromReplay) replayFinished(); return; }
@@ -668,7 +675,6 @@ function handle(m, fromReplay) {
   if (m.type === 'loaded') { onLoaded(m); if (m.ok) tourMaybe(); return; }
   if (m.type === 'inspect') { onInspect(m); return; }
   if (m.type === 'lineage' || m.type === 'ancestor') { cvAncestry(m); return; }
-  if (m.type === 'forms' && m.data && m.data.forms) m.data.forms.forEach(function (f) { if (f.spd) { f.spd0 = f.spd; f.spd = PLAIN.diet(f.spd, f.role); } });
   if (m.data && m.data.sp && m.data.sp.desc) m.data.sp.desc = PLAIN.diet(m.data.sp.desc, m.data.sp.role);
   if (m.type === 'report') { if (typeof RP !== 'undefined' && RP && m.req === RP.req) { if (m.data.gone && m.data.snaps) { var rd = m.data.d; m.data.d = RP.d; m.data.d.genes = rd.genes; m.data.d.F = rd.F; } RP.done(m.data); } return; }
   if (m.type === 'geneHistory') { if (GA && m.req === GA.req) { GA.hist = m.data || { events: [], origin: null }; } return; }
@@ -724,7 +730,7 @@ var LIFE_MODES = [{ id: 'species', name: 'Species' }, { id: 'light', name: 'Ligh
 var PALETTES = [{ id: 'bright', name: 'Bright', c: ['#3fb6c4', '#f28f6b', '#f2c14e', '#8fd16a', '#c77dda', '#5b8def', '#f06c9b', '#e8e3a1', '#7ad1b4'], fs: 60, fl: 60 },
   { id: 'soft', name: 'Soft', c: ['#8fd3dc', '#f5b8a3', '#f3d98f', '#b5dca0', '#d7b0e6', '#9db8f0', '#f2a7c1', '#ece9c6', '#a9e0cd'], fs: 42, fl: 70, a: 0.42 },
   { id: 'earthy', name: 'Earthy', c: ['#4f9da6', '#c8553d', '#d9a441', '#8cb369', '#a06cd5', '#e0b1cb', '#5c80bc', '#f4e285', '#6cc3a0'], fs: 34, fl: 54 }], palId = 'bright';
-var SP_OTHER = '#5d6f73', spSlot = {}, spTop = [], spShare = {}, spFocus = null, spLast = 0;
+var SP_OTHER = '#5d6f73', spSlot = {}, spTop = [], spShare = {}, spFocus = null, restFocus = false, spLast = 0;
 try { palId = localStorage.getItem('pp-pal') || 'bright'; spSlot = JSON.parse(localStorage.getItem('pp-spslot') || '{}'); } catch (e) {}
 function PAL() { return PALETTES.filter(function (p) { return p.id === palId; })[0] || PALETTES[0]; }
 // the 9 most common species get colors; a species keeps its color while it stays in the top 9 (remembered on this device)
@@ -757,9 +763,11 @@ function colHSL(css) {   // any CSS color -> [hue, sat%, light%]
   return [Math.round(h), Math.round(sa * 100), Math.round(l * 100)];
 }
 function drawSpLegend() { var el = document.getElementById('spLeg'), key = document.getElementById('spKey'); if (!el || !key) return;
-  if (lifeMode !== 'species' || !spTop.length) { key.innerHTML = ''; el.style.display = 'none'; return; }
+  if (restFocus) { el.innerHTML = '<button data-sp=""><b style="background:transparent;border:1.5px solid #e6f0fa"></b>Showing dormant colonies ✕</button>'; el.style.display = 'flex'; }
+  if (lifeMode !== 'species' || !spTop.length) { key.innerHTML = ''; if (!restFocus) el.style.display = 'none'; return; }
   var h = '<h5>Species key — tap one to highlight it</h5>' + spTop.map(function (nm) { return '<button data-sp="' + esc(nm) + '" class="spk' + (spFocus === nm ? ' on' : '') + '"><b style="background:' + PAL().c[spSlot[nm]] + '"></b><i>' + esc(nm) + '</i><span>' + pctLife(spShare[nm] * 100) + '</span></button>'; }).join('');
   key.innerHTML = h + '<div class="spk oth"><b style="background:' + SP_OTHER + '"></b>All other species<span>' + pctLife(Math.max(0, spShare._other) * 100) + '</span></div>';
+  if (restFocus) return;
   if (spFocus && !CV.on) { el.innerHTML = '<button data-sp=""><b style="background:' + (spSlot[spFocus] !== undefined ? PAL().c[spSlot[spFocus]] : SP_OTHER) + '"></b>Highlighting <i>' + esc(spFocus) + '</i> ✕</button>'; el.style.display = 'flex'; } else el.style.display = 'none'; }
 try { lifeMode = localStorage.getItem('pp-life2') || 'species'; showReadings = localStorage.getItem('pp-readings') !== '0'; } catch (e) {}
 if (!LIFE_MODES.some(function (m) { return m.id === lifeMode; })) lifeMode = 'species';
@@ -1088,6 +1096,7 @@ function draw() {
     ctx.fillStyle = vg; ctx.fillRect(vc - vh * 2, fy - vh * 2.4, vh * 4, vh * 2.4);
   });
 
+  if (restFocus) drawRest(sx, wy);
   if (kinOn && kinSet && follow) kinRings(sx, wy, sy);
   pinsDraw(sx, wy, sy, now);
   if (camOn && follow && follow.id !== undefined && document.getElementById('cell').style.display === 'block') followCam(sx, wy, sy, now);
@@ -1151,6 +1160,26 @@ function drawMats(sx, wy, sy) {
     var th = Math.min(rowH * 1.6, 1.4 + 1.7 * Math.log2(1 + mb[c] / 0.01)), y = floorTop(c, wy, wh) - sedH[c];
     ctx.fillStyle = colr[c]; ctx.beginPath(); ctx.ellipse((c + 0.5) * colW, y, colW * 0.85, th, 0, Math.PI, 2 * Math.PI); ctx.fill(); }
 }
+// where dormant colonies lie: mats on the floor are drawn as one band, so each patch of dormant ones there gets an outline and a count
+function restSpots(sx, wy) {
+  var P = F.cells, by = {}, out = [], g = null; if (!F.rest) return out;
+  for (var q = 0; q < F.rest.length; q++) if (F.rest[q] && P[q * 19 + 7]) { var c = Math.max(0, Math.min(NX - 1, Math.floor(P[q * 19] / E.L * NX))); (by[c] || (by[c] = [])).push(q); }
+  Object.keys(by).map(Number).sort(function (a, b) { return a - b; }).forEach(function (c) { if (g && c - g.c1 <= 3) { g.c1 = c; g.q = g.q.concat(by[c]); } else out.push(g = { c0: c, c1: c, q: by[c] }); });
+  out.forEach(function (o) { var cw = W / NX, lo = 1e9, hi = 0; for (var c = o.c0; c <= o.c1; c++) { var y = floorTop(c, wy, layout.wh) - sedH[c]; lo = Math.min(lo, y); hi = Math.max(hi, y); } o.x0 = o.c0 * cw; o.x1 = (o.c1 + 1) * cw; o.y0 = lo; o.y1 = hi; });
+  return out; }
+function drawRest(sx, wy) {
+  ctx.save(); ctx.globalAlpha = 1; ctx.textAlign = 'center'; ctx.font = '600 12px system-ui, sans-serif'; var used = [];
+  restSpots(sx, wy).sort(function (a, b) { return b.q.length - a.q.length; }).forEach(function (o) { var pad = 7, x = o.x0 - pad, y = o.y0 - 12, w = o.x1 - o.x0 + 2 * pad, h = o.y1 - o.y0 + 20;
+    ctx.strokeStyle = 'rgba(230,240,250,0.95)'; ctx.fillStyle = 'rgba(230,240,250,0.14)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(x, y, w, h, 7); ctx.fill(); ctx.stroke();
+    var t = o.q.length.toLocaleString('en-US') + ' dormant', tw = ctx.measureText(t).width + 12, tx = Math.max(tw / 2 + 4, Math.min(W - tw / 2 - 4, x + w / 2)), ty = y - 9;
+    if (used.some(function (u) { return Math.abs(u[0] - tx) < (u[2] + tw) / 2 && Math.abs(u[1] - ty) < 18; })) return; used.push([tx, ty, tw]);
+    ctx.fillStyle = 'rgba(6,14,18,0.8)'; ctx.beginPath(); ctx.roundRect(tx - tw / 2, ty - 13, tw, 18, 6); ctx.fill(); ctx.fillStyle = '#e6f0fa'; ctx.fillText(t, tx, ty); });
+  ctx.restore(); }
+function restAt(px, py) {   // while the dormant ones are shown, a tap opens the nearest dormant colony
+  var P = F.cells, best = -1, bd = 26; if (!F.rest) return -1;
+  restSpots(1, layout.wy).forEach(function (o) { if (px > o.x0 - 14 && px < o.x1 + 14 && py > o.y0 - 34 && py < o.y1 + 20) { best = o.q[Math.floor(Math.random() * o.q.length)]; bd = -1; } });
+  for (var q = 0; q < F.rest.length && bd > 0; q++) if (F.rest[q] && !P[q * 19 + 7]) { var d = Math.hypot(P[q * 19] / E.L * W - px, layout.wy + P[q * 19 + 1] / E.H * layout.wh - py); if (d < bd) { bd = d; best = q; } }
+  return best; }
 function drawCells(sx, wy, sy, now) {
   var P = F.cells; if (!P || !P.length) return;
   var ST = 19, n = P.length / ST, base = Math.max(1.6, Math.min(W, Hh) / 260), palA = PAL().a || 1;
@@ -1158,10 +1187,11 @@ function drawCells(sx, wy, sy, now) {
   for (var q = 0; q < n; q++) {
     var o = q * ST, x = P[o] * sx, y = wy + P[o + 1] * sy, B = P[o + 2], hue = P[o + 3], pig = P[o + 4], flag = P[o + 5], pred = P[o + 6], att = P[o + 7], memb = P[o + 8], photo = P[o + 9];
     var r = base * (0.8 + Math.sqrt(Math.min(B, 0.015) / 0.005) * 0.55 + 0.3 * Math.log2(Math.max(1, B / 0.015)));   // big merged colonies grow slowly on screen
-    var baseA = spFocus && lifeMode === 'species' ? (spFocused(q) ? 1 : 0.16) : palA; if (F.rest && F.rest[q]) baseA *= 0.35;   // a resting cell: shut down and faded
+    var isR = F.rest && F.rest[q], baseA = restFocus ? (isR ? 1 : 0.1) : spFocus && lifeMode === 'species' ? (spFocused(q) ? 1 : 0.16) : palA; if (isR && !restFocus) baseA *= 0.35;   // a resting cell: shut down and faded
     ctx.globalAlpha = baseA;   // other species fade back while one is highlighted; the Soft palette draws see-through, cloudy colonies
     var col = lifeMode === 'species' && F.spi ? spColour(q) : lifeMode === 'family' ? 'hsl(' + hue + ',' + PAL().fs + '%,' + PAL().fl + '%)' : photo > 0.3 && pig > 0.3 ? 'hsl(' + (110 + (hue % 30)) + ',70%,48%)' : pig > 0.3 ? 'hsl(' + (290 + (hue % 30)) + ',55%,55%)' : 'hsl(' + hue + ',70%,62%)';
-    if (spFocus && lifeMode === 'species' && spFocused(q)) { ctx.fillStyle = 'rgba(255,255,255,0.16)'; ctx.beginPath(); ctx.arc(x, y, Math.max(6, r * 1.9), 0, 6.283); ctx.fill(); }   // the highlighted species glows
+    if (restFocus && isR && !att) { ctx.strokeStyle = 'rgba(230,240,250,0.95)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, Math.max(5, r * 1.7), 0, 6.283); ctx.stroke(); }   // ringed while the dormant ones are being shown
+    if (!restFocus && spFocus && lifeMode === 'species' && spFocused(q)) { ctx.fillStyle = 'rgba(255,255,255,0.16)'; ctx.beginPath(); ctx.arc(x, y, Math.max(6, r * 1.9), 0, 6.283); ctx.fill(); }   // the highlighted species glows
     if (flag > 0.2 && P[o + 10] < 3 && !(F.rest && F.rest[q])) { // a wavy tail (a resting cell's tail is still)
       ctx.strokeStyle = col; ctx.globalAlpha = 0.7 * baseA; ctx.lineWidth = Math.max(0.6, r * 0.18); ctx.beginPath();
       var ang = (hue * 0.07 + q) % 6.283, wob = now * 0.012 + q;
@@ -1347,7 +1377,7 @@ document.getElementById('readout').addEventListener('pointerdown', function (ev)
 document.getElementById('readout').addEventListener('click', function (ev) { var b = ev.target.closest('[data-t]'); if (!b) return; var t = b.getAttribute('data-t');
   if (t === 'here' && !(hereK >= 0 && Date.now() - hereAt < 30000)) { toast('Press and hold on the water, then slide: the magnifier shows what is in that spot here.'); return; }
   rdTab = t; if (t !== 'here') { rdBack = t; try { localStorage.setItem('pp-rdtab', t); } catch (e) {} } drawReadout(true); });
-document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('#spLeg button, #spKey button'); if (!b) return; ev.stopPropagation(); var nm = b.dataset.sp, inKey = !!b.closest('#spKey'); spFocus = !nm || spFocus === nm ? null : nm; drawSpLegend(); if (inKey && window.matchMedia('(max-width:700px), (max-height:520px)').matches) document.getElementById('lifeMenu').classList.remove('open'); });
+document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('#spLeg button, #spKey button'); if (!b) return; ev.stopPropagation(); var nm = b.dataset.sp, inKey = !!b.closest('#spKey'); restFocus = false; document.body.classList.remove('restOn'); spFocus = !nm || spFocus === nm ? null : nm; drawSpLegend(); if (inKey && window.matchMedia('(max-width:700px), (max-height:520px)').matches) document.getElementById('lifeMenu').classList.remove('open'); });
 // canvas coordinates → is this a patch of water (not sky, not rock or mud)?
 function isWater(x, y) { if (!F || y < layout.wy || y > layout.wy + layout.wh) return false; var i = Math.max(0, Math.min(NX - 1, Math.floor(x / W * NX))), j = Math.floor((y - layout.wy) / layout.wh * NY);
   return !F.floor || j <= F.floor[i]; }
@@ -1580,6 +1610,7 @@ cv.addEventListener('click', function (ev) {
   var inLens = looking && lookMouse && Math.hypot(x - lookMouse.x, y - lookMouse.y) < LENS_R;
   if (inLens) { x = lookMouse.x + (x - lookMouse.x) / LENS_Z; y = lookMouse.y + (y - lookMouse.y) / LENS_Z; }   // a tap inside the magnifier means what it shows
   var pk = pinAt(x, y, inLens ? 8 : 14); if (pk) { openPin(pk.e); return; }
+  if (restFocus) { var rq = restAt(x, y); if (rq >= 0) { act().postMessage({ cmd: 'inspect', id: F.ids[rq], req: ++inspReq }); return; } }
   var wx = x / W * E.L, wyy = (y - layout.wy) / layout.wh * E.H, pick = nearestCell(x, y, 34);
   lastClick = ev;
   if (pick) act().postMessage({ cmd: 'inspect', id: pick.id, req: ++inspReq });   // the colony you saw, wherever it has moved since
@@ -2112,6 +2143,7 @@ function cvWire() {
 // ---- A quick tour for first-time visitors (also under "Tour") ----
 // share of all life: whole numbers from 1%, up to two decimals below that, and '<0.01%' for the very rarest
 function pctLife(p) { if (p >= 1) return Math.round(p) + '%'; if (p >= 0.01) return (+p.toFixed(p >= 0.1 ? 1 : 2)) + '%'; return p > 0 ? '<0.01%' : '0%'; }
+var VIEW_ONLY_T = /[?&](watch|classroom|load=)/.test(location.search);   // nothing is saved here, so the tour does not talk about saving
 var TOUR = [   // [chapter, screen it belongs on, target to point at, text]. Screens are set up by tourScreen(), so Back works too.
   ['The pond', 'pond', null, '<b>Welcome to Primordial Pond.</b> This is a slice of sea on the early Earth, about 4 billion years ago: no oxygen, no plants, no animals. Everything alive here evolved on its own from one kind of microbe. Take the one-minute tour, or the full one: about five minutes, with DNA and the inside of a cell.'],
   ['The pond', 'pond', '#stage', '<b>Each dot is a colony</b> of about a billion microbes. There are sunlit shallows and a deep basin with a hot vent, which pours out hydrogen and minerals, the first food. Move over the water, or slide a finger, for a <b>magnifier</b>. Drag to move around; scroll or pinch to zoom.'],
@@ -2127,12 +2159,12 @@ var TOUR = [   // [chapter, screen it belongs on, target to point at, text]. Scr
   ['Inside the cell', 'cv', '#cvTop', '<b>The cell view.</b> One of its cells, cut open: the DNA loop, the proteins in and under the membrane, and molecules moving in and out. Drag to turn it.'],
   ['Inside the cell', 'part', '#cvInfo', '<b>Tap any part</b> to see the protein behind it and why it works. Tap a molecule to see where it is going.'],
   ['Inside the cell', 'anc', '#cvAncBar', '<b>Ancestry</b> replays how this cell’s line evolved from the first microbe. Press <b>▶ Play</b>, or drag the slider. The ticks mark new abilities.'],
-  ['The big picture', 'forms', '#formsBox', '<b>Life forms</b> lists every species alive. <b>Compare</b> puts their abilities side by side.'],
+  ['The big picture', 'forms', '#formsBox', '<b>Life forms</b> opens on a <b>Summary</b>: the whole pond in a few sentences. <b>Living</b> lists every species, <b>Compare</b> puts their abilities side by side, and <b>Dormant</b>, when there are any, shows colonies that have shut down to wait.'],
   ['The big picture', 'fossil', '#formsBox', '<b>The fossil record</b> keeps every species that died out, newest first, with why it disappeared and which rival shared its food.'],
   ['The big picture', 'hist', '#histBox', '<b>History</b> tells the pond’s story era by era. <b>Play</b> replays a key moment. <b>Lab data</b> has the numbers behind it.'],
   ['The big picture', 'tree', '#histBox', '<b>The family tree</b> shows which species evolved from which.'],
-  ['Your turn', 'share', '#shBtn', '<b>Share</b> turns a colony into a picture card with its story and the pond’s seed, ready for social media. The card is made on your device; nothing is uploaded.'],
-  ['Your turn', 'pond', '#tourBtn', '<b>That’s the tour.</b> Run it again any time from <b>Tour</b>.<br><br>' + (/[?&]watch\b/.test(location.search) ? '<b>Want your own pond?</b> <a href="./" target="_blank">Start one</a>, and it is saved on your own computer.' : '<b>Keep your pond safe:</b> choose a saves folder with <b>Folder…</b>, or press <b>Download a backup</b> now and then.') + '<br><br><b>Teaching?</b> Lesson plans and student sheets are on the <a href="../teachers/" target="_blank">For teachers</a> page.']
+  ['Your turn', 'share', '#shBtn', '<b>Share</b> turns a colony into a picture card with its story and the pond’s seed, ready for social media. <b>Report</b>, beside it, makes a PDF about the colony: its parts, its ancestors and the DNA changes that made it. Both are made on your device; nothing is uploaded.'],
+  ['Your turn', 'pond', '#tourBtn', '<b>That’s the tour.</b> Run it again any time from <b>Tour</b>.<br><br>' + (VIEW_ONLY_T ? '<b>Want your own pond?</b> <a href="./" target="_blank">Start one</a>, and it is saved on your own computer.' : '<b>Keep your pond safe:</b> choose a saves folder with <b>Folder…</b>, or press <b>Download a backup</b> now and then.') + '<br><br><b>Teaching?</b> Lesson plans, student sheets and a classroom pond that always opens at the same moment are on the <a href="../teachers/" target="_blank">For teachers</a> page.']
 ];
 var TOUR_COL = { colony: 1, dna: 1, gene: 1, build: 1, story: 1, cv: 1, part: 1, anc: 1, share: 1 };   // screens that need a colony
 var tourScr = null;
@@ -2152,7 +2184,7 @@ function tourScreen(s, done) {
   function later(ms) { setTimeout(done, ms); }
   if (!TOUR_COL[s]) { tourTidy();
     if (s === 'views') { tourOpen('viewBtn'); return later(600); }
-    if (s === 'forms' || s === 'fossil') { if (s === 'fossil') FORMS_TAB = 'fossil'; else FORMS_TAB = 'live'; tourOpen('formsBtn'); return later(1300); }
+    if (s === 'forms' || s === 'fossil') { FORMS_TAB = s === 'fossil' ? 'fossil' : 'sum'; tourOpen('formsBtn'); return later(1300); }
     if (s === 'hist' || s === 'tree') { tourOpen('histBtn'); return setTimeout(function () { var b = document.querySelector('#histBox [data-ht=' + (s === 'tree' ? 'tree' : 'eras') + ']'); if (b) b.click(); later(400); }, 1200); }
     return later(was ? 250 : 0); }
   var tries = 0;
@@ -2172,7 +2204,7 @@ function tourScreen(s, done) {
 }
 function tourOpen(id) { var b = document.getElementById(id); if (!b) return; if (b.offsetParent === null) { var f = document.querySelector('footer'); if (f && !f.classList.contains('open')) document.getElementById('moreBtn').onclick(); } setTimeout(function () { b.click(); }, 0); }
 function tourTap(kind) { if (!CV.on) return; var q = kind === 'mol' ? (CV.mpts || []).filter(function (z) { return /dock/.test(z.role || ''); })[0] || (CV.mpts || [])[0] : CV.pts.filter(function (z) { return z.p.k === 'enzyme'; })[0] || CV.pts[0]; if (q) cvPick(q.x, q.y); }
-function tourEnd() { document.getElementById('tour').style.display = 'none'; tourI = -1; tourScr = null; tourTidy(); try { localStorage.setItem('pp-tour3', '1'); } catch (e) {} }
+function tourEnd() { document.getElementById('tour').style.display = 'none'; tourI = -1; tourScr = null; FORMS_TAB = 'sum'; tourTidy(); try { localStorage.setItem('pp-tour3', '1'); } catch (e) {} }
 function tourShow(i, back) {
   tourWire(); var el = document.getElementById('tour');
   while (i >= 0 && i < TOUR.length && TOUR_COL[TOUR[i][1]] && !(F && F.ids && F.ids.length)) i += back ? -1 : 1;   // nothing alive: leave out the steps about a colony
@@ -2799,7 +2831,7 @@ function onInspect(m) {
   var nmN = d.sp ? PLAIN.nameNote(d.sp.name, d.sp.desc) : '';
   // A cleaner panel (sandbox): the picture, the DNA strip and three key facts first; everything else one tap away
   if (!d.sp) h += '<div class="spd">' + esc(main.join(' · ') || 'barely getting by') + '</div>';
-  if (d.dormant) h += '<div class="dormNote"><b>Dormant</b> for ' + (d.dormant.days < 2 ? Math.round(d.dormant.days * 24) + ' hours' : Math.round(d.dormant.days) + ' days') + '. It has shut down to wait for better conditions: it does not eat, grow, move or divide. Most dormant cells are lost within about a pond year (36 days), and this one cannot last beyond ' + Math.round(d.dormant.max) + ' days.</div>';
+  if (d.dormant) h += '<div class="dormNote"><b>Dormant.</b> It has shut down to wait for better conditions: it does not eat, grow, move or divide.' + dormClock(d.dormant.days, d.dormant.max) + '<div style="margin-top:5px">' + dormOdds(d.dormant.max) + '</div></div>';
   h += '<div id="howSlot"></div>';
   h += '<canvas id="dna" title="Look closer at this DNA in the cell view" style="cursor:pointer"></canvas><div class="note dnaCap">DNA · ' + d.genes.length + ' genes · ' + d.genomeLength.toLocaleString() + ' letters <span style="color:var(--acc)">· tap to read its genes</span></div>';
   h += '<div class="facts">' + fact('Size', (d.B / 0.005).toFixed(1) + '× newborn') + fact('Age', age < 48 ? age.toFixed(1) + ' h' : (age / 24).toFixed(1) + ' days') + fact('Where', d.att === 2 ? 'in the mud' : d.att ? 'on the floor' : d.dormant ? 'in the water' : 'drifting / swimming') + (d.dormant ? fact('State', 'Dormant') : '') + '</div>';
@@ -3960,7 +3992,122 @@ var HOW = { REST: 'can rest: when it starves, a few of its cells shut down and w
   SW_LIGHT: 'switches some genes on or off with daylight', SW_FOOD: 'switches some genes on or off when food is near', SW_O2: 'switches some genes on or off with oxygen',
   SW_HUNGER: 'switches some genes on or off when hungry', SW_SIGNAL: 'listens for neighbors’ chemical signals', SW_NERVE: 'lets its neurons switch genes on and off', SIG_MAKE: 'releases chemical signals',
   CONJ: 'swaps pieces of DNA with neighbors', GLUE: 'lives in clusters of cells stuck together', ENZ: '', COMP: 'picks up DNA from dead cells and splices it in', SW_EDGE: 'inner and outer cells of its body do different jobs', NEUR: 'has neurons linking senses to actions', LUX: 'glows by burning food with oxygen', HOST: 'can keep a swallowed cell alive inside', SW_FRONT: 'cells at the front of its body do a different job', SW_BACK: 'cells at the back of its body do a different job', ELONG: 'grows a long body', WALL: 'has stiff cell walls', FIX: 'pulls nitrogen from the air (nitrogenase)', CRISPR: 'remembers viruses and cuts them up (CRISPR)' };
-var FORMS_TAB = 'live', lastFormsD = null;
+// The Summary tab: the pond in a few plain paragraphs, written from its own measurements each time the panel opens.
+function list0(on) { document.getElementById('formsList').classList.toggle('sum', on); }
+function sumShare(p, quarter) {   // a share of all colonies, in words
+  if (p >= 0.97) return 'nearly all'; if (p >= 0.45 && p <= 0.55) return 'about half'; if (p < 0.03) return 'a few'; if (p < 0.15) { var q = 1 / p; return 'about 1 in ' + (q < 11 ? Math.round(q) : Math.round(q / 5) * 5); }
+  if (quarter && p > 0.22 && p < 0.28) return 'about 1 in 4'; return 'about ' + Math.min(9, Math.max(2, Math.round(p * 10))) + ' in 10'; }
+function sumCol(p) { var w = sumShare(p); return w + (w === 'about half' ? ' the colonies' : ' colonies'); }
+var SUM_FOOD = { H2: 'hydrogen', DOM: 'dissolved food', CH4: 'methane', H2S: 'hydrogen sulfide', Fe: 'iron', O2: 'oxygen', NO3: 'nitrate', SO4: 'sulfate' };
+function sumWay(f, net) {   // how a species lived over the past pond day, from what it took in and gave off: [way, foods]
+  if (!net) return null; var tot = 0, k, T, G, sig = '+' + f.sig + '+'; for (k in SUM_FOOD) tot += Math.abs(net[k] || 0); if (!(tot > 0)) return null;
+  T = ['H2', 'DOM', 'CH4', 'H2S', 'Fe'].filter(function (c) { return -(net[c] || 0) > 0.12 * tot; }).sort(function (a, b) { return net[a] - net[b]; }).slice(0, 2); G = function (c) { return (net[c] || 0) > 0.12 * tot; };
+  if (sig.indexOf('+PRED+') >= 0) return ['hunt', T]; if (sig.indexOf('+E_PHOTO+') >= 0 && G('O2')) return ['sun', T]; if (!T.length) return null;
+  return T.indexOf('CH4') >= 0 ? ['eatCH4', T] : G('CH4') ? ['makeCH4', T] : [T.slice().sort().join('+'), T]; }
+function sumText(d) {
+  var S = d.sum || {}, L = d.forms.filter(function (f) { return !f.extinct && f.n > 0; }).sort(function (a, b) { return b.n - a.n; }), X = d.forms.filter(function (f) { return f.extinct; }), pop = d.pop, Y = E.YEAR,
+    num = function (n) { return Math.round(n).toLocaleString('en-US'); }, cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); }, yr = function (t) { return Math.floor(t / Y) + 1; }, and = andList,
+    link = function (f) { return '<a href="#" data-sumsig="' + esc(f.sig) + '" data-ex="' + (f.extinct ? 1 : 0) + '"><i>' + esc(f.sp || f.name) + '</i></a>'; }, out = [];
+  // ---- living ----
+  if (!pop) out.push(['Living now', d.forms.length ? 'Nothing is alive in this pond any more.' : 'No life yet. It appears at the warm vent after the first pond day.']);
+  else { var P = [], W = {}, eats = {}, known = 0;
+    L.forEach(function (f) { var r = sumWay(f, (S.net || {})[f.sig]); if (!r) return; var w = r[0]; W[w] = (W[w] || 0) + f.n; known += f.n; var e = eats[w] || (eats[w] = {}); r[1].forEach(function (x) { e[x] = (e[x] || 0) + f.n; }); });
+    P.push(num(pop) + (pop === 1 ? ' colony is' : ' colonies are') + ' alive' + (L.length ? ', from ' + (L.length === 1 ? 'one species' : num(L.length) + ' species') : '') + '.');
+    var on = function (w) { var e = eats[w]; return and(Object.keys(e).sort(function (a, b) { return e[b] - e[a]; }).filter(function (x) { return e[x] > 0.3 * W[w]; }).map(function (x) { return SUM_FOOD[x]; })); };
+    var K = Object.keys(W).filter(function (w) { return W[w] / pop >= 0.03 || w === 'sun' || w === 'hunt'; }).sort(function (a, b) { return W[b] - W[a]; });
+    if (known > 0.5 * pop && S.hrs >= 12) { K.forEach(function (w, i) { P.push((i ? cap(sumShare(W[w] / pop)) + ' ' : 'Over the past pond day, ' + sumShare(W[w] / pop) + ' of them ') + (w === 'sun' ? 'made their food from sunlight and gave off oxygen' : w === 'hunt' ? 'hunted other colonies' : 'lived on ' + (on(w) || 'mixed food') + (w === 'makeCH4' ? ' and gave off methane' : '')) + '.'); });
+      if (W.makeCH4 >= 0.03 * pop && W.eatCH4 >= 0.03 * pop) P.push('So the methane some give off is food for others.');
+      if (known < 0.9 * pop) P.push('The rest are smaller groups.'); }
+    out.push(['Living now', P.join(' ')]);
+    // ---- where food and energy come from ----
+    var G = S.src, Z1 = [];
+    if (!G || S.srcH < 23) Z1.push('Still being measured. It takes a full pond day, so there ' + (24 - (S.srcH || 0) === 1 ? 'is about an hour' : 'are about ' + (24 - (S.srcH || 0)) + ' hours') + ' of pond time to go. Then press Refresh.');
+    else { var eT = G[0] + G[1], hT = G[2] + G[3] + G[4], fT = G[5] + G[6], li = eT ? G[0] / eT : 0;
+      if (eT) Z1.push(li < 0.03 ? 'Almost all the energy life uses here comes from chemical reactions, not sunlight.' : li >= 0.97 ? 'Sunlight provides nearly all the energy life uses here.' : 'Sunlight provides ' + sumShare(li) + ' of the energy life uses here. The rest comes from chemical reactions.');
+      if (hT && G[3] > 0) { var cl = G[2] / hT; Z1.push(cl >= 0.45 ? 'The vent adds hydrogen and minerals, but ' + (cl >= 0.97 ? 'nearly all' : sumShare(cl) + ' of') + ' the hydrogen now comes from other cells.' : 'The vent adds minerals and ' + (G[3] / hT >= 0.97 ? 'nearly all' : sumShare(G[3] / hT) + ' of') + ' the hydrogen.'); }
+      if (fT) { var fl = G[5] / fT; Z1.push(fl < 0.03 ? 'The little dissolved food there is came in from the sea.' : (fl >= 0.97 ? 'Nearly all' : cap(sumShare(fl)) + ' of') + ' the dissolved food was released by other colonies, living or dead.'); } }
+    if (S.sym) Z1.push('Symbiosis: ' + num(S.sym) + (S.sym === 1 ? ' colony has' : ' colonies have') + ' a partner cell living inside.');
+    out.push(['Where their food and energy come from', Z1.join(' ')]);
+    // ---- variety and risk ----
+    var V = [], sh1 = L.length ? L[0].n / pop : 0, sh3 = L.slice(0, 3).reduce(function (t, f) { return t + f.n; }, 0) / pop, pc = function (x) { return x > 0.995 ? 'over 99%' : Math.round(100 * x) + '%'; };
+    if (L.length === 1) V.push('There is only one recorded species, ' + link(L[0]) + ', so variety is low.');
+    else if (L.length) { V.push(sh1 >= 0.8 ? 'Variety is low: one species, ' + link(L[0]) + ', makes up ' + pc(sh1) + ' of the pond.' : sh1 >= 0.5 ? 'One species leads: ' + link(L[0]) + ' makes up ' + pc(sh1) + ' of the pond, and the other ' + (L.length - 1) + ' share the rest.' : 'No single species rules. The largest, ' + link(L[0]) + ', has ' + pc(sh1) + (L.length > 3 ? ', and the top three together have ' + pc(sh3) : '') + '.');
+      var fd = {}, two = 0, kn = 0; L.forEach(function (f) { var w = sumWay(f, (S.net || {})[f.sig]); if (!w || !w[1].length) return; kn += f.n; if (w[1].length > 1) two += f.n; w[1].forEach(function (x) { fd[x] = (fd[x] || 0) + f.n; }); });
+      if (kn > 0.5 * pop && S.hrs >= 12) { var tf = Object.keys(fd).sort(function (a, b) { return fd[b] - fd[a]; })[0], tp1 = fd[tf] / pop;
+        if (tp1 >= 0.75) V.push(cap(sumCol(tp1)) + ' use ' + SUM_FOOD[tf] + (two / pop < 0.25 ? ' and little else, so a shortage of it would hit almost everyone.' : ', so a shortage of it would be felt across the pond, though many use a second food too.'));
+        else V.push('They do not all eat the same things: the most widely used food, ' + SUM_FOOD[tf] + ', feeds ' + sumCol(tp1) + '. A shortage of one food would not hit everyone.'); }
+      var fall = S.dayAgo ? L.filter(function (f) { return (S.dayAgo[f.sig] || 0) >= 50 && f.n <= 0.5 * S.dayAgo[f.sig]; }).sort(function (a, b) { return S.dayAgo[b.sig] - b.n - S.dayAgo[a.sig] + a.n; }).slice(0, 2) : [];
+      if (fall.length) V.push('Falling fast: ' + and(fall.map(function (f) { return link(f) + ', from ' + num(S.dayAgo[f.sig]) + ' to ' + num(f.n) + ' colonies in a pond day'; })) + '.');
+      var few = L.filter(function (f) { return f.n <= 10; }).length; if (few) V.push(few === 1 ? 'One species has 10 colonies or fewer, so it could easily vanish.' : num(few) + ' species have 10 colonies or fewer, so they could easily vanish.');
+      out.push(['Variety and risk', V.join(' ')]); }
+    // ---- how well they fit ----
+    var Q = [], H = d.hist || [], ago = null; for (var i = H.length - 1; i >= 0; i--) if (H[i][0] <= d.t - Y) { ago = H[i][1]; break; } if (ago === null) (d.daily || []).forEach(function (x) { if (x[0] <= d.t - Y) ago = x[1]; });
+    if (S.cap && pop >= 0.97 * S.cap) Q.push('The pond is full: it holds about ' + num(S.cap) + ' colonies, so new ones only find room when others die.');
+    else if (ago) Q.push(pop > ago * 1.15 ? 'Life is spreading: there were ' + num(ago) + ' colonies a year ago.' : pop < ago * 0.85 ? 'Life is struggling: there were ' + num(ago) + ' colonies a year ago.' : 'Numbers have been about the same for a year.');
+    var M = S.lim; if (M && M.n) { var LN = { food: 'food', energy: 'energy', N: 'ammonia', P: 'phosphate', S: 'sulfide' }, tp = Object.keys(LN).sort(function (a, b) { return M[b] - M[a]; })[0], sh = M[tp] / M.n;
+      if (M.none / M.n >= 0.5) Q.push('Most active colonies are growing freely or already full-size.');
+      else if (sh >= 0.1) Q.push(cap(sumShare(sh)) + ' of the active colonies are held back by ' + (tp === 'energy' ? 'a lack of energy: they get too little to grow at full speed' : tp === 'food' ? 'a lack of food to build new cells from' : 'a shortage of ' + LN[tp]) + '.'); }
+    var Dd = S.dead, CN = { starved: 'starvation', virus: 'viruses', eaten: 'being eaten', oxygen: 'oxygen poisoning', uv: 'ultraviolet light', died: 'everyday hazards' };
+    if (Dd) { var tot = 0; Object.keys(CN).forEach(function (c) { tot += Dd[c] || 0; }); var o = Object.keys(CN).sort(function (a, b) { return (Dd[b] || 0) - (Dd[a] || 0); }).filter(function (c) { return (Dd[c] || 0) >= 0.2 * tot; }).slice(0, 2);
+      if (tot >= 10 && Dd.hours >= 20) Q.push('In the past pond day ' + num(tot) + ' colonies died, mostly from ' + and(o.map(function (c) { return CN[c]; })) + '.'); }
+    var AB = [['CRISPR', 'remember viruses and fight them off'], ['FLAG', 'swim'], ['SENSE', 'sense their surroundings'], ['DIGEST', 'feed on the dead'], ['PIG', 'catch light for extra energy'], ['WALL', 'build a protective wall'], ['ADH', 'hold on to the floor'], ['GLUE', 'live in clusters'], ['NEUR', 'use neurons'], ['REST', 'shut down when food runs out']]
+      .filter(function (x) { return (S.fn || {})[x[0]] >= 0.25; }).sort(function (a, b) { return S.fn[b[0]] - S.fn[a[0]]; }).slice(0, 4);
+    if (AB.length) { var GA = []; AB.forEach(function (x) { var w = sumShare(S.fn[x[0]]), g = GA[GA.length - 1]; if (g && g[0] === w) g[1].push(x[1]); else GA.push([w, [x[1]]]); });
+      Q.push('Common abilities: ' + GA.map(function (g) { return g[0] + ' can ' + and(g[1]); }).join('; ') + '.'); }
+    var old = L.slice().sort(function (a, b) { return a.first - b.first; })[0]; if (old && d.t - old.first > 2 * Y) Q.push('The longest-lasting species still here is ' + link(old) + ', first recorded in year ' + yr(old.first) + '.');
+    if (Q.length) out.push(['How well they fit', Q.join(' ')]);
+    // ---- dormant ----
+    var R = S.rest; if (R && R.n) { var w1 = [], bad = R.n - R.ok, D2 = [];
+      if (R.food > 0.2 * bad) w1.push('hydrogen or other food'); if (R.P > 0.2 * bad) w1.push('phosphate'); if (R.N > 0.2 * bad) w1.push('ammonia');
+      var one = R.n === 1, okS = R.ok / R.n;
+      D2.push(num(R.n) + (one ? ' colony is' : ' colonies are') + ' dormant' + (R.n / pop >= 0.03 && !one ? ', ' + sumShare(R.n / pop, true) : '') + '. ' + (one ? 'It' : 'They') + ' ran short of food or energy and shut down almost completely. ' + (one ? 'It wakes' : 'They wake') + ' when food and minerals come back and stay for most of a day.');
+      if (okS >= 0.85) D2.push('Right now ' + (one ? 'it has what it needs' : okS >= 0.97 ? 'nearly all have what they need' : 'most have what they need') + ' again, so ' + (one ? 'it' : 'they') + ' should wake soon if that lasts.');
+      else if (w1.length) D2.push('Right now ' + (one ? 'it is' : bad === R.n ? 'all of them are' : bad / R.n >= 0.55 ? 'most are' : bad / R.n > 0.45 ? 'about half are' : 'some are') + ' waiting for ' + and(w1) + '.' + (R.ok ? ' The rest have what they need again.' : ''));
+      if (R.n > 4 && R.at) D2.push(restWhere(R));
+      if (R.n > 4) D2.push('Half have been dormant for less than ' + (R.days < 1.5 ? 'about a pond day' : 'about ' + num(R.days) + ' pond days') + '.');
+      D2.push('About 3 in 100 die each day they wait, and none lasts beyond ' + Math.round(Math.max.apply(null, Object.keys(R.by).map(function (k) { return R.by[k].life; }))) + ' days. <a href="#" data-rest="list">See which species</a> or <a href="#" data-rest="show">show them in the pond</a>.'); out.push(['Dormant', D2.join(' ')]); }
+    else if ((S.fn || {}).REST >= 0.03) out.push(['Dormant', 'No colonies are dormant now, but ' + sumShare(S.fn.REST) + ' could shut down and wait if food ran out.']); }
+  // ---- gone ----
+  if (X.length) { var life = X.map(function (f) { return (f.last - f.first) / Y; }).sort(function (a, b) { return a - b; }), md = life[life.length >> 1], big = X.slice().sort(function (a, b) { return b.peak - a.peak; })[0], rec = X.slice().sort(function (a, b) { return b.last - a.last; })[0], Z = [];
+    Z.push((X.length === 1 ? 'One species has' : num(X.length) + ' species have') + ' died out' + (X.length > 4 ? '. Half of them lasted less than ' + (md < 0.75 ? 'a year' : md < 1.5 ? 'about a year' : 'about ' + Math.round(md) + ' years') : '') + '.');
+    if (big.peak >= 20) Z.push('The largest was ' + link(big) + ', which once had ' + num(big.peak) + ' colonies and died out in year ' + yr(big.last) + '.');
+    if (rec !== big) Z.push('The latest to go was ' + link(rec) + ', in year ' + yr(rec.last) + '.');
+    out.push(['Gone', Z.join(' ')]); }
+  return out; }
+function renderSummary(list, d) {
+  var T = sumText(d); list.innerHTML = T.map(function (x) { return '<div class="sumB"><h3>' + x[0] + '</h3><p>' + x[1] + '</p></div>'; }).join('') + '<div class="note">Written from the pond’s own measurements at ' + esc(clockParts(d.t).main) + '. Press Refresh to update it.</div>';
+  list.querySelectorAll('[data-sumsig]').forEach(function (a) { a.onclick = function (ev) { ev.preventDefault(); goSpecies(a.dataset.sumsig, a.dataset.ex === '1' ? 'fossil' : 'live'); }; });
+  list.querySelectorAll('[data-rest]').forEach(function (a) { a.onclick = function (ev) { ev.preventDefault(); if (a.dataset.rest === 'show') showDormant(); else { FORMS_TAB = 'rest'; renderForms(d); document.getElementById('formsBox').scrollTop = 0; } }; }); glossTips(list); }
+function showDormant() { restFocus = true; document.body.classList.add('restOn'); drawSpLegend(); document.getElementById('formsBox').classList.remove('open'); toast('Dormant colonies are outlined. Tap an outline to open one.'); }
+function restWhere(R) { var N3 = ['drifting in the water', 'in mats on the pond floor', 'buried in the mud'], at = R.at || [0, 0, 0], i = at.indexOf(Math.max.apply(null, at)), p = at[i] / R.n;
+  return R.n === 1 ? 'It is ' + N3[i] + '.' : p >= 0.6 ? (p === 1 ? 'All' : p >= 0.9 ? 'Nearly all' : 'Most') + ' of them are ' + N3[i] + (i && R.vent > 0.8 * at[i] ? ', beside a vent' : '') + '.' : 'They are spread between the water, the floor and the mud.'; }
+// Time spent dormant and the most that can be left. The engine's rule: none lasts beyond the limit (4 pond years, up to 12 with a cell wall), and each day some die sooner.
+function dormDays(x) { return x < 2 ? Math.max(1, Math.round(x * 24)) + ' hours' : Math.round(x) + ' days'; }
+function dormClock(days, max, name) { var left = Math.max(0, max - days), p = Math.min(100, 100 * days / max);
+  return '<div class="dcl"><div class="t"><span>' + (name || '') + '<b>' + dormDays(days) + '</b>' + (name ? '' : ' dormant') + '</span><span>' + (left < 1 ? '<b>less than a day</b> left' : '<b>' + dormDays(left) + '</b> left at most') + '</span></div><div class="b" role="img" aria-label="' + Math.round(p) + '% of its longest possible time used"><i' + (p > 75 ? ' class="late"' : '') + ' style="width:' + Math.max(1.5, p).toFixed(1) + '%"></i></div></div>'; }
+function dormOdds(max) { var mean = 36 * (1 + 3 * Math.max(0, (max / 36 - 4) / 8)), pd = 100 * (1 - Math.exp(-1 / mean));   // average time before damage kills it
+  return 'Few reach the limit. While dormant, about ' + (pd < 1.5 ? '1 in 100 dies' : Math.round(pd) + ' in 100 die') + ' each pond day, so half are gone after about ' + Math.round(mean * 0.693) + ' days unless they wake. Waking resets the clock.'; }
+// The Dormant tab: which species have colonies that shut down, how long they have waited and what for
+function renderDormant(list, d) {
+  var R = d.sum && d.sum.rest || { n: 0, by: {} }, num = function (n) { return n.toLocaleString('en-US'); }, reg = {}, h = '', seen = 0; d.forms.forEach(function (f) { reg[f.sig] = f; });
+  if (!R.n) { list.innerHTML = '<div class="note">No colonies are dormant right now.</div>'; return; }
+  var dy = function (x) { return x < 1 ? Math.max(1, Math.round(x * 24)) + ' hours' : x < 1.5 ? 'about a day' : Math.round(x) + ' days'; };
+  h = '<div class="note" style="grid-column:1/-1;font-size:14px;line-height:1.5">These colonies have shut down to wait for food. ' + restWhere(R) + ' <button id="rsShow" style="margin-left:4px">Show them in the pond</button></div>';
+  Object.keys(R.by).filter(function (s) { return reg[s]; }).sort(function (a, b) { return R.by[b].n - R.by[a].n; }).forEach(function (s) { var b = R.by[s], f = reg[s], w = [], all = b.n >= f.n; seen += b.n;
+    if (b.food) w.push('hydrogen or other food'); if (b.P) w.push('phosphate'); if (b.N) w.push('ammonia');
+    h += '<div class="form" data-sig="' + esc(s) + '"><canvas></canvas><div style="flex:1"><h4><i>' + esc(f.sp || f.name) + '</i></h4>' + (f.spd ? '<div class="spd">' + esc(f.spd.charAt(0).toUpperCase() + f.spd.slice(1)) + '</div>' : '')
+      + '<div class="meta">' + (all ? (b.n === 1 ? 'Its only colony is' : 'All ' + num(b.n) + ' colonies are') + ' dormant' : num(b.n) + ' of ' + num(f.n) + ' colonies ' + (b.n === 1 ? 'is' : 'are') + ' dormant') + '</div>' + dormClock(b.old.days, b.old.max, b.n === 1 ? '' : 'Longest: ')
+      + '<ul>' + (b.n > 2 ? '<li>Half have waited less than ' + dy(b.days) + '</li>' : '') + '<li>' + (b.ok === b.n ? 'Conditions are good again, so ' + (b.n === 1 ? 'it' : 'they') + ' may wake soon' : (b.ok ? num(b.n - b.ok) + (b.n - b.ok === 1 ? ' is' : ' are') + ' waiting for ' : 'Waiting for ') + andList(w) + (b.ok ? '; ' + num(b.ok) + ' may wake soon' : '')) + '</li></ul><button data-one="' + b.old.id + '" data-insp="' + esc(s) + '">' + (b.n === 1 ? 'Open it' : 'Open the longest-waiting one') + '</button></div></div>'; });
+  h += '<div class="note" style="grid-column:1/-1;font-size:13px;line-height:1.5">' + dormOdds(Math.max.apply(null, Object.keys(R.by).map(function (k) { return R.by[k].life; }))) + '</div>';
+  if (seen < R.n) h += '<div class="note" style="grid-column:1/-1">' + num(R.n - seen) + ' more belong to strains that are too few to be recorded as a species yet.</div>';
+  list.innerHTML = h; document.getElementById('rsShow').onclick = showDormant;
+  list.querySelectorAll('.form').forEach(function (c) { var f = reg[c.dataset.sig]; drawColony(c.querySelector('canvas'), f.F || new Array(E.FUNCS.length).fill(0), f.hue, modeCol(f.hue, f.F, f.sp, false)); });
+  list.querySelectorAll('[data-one]').forEach(function (b) { b.onclick = function () { document.getElementById('formsBox').classList.remove('open'); act().postMessage({ cmd: 'inspect', id: +b.dataset.one, req: ++inspReq }); }; });
+}
+
+var FORMS_TAB = 'sum', lastFormsD = null;
+document.getElementById('ftRest').onclick = function () { FORMS_TAB = 'rest'; if (lastFormsD) renderForms(lastFormsD); };
+document.getElementById('ftSum').onclick = function () { FORMS_TAB = 'sum'; if (lastFormsD) renderForms(lastFormsD); };
 document.getElementById('ftLive').onclick = function () { FORMS_TAB = 'live'; if (lastFormsD) renderForms(lastFormsD); };
 document.getElementById('ftFossil').onclick = function () { FORMS_TAB = 'fossil'; if (lastFormsD) renderForms(lastFormsD); };
 document.getElementById('ftCmp').onclick = function () { FORMS_TAB = 'cmp'; if (lastFormsD) renderForms(lastFormsD); };
@@ -4008,8 +4155,8 @@ function lostOut(f, all) {
   if (lack.length) t += ' This species’ own extras (' + andList(lack.slice(0, 3)) + ') were not enough to make up for it.';
   return t;
 }
-function goSpecies(sig) {   // from the comparison table to that species' card in the Living list
-  FORMS_TAB = 'live'; if (lastFormsD) renderForms(lastFormsD);
+function goSpecies(sig, tab) {   // from the comparison table to that species' card in the Living list
+  FORMS_TAB = tab || 'live'; if (lastFormsD) renderForms(lastFormsD);
   var c = document.querySelector('#formsList .form[data-sig="' + sig + '"]'); if (!c) return;
   c.scrollIntoView({ block: 'center', behavior: 'smooth' }); c.classList.add('flash'); setTimeout(function () { c.classList.remove('flash'); }, 1800);
 }
@@ -4054,10 +4201,14 @@ function renderCompare(list, fs, pop) {
 function renderForms(d) {
   lastFormsD = d;
   var list = document.getElementById('formsList'), all = d.forms.slice(), nF = all.filter(function (f) { return f.extinct; }).length;
+  var nR = d.sum && d.sum.rest ? d.sum.rest.n : 0, rB = document.getElementById('ftRest'); rB.hidden = !nR && FORMS_TAB !== 'rest'; rB.textContent = 'Dormant (' + nR.toLocaleString('en-US') + ')'; rB.className = FORMS_TAB === 'rest' ? 'on' : '';
+  document.getElementById('ftSum').className = FORMS_TAB === 'sum' ? 'on' : ''; list0(FORMS_TAB === 'sum');
   document.getElementById('ftLive').className = FORMS_TAB === 'live' ? 'on' : ''; document.getElementById('ftFossil').className = FORMS_TAB === 'fossil' ? 'on' : ''; document.getElementById('ftCmp').className = FORMS_TAB === 'cmp' ? 'on' : '';
   document.getElementById('ftLive').textContent = 'Living (' + (all.length - nF) + ')'; document.getElementById('ftFossil').textContent = 'Fossil record (' + nF + ')';
   var fs = all.filter(function (f) { return FORMS_TAB === 'fossil' ? f.extinct : !f.extinct; });
   list.style.display = ''; document.getElementById('formsBox').classList.toggle('wide', FORMS_TAB === 'cmp');
+  if (FORMS_TAB === 'sum') { renderSummary(list, d); return; }
+  if (FORMS_TAB === 'rest') { renderDormant(list, d); return; }
   if (FORMS_TAB === 'cmp') { renderCompare(list, fs.sort(function (a, b) { return b.n - a.n; }), d.pop); return; }
   fs.sort(FORMS_TAB === 'fossil' ? function (a, b) { return (b.last - a.last) || (b.peak - a.peak); } : function (a, b) { return (b.n - a.n) || (b.last - a.last); });
   list.innerHTML = '';

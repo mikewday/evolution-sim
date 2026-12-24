@@ -2,7 +2,7 @@
 import datetime, sys
 sys.path.insert(0, '.')
 from gene_bits import *
-EDITION = 'Edition 5'
+EDITION = 'Edition 6'
 src = open('./build.py').read()
 exec(src[:src.index('H = f"""')])
 today = datetime.date.today().strftime('%B %-d, %Y')
@@ -44,6 +44,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <h2>Where things are</h2>
 <table class='tbl'><tr><th>To show…</th><th>Use</th></tr>
 <tr><td class='fn'>Variation and species</td><td><b>Life ▾</b> menu (species key; tap one to highlight it) and <b>Life forms</b> → <b>Living</b></td></tr>
+<tr><td class='fn'>The whole ecosystem in words</td><td><b>Life forms</b> → <b>Summary</b>: what is alive, what it eats, where food and energy come from, how varied it is and what limits it</td></tr>
 <tr><td class='fn'>How species differ</td><td><b>Life forms</b> → <b>Compare</b>: a table of abilities. ★ marks an ability only one living species has; it also names each species’ closest living relative.</td></tr>
 <tr><td class='fn'>Common ancestry</td><td>Tap a colony → <b>Open cell view</b> → <b>Ancestry</b>; <b>History</b> → <b>Family tree</b></td></tr>
 <tr><td class='fn'>Extinction and the fossil record</td><td><b>Life forms</b> → <b>Fossil record</b>; <b>History</b> → eras and <b>All moments</b> → <b>What was happening</b></td></tr>
@@ -51,7 +52,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <tr><td class='fn'>One organism on paper</td><td>Tap a colony → <b>Report</b>: a PDF record with its DNA changes, or a class report with questions and an answer key</td></tr>
 <tr><td class='fn'>The environment</td><td><b>Water ▾</b> views (temperature, light, oxygen, food…) and the readings panel</td></tr>
 <tr><td class='fn'>Matter and energy</td><td><b>History</b> → <b>Lab data</b>: the pond’s chemistry and the checks that nothing is created from nothing</td></tr></table>
-<div class='callout warn'><b>It is a model.</b> Colonies stand in for many cells, time runs millions of times faster than on Earth, the pond is tiny, and species names are made up by the program from each species’ abilities. It shows how evolution works, not the actual history of life on Earth. Asking students how the model is like and unlike real life is a good lesson in itself.</div>
+<div class='callout warn'><b>It is a model.</b> Colonies stand in for many cells, time runs thousands of times faster than on Earth, the pond is tiny, and species names are made up by the program from each species’ abilities. It shows how evolution works, not the actual history of life on Earth. Asking students how the model is like and unlike real life is a good lesson in itself.</div>
 </section>
 
 <section class='chapter'>
@@ -154,12 +155,12 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <h2>Three natural experiments</h2>
 <ul><li><b>A storm.</b> Storms are real in the pond: they dim the sunlight, lightning makes nitrate, and rain washes phosphate and iron in from the banks. Before a storm (watch the sky), note the sunlight, nitrate and phosphate in the readings panel (open <b>More ▾</b>, then <b>Show numbers</b>) and magnifier, and what the panel says is <b>holding growth back</b>; check again during and a day after. Which colonies dip, and which do well?</li>
 <li><b>Pond 6 and Pond 7.</b> Both grew from the same seed; only the engine differed (Pond 7 had weather). Evolution took different paths: methane eaters filled Pond 6 and hydrogen eaters filled Pond 7. In year 210 the same iron-rich vent opened in both, iron made phosphate too scarce for cells to grow, and life died out (around year 216 in Pond 6, year 214 in Pond 7). Compare the two story pages: what was the same, what differed, and why did neither path save them?</li>
-<li><b>Pond 8 and dormancy.</b> In the live pond, cells can evolve a protein that lets a few of a starving colony’s cells shut down and wait, as real bacteria do. It slows growth a little. Predict when natural selection would favor it, then look in Life forms for species that can rest.</li></ul>
+<li><b>Pond 8 and dormancy.</b> In the live pond, cells can evolve a protein that lets a few of a starving colony’s cells shut down and wait, as real bacteria do. It slows growth a little. Predict when natural selection would favor it, then look in <b>Life forms</b> → <b>Dormant</b> to see which species have shut down and how long they have waited.</li></ul>
 <h2>How a gene works</h2>
 <p>Open any colony, tap its DNA strip, pick a gene and press <b>Watch how this gene works</b>: six short animated scenes, built from that gene’s real letters, show reading, building and folding a protein, growing and dividing, a copying slip and the gene’s real history. Grades 3–5 can stop after the first scene; grades 6–8 can follow one codon to its amino acid; high school and AP can compare scene 5 (a made-up slip) with scene 6 (the gene’s real changes), which shows each change before and after, including frameshifts, DNA taken in from other cells and changes to how strongly the gene is read. The lesson <i>Read a real gene</i> and student guide Missions 2–5 are built on it.</p>
 <figure style='width:64%;margin:6pt auto'><img class='shot' src='img/g7-tu.jpg'><figcaption><b>Scene 2</b>: the messenger copy, with the T → U note. The pond’s engine reads genes straight into protein; the messenger is shown because real cells use it.</figcaption></figure>
 <h2>Where the pond simplifies</h2>
-<ul><li>Each dot is a colony of identical cells, not one cell; the pond is two-dimensional and tiny; time runs millions of times faster than on Earth.</li>
+<ul><li>Each dot is a colony of identical cells, not one cell; the pond is two-dimensional and tiny; time runs thousands of times faster than on Earth.</li>
 <li>Genes are read straight into protein (no messenger molecule or helper molecules in the engine), and the 3D fold is not calculated: what a protein can do is judged from patterns in its amino acid order.</li>
 <li>Pumps carry molecules in without spending energy; real pumps usually do.</li>
 <li>The chemistry uses a few dozen substances; matter and energy, though, are counted exactly.</li></ul>
@@ -223,7 +224,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <li><b>Limiting resource:</b> phosphate, for about half of all colonies. The line appears a few seconds after ▶ is pressed.</li>
 <li><b>Oxygen:</b> none. <b>Light, heat and food</b> can be checked in the <b>Water</b> menu.</li></ul></div>
 <div><ul style='font-size:9.4pt'><li><b>Family tree:</b> <i>H. immunis</i> branched from <i>H. natans sentiens</i>, which branched from <i>H. rubra sentiens</i> (now down to one colony).</li>
-<li><b>First member.</b> At the opening moment, <b>Life forms</b> → <i>H. immunis</i> → <b>Inspect a member</b> opens strain #1456804: 19 genes, 5,327 letters, a tail, an eyespot and virus memory. It is a good shared example.</li></ul></div></div>
+<li><b>First member.</b> At the opening moment, <b>Life forms</b> → <b>Living</b> → <i>H. immunis</i> → <b>Inspect a member</b> opens strain #1456804: 19 genes, 5,327 letters, a tail, an eyespot and virus memory. It is a good shared example.</li></ul></div></div>
 <table class='tbl' style='font-size:8.6pt'><tr><th>Species (all <i>Hydrogenovora</i>)</th><th>Colonies</th><th>Share</th><th>What sets it apart</th><th>Where most are</th></tr>
 <tr><td class='fn'><i>immunis</i></td><td>2,294</td><td>57%</td><td>remembers viruses; swims</td><td>all through the basin</td></tr>
 <tr><td class='fn'><i>natans sentiens</i></td><td>950</td><td>24%</td><td>swims and senses, but no virus memory</td><td>all through the basin</td></tr>

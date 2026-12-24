@@ -6,7 +6,7 @@ src = open('./build.py').read()
 exec(src[:src.index('H = f"""')])
 today = datetime.date.today().strftime('%B %-d, %Y')
 S = SITE.split('//')[1]
-EDITION = 'Edition 3'
+EDITION = 'Edition 4'
 
 def mark(n, x, y):   # numbered marker over a screenshot, x/y in % of the picture
     return f"<span class='mk' style='left:{x}%;top:{y}%'>{n}</span>"
@@ -138,7 +138,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <li><b class='n'>5</b><b>Colonies.</b> Tap one to meet it (Mission 1).</li>
 <li><b class='n'>6</b><b>Counts</b> of colonies, strains, oxygen and viruses.</li>
 <li><b class='n'>7</b><b>History</b>: eras, family tree and every big moment.</li>
-<li><b class='n'>8</b><b>Life forms</b>: every species, compared side by side.</li>
+<li><b class='n'>8</b><b>Life forms</b>: a short summary of the pond, then every species.</li>
 <li><b class='n'>9</b><b>Speed</b>: slow to watch swimming, fast to watch change.</li>
 <li><b class='n'>10</b><b>Water</b>: see light, heat, oxygen and food in the water.</li>
 <li><b class='n'>11</b><b>Life</b>: color the colonies by species and highlight one.</li>
@@ -269,7 +269,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <section class='chapter'>
 <div class='kicker' style='display:flex;justify-content:space-between'><span>Mission 7</span>{NAME}</div><h1>Survival detectives</h1>
 <p class='lede'>Some species take over the pond; others vanish. Is your organism’s species winning or losing? Explain why with evidence.</p>
-<div class='two'><figure style='flex:0 0 42%;margin-top:0'><img class='shot' src='img/cp-forms.jpg'><figcaption><b>Life forms</b> (example): every living species with what it can do. <b>Compare</b> puts them side by side; <b>Fossil record</b> keeps the extinct ones.</figcaption></figure>
+<div class='two'><figure style='flex:0 0 42%;margin-top:0'><img class='shot' src='img/cp-forms.jpg'><figcaption><b>Life forms</b> → <b>Living</b> (example): every living species with what it can do. <b>Summary</b> describes the whole pond. <b>Compare</b> puts them side by side; <b>Fossil record</b> keeps the extinct ones.</figcaption></figure>
 <div>
 <p><span class='chk'></span>In <b>Life forms</b> → <b>Living</b>, find your species. How many colonies, and what share of all life?</p><div class='line'></div>
 <p style='margin-top:5pt'><span class='chk'></span>In <b>Compare</b>, name one ability it has that another species lacks, or the other way round.</p><div class='line'></div>

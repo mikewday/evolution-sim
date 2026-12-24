@@ -13,7 +13,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <section class='cover'>{SVG_COVER}
 <div class='inner'><div class='tag'>Visitor’s guide</div><h1>Primordial Pond</h1>
 <div class='sub'>A pond on the early Earth, a hot vent at the bottom, and life that evolves on its own from a single simple cell. Watch it, explore it — or start your own.</div></div>
-<div class='foot'><div><b>Michael Day</b><br>developed with Claude (Anthropic) as co-developer</div><div style='text-align:right'>Edition 5 · {today}<br>{S}</div></div>
+<div class='foot'><div><b>Michael Day</b><br>developed with Claude (Anthropic) as co-developer</div><div style='text-align:right'>Edition 6 · {today}<br>{S}</div></div>
 </section>
 
 <section>
@@ -37,15 +37,15 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <li><b>The vent</b>: the glowing spot in the basin. Hot water rich in hydrogen, sulfide and iron seeps out — food for the first life, just as scientists think it was on Earth. Vents surge, fade and new ones open, each with its own mix; a gentle background of venting never stops. A new vent can change everything: in Pond 6 an iron-rich vent opened in year 210, iron locked away the phosphate cells need, and life died out.</li>
 <li><b>The mud</b>: alive too — dead matter settles, rots and slowly releases gas and nutrients back into the water.</li>
 <li><b>Dots</b> are colonies of single cells (or, later, many-celled bodies), <b>colored by species</b>. A dot’s size shows how much life it holds. Zoomed in, abilities show as features: green specks for photosynthesis, a purple rim for pigment, a tail for swimming, a red eyespot for sensing, red barbs for a predator. Many-celled colonies are drawn as packed clusters of cells.</li>
-<li><b>The header</b> shows the pond’s date, season and number of colonies. Tap the date for more: strains, the pond’s seed, when it started, the engine version and how fast it is running. The links beside the title go to the home page, the pond’s story, these guides and the teachers’ page.</li>
+<li><b>The header</b> shows the pond’s date, season and number of colonies. Tap the date for more: how many colonies are dormant, strains, the pond’s seed, when it started, the engine version and how fast it is running. The links beside the title go to the home page, the pond’s story, these guides and the teachers’ page.</li>
 <li><b>The news strip</b> shows the latest event; the <b>Now</b> line under it names the current era (tap it to open History; it is hidden while a colony’s panel is open); <b>rings</b> mark recent moments: a ring that follows the colony a moment happened to (gold for a first), or a dashed circle on the spot for something that happened in a place (red for a die-off). They fade over three pond days; tap one to replay it.</li>
 <li><b>The readings panel</b>, on the rock at the side, shows what the nearest vent is putting out and the whole pond’s chemistry in words (low, normal or high compared with earlier ponds), with arrows for rising and falling. <b>Show numbers</b> switches to exact amounts. Under the pond’s readings, <b>Holding growth back</b> names what is limiting growth for most colonies right now (nitrogen, phosphate, sulfide, stored food or energy), and <b>More ▾</b> opens every other substance: sulfide, ammonia, nitrate, phosphate, nitrogen gas and iron. On a phone held sideways it is a small card on the rock with three tabs — <b>Pond</b>, <b>Vent</b> and <b>Here</b>; press and hold on the water for the magnifier and the card shows that spot.</li>
-<li><b>The tiles</b> count colonies, strains, oxygen in the air and viruses.</li></ul>
+<li><b>The tiles</b> count colonies and strains (dormant ones included), oxygen in the air and viruses.</li></ul>
 <p><b>New here?</b> On your first visit the pond offers a <b>one-minute tour</b>. The <b>full tour</b>, about five minutes, adds DNA, the inside of a cell and the pond’s history. Press <b>Tour</b> at the bottom to see either again. Words with a dotted underline, such as <i>strain</i> or <i>organics</i>, explain themselves when tapped.</p>
 </div></div><figure style='width:60%;margin-left:auto;margin-right:auto'><img class='shot' src='img/p7-phone-side.jpg'><figcaption><b>On a phone, turn it sideways</b>: the whole pond fits, with the same buttons as on a computer. Held upright, the page shows a picture, asks you to turn the phone, and has links to read instead. If turning does nothing, switch off the phone’s rotation lock. The pond is easiest to enjoy on a larger screen: a computer or tablet.</figcaption></figure>
 <h2>The buttons along the bottom</h2>
 <ul><li><b>History</b> — the pond’s story: eras, species, the family tree and the numbers behind it (chapter 3).</li>
-<li><b>Life forms</b> — colonies grouped by what they can do, and the fossil record.</li>
+<li><b>Life forms</b> — the whole pond in a few sentences, then every living, dormant and extinct species (chapter 2).</li>
 <li><b>Speed ▾</b> — how fast simulated time runs: from <b>1 min/s</b> (one simulated minute per real second — watch colonies drift and swim) up to <b>Max</b> (as fast as your device can go). Life’s big changes take simulated weeks and years, so the faster speeds are where evolution happens.</li>
 <li><b>Water ▾</b> — recolor the water to show one thing at a time: temperature, light, oxygen, food and more. It also turns the readings panel on or off.</li>
 <li><b>Life ▾</b> — the species key and how colonies are colored (below).</li>
@@ -84,10 +84,10 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <p>When daughter cells stay stuck together, a colony becomes a <b>body</b>. Opening one shows its cells colored by region — front, middle, back, surface and core — and you can tap into any region’s cells. Under the cell view, <b>Ancestry</b> steps back through every gain and loss on the way from the first ancestor to this organism.</p>
 <h2>Life forms and the fossil record</h2>
 <div class='two'><div>
-<p><b>Life forms</b> groups colonies by what they can do — “hydrogen eater”, “light-catching mat-former” — with how many are alive, their peak, and <b>How did it evolve?</b></p>
+<p><b>Life forms</b> opens on a <b>Summary</b>: a few sentences on what is alive, what it eats, where its food and energy come from, how varied the pond is and what is holding it back. <b>Living</b> lists each species with how many are alive, their peak, and <b>How did it evolve?</b> <b>Dormant</b> appears when some colonies have shut down: how long they have waited, what for, and the most time they have left.</p>
 <p>The <b>Fossil record</b> tab keeps every form that has died out, with its genes, so you can still open its cell and trace its history, and a note on <i>what was happening when it died out</i>. Rare one-off experiments are kept too, marked <i>rare</i>.</p>
 <p>The family tree of every species is in <b>History</b> (chapter 3).</p>
-</div><figure style='flex:0.8'><img class='shot' src='img/p6-fossils.jpg'><figcaption>The fossil record.</figcaption></figure></div>
+</div><figure style='flex:0.8'><img class='shot' src='img/g9-summary.jpg'><figcaption>The Summary for Pond 8 in year 44.</figcaption></figure></div>
 </section>
 
 <section class='chapter'>
@@ -139,7 +139,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <h2>Same seed, same world</h2>
 <p>The simulation is repeatable: the same starting number (the <i>seed</i>) on the same version grows the same world. That is why you can watch the live pond: your browser takes the PC’s latest snapshot and plays it forward by the same rules. Each save carries a <i>fingerprint</i> of the whole world, so two copies can be compared. In versions before v3.3, a pond reopened from a save could drift slightly from one that never stopped; that is fixed in v3.3. The seed also sets the vents, the weather, the strength of the first vent and which of two hydrogen-eating microbes starts life.</p>
 <h2>How close to real life?</h2>
-<p>Closer than most simulations, but still a model. Cells are tracked as colonies rather than one by one; the water is a grid of patches; time runs millions of times faster than on Earth; and the pond is tiny compared with an ocean. The chemistry, energy accounting and genetics are where it is most faithful. The full documentation has an honest scorecard.</p>
+<p>Closer than most simulations, but still a model. Cells are tracked as colonies rather than one by one; the water is a grid of patches; time runs thousands of times faster than on Earth, with mutation sped up about a million times to match; and the pond is tiny compared with an ocean. The chemistry, energy accounting and genetics are where it is most faithful. The full documentation has an honest scorecard.</p>
 </section>
 
 <section class='chapter'>
@@ -168,7 +168,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <p>To move a pond to another computer, copy the whole folder, then choose <b>Resume from saves folder</b> there. The home page’s <i>Keeping your pond going</i> section covers the same ground.</p>
 <div class='callout'><b>Tip:</b> to run more than one world, open the site with <code>?pond=</code> and a name, for example <code>{S}/watch/?pond=mine</code> — each name keeps its own saves, moments and speed.</div>
 <h2>Sharing what you find</h2>
-<p>Found an organism you haven’t seen before, or a moment worth keeping? Open the colony and press <b>Share</b>: the pond makes a picture card with its story, what it can do and the pond’s seed, in a size for feed posts or for stories. The card is made on your device; nothing is uploaded. Post it on Instagram and tag <b>@primordialpond</b>, or use <b>#primordialpond</b>. Say which pond and year it is from, and for your own pond add its seed, so anyone can grow the same pond.</p>
+<p>Found an organism you haven’t seen before, or a moment worth keeping? Open the colony and press <b>Share</b>: the pond makes a picture card with its story, what it can do and the pond’s seed, in a size for feed posts or for stories. The card is made on your device; nothing is uploaded. Post it on Instagram and tag <b>@primordialpond</b>, or use <b>#primordialpond</b>. Say which pond and year it is from, and for your own pond add its seed, so anyone can grow the same pond. For something fuller to print or keep, press <b>Report</b> beside it for a PDF about the colony.</p>
 </section>
 
 <section class='chapter'>
@@ -177,7 +177,7 @@ H = f"""<!DOCTYPE html><html><head><meta charset='utf-8'><title>Primordial Pond 
 <p><b>Is the live pond really live?</b> It is a copy, refreshed from the creator’s PC every 30 minutes. If you leave the page open and the real pond gets more than an hour ahead, a <b>catch up</b> button appears.</p>
 <p><b>Why has everything changed since yesterday?</b> The live pond passes 40 to 110 pond years a day, so most of yesterday’s organisms are gone. To come back to the same organisms, use the classroom pond.</p>
 <p><b>Can I change the live pond?</b> No — anything you do while watching happens only in your copy. Start your own pond to experiment.</p>
-<p><b>What does “dormant” mean?</b> The colony has shut down to wait for better conditions. It does not eat, grow, move or divide, and it is drawn faded. Cells can only do this if they have evolved a protein that switches them off, only a few of a colony’s cells survive the change, and most dormant cells are lost within about a pond year (36 days).</p>
+<p><b>What does “dormant” mean?</b> The colony has shut down to wait for better conditions. It does not eat, grow, move or divide, and it is drawn faded. Cells can only do this if they have evolved a protein that switches them off, only a few of a colony’s cells survive the change, and about 3 in 100 of those waiting die each pond day. None lasts beyond 4 pond years (12 with a cell wall). <b>Life forms</b> → <b>Dormant</b> lists them, and <b>Show them in the pond</b> outlines where they are.</p>
 <p><b>Why did everything die?</b> Open the moment and tap <b>What was happening</b>. Usually a boom used up the vent’s supply, or a vent surge ended. Sometimes almost everything dies — and the survivors are often the most interesting.</p>
 <p><b>I printed an older copy of a guide. Is it still available?</b> Yes. Earlier editions of every guide stay at <code>{S}/docs/archive/</code>, so lessons built on them keep working.</p>
 <p><b>Does it work offline?</b> Once the page has loaded, your own pond runs without the internet.</p>
