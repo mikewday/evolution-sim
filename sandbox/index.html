@@ -6966,7 +6966,7 @@ function sumText(d) {
     var on = function (w) { var e = eats[w]; return and(Object.keys(e).sort(function (a, b) { return e[b] - e[a]; }).filter(function (x) { return e[x] > 0.3 * W[w]; }).map(function (x) { return SUM_FOOD[x]; })); };
     var K = Object.keys(W).filter(function (w) { return W[w] / pop >= 0.03 || w === 'sun' || w === 'hunt'; }).sort(function (a, b) { return W[b] - W[a]; }).slice(0, 5);
     if (known > 0.5 * pop && S.hrs >= 12) { K.forEach(function (w, i) { P.push((i ? cap(sumShare(W[w] / pop)) + ' ' : 'Over the past pond day, ' + sumShare(W[w] / pop) + ' of them ') + (w === 'sun' ? 'made their food from sunlight and gave off oxygen' : w === 'hunt' ? 'hunted other colonies' : 'lived on ' + (on(w) || 'mixed food') + (w.indexOf('makeCH4') === 0 ? ' and gave off methane' : '')) + '.'); });
-      var mk = 0; Object.keys(W).forEach(function (w) { if (w.indexOf('makeCH4') === 0) mk += W[w]; }); if (mk >= 0.03 * pop && W.eatCH4 >= 0.03 * pop) P.push('So the methane some give off is food for others.');
+      var mk = 0; Object.keys(W).forEach(function (w) { if (w.indexOf('makeCH4') === 0) mk += W[w]; }); if (mk >= 0.03 * pop && W.eatCH4 >= 0.03 * pop) P.push('So, the methane that some organisms give off becomes food for others.');
       var told = 0; K.forEach(function (w) { told += W[w]; }); if (told < 0.9 * pop) P.push('The rest are smaller groups.'); }
     out.push(['Living now', P.join(' ')]);
     // ---- where food and energy come from ----
