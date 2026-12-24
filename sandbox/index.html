@@ -248,6 +248,8 @@
   #histBox .lnk { background:none; border:0; padding:0; color:#7fe0c8; font-size:12px; } #histBox .hw { color:#9fb8b4; margin:3px 0 0; font-size:12.5px; }
   #formsList .form .whyGone { background:rgba(232,119,107,.08); border-left:3px solid rgba(232,119,107,.6); border-radius:6px; padding:6px 9px; margin:6px 0; font-size:13px; } #formsList .form .whyGone b { color:#f0a38f; } #formsList .form .whyGone p { margin:3px 0; } #formsList .form .whyGone .pond { color:#9fb3b5; font-size:12px; }
   #formsList .form.flash { outline:2px solid #7fe0c8; outline-offset:2px; } a.cmpGo { text-decoration:none; } a.cmpGo:hover i { text-decoration:underline; }
+  .dcl { margin:7px 0 2px; font-size:13px; } .dcl .t { display:flex; justify-content:space-between; gap:10px; } .dcl .t b { color:#e8f3f0; } .dcl .b { height:7px; border-radius:4px; background:rgba(159,179,200,.2); margin-top:4px; overflow:hidden; } .dcl .b i { display:block; height:100%; background:#9fb3c8; } .dcl .b i.late { background:#ffb36b; }
+  .dRow { display:flex; align-items:center; gap:12px; padding:7px 0; border-top:1px solid var(--line); } .dRow .dcl { flex:1; margin:0; } .dRow i.nm { color:#c9dcd8; }
   .dormNote { background:rgba(159,179,200,.12); border-left:3px solid #9fb3c8; border-radius:6px; padding:6px 9px; margin:6px 0; font-size:13px; } .dormTag { color:#b9c9dc; }
   #histSheet { position:sticky; bottom:-60px; margin:0 -14px; background:#0f2328; border-top:1px solid var(--line); border-radius:14px 14px 0 0; padding:14px 16px 20px; box-shadow:0 -8px 24px rgba(0,0,0,.4); display:none; max-height:70vh; overflow:auto; }
   #histSheet.on { display:block; } #histSheetX { position:absolute; right:8px; top:6px; border:0; background:none; font-size:22px; }
@@ -3318,13 +3320,14 @@ var EvoSim = (function () {
     _doShare: doShare, _setCur: function (A, T) { CUR_A = A; CUR_T = T; },
     // read-only: the numbers behind the Summary tab (who is dormant and what they lack, why colonies died in the past day, which abilities are common)
     pondSummary: function (S) {
-      var A = S.A, R = { n: 0, ok: 0, food: 0, P: 0, N: 0, days: 0, by: {}, at: [0, 0, 0], vent: 0 }, VN = ventsNow(S.seed, S.t, S.firsts.ventRand), ag = S.agents, days = [];
+      var A = S.A, R = { n: 0, ok: 0, food: 0, P: 0, N: 0, days: 0, by: {}, at: [0, 0, 0], vent: 0, top: [] }, VN = ventsNow(S.seed, S.t, S.firsts.ventRand), ag = S.agents, days = [];
       for (var i = 0; i < ag.length; i++) { var a = ag[i]; if (!a.rest || a.dead) continue; R.n++; R.at[a.att || 0]++; if (a.att && VN.some(function (v) { return a.x > v.x0 * DX - 4 * DX && a.x < v.x1 * DX + 4 * DX; })) R.vent++; days.push(Math.max(0, S.t - a.rest) / DAY);
         var Fr = phx(S, a).F, k = patchOf(a.x, a.y), p = A[IDX.PO4 * N + k] / VOL_L, nh = A[IDX.NH3 * N + k] / VOL_L;   // the same test the engine uses for waking
         var okP = p / (0.0002 + p) * (0.02 + 0.98 * Math.min(1, Fr[FI.T_PO4])) > 0.12, okN = nh / (0.002 + nh) * Math.min(1, Fr[FI.T_NH3]) > 0.12 || nh > 0.01,
           okF = (A[IDX.H2 * N + k] / VOL_L > 0.0005 && (Fr[FI.E_CHEMO] > 0.3 || Fr[FI.E_METH] > 0.3)) || A[IDX.DOM * N + k] / VOL_L > 0.01 || (Fr[FI.PIG] > 0.3 && S.light[k] > 30);
-        var sg = signature(phx(S, a)), b = R.by[sg] || (R.by[sg] = { n: 0, ok: 0, food: 0, P: 0, N: 0, days: [] }); b.n++; b.days.push(days[days.length - 1]);
+        var sg = signature(phx(S, a)), mx = (4 + 8 * Math.min(1, Fr[FI.WALL])) * YEAR / DAY; R.top.push({ id: a.id, sig: sg, days: days[days.length - 1], max: mx }); var b = R.by[sg] || (R.by[sg] = { n: 0, ok: 0, food: 0, P: 0, N: 0, days: [], life: mx }); b.n++; b.life = Math.max(b.life, mx); b.days.push(days[days.length - 1]);
         [R, b].forEach(function (z) { if (okP && okN && okF) z.ok++; if (!okF) z.food++; if (!okP) z.P++; if (!okN) z.N++; }); }
+      R.top = R.top.sort(function (x, y) { return (x.max - x.days) - (y.max - y.days); }).slice(0, 8);   // the ones with the least time left
       for (var bk in R.by) { var bd = R.by[bk].days.sort(function (x, y) { return x - y; }); R.by[bk].days = bd[bd.length >> 1]; R.by[bk].max = bd[bd.length - 1]; }
       days.sort(function (x, y) { return x - y; }); R.days = days.length ? days[days.length >> 1] : 0;
       var D = S.dcs || [], dead = null; if (D.length > 1) { var now = D[D.length - 1], old = D[0]; for (var j = D.length - 1; j >= 0; j--) if (now[0] - D[j][0] >= DAY - 1) { old = D[j]; break; }
@@ -5770,7 +5773,7 @@ function onInspect(m) {
   var nmN = d.sp ? PLAIN.nameNote(d.sp.name, d.sp.desc) : '';
   // A cleaner panel (sandbox): the picture, the DNA strip and three key facts first; everything else one tap away
   if (!d.sp) h += '<div class="spd">' + esc(main.join(' · ') || 'barely getting by') + '</div>';
-  if (d.dormant) h += '<div class="dormNote"><b>Dormant</b> for ' + (d.dormant.days < 2 ? Math.round(d.dormant.days * 24) + ' hours' : Math.round(d.dormant.days) + ' days') + '. It has shut down to wait for better conditions: it does not eat, grow, move or divide. Most dormant cells are lost within about a pond year (36 days), and this one cannot last beyond ' + Math.round(d.dormant.max) + ' days.</div>';
+  if (d.dormant) h += '<div class="dormNote"><b>Dormant.</b> It has shut down to wait for better conditions: it does not eat, grow, move or divide.' + dormClock(d.dormant.days, d.dormant.max) + '<div style="margin-top:5px">' + dormOdds(d.dormant.max) + '</div></div>';
   h += '<div id="howSlot"></div>';
   h += '<canvas id="dna" title="Look closer at this DNA in the cell view" style="cursor:pointer"></canvas><div class="note dnaCap">DNA · ' + d.genes.length + ' genes · ' + d.genomeLength.toLocaleString() + ' letters <span style="color:var(--acc)">· tap to read its genes</span></div>';
   h += '<div class="facts">' + fact('Size', (d.B / 0.005).toFixed(1) + '× newborn') + fact('Age', age < 48 ? age.toFixed(1) + ' h' : (age / 24).toFixed(1) + ' days') + fact('Where', d.att === 2 ? 'in the mud' : d.att ? 'on the floor' : d.dormant ? 'in the water' : 'drifting / swimming') + (d.dormant ? fact('State', 'Dormant') : '') + '</div>';
@@ -6995,7 +6998,7 @@ function sumText(d) {
       else if (w1.length) D2.push('Right now ' + (one ? 'it is' : bad === R.n ? 'all of them are' : bad / R.n >= 0.55 ? 'most are' : bad / R.n > 0.45 ? 'about half are' : 'some are') + ' waiting for ' + and(w1) + '.' + (R.ok ? ' The rest have what they need again.' : ''));
       if (R.n > 4 && R.at) D2.push(restWhere(R));
       if (R.n > 4) D2.push('Half have been dormant for less than ' + (R.days < 1.5 ? 'about a pond day' : 'about ' + num(R.days) + ' pond days') + '.');
-      D2.push('Those that wait too long die. <a href="#" data-rest="list">See which species</a> or <a href="#" data-rest="show">show them in the pond</a>.'); out.push(['Dormant', D2.join(' ')]); }
+      D2.push('About 3 in 100 die each day they wait, and none lasts beyond ' + Math.round(Math.max.apply(null, Object.keys(R.by).map(function (k) { return R.by[k].life; }))) + ' days. <a href="#" data-rest="list">See which species</a> or <a href="#" data-rest="show">show them in the pond</a>.'); out.push(['Dormant', D2.join(' ')]); }
     else if ((S.fn || {}).REST >= 0.03) out.push(['Dormant', 'No colonies are dormant now, but ' + sumShare(S.fn.REST) + ' could shut down and wait if food ran out.']); }
   // ---- gone ----
   if (X.length) { var life = X.map(function (f) { return (f.last - f.first) / Y; }).sort(function (a, b) { return a - b; }), md = life[life.length >> 1], big = X.slice().sort(function (a, b) { return b.peak - a.peak; })[0], rec = X.slice().sort(function (a, b) { return b.last - a.last; })[0], Z = [];
@@ -7011,20 +7014,28 @@ function renderSummary(list, d) {
 function showDormant() { restFocus = true; document.body.classList.add('restOn'); drawSpLegend(); document.getElementById('formsBox').classList.remove('open'); toast('Dormant colonies are outlined. Tap an outline to open one.'); }
 function restWhere(R) { var N3 = ['drifting in the water', 'in mats on the pond floor', 'buried in the mud'], at = R.at || [0, 0, 0], i = at.indexOf(Math.max.apply(null, at)), p = at[i] / R.n;
   return R.n === 1 ? 'It is ' + N3[i] + '.' : p >= 0.6 ? (p === 1 ? 'All' : p >= 0.9 ? 'Nearly all' : 'Most') + ' of them are ' + N3[i] + (i && R.vent > 0.8 * at[i] ? ', beside a vent' : '') + '.' : 'They are spread between the water, the floor and the mud.'; }
+// Time spent dormant and the most that can be left. The engine's rule: none lasts beyond the limit (4 pond years, up to 12 with a cell wall), and each day some die sooner.
+function dormDays(x) { return x < 2 ? Math.max(1, Math.round(x * 24)) + ' hours' : Math.round(x) + ' days'; }
+function dormClock(days, max, name) { var left = Math.max(0, max - days), p = Math.min(100, 100 * days / max);
+  return '<div class="dcl"><div class="t"><span>' + (name || '') + '<b>' + dormDays(days) + '</b> dormant</span><span>' + (left < 1 ? '<b>less than a day</b> left' : '<b>' + dormDays(left) + '</b> left at most') + '</span></div><div class="b" role="img" aria-label="' + Math.round(p) + '% of its longest possible time used"><i' + (p > 75 ? ' class="late"' : '') + ' style="width:' + Math.max(1.5, p).toFixed(1) + '%"></i></div></div>'; }
+function dormOdds(max) { var mean = 36 * (1 + 3 * Math.max(0, (max / 36 - 4) / 8)), pd = 100 * (1 - Math.exp(-1 / mean));   // average time before damage kills it
+  return 'Few reach the limit. While dormant, about ' + (pd < 1.5 ? '1 in 100 dies' : Math.round(pd) + ' in 100 die') + ' each pond day, so half are gone after about ' + Math.round(mean * 0.693) + ' days unless they wake. Waking resets the clock.'; }
 // The Dormant tab: which species have colonies that shut down, how long they have waited and what for
 function renderDormant(list, d) {
   var R = d.sum && d.sum.rest || { n: 0, by: {} }, num = function (n) { return n.toLocaleString('en-US'); }, reg = {}, h = '', seen = 0; d.forms.forEach(function (f) { reg[f.sig] = f; });
   if (!R.n) { list.innerHTML = '<div class="note">No colonies are dormant right now.</div>'; return; }
   var dy = function (x) { return x < 1 ? Math.max(1, Math.round(x * 24)) + ' hours' : x < 1.5 ? 'about a day' : Math.round(x) + ' days'; };
   h = '<div class="note" style="grid-column:1/-1;font-size:14px;line-height:1.5">These colonies have shut down to wait for food. ' + restWhere(R) + ' <button id="rsShow" style="margin-left:4px">Show them in the pond</button></div>';
+  if (R.top && R.top.length) h += '<div style="grid-column:1/-1"><h4 style="margin:4px 0 2px">Least time left</h4><div class="note" style="font-size:13px;margin:0 0 6px">' + dormOdds(R.top[0].max) + '</div>' + R.top.slice(0, 5).map(function (t) { var f = reg[t.sig]; return '<div class="dRow">' + dormClock(t.days, t.max, '<i class="nm">' + esc(f && (f.sp || f.name) || 'New strain') + '</i> · ') + '<button data-one="' + t.id + '">Open</button></div>'; }).join('') + '<h4 style="margin:14px 0 0">By species</h4></div>';
   Object.keys(R.by).filter(function (s) { return reg[s]; }).sort(function (a, b) { return R.by[b].n - R.by[a].n; }).forEach(function (s) { var b = R.by[s], f = reg[s], w = [], all = b.n >= f.n; seen += b.n;
     if (b.food) w.push('hydrogen or other food'); if (b.P) w.push('phosphate'); if (b.N) w.push('ammonia');
     h += '<div class="form" data-sig="' + esc(s) + '"><canvas></canvas><div style="flex:1"><h4><i>' + esc(f.sp || f.name) + '</i></h4>' + (f.spd ? '<div class="spd">' + esc(f.spd.charAt(0).toUpperCase() + f.spd.slice(1)) + '</div>' : '')
       + '<div class="meta">' + (all ? (b.n === 1 ? 'Its only colony is' : 'All ' + num(b.n) + ' colonies are') + ' dormant' : num(b.n) + ' of ' + num(f.n) + ' colonies ' + (b.n === 1 ? 'is' : 'are') + ' dormant') + '</div><div class="share"><i style="width:' + Math.min(100, 100 * b.n / Math.max(1, f.n)).toFixed(1) + '%"></i></div>'
-      + '<ul><li>' + (b.n === 1 ? 'Dormant for ' + dy(b.days) : 'Half have waited less than ' + dy(b.days) + ', the longest ' + dy(b.max)) + '</li><li>' + (b.ok === b.n ? 'Conditions are good again, so ' + (b.n === 1 ? 'it' : 'they') + ' may wake soon' : (b.ok ? num(b.n - b.ok) + (b.n - b.ok === 1 ? ' is' : ' are') + ' waiting for ' : 'Waiting for ') + andList(w) + (b.ok ? '; ' + num(b.ok) + ' may wake soon' : '')) + '</li></ul><button data-insp="' + esc(s) + '">Inspect a dormant one</button></div></div>'; });
+      + '<ul><li>' + (b.n === 1 ? 'Dormant for ' + dy(b.days) : 'Half have waited less than ' + dy(b.days) + ', the longest ' + dy(b.max)) + '</li><li>None can last beyond ' + Math.round(b.life) + ' days</li><li>' + (b.ok === b.n ? 'Conditions are good again, so ' + (b.n === 1 ? 'it' : 'they') + ' may wake soon' : (b.ok ? num(b.n - b.ok) + (b.n - b.ok === 1 ? ' is' : ' are') + ' waiting for ' : 'Waiting for ') + andList(w) + (b.ok ? '; ' + num(b.ok) + ' may wake soon' : '')) + '</li></ul><button data-insp="' + esc(s) + '">Inspect a dormant one</button></div></div>'; });
   if (seen < R.n) h += '<div class="note" style="grid-column:1/-1">' + num(R.n - seen) + ' more belong to strains that are too few to be recorded as a species yet.</div>';
   list.innerHTML = h; document.getElementById('rsShow').onclick = showDormant;
   list.querySelectorAll('.form').forEach(function (c) { var f = reg[c.dataset.sig]; drawColony(c.querySelector('canvas'), f.F || new Array(E.FUNCS.length).fill(0), f.hue, modeCol(f.hue, f.F, f.sp, false)); });
+  list.querySelectorAll('[data-one]').forEach(function (b) { b.onclick = function () { document.getElementById('formsBox').classList.remove('open'); act().postMessage({ cmd: 'inspect', id: +b.dataset.one, req: ++inspReq }); }; });
   list.querySelectorAll('[data-insp]').forEach(function (b) { b.onclick = function () { document.getElementById('formsBox').classList.remove('open'); act().postMessage({ cmd: 'inspectForm', sig: b.dataset.insp, rest: true, req: ++inspReq }); }; });
 }
 
