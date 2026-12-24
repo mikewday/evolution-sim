@@ -6953,7 +6953,7 @@ function sumWay(f, net) {   // how a species lived over the past pond day, from 
   if (!net) return null; var tot = 0, k, T, G, sig = '+' + f.sig + '+'; for (k in SUM_FOOD) tot += Math.abs(net[k] || 0); if (!(tot > 0)) return null;
   T = ['H2', 'DOM', 'CH4', 'H2S', 'Fe'].filter(function (c) { return -(net[c] || 0) > 0.12 * tot; }).sort(function (a, b) { return net[a] - net[b]; }).slice(0, 2); G = function (c) { return (net[c] || 0) > 0.12 * tot; };
   if (sig.indexOf('+PRED+') >= 0) return ['hunt', T]; if (sig.indexOf('+E_PHOTO+') >= 0 && G('O2')) return ['sun', T]; if (!T.length) return null;
-  return T.indexOf('CH4') >= 0 ? ['eatCH4', T] : G('CH4') ? ['makeCH4', T] : [T.slice().sort().join('+'), T]; }
+  return T.indexOf('CH4') >= 0 ? ['eatCH4', T] : G('CH4') ? ['makeCH4:' + T.slice().sort().join('+'), T] : [T.slice().sort().join('+'), T]; }
 function sumText(d) {
   var S = d.sum || {}, L = d.forms.filter(function (f) { return !f.extinct && f.n > 0; }).sort(function (a, b) { return b.n - a.n; }), X = d.forms.filter(function (f) { return f.extinct; }), pop = d.pop, Y = E.YEAR,
     num = function (n) { return Math.round(n).toLocaleString('en-US'); }, cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); }, yr = function (t) { return Math.floor(t / Y) + 1; }, and = andList,
@@ -6964,10 +6964,10 @@ function sumText(d) {
     L.forEach(function (f) { var r = sumWay(f, (S.net || {})[f.sig]); if (!r) return; var w = r[0]; W[w] = (W[w] || 0) + f.n; known += f.n; var e = eats[w] || (eats[w] = {}); r[1].forEach(function (x) { e[x] = (e[x] || 0) + f.n; }); });
     P.push(num(pop) + (pop === 1 ? ' colony is' : ' colonies are') + ' alive' + (L.length ? ', from ' + (L.length === 1 ? 'one species' : num(L.length) + ' species') : '') + '.');
     var on = function (w) { var e = eats[w]; return and(Object.keys(e).sort(function (a, b) { return e[b] - e[a]; }).filter(function (x) { return e[x] > 0.3 * W[w]; }).map(function (x) { return SUM_FOOD[x]; })); };
-    var K = Object.keys(W).filter(function (w) { return W[w] / pop >= 0.03 || w === 'sun' || w === 'hunt'; }).sort(function (a, b) { return W[b] - W[a]; });
-    if (known > 0.5 * pop && S.hrs >= 12) { K.forEach(function (w, i) { P.push((i ? cap(sumShare(W[w] / pop)) + ' ' : 'Over the past pond day, ' + sumShare(W[w] / pop) + ' of them ') + (w === 'sun' ? 'made their food from sunlight and gave off oxygen' : w === 'hunt' ? 'hunted other colonies' : 'lived on ' + (on(w) || 'mixed food') + (w === 'makeCH4' ? ' and gave off methane' : '')) + '.'); });
-      if (W.makeCH4 >= 0.03 * pop && W.eatCH4 >= 0.03 * pop) P.push('So the methane some give off is food for others.');
-      if (known < 0.9 * pop) P.push('The rest are smaller groups.'); }
+    var K = Object.keys(W).filter(function (w) { return W[w] / pop >= 0.03 || w === 'sun' || w === 'hunt'; }).sort(function (a, b) { return W[b] - W[a]; }).slice(0, 5);
+    if (known > 0.5 * pop && S.hrs >= 12) { K.forEach(function (w, i) { P.push((i ? cap(sumShare(W[w] / pop)) + ' ' : 'Over the past pond day, ' + sumShare(W[w] / pop) + ' of them ') + (w === 'sun' ? 'made their food from sunlight and gave off oxygen' : w === 'hunt' ? 'hunted other colonies' : 'lived on ' + (on(w) || 'mixed food') + (w.indexOf('makeCH4') === 0 ? ' and gave off methane' : '')) + '.'); });
+      var mk = 0; Object.keys(W).forEach(function (w) { if (w.indexOf('makeCH4') === 0) mk += W[w]; }); if (mk >= 0.03 * pop && W.eatCH4 >= 0.03 * pop) P.push('So the methane some give off is food for others.');
+      var told = 0; K.forEach(function (w) { told += W[w]; }); if (told < 0.9 * pop) P.push('The rest are smaller groups.'); }
     out.push(['Living now', P.join(' ')]);
     // ---- where food and energy come from ----
     var G = S.src, Z1 = [];
