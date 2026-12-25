@@ -1,5 +1,5 @@
 /* Runs one contest on this device, in the background. (c) 2026 Michael Day */
-importScripts('engine.js?v=039349a8');
+importScripts('engine.js?v=b7ace8e8');
 self.onmessage = async function (e) { try { var E = EvoSim, r = await fetch(e.data.url); if (!r.ok) throw new Error(r.status); var S = E.deserialize(await E.unpack(await r.arrayBuffer())), c = {}; S.agents.forEach(function (a) { var f = S.forms[E.signatureOf(S, a)]; if (f && f.sp === 'Hydrogenovora immunis') c[a.g] = (c[a.g] || 0) + 1; });
   var A = +Object.keys(c).sort(function (a, b) { return c[b] - c[a]; })[0], ch = [], g = A; while (g >= 0 && S.geno[g]) { ch.push(g); g = S.geno[g].parent; } var B = ch.filter(function (q) { return S.geno[q].t / E.YEAR + 1 <= e.data.year + .999; })[0] || ch[ch.length - 1]; if (B === A) B = ch[1];
   S.rs.a = (Math.random() * 4294967296) >>> 0; var ix = S.agents.map(function (_, i) { return i; }); for (var i = ix.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = ix[i]; ix[i] = ix[j]; ix[j] = t; }
