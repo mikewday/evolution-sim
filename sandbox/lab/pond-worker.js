@@ -1,5 +1,5 @@
 /* Change the pond: runs one experiment on this device, in the background, and saves it. (c) 2026 Michael Day. All rights reserved. */
-importScripts('engine.js?v=d8e92107');
+importScripts('engine.js?v=3aeac36a');
 var E = EvoSim, S = null, X = null, sigs = [], going = false, busy = false, want = null, lastSave = 0, NEXT = null, bye = false, MAGIC = 'PONDLAB1';
 function idb(mode, f) { return new Promise(function (ok, no) { var r = indexedDB.open('pond-lab', 1); r.onupgradeneeded = function () { r.result.createObjectStore('kv'); }; r.onerror = function () { no(r.error); }; r.onsuccess = function () { var t = r.result.transaction('kv', mode), q = f(t.objectStore('kv')); t.oncomplete = function () { r.result.close(); ok(q && q.result); }; t.onerror = function () { r.result.close(); no(t.error); }; }; }); }
 function tot(id) { var s = 0, o = E.IDX[id] * E.N; for (var k = 0; k < E.N; k++) s += S.A[o + k]; return +s.toPrecision(4); }
