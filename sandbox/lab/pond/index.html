@@ -3557,6 +3557,7 @@ var workerSrc = document.getElementById('simcode').textContent + '\n(' + functio
   var helpersReady = null, coresUsed = 1;
   function startHelpers() { // spread water & chemistry over extra CPU cores, when the page allows shared memory
     if (helpersReady) return helpersReady;
+    helpersReady = Promise.resolve(0); return helpersReady;
     var cores = (self.navigator && navigator.hardwareConcurrency) || 1, n = Math.min(3, cores - 1);
     if (!self.crossOriginIsolated || typeof SharedArrayBuffer === 'undefined' || n < 1) { helpersReady = Promise.resolve(0); return helpersReady; }
     var sh = EvoSim.makeShared(), waits = [];
@@ -3633,7 +3634,7 @@ var workerSrc = document.getElementById('simcode').textContent + '\n(' + functio
 } + ')();';
 var workerURL = URL.createObjectURL(new Blob([workerSrc], { type: 'text/javascript' }));
 var worker = new Worker(workerURL), replayW = null, replaying = false, liveF = null, liveEvents = [];
-var LS = null, LVER = 'f29baf55', LABDIR = '/sandbox/lab/';
+var LS = null, LVER = '3fc3aaf0', LABDIR = '/sandbox/lab/';
 function act() { return replaying && replayW ? replayW : worker; }
 var F = null, events = [];
 worker.onmessage = function (e) { handle(e.data, false); };
