@@ -886,7 +886,7 @@ var EvoSim = (function () {
     var ctrl = sh.ctrl, g = Atomics.load(ctrl, 0);
     if (ready) ready();
     for (;;) {
-      Atomics.wait(ctrl, 0, g); g = Atomics.load(ctrl, 0);
+      while (Atomics.load(ctrl, 0) === g) Atomics.wait(ctrl, 0, g); g = Atomics.load(ctrl, 0);   // wait again if woken with no new job, so a share is never done twice (Dec 26 2026)
       NSUB = ctrl[3]; CUR_STEP = ctrl[4] ? 0 : 1; doShare(ctrl[1], threadIndex, nt);
       Atomics.add(ctrl, 2, 1); Atomics.notify(ctrl, 2);
     }
