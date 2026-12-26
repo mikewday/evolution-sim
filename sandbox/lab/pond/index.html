@@ -5055,6 +5055,10 @@ function fmTips(root) {   // wrap chemical formulas in the text with their plain
       frag.appendChild(document.createTextNode(str.slice(last, m.index))); var sp = document.createElement('span'), nm = FMNAME.filter(function (f) { return f[0] === m[1]; })[0][1];
       sp.className = 'fm'; sp.textContent = m[1]; sp.title = nm; sp.dataset.nm = nm; frag.appendChild(sp); last = m.index + m[1].length; }
     frag.appendChild(document.createTextNode(str.slice(last))); t.parentNode.replaceChild(frag, t); }); }
+// species cards: the first time a card shows a chemical formula, its plain name follows in brackets
+var FMALL = [['Fe²⁺S', 'iron sulfide'], ['H₂O', 'water'], ['H⁺', 'hydrogen ions'], ['SO₄', 'sulfate']].concat(FMNAME), FMALLRE = new RegExp('(' + FMALL.map(function (f) { return f[0].replace(/[+]/g, '\\+'); }).sort(function (a, b) { return b.length - a.length; }).join('|') + ')(?![A-Za-z₀-₉⁻⁺²³])', 'g');
+function fmNames(root) { var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), seen = {}, n; while ((n = w.nextNode())) { if (n.parentNode.closest('button, h4, .whyGone')) continue;
+  n.nodeValue = n.nodeValue.replace(FMALLRE, function (m, k, at, all) { if (/[A-Za-z]$/.test(all.slice(0, at))) return m; var show = k === 'Fe²⁺S' ? 'FeS' : k; if (seen[show] || all.slice(at + m.length, at + m.length + 2) === ' (') return show; seen[show] = 1; return show + ' (' + FMALL.filter(function (f) { return f[0] === k; })[0][1] + ')'; }); } }
 document.addEventListener('click', function (ev) { var f = ev.target.closest && ev.target.closest('.fm'); if (f) toast(f.textContent + ' is ' + f.dataset.nm); });
 var GLOSS = { 'strains?': 'Colonies with exactly the same DNA.', 'colon(?:y|ies)': 'One dot: about a billion identical cells living together.', 'species': 'Colonies that share the same set of abilities.', 'organics': 'Dissolved food: small carbon molecules, such as simple sugars and acids, drifting in the water.', 'dissolved food': 'Small carbon molecules, such as simple sugars and acids, drifting in the water.',
   'metabolism': 'The chemical reactions a cell uses to get energy and build itself.', 'ferment(?:ing|ers?|s)?': 'Getting energy by splitting food without using oxygen.', 'pigment': 'A colored molecule that catches light.', 'proteins?': 'A chain of amino acids that folds up and does a job in the cell.', 'amino acids?': 'The building blocks of proteins. There are 20 kinds.', 'genes?': 'A stretch of DNA that is the recipe for one protein.', 'mutations?': 'A change in the DNA, usually a copying mistake.', 'enzymes?': 'A protein that makes a chemical reaction happen.',
@@ -7257,7 +7261,7 @@ function renderForms(d) {
       b2.onclick = function () { document.getElementById('formsBox').classList.remove('open'); CV.wantAnc = true; act().postMessage({ cmd: 'inspectForm', sig: f.sig, req: ++inspReq }); }; body.appendChild(b2); }
     else if (f.ex !== null && f.ex !== undefined) { var b3 = document.createElement('button'); b3.textContent = 'Open its cell'; b3.onclick = function () { document.getElementById('formsBox').classList.remove('open'); act().postMessage({ cmd: 'fossil', gid: f.ex, anc: false }); }; body.appendChild(b3);
       var b4 = document.createElement('button'); b4.textContent = 'How did it evolve?'; b4.style.marginLeft = '6px'; b4.onclick = function () { document.getElementById('formsBox').classList.remove('open'); act().postMessage({ cmd: 'fossil', gid: f.ex, anc: true }); }; body.appendChild(b4); }
-    list.appendChild(card);
+    fmNames(card); list.appendChild(card);
   });
 }
 
