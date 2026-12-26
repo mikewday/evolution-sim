@@ -251,6 +251,7 @@ var EvoSim = (function () {
     PLAN = { seed: seed, rf: rf || 0, terr: TERR, vents: vents, cats: cats }; return PLAN;
   }
   var LAB = { vent: 1, sun: 1 };   // lab dials
+  function labPic(S) { var n = S.agents.length, st = Math.max(1, n / 600), names = [], cnt = {}, d = []; S.agents.forEach(function (a) { var f = S.forms[signature(phx(S, a))], q = f && f.sp || ''; cnt[q] = (cnt[q] || 0) + 1; }); names = Object.keys(cnt).filter(Boolean).sort(function (a, b) { return cnt[b] - cnt[a]; }).slice(0, 8); for (var i = 0; i < n && d.length < 1800; i += st) { var a = S.agents[Math.floor(i)], f2 = S.forms[signature(phx(S, a))]; d.push(Math.min(255, Math.floor(a.x / L * 256)), Math.min(255, Math.floor(a.y / H * 256)), names.indexOf(f2 && f2.sp || '-')); } return { n: n, names: names.map(function (q) { return [q, cnt[q]]; }), d: d }; }
   function ventStrength(v, Y) { return LAB.vent * ventStrength0(v, Y); }
   function ventStrength0(v, Y) {
     var a = Y - v.start; if (a < 0 || a > v.life) return 0;
@@ -642,10 +643,10 @@ var EvoSim = (function () {
       S.nextSurgeCheck = t + 6 * 3600;
       if (S.surge === 1 && S.rand() < 0.06) {
         S.surge = 3 + S.rand() * 6; S.surgeUntil = t + (2 + S.rand() * 10) * 3600;
-        log(S, 'Vent surge: output up ' + S.surge.toFixed(1) + '× — a plume of hot, mineral-rich water.', 'event');
+        if (LAB.vent > 0) log(S, 'Vent surge: output up ' + S.surge.toFixed(1) + '× — a plume of hot, mineral-rich water.', 'event');
       }
     }
-    if (S.surge !== 1 && t >= S.surgeUntil) { S.surge = 1; log(S, 'Vent surge ends.', 'event'); }
+    if (S.surge !== 1 && t >= S.surgeUntil) { S.surge = 1; if (LAB.vent > 0) log(S, 'Vent surge ends.', 'event'); }
     var VN = ventsNow(S.seed, t, S.firsts.ventRand), nv = 4;
     for (var vi = 0; vi < VN.length; vi++) { var vs = VN[vi].s; if (vs <= 0) continue; var vmix = earthPlan(S.seed, S.firsts.ventRand).vents[VN[vi].i].mix;
       for (i = VN[vi].x0; i < VN[vi].x1; i++) {
@@ -2939,7 +2940,7 @@ var EvoSim = (function () {
     SPECIES: SPECIES, IDX: IDX, NX: NX, NY: NY, N: N, DX: DX, DT: DT, DAY: DAY, YEAR_DAYS: YEAR_DAYS, VOL_L: VOL_L,
     VENT_X0: VENT_X0, VENT_X1: VENT_X1, PSI: PSI, H: H, L: L, MUD_LTH: LTH, NL: NL, physInfo: function (p) { return physInfo(p); }, physBind: function (p) { return physBind(p).best; }, _regions: function (S, a) { var P = phx(S, a), b = bodyOf(P); return regionsOf(S, a, P, { multi: true, sf: 0.5, kS: 1 }); }, RXP: RXP, _nursery: function (goal, len, seed) { var rc = rng(seed); return nurseryProtein(goal, len, function (n, r) { var s = ""; for (var i = 0; i < n; i++) s += r() < 0.42 ? "IVYWREL"[Math.floor(r() * 7)] : "ACDFGHKMNPQST"[Math.floor(r() * 13)]; return s; }, rc); }, RXKEY: RXKEY,
     floorRows: function () { return TERR ? Array.from(FB) : null; }, floorY: floorY, setNewTerrain: function (v) { TERR_NEW = !!v; },
-    LAB: LAB, _mk: mkAgent, create: create, step: step, check: check, fingerprint: fingerprint, stats: stats, sunAt: sunAt, airTemp: airTemp, ventsNow: ventsNow, earthPlan: earthPlan, climate: climate, ozoneOf: ozoneOf, YEAR: YEAR,
+    LAB: LAB, _mk: mkAgent, labPic: labPic, create: create, step: step, check: check, fingerprint: fingerprint, stats: stats, sunAt: sunAt, airTemp: airTemp, ventsNow: ventsNow, earthPlan: earthPlan, climate: climate, ozoneOf: ozoneOf, YEAR: YEAR,
     geneHistory: geneHistory, CODON: CODON, flowModes: flowModes, flowVel: flowVel, stormAt: stormAt, stormNow: stormNow, cloudAt: cloudAt, weatherSun: weatherSun, ENGINE: '3.3',
     flowAt: function (x, y) { // m/s at a point (for drawing drifting motes)
       var i = Math.max(0, Math.min(NX - 1, Math.floor(x / DX))), j = Math.max(0, Math.min(NY - 1, Math.floor(y / DX)));
