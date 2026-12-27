@@ -341,7 +341,7 @@
 <body>
 <div id="wrap">
   <header>
-    <div id="brand"><h1><a href="../">Primordial Pond</a></h1><nav id="topNav" aria-label="Site"><a href="../">Home</a><a href="../ponds/" id="navStory">Story</a><a href="../#guides">Guides</a><a href="../teachers/">Teachers</a></nav><div class="sub">SANDBOX · new here: the <a href="lab/" style="color:#7fe3c8">Pond Lab</a>, where you change a pond, and <a href="?classroom" style="color:#7fe3c8">new classroom ponds</a>. Not the live site.</div></div>
+    <div id="brand"><h1><a href="../">Primordial Pond</a></h1><nav id="topNav" aria-label="Site"><a href="../">Home</a><a href="../ponds/" id="navStory">Story</a><a href="../#guides">Guides</a><a href="../teachers/">Teachers</a></nav><div class="sub">SANDBOX · new here: the <a href="lab/" style="color:#7fe3c8">Pond Lab</a>, where you change a pond, and <a href="?classroom" style="color:#7fe3c8">new classroom ponds</a>, with a <a href="teachers/" style="color:#7fe3c8">teachers’ page</a>. Not the live site.</div></div>
     <div id="saveBox"><span id="saveDot"></span><span id="saveTxt">Not saved yet</span><button id="saveNow">Save now</button><button id="dlBackup" title="Download this pond as a .evo file you can keep and load again later">Download a backup</button><button id="folderBtn" hidden>Folder…</button></div>
     <div id="clock"><b id="clockMain">—</b><small id="clockSub">—</small><small id="lifeLine"></small><small id="moreLine"></small><small id="runInfo"></small></div>
   </header>
@@ -412,7 +412,7 @@
   <p id="startLead">An early-Earth sea with a hydrothermal vent. Watch the live pond, open one you saved, or start your own.</p>
   <div id="startOpts"></div>
   <div class="msg" id="startMsg"></div>
-  <div style="margin-top:10px;font-size:11px;color:#7a8f99">© 2026 Michael Day · built with Claude (Anthropic) · all rights reserved · <a href="../docs/Primordial-Pond-Visitors-Guide.pdf" target="_blank" style="color:#7fe0c8">Visitor’s guide (PDF)</a></div>
+  <div style="margin-top:10px;font-size:11px;color:#7a8f99">© 2026 Michael Day · built with Claude (Anthropic) · all rights reserved · <a href="docs/Primordial-Pond-Visitors-Guide.pdf" target="_blank" style="color:#7fe0c8">Visitor’s guide (PDF)</a></div>
   <div class="foot" id="startFoot"></div>
 </div></div>
 <input type="file" id="fileIn" accept=".evo" hidden>
@@ -5788,7 +5788,7 @@ function onInspect(m) {
   if (d.dormant) h += '<div class="dormNote"><b>Dormant.</b> It has shut down to wait for better conditions: it does not eat, grow, move or divide.' + dormClock(d.dormant.days, d.dormant.max) + '<div style="margin-top:5px">' + dormOdds(d.dormant.max) + '</div></div>';
   h += '<div id="howSlot"></div>';
   h += '<canvas id="dna" title="Look closer at this DNA in the cell view" style="cursor:pointer"></canvas><div class="note dnaCap">DNA · ' + d.genes.length + ' genes · ' + d.genomeLength.toLocaleString() + ' letters <span style="color:var(--acc)">· tap to read its genes</span></div>';
-  h += '<div class="facts">' + fact('Size', (d.B / 0.005).toFixed(1) + '× newborn') + fact('Age', age < 48 ? age.toFixed(1) + ' h' : (age / 24).toFixed(1) + ' days') + fact('Where', d.att === 2 ? 'in the mud' : d.att ? 'on the floor' : d.dormant ? 'in the water' : 'drifting / swimming') + (d.dormant ? fact('State', 'Dormant') : '') + '</div>';
+  h += '<div class="facts">' + fact('Size', (d.B / 0.005).toFixed(1) + '× newborn') + fact('Age', age < 48 ? age.toFixed(1) + ' h' : (age / 24).toFixed(1) + ' days') + fact('Where', d.att === 2 ? 'in the mud' : d.att ? 'on the floor' : d.dormant ? 'in the water' : howPlan(d).tail ? 'swimming' : 'drifting') + (d.dormant ? fact('State', 'Dormant') : '') + '</div>';
   h += '<div class="cbtns"><button id="camBtn"' + (SHOW_FOLLOW_CAM ? '' : ' hidden') + '>' + (camOn ? 'Hide' : 'Show') + ' follow cam</button><button id="kinBtn">' + (kinOn ? 'Hide' : 'Show') + ' relatives</button><button id="cvBtn">Cell view</button><button id="shBtn" title="Make a picture of this colony to share">Share</button>' + (typeof orgReport === 'function' ? '<button id="rpBtn" title="Make a PDF report about this organism">Report</button>' : '') + '</div>';
   var bars = ''; d.F.forEach(function (v, i) { if (v > 0.03) bars += '<div class="bar" title="' + esc(FN[i].desc) + '"><span class="lab">' + esc(FN[i].name) + '</span><span class="trk"><i style="width:' + Math.min(100, v / 1.5 * 100) + '%"></i></span></div>'; });
   var CAN = { 'photosynthesis': 'makes food from sunlight (photosynthesis)', 'light pump': 'catches light with a pigment to power a pump', 'eats vent hydrogen': 'makes food from vent hydrogen', 'makes methane': 'makes methane for energy', 'eats dissolved organics': 'takes in dissolved organic food', 'hunts other cells': 'hunts and swallows other cells' };
@@ -6461,7 +6461,7 @@ function renderMoments() {
   var hmb = document.getElementById('hMoms'); if (hmb) hmb.textContent = 'All moments (' + own.length + ') →';
   var box = document.getElementById('momList');
   box.innerHTML = list.length ? '' : '<div class="note" style="margin-top:12px">' + (VIEW_ONLY ? 'No moments caught on this device yet. Moments are recorded by the computer running the pond; while you watch here, new ones are caught as they happen.' : 'No moments in this world yet. They appear here as they happen.') + '</div>';
-  if (list.some(function (m) { return m.live && !m.clip; }) && list.some(function (m) { return !m.live || m.clip; })) box.innerHTML = '<div class="note" style="margin:8px 0">The newest moments can be replayed: press <b>Play</b>. Older ones are kept as a record.</div>';
+  if (list.some(function (m) { return m.live && !m.clip; }) && list.some(function (m) { return !m.live || m.clip; })) box.innerHTML = '<div class="note" style="margin:8px 0">Moments with a <b>Play</b> button can be replayed. The others are kept as a record.</div>';
   list.slice().reverse().forEach(function (m) {
     var d = document.createElement('div'); d.className = 'mom';
     d.innerHTML = '<span class="kind ' + (m.kind === 'event' || m.kind === 'earth' ? m.kind : '') + '"></span><div></div><button>Play</button>';
@@ -7314,11 +7314,11 @@ if (WATCH) { // ?watch: the live pond — the newest snapshot published from the
       else LIVE = j; }).catch(function () {}); }, 600000);
 } else if (CLASSROOM && CLASS_SET && !CSTART && CKEY !== '7') {   // choose a classroom pond
   document.getElementById('startup').classList.add('cls'); document.querySelector('#startup h2').textContent = 'Choose a classroom pond'; document.getElementById('startLead').textContent = 'Each one opens paused at the same moment for everyone. Left alone, the same things happen every time.';
-  document.getElementById('startOpts').innerHTML = CLASS_SET.map(function (p) { return '<h3 class="ch">' + esc(p.name) + '</h3><p class="cd">' + esc(p.about) + '</p>' + p.starts.map(function (q) { return '<a class="cs" href="?classroom=' + q.k + '"><b>' + esc(q.t) + '</b><span>' + esc(q.d) + '</span><i>Year ' + q.y + ', Day ' + q.day + ' · ' + q.n.toLocaleString() + ' colonies</i></a>'; }).join('') + '<details class="ct"><summary>For teachers: what happens next</summary>' + p.starts.map(function (q) { return '<p><b>' + esc(q.t) + '.</b> ' + esc(q.w) + '</p>'; }).join('') + '</details>'; }).join('')
-    + '<h3 class="ch">The first classroom pond</h3><p class="cd">The one used in the guides and worksheets.</p><a class="cs" href="?classroom=7"><b>Pond 7</b><span>Seven common species living together.</span><i>Year 35, Day 15 · 4,000 colonies</i></a>';
+  document.getElementById('startOpts').innerHTML = CLASS_SET.map(function (p) { return '<h3 class="ch">' + esc(p.name) + '</h3><p class="cd">' + esc(p.about) + '</p>' + p.starts.map(function (q) { return '<a class="cs" href="?classroom=' + q.k + '"><b>' + esc(q.t) + '</b><span>' + esc(q.d) + '</span><i>Year ' + q.y + ', Day ' + q.day + ' · ' + q.n.toLocaleString() + ' colonies</i></a>'; }).join('') + '<details class="ct"><summary>For teachers: what happens next</summary>' + p.starts.map(function (q) { return '<p><b>' + esc(q.t) + '.</b> ' + esc(q.w) + '</p>'; }).join('') + '</details>'; }).join('');
 } else if (CLASSROOM && CSTART) {
   document.getElementById('startMsg').textContent = 'Loading ' + CPOND.name.toLowerCase() + '…'; document.getElementById('startLead').textContent = 'This pond always opens at the same moment, so everyone starts with the same organisms.';
   document.querySelector('#classBar b').textContent = CPOND.name; document.querySelector('#classBar span').innerHTML = esc(CSTART.t) + ' · Year ' + CSTART.y + ', Day ' + CSTART.day + '.<span class="lg"> It opens at this same moment for everyone, and starts paused.</span> Press ▶ to run it.'; var cOther = document.createElement('button'); cOther.textContent = 'Other ponds'; cOther.onclick = function () { location.href = '?classroom'; }; document.getElementById('classBar').appendChild(cOther); document.getElementById('navStory').href = '../ponds/';
+  fetch('classrooms/' + CSTART.k + '-moments.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (!d) return; liveMoments = d.moments.map(function (m) { m.live = true; return m; }); mergeLive(); }).catch(function () {});
   fetch(CSTART.f + '?v=' + CSTART.n).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(load).catch(function (e) { document.getElementById('startMsg').textContent = 'The classroom pond could not be loaded (' + e.message + '). Check the connection and reload the page.'; });
 } else if (CLASSROOM) { // ?classroom: one saved moment of Pond 7, the same for everyone, every day; it opens paused and nothing is saved
   document.getElementById('startMsg').textContent = 'Loading the classroom pond…'; document.getElementById('startLead').textContent = 'The classroom pond always opens at the same moment, so everyone starts with the same organisms.';
