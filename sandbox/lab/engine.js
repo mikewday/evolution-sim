@@ -1801,6 +1801,8 @@ var EvoSim = (function () {
   // [0 energy from light, 1 energy from reactions, 2 hydrogen made by cells, 3 hydrogen from vents, 4 hydrogen from air and sea,
   //  5 dissolved food let out by colonies, 6 dissolved food from the sea]
   function srcOf(S) { return S._src || (S._src = new Float64Array(7)); }
+  // display only, not saved, changes nothing: [energy from light, energy from reactions, dead cells eaten, living cells eaten, nitrogen gas fixed]
+  function didOf(a) { return a.did || (a.did = new Float64Array(5)); }
   function runEnzymes(S, a, k, EZ, Tk, B, anaer, Pabs, lightUsed) {
     var A = S.A, T = S.T, iHp = IDX.Hp * N, iCO2 = IDX.CO2 * N, iHCO3 = IDX.HCO3 * N;
     for (var z = 0; z < EZ.length; z++) {
@@ -1841,8 +1843,8 @@ var EvoSim = (function () {
         var hneed = -R.h * x, hfree = Math.min(hneed, A[iHp + k] * 0.9); A[iHp + k] -= hfree; hneed -= hfree;
         if (hneed > 0) { A[iCO2 + k] -= hneed; S.water -= hneed; A[iHCO3 + k] += hneed; hq = HCO3_DH * hneed; }
       }
-      if (!light) { var gm = ETA_G * -dG * x; a.E += gm; srcOf(S)[1] += gm; T[k] += (-R.dH * x - gm - hq) / CAP; }
-      else { T[k] += (-R.dH * x - hq) / CAP; lightUsed += Math.max(0, R.dH * x); }
+      if (!light) { var gm = ETA_G * -dG * x; a.E += gm; srcOf(S)[1] += gm; didOf(a)[1] += gm; T[k] += (-R.dH * x - gm - hq) / CAP; }
+      else { T[k] += (-R.dH * x - hq) / CAP; lightUsed += Math.max(0, R.dH * x); didOf(a)[0] += Math.max(0, R.dH * x); }
     }
     return lightUsed;
   }
@@ -2074,7 +2076,7 @@ var EvoSim = (function () {
         var gain = (ph > 0 ? 0.2 : 0.05) * Pabs;
         T[k] -= Pabs / CAP;                                  // light that would have warmed the water
         if (x > 0) { A[iCO2 + k] -= x; S.water -= x; a.D += x; A[iO2 + k] += x; }
-        a.E += gain; srcOf(S)[0] += gain; T[k] += (Pabs - gain - DH_PHOTO * x) / CAP; lightUsed = gain + Math.max(0, DH_PHOTO * x);
+        a.E += gain; srcOf(S)[0] += gain; didOf(a)[0] += gain; T[k] += (Pabs - gain - DH_PHOTO * x) / CAP; lightUsed = gain + Math.max(0, DH_PHOTO * x);
       }
       // --- enzymes: each runs one reaction from the library, chosen by its binding pockets ---
       var EZ = EP.enz; if (EZ && EZ.length) lightUsed = runEnzymes(S, a, k, EZ, Tk, Bt * acc, anaer, Pabs, lightUsed);
@@ -2082,7 +2084,7 @@ var EvoSim = (function () {
       // v3: leakage. Small organic molecules seep out through the membrane, as real microbes release a few % of the carbon they fix
       // (exudation) — food for organic-eaters. About 2e-6 of the store a second (~0.7% an hour); a tough membrane halves it.
       if (PHYS && a.D > 0) { x = a.D * LEAK * DT * (1 - 0.5 * Math.min(1, F[FI.MEMB])); a.D -= x; A[iDOM + k] += x; srcOf(S)[5] += x; var ioL = a.io || (a.io = new Float64Array(NS + 1)); ioL[IDX.DOM] += x; }
-      if (F[FI.DIGEST] > 0) { c = A[iPOM + k] / VOL_L; x = Math.min(1e-4 * F[FI.DIGEST] * Math.max(acc, BP.multi ? 0.3 : 1) * Bt * DT * c / (KM + c), A[iPOM + k] * 0.4); if (x > 0) { A[iPOM + k] -= x; digestInto(S, a, k, x); } }
+      if (F[FI.DIGEST] > 0) { c = A[iPOM + k] / VOL_L; x = Math.min(1e-4 * F[FI.DIGEST] * Math.max(acc, BP.multi ? 0.3 : 1) * Bt * DT * c / (KM + c), A[iPOM + k] * 0.4); if (x > 0) { A[iPOM + k] -= x; digestInto(S, a, k, x); didOf(a)[2] += x; } }
       // --- burn stored sugar for energy when the reserve is low ---
       if (a.E < EBUF * B && a.D > 0) {
         need = EBUF * B - a.E;
@@ -2120,7 +2122,7 @@ var EvoSim = (function () {
         if (nNeed > 0) {
           x = Math.min(nNeed / 2, 4e-5 * Math.min(1.5, F[FI.FIX]) * Bt * DT * oxk, A[iN2 + k] * 0.4, a.D / 1.5, Math.max(0, a.E - 0.3 * EBUF * B) / E_FIX);
           if (x > 0) {
-            A[iN2 + k] -= x; a.D -= 1.5 * x; S.water -= 1.5 * x; A[iNH3 + k] += 2 * x; A[iCO2 + k] += 1.5 * x;
+            didOf(a)[4] += x; A[iN2 + k] -= x; a.D -= 1.5 * x; S.water -= 1.5 * x; A[iNH3 + k] += 2 * x; A[iCO2 + k] += 1.5 * x;
             a.E -= E_FIX * x; T[k] += (E_FIX * x - DH_FIX * x) / CAP;
             if (!S.firsts.fix) { S.firsts.fix = 1; log(S, 'Nitrogen fixation: a cell pulls nitrogen out of the air and turns it into ammonia for the first time — life is no longer limited to the ammonia the vents give.', 'first'); }
           }
@@ -2177,7 +2179,7 @@ var EvoSim = (function () {
               // endosymbiosis: the swallowed cells are not digested — they live on inside as partners
               a.sym = prey.g; a.B += bite; a.D += dD; a.E += dE; a.P = null; S.stats.captures = (S.stats.captures || 0) + 1;
               if (!S.firsts.endo) { S.firsts.endo = 1; log(S, 'Endosymbiosis: a cell swallows another and keeps it alive inside as a partner — the kind of merger that gave Earth its complex cells.', 'first'); }
-            } else { digestInto(S, a, k, bite); a.D += dD; a.E += dE * 0.5; T[k] += dE * 0.5 / CAP; }
+            } else { didOf(a)[3] += bite; digestInto(S, a, k, bite); a.D += dD; a.E += dE * 0.5; T[k] += dE * 0.5 / CAP; }
             prey.B -= bite; prey.D -= dD; prey.E -= dE;
             if (prey.B <= 0) { prey.B = 0; prey.D = 0; prey.E = 0; prey.dead = 2; S.stats.eaten++; noteDeath(S, 'eaten', prey.x, prey.y); }
           }
@@ -2760,6 +2762,7 @@ var EvoSim = (function () {
       nutrients: (function () { if (!a.nu) return null; var hrs = Math.max(1, (S.t - a.born) / 3600); return [['ammonia', -a.nu[0] * 1000 / hrs], ['phosphate', -a.nu[1] * 1000 / hrs], ['hydrogen sulfide', -a.nu[2] * 1000 / hrs]].filter(function (x) { return x[1] < 0; }); })(),
       dormant: a.rest ? { days: (S.t - a.rest) / DAY, max: (4 + 8 * Math.min(1, P.F[FI.WALL])) * YEAR / DAY } : null,
       role: roleText(roleOf(a.io)),
+      did: a.did ? Array.from(a.did) : null,
       io: (function () { if (!a.io) return null; var hrs = Math.max(1, (S.t - a.born) / 3600), o = [];   // measured average flow, µmol per hour
         for (var q = 0; q <= NS; q++) { var w = q === NS ? 'organics made' : ROLE_WORD[SPECIES[q].id]; if (w && a.io[q]) o.push([w, a.io[q] * 1000 / hrs]); } return o; })(),
       id: a.id, sp: (function () { var fo = S.forms[signature(phx(S, a))]; return fo && fo.sp ? { name: fo.sp, desc: fo.spd, full: fo.name, role: fo.role || null } : null; })(), B: a.B, D: a.D, E: a.E, gen: a.gen, born: a.born, att: a.att, gid: a.g, hue: G.hue, symbiont: a.sym >= 0 && S.geno[a.sym] ? { gid: a.sym, hue: S.geno[a.sym].hue, abilities: FUNCS.filter(function (f, fi) { return pheno(S, a.sym).F[fi] > 0.3 && SYM_SET[fi]; }).map(function (f) { return f.name; }) } : null, lineageDepth: depth - 1, genomeLength: G.seq.length,
