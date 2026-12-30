@@ -2200,8 +2200,8 @@ var EvoSim = (function () {
   // [0 energy from light, 1 energy from reactions, 2 hydrogen made by cells, 3 hydrogen from vents, 4 hydrogen from air and sea,
   //  5 dissolved food let out by colonies, 6 dissolved food from the sea]
   function srcOf(S) { return S._src || (S._src = new Float64Array(7)); }
-  // display only, not saved, changes nothing: [energy from light, energy from reactions, dead cells eaten, living cells eaten, nitrogen gas fixed]
-  function didOf(a) { return a.did || (a.did = new Float64Array(5)); }
+  // display only, not saved, changes nothing: [energy from light, energy from reactions, dead cells eaten, living cells eaten, nitrogen gas fixed, water made (less water used)]
+  function didOf(a) { return a.did || (a.did = new Float64Array(6)); }
   function runEnzymes(S, a, k, EZ, Tk, B, anaer, Pabs, lightUsed) {
     var A = S.A, T = S.T, iHp = IDX.Hp * N, iCO2 = IDX.CO2 * N, iHCO3 = IDX.HCO3 * N;
     for (var z = 0; z < EZ.length; z++) {
@@ -2235,7 +2235,7 @@ var EvoSim = (function () {
       var io = a.io || (a.io = new Float64Array(NS + 1));
       for (j = 0; j < R.si.length; j++) io[R.si[j][0] < 0 ? NS : R.si[j][0]] -= R.si[j][1] * x;
       for (j = 0; j < R.pi.length; j++) { io[R.pi[j][0] < 0 ? NS : R.pi[j][0]] += R.pi[j][1] * x; if (R.pi[j][0] === IDX.H2) srcOf(S)[2] += R.pi[j][1] * x; }
-      S.water += R.w * x;
+      S.water += R.w * x; didOf(a)[5] += R.w * x;
       var hq = 0;
       if (R.h > 0) A[iHp + k] += R.h * x;
       else if (R.h < 0) { // acid used: from free H+, the rest by turning CO2 + water into bicarbonate
@@ -4625,9 +4625,12 @@ function realFlow(d, can) {
     [['dead cells', q[2]], ['other cells', q[3]], ['N₂', q[4]]].forEach(function (x) { if (x[1] > 0) { var v = x[1] * 1000 / hrs; tot += v; I.push([x[0], v]); } });
     io.forEach(function (x) { if (x[0] !== 'organics made') (x[1] < 0 ? I : O).push([fkey(x[0]), Math.abs(x[1])]); });
     var big = function (L, n) { return L.filter(function (x) { return x[1] > 0.05 * tot; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, n); }; I = big(I, 5); O = big(O, 4);
+    var little = O.length ? null : io.filter(function (x) { return x[1] > 0.005 * tot && x[0] !== 'organics made'; }).sort(function (a, b) { return b[1] - a[1]; })[0];   // nothing much comes out: name the largest trace
+    if (little) O = [[fkey(little[0]), little[1]]];
+    var wv = (q[5] || 0) * 1000 / hrs; if (Math.abs(wv) > 0.05 * tot) { (wv > 0 ? O : I).push(['H₂O', Math.abs(wv)]); (wv > 0 ? O : I).sort(function (a, b) { return b[1] - a[1]; }); }
     var top = I.concat(O).reduce(function (m, x) { return Math.max(m, x[1]); }, 1e-12), share = function (x) { return [x[0], x[1] / top]; }; I = I.map(share); O = O.map(share);
     var le = q[0] || 0, re = q[1] || 0; if (le > 0.05 * (le + re)) I.push(['sunlight', le / (le + re)]);
-    return { src: 'colony', ins: I, outs: O, food: made > 0.05 * tot, light: le > 0.05 * (le + re) };
+    return { src: 'colony', little: !!little && O.length < 2, ins: I, outs: O, food: made > 0.05 * tot, light: le > 0.05 * (le + re) };
   }
   var r = d.sp && d.sp.role; if (r && !d.fossil && !d.ancestor) { var t = /takes in ([^,]+)/.exec(r), g = /gives off (.+)$/.exec(r), L = function (m) { return m ? m[1].split(' + ').map(function (k) { return [fkey(k.trim()), 0.6]; }) : []; };
     I = L(t); O = L(g); if (I.length || O.length) return { src: 'species', ins: I, outs: O, food: /makes organics/.test(r) }; }
@@ -4657,11 +4660,11 @@ function howPlan(d) {
   if (!Object.keys(outs).length && (ins['organics'] || ins['other cells'])) add(outs, 'CO₂', 1);   // food burned for energy ends up as CO2
   if (!Object.keys(outs).length) add(outs, 'dead matter', 1);
   var SN = senseOf(d), uq = function (L) { var o = []; L.forEach(function (k) { k = fkey(k); if (o.indexOf(k) < 0) o.push(k); }); return o; }, can = { ins: uq(Object.keys(ins)), outs: uq(Object.keys(outs)) }, RF = realFlow(d, can);
-  return { src: RF.src, food: RF.food, wIn: RF.ins.map(function (x) { return x[1]; }), wOut: RF.outs.map(function (x) { return x[1]; }), canIns: can.ins, canOuts: can.outs, ins: RF.ins.map(function (x) { return x[0]; }), outs: RF.outs.map(function (x) { return x[0]; }), tail: I('FLAG') > 0.3, eye: SN.eyespot, sensor: SN.on && !SN.eyespot, senseNote: SN.note, brain: (d.genes || []).some(function (g) { return g.neu && g.strength * (g.act || 1) >= 0.3; }),
+  return { src: RF.src, little: RF.little, food: RF.food, wIn: RF.ins.map(function (x) { return x[1]; }), wOut: RF.outs.map(function (x) { return x[1]; }), canIns: can.ins, canOuts: can.outs, ins: RF.ins.map(function (x) { return x[0]; }), outs: RF.outs.map(function (x) { return x[0]; }), tail: I('FLAG') > 0.3, eye: SN.eyespot, sensor: SN.on && !SN.eyespot, senseNote: SN.note, brain: (d.genes || []).some(function (g) { return g.neu && g.strength * (g.act || 1) >= 0.3; }),
     wall: I('WALL') > 0.3, mem: I('MEMB') > 0.3, glow: I('LUX') > 0.3, sticky: I('ADH') > 0.3, crispr: I('CRISPR') > 0.3, sleeping: d.sleeping, dormant: d.dormant, multi: d.body && d.body.multi, cells: d.body ? d.body.cells : 1, hue: d.hue };
 }
 function howNote(d, P) {
-  var c = couldAlso(P), s = P.src === 'colony' ? (d.dormant ? 'Measured before it went dormant. ' : 'Measured. ') + 'Thicker lines mean more.' : P.src === 'species' ? 'What its species usually does. Press ▶ to measure this one.' : 'What its genes allow. Nothing was measured for it.';
+  var c = couldAlso(P), s = P.src === 'colony' ? (d.dormant ? 'Measured before it went dormant. ' : 'Measured. ') + 'Thicker lines mean more.' + (!P.outs.length ? ' Almost nothing comes out: it keeps what it takes in, as food or new cells.' : P.food ? ' The food it makes stays inside.' : '') : P.src === 'species' ? 'What its species usually does. Press ▶ to measure this one.' : 'What its genes allow. Nothing was measured for it.';
   return s + (c.ins.length ? '<br><b style="font-weight:600;color:#a9c6c8">Could also use:</b> ' + esc(c.ins.slice(0, 6).map(function (k) { return k === 'organics' ? 'dissolved food' : k === 'N₂' ? 'nitrogen gas' : k; }).join(', ')) + '.' : ''); }
 function howShow(box, d) {
   if (!howCv) { howCv = document.createElement('div'); howCv.innerHTML = '<div style="font-size:12px;color:#9fd;margin:6px 0 2px;display:flex;align-items:center">How it works<button class="cvOpen" style="margin-left:auto;font-size:11px;padding:2px 8px">⤢ Open cell view</button></div><canvas style="position:static;width:100%;height:150px;display:block;border-radius:8px;background:rgba(10,30,40,.6);cursor:zoom-in"></canvas><div class="howNote" style="font-size:11.5px;line-height:1.4;color:#8fb0b3;margin:4px 0 2px"></div>';
@@ -4695,12 +4698,13 @@ function howTick(now) {
     });
   }
   flow(P.ins, -1, P.wIn); flow(P.outs, 1, P.wOut); g.lineWidth = 1;
-  g.textAlign = 'center'; g.fillStyle = '#8ab'; g.fillText('in', 30, 12); g.fillText('out', w - 30, 12);
+  g.textAlign = 'center'; g.fillStyle = '#8ab'; g.fillText('in', 30, 12); g.fillText('out', w - 30, 12); if (!P.outs.length && P.src === 'colony') g.fillText('almost nothing', w - 48, cy + 4);
   // the cell (or a cluster of cells for a many-celled body)
   if (P.tail) { g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); for (var s = 0; s <= 12; s++) { var tx = cx - R - s * 3.2, ty = cy + Math.sin(t * 9 - s * 0.7) * s * 0.7; s ? g.lineTo(tx, ty) : g.moveTo(tx, ty); } g.stroke(); }
   if (P.glow) { var gl = 0.25 + 0.2 * Math.sin(t * 3); g.fillStyle = 'rgba(150,255,220,' + gl.toFixed(2) + ')'; g.beginPath(); g.arc(cx, cy, R + 10, 0, 6.283); g.fill(); }
   if (P.multi) { for (var m = 0; m < 7; m++) { var a = m * 0.898, rr = m ? R * 0.55 : 0; g.fillStyle = col; g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1; g.beginPath(); g.arc(cx + Math.cos(a + t * 0.3) * rr, cy + Math.sin(a + t * 0.3) * rr, R * 0.42, 0, 6.283); g.fill(); g.stroke(); } }
   else { g.fillStyle = col; g.beginPath(); g.ellipse(cx, cy, R * (1 + 0.03 * Math.sin(t * 2)), R * 0.82, 0, 0, 6.283); g.fill(); }
+  if (P.food && !P.multi) for (var fq = 0; fq < 5; fq++) { var fa = fq * 1.257 + t * 0.25, fr = fq ? 0.52 : 0; MOL.draw(g, 'organics', cx - 3 + Math.cos(fa) * R * fr, cy + Math.sin(fa) * R * 0.75 * fr, 3.6, 0.95); }   // food it made and kept
   if (P.wall) { g.strokeStyle = '#d8d0a0'; g.lineWidth = 3; g.beginPath(); g.ellipse(cx, cy, R + 3, R * 0.82 + 3, 0, 0, 6.283); g.stroke(); }
   else if (P.mem) { g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2; g.beginPath(); g.ellipse(cx, cy, R + 2, R * 0.82 + 2, 0, 0, 6.283); g.stroke(); }
   if (P.sticky) { g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1; for (var hh = 0; hh < 10; hh++) { var an = hh * 0.628; g.beginPath(); g.moveTo(cx + Math.cos(an) * R, cy + Math.sin(an) * R * 0.82); g.lineTo(cx + Math.cos(an) * (R + 6), cy + Math.sin(an) * (R * 0.82 + 6)); g.stroke(); } }
@@ -4718,6 +4722,7 @@ var MOL = (function () {
   // atoms: [element, dx, dy] in units of the molecule size
   var A = {
     'CO₂': [['O', -1, 0], ['C', 0, 0], ['O', 1, 0]], 'O₂': [['O', -0.5, 0], ['O', 0.5, 0]], 'oxygen': [['O', -0.5, 0], ['O', 0.5, 0]],
+    'H₂O': [['O', 0, 0], ['H', -0.7, 0.5], ['H', 0.7, 0.5]],
     'H₂': [['H', -0.4, 0], ['H', 0.4, 0]], 'hydrogen': [['H', -0.4, 0], ['H', 0.4, 0]],
     'CH₄': [['C', 0, 0], ['H', -0.8, -0.5], ['H', 0.8, -0.5], ['H', -0.8, 0.6], ['H', 0.8, 0.6]], 'methane': [['C', 0, 0], ['H', -0.8, -0.5], ['H', 0.8, -0.5], ['H', -0.8, 0.6], ['H', 0.8, 0.6]],
     'NH₃': [['N', 0, 0], ['H', -0.8, 0.5], ['H', 0.8, 0.5], ['H', 0, -0.9]], 'ammonia': [['N', 0, 0], ['H', -0.8, 0.5], ['H', 0.8, 0.5], ['H', 0, -0.9]],
@@ -5083,7 +5088,7 @@ function glossShow(el) { var b = document.getElementById('gloss'); if (!b) { b =
   b.innerHTML = '<b>' + esc(cap(el.textContent)) + '</b><br>' + esc(GLOSS[el.dataset.g]); b.style.display = 'block'; var q = el.getBoundingClientRect(), W0 = b.offsetWidth, H0 = b.offsetHeight; b.style.left = Math.max(8, Math.min(innerWidth - W0 - 8, q.left)) + 'px'; b.style.top = (q.bottom + H0 + 10 < innerHeight ? q.bottom + 6 : Math.max(8, q.top - H0 - 6)) + 'px'; }
 document.addEventListener('click', function (ev) { var g = ev.target.closest && ev.target.closest('.gl'), b = document.getElementById('gloss'); if (g) { ev.stopPropagation(); ev.preventDefault(); glossShow(g); } else if (b) b.style.display = 'none'; }, true);
 document.addEventListener('keydown', function (ev) { var g = ev.target.closest && ev.target.closest('.gl'), b = document.getElementById('gloss'); if (g && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); ev.stopPropagation(); glossShow(g); } else if (ev.key === 'Escape' && b) b.style.display = 'none'; }, true);
-var MOLNAME = { 'CO₂': 'carbon dioxide (CO₂)', 'O₂': 'oxygen (O₂)', oxygen: 'oxygen (O₂)', 'H₂': 'hydrogen (H₂)', hydrogen: 'hydrogen (H₂)', 'CH₄': 'methane (CH₄)', methane: 'methane (CH₄)',
+var MOLNAME = { 'H₂O': 'water (H₂O)', 'CO₂': 'carbon dioxide (CO₂)', 'O₂': 'oxygen (O₂)', oxygen: 'oxygen (O₂)', 'H₂': 'hydrogen (H₂)', hydrogen: 'hydrogen (H₂)', 'CH₄': 'methane (CH₄)', methane: 'methane (CH₄)',
   'NH₃': 'ammonia (NH₃)', ammonia: 'ammonia (NH₃)', phosphate: 'phosphate (PO₄)', 'PO₄': 'phosphate (PO₄)', sulfate: 'sulfate (SO₄)', 'SO₄²⁻': 'sulfate (SO₄)', 'H₂S': 'hydrogen sulfide (H₂S)', 'hydrogen sulfide': 'hydrogen sulfide (H₂S)',
   nitrate: 'nitrate (NO₃)', 'NO₃⁻': 'nitrate (NO₃)', 'N₂': 'nitrogen gas (N₂)', 'nitrogen gas': 'nitrogen gas (N₂)', 'dissolved iron': 'dissolved iron (Fe²⁺)', 'Fe²⁺': 'dissolved iron (Fe²⁺)', rust: 'rust (iron oxide)', 'Fe₂O₃': 'rust (iron oxide)',
   'iron sulfide': 'iron sulfide (FeS)', FeS: 'iron sulfide (FeS)', organics: 'organics (sugar-like food)', 'dead matter': 'dead matter', light: 'light', sunlight: 'sunlight' };
@@ -5864,7 +5869,7 @@ function onInspect(m) {
   var canTxt = main.map(function (k) { return CAN[k] || k; });
   // what it was measured doing comes first; what its genes would also allow comes after, on its own
   var HP = howPlan(d), CA = couldAlso(HP), list = function (L) { return esc(andList(L.map(molName))); }, real = HP.src !== 'genes', took = HP.ins, gave = HP.outs, doTxt = '', canTx2 = '';
-  if (real) { doTxt = (took.length ? 'Takes in ' + list(took) + '. ' : '') + (gave.length ? 'Gives off ' + list(gave) + '. ' : '') + (HP.food ? 'Makes its own food and keeps it inside. ' : '') + '<span class="dimn">' + (HP.src === 'colony' ? '(measured as it lives; the lines in the picture above)' : '(what its species usually does; press ▶ to measure this one)') + '</span>';
+  if (real) { doTxt = (took.length ? 'Takes in ' + list(took) + '. ' : '') + (gave.length ? 'Gives off ' + (HP.little ? 'a little ' : '') + list(gave) + '. ' : HP.src === 'colony' ? 'Gives off almost nothing. ' : '') + (HP.food ? 'Makes its own food and keeps it inside. ' : '') + '<span class="dimn">' + (HP.src === 'colony' ? '(measured as it lives; the lines in the picture above)' : '(what its species usually does; press ▶ to measure this one)') + '</span>';
     var kind = /(hydrogen eater|methane eater|methane maker|organic eater)$/.exec(d.sp ? d.sp.desc : ''), KN = { 'hydrogen eater': [took, 'H₂', 'taking in much hydrogen'], 'methane eater': [took, 'CH₄', 'taking in much methane'], 'methane maker': [gave, 'CH₄', 'giving off much methane'], 'organic eater': [took, 'organics', 'taking in much dissolved food'] };
     if (kind && HP.src === 'colony' && KN[kind[1]][0].indexOf(KN[kind[1]][1]) < 0) doTxt += '<br>Its species is called a ' + kind[1].replace(/^organic/, 'organic') + ', but this colony has not been ' + KN[kind[1]][2] + '. Colonies of one species can live in different ways.'; }
   canTx2 = real ? (CA.ins.length || CA.outs.length ? (CA.ins.length ? 'Its genes would also let it use ' + list(CA.ins) + '. ' : '') + (CA.outs.length ? (CA.ins.length ? 'It could give off ' : 'Its genes would also let it give off ') + list(CA.outs) + '. ' : '') + 'It does little or none of this now. If the water around it changes, it could start.' : 'Nothing else. It already uses everything its genes allow.') : (canTxt.length ? cap(andList(canTxt)) + '. ' : '') + (took.length ? 'Its genes let it take in ' + list(took) + '.' : '');

@@ -1801,8 +1801,8 @@ var EvoSim = (function () {
   // [0 energy from light, 1 energy from reactions, 2 hydrogen made by cells, 3 hydrogen from vents, 4 hydrogen from air and sea,
   //  5 dissolved food let out by colonies, 6 dissolved food from the sea]
   function srcOf(S) { return S._src || (S._src = new Float64Array(7)); }
-  // display only, not saved, changes nothing: [energy from light, energy from reactions, dead cells eaten, living cells eaten, nitrogen gas fixed]
-  function didOf(a) { return a.did || (a.did = new Float64Array(5)); }
+  // display only, not saved, changes nothing: [energy from light, energy from reactions, dead cells eaten, living cells eaten, nitrogen gas fixed, water made (less water used)]
+  function didOf(a) { return a.did || (a.did = new Float64Array(6)); }
   function runEnzymes(S, a, k, EZ, Tk, B, anaer, Pabs, lightUsed) {
     var A = S.A, T = S.T, iHp = IDX.Hp * N, iCO2 = IDX.CO2 * N, iHCO3 = IDX.HCO3 * N;
     for (var z = 0; z < EZ.length; z++) {
@@ -1836,7 +1836,7 @@ var EvoSim = (function () {
       var io = a.io || (a.io = new Float64Array(NS + 1));
       for (j = 0; j < R.si.length; j++) io[R.si[j][0] < 0 ? NS : R.si[j][0]] -= R.si[j][1] * x;
       for (j = 0; j < R.pi.length; j++) { io[R.pi[j][0] < 0 ? NS : R.pi[j][0]] += R.pi[j][1] * x; if (R.pi[j][0] === IDX.H2) srcOf(S)[2] += R.pi[j][1] * x; }
-      S.water += R.w * x;
+      S.water += R.w * x; didOf(a)[5] += R.w * x;
       var hq = 0;
       if (R.h > 0) A[iHp + k] += R.h * x;
       else if (R.h < 0) { // acid used: from free H+, the rest by turning CO2 + water into bicarbonate
