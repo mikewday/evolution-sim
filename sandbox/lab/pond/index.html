@@ -460,9 +460,29 @@ body.cmp #pausedBanner,body.card #pausedBanner{display:none!important}
 // Deterministic, mass- and energy-conserving model of a vertical slice of a shallow
 // early-Earth sea with a hydrothermal vent. Units: meters, seconds, mmol, joules, kelvin.
 // Amounts (mmol) are stored per patch; mmol x (kJ/mol) = J, so chemical enthalpy is in joules.
+// ===== HOW THIS MODEL RELATES TO REAL LIFE =====
+// Search for "REAL LIFE:" to find every place where the model knowingly departs from physics, chemistry or biology, and why.
+// Taken from measurements or textbooks: heats and free energies of formation, gas solubilities, the genetic code, the
+//   water-repelling scale of amino acids (Kyte-Doolittle), and the rule that reactions only run downhill in free energy.
+// Kept exact: every atom and every joule is accounted for. Nothing is created or lost, apart from rounding.
+// Chosen, not measured: most speeds (reaction rates, uptake, upkeep, mutation, death). They are set to a believable size so that
+//   a pond stays alive and changes fast enough to watch. Treat them as settings, not as data.
+// The biggest departures:
+//   1. Time is squeezed. A pond year is 36 days, and Earth's history (a cooling planet, a brightening sun) passes in
+//      hundreds of pond years instead of billions of real ones. Evolution is sped up to match.
+//   2. One dot is a whole colony of about 100 million to 10 billion identical cells, not one cell.
+//   3. At most 4,000 colonies are followed. That limit is the computer's, not nature's, and it affects who can get a foothold.
+//   4. Life starts ready-made. How the first cell arose is not modeled.
+//   5. Genomes are about 5,000 letters. The smallest free-living microbes known have over a million. The machinery every
+//      cell needs (copying DNA, building proteins) is taken for granted.
+//   6. What a protein does is read from short stretches of its sequence, not from its folded 3-D shape.
+// So: patterns here can suggest how evolution works, but they do not predict what happened on Earth.
 var EvoSim = (function () {
   'use strict';
 
+  // REAL LIFE: there are thousands of dissolved substances; these stand for the ones that matter most here. "Dissolved organics" (CH2O)
+  // stands for every sugar, acid and amino acid. Ammonia includes ammonium, and phosphate all its charged forms. Salt is not modeled.
+  // Solubilities (henry) are for 25 C and do not change with temperature; real gases dissolve better in colder water.
   // ---- Substances (standard enthalpies of formation, kJ/mol, aqueous where relevant) ----
   var SPECIES = [
     { id: 'CO2', name: 'Carbon dioxide', el: { C: 1, O: 2 }, Gf: -385.98, Hf: -413.8, henry: 0.034 },
@@ -493,12 +513,16 @@ var EvoSim = (function () {
   var RGAS = 0.0083145;           // kJ/(mol K)
   // Gibbs energy of a reaction at temperature T from its standard enthalpy and Gibbs energy (Gibbs–Helmholtz, constant ΔS)
   function dGT(dH, dG0, T) { return dH - T * (dH - dG0) / 298.15; }
+  // REAL LIFE: "activity" should be corrected for the crowding of charged ions in sea water. Here it is simply the concentration.
   function act(mmol) { var m = mmol / (0.125 * 1000); return m > 1e-12 ? m : 1e-12; }   // mmol in a patch -> molar activity
   var ELEMENTS = ['C', 'H', 'O', 'N', 'P', 'S', 'Fe'];
   var NS = SPECIES.length;
   var IDX = {};
   SPECIES.forEach(function (s, i) { IDX[s.id] = i; });
 
+  // REAL LIFE: the k values are chosen to give sensible speeds, and do not change with temperature or acidity. Real ones do: iron, for
+  // example, rusts far faster in alkaline water. Every reaction is treated as one simple step, although many real ones take several.
+  // All kinds of rust are treated as one mineral (Fe2O3).
   // ---- Abiotic reactions: reactants/products {species: coeff}; 'W' = water. k in mM^-1 s^-1 ----
   var REACTIONS = [
     { name: 'Iron sulfide precipitation', r: { Fe: 1, H2S: 1 }, p: { FeS: 1, Hp: 2 }, k: 2e-4 },
@@ -518,14 +542,18 @@ var EvoSim = (function () {
     { name: 'Rust reduced by sulfide', r: { Fe2O3: 4, H2S: 1, Hp: 14 }, p: { Fe: 8, SO4: 1, W: 8 }, k: 1e-5 }
   ];
 
+  // REAL LIFE: the pond is a thin vertical slice. Nothing can move toward or away from the viewer, and the left and right edges join up,
+  // so water leaving one side comes back on the other. That avoids side walls at the cost of a true shoreline.
   // ---- World constants ----
   var NX = 160, NY = 48, DX = 0.05, Z = 0.05;          // 8 m x 2.4 m slice, 5 cm thick
   var N = NX * NY, H = NY * DX, L = NX * DX;
-  // ---- Living mud (v3): four layers under every floor column, 0-1, 1-3, 3-10 and 10-30 cm, holding pore water and solids ----
+  // ---- Living mud (v3): four layers under every floor column, about 6, 6, 8 and 10 cm thick (30 cm in all), holding pore water and solids ----
   // Layer 0 (the top ~6 cm, the living, burrowed zone of real sediment) holds exactly one water cell's volume of pore water,
   // so colonies living in it run the same life code against the mud's own chemistry.
   var NL = 4, POR = [0.85, 0.8, 0.7, 0.6], LTH = [0.125 / (DX * Z * 0.85 * 1000), 0.06, 0.08, 0.10];
   var PORE = LTH.map(function (t, l) { return t * DX * Z * POR[l] * 1000; });   // litres of pore water per layer cell
+  // REAL LIFE: burial is sped up. This is about 15 cm of mud in a real year; most lakes and shallow seas gather millimeters to a few
+  // centimeters. The slower real rate would leave the mud unchanged for a whole pond's life.
   var D_MUD = 1.5e-9, W_BUR = 4.8e-9;   // molecular diffusion in pore water (m2/s, before tortuosity); burial speed (m/s): ~20 years to pass 30 cm
   // ---- Terrain (v2.4 worlds): a real pond floor — a sunlit shelf about 30 cm deep, a slope, the deep basin with its vents,
   // and a beach rising again on the far side. Rock cells hold no water: nothing flows, mixes, settles or swims into them.
@@ -604,20 +632,33 @@ var EvoSim = (function () {
     return { exp: exp, log: log, sin: sin, cos: cos, tanh: tanh, atan2: atan2, hypot: hypot, log10: function (x) { return log(x) / 2.302585092994046; } };
   })();
   var DT = 60;                                         // s per step
+  // REAL LIFE: a day is a full 24 hours, but a year is 36 days, about ten times shorter than ours, so seasons and long-term change can be
+  // watched. The early Earth also spun faster, so its real days were shorter than 24 hours.
   var DAY = 86400, YEAR_DAYS = 36;                     // compressed year: 36 days
+  // REAL LIFE: all sunlight is treated as one color. Real water absorbs red light first, so deep water is lit mostly in blue and green.
   var ATTEN = 0.8, SHADE = null;                                     // light attenuation, 1/m
+  // REAL LIFE: small swirls are too fine to follow, so they are replaced by one steady mixing rate everywhere. The way currents carry
+  // substances from square to square adds some extra blurring of its own.
   var KDIFF = 1e-5, EDDY = 0;                                    // eddy diffusivity, m^2/s
-  var BOLT_N = 1.7e-3;
+  // REAL LIFE: lightning really does turn nitrogen gas into nitrate, but how much it made on the early Earth is uncertain. This amount is
+  // chosen so that storms matter to the pond.
+  var BOLT_N = 1.7e-3;                                 // v3.2: mmol of nitrogen fixed per second by lightning at full storm strength (about 150 mmol a storm)
   var RUN_P = 6e-6, RUN_FE = 6e-5, RUN_MUD = 1.2e-5;     // v3.2: runoff at full storm strength, mmol/s (about 0.5 mmol phosphate, 5 mmol iron, 1 mmol rusty mud a storm)
-  var RAIN_RATE = 2.8e-6;                              // v3.2: heavy rain, m/s (10 mm an hour)                                 // v3.2: mmol of nitrogen fixed per second by lightning at full storm strength (about 150 mmol a storm)
+  var RAIN_RATE = 2.8e-6;                              // v3.2: heavy rain, m/s (10 mm an hour)
+  // REAL LIFE: gases cross the surface at one fixed speed (about 1.7 m of water a day), faster in storms. Really it depends on the wind, the
+  // temperature and the gas. The air above is 8 km deep, about what all of today's air would fill at sea-level density, but
+  // only above this slice: life here changes its air much faster than life could change a whole planet's.
   var KGAS = 2e-5;                                     // gas transfer velocity, m/s
   var AIR_MMOL = 3200 * 41.6 * 1000;                   // air column above the slice
+  // REAL LIFE: shallow vents exist, but the best-known ones lie kilometers down, where pressure lets water stay liquid far above 100 C. This
+  // one gives gentle warmth. Its output is chosen so that it can feed a pond this size.
   var VENT_X0 = 108, VENT_X1 = 112;                    // vent cells on the floor
   var VENT_HEAT = 30;                                  // W
   var VENT_FLUX = { H2: 4e-4, H2S: 3e-4, Fe: 3e-4, CO2: 4e-4, NH3: 4e-5, PO4: 1e-5 }; // mmol/s
-  var WEATHER_K = 3e-5;
-  var RIVER = { PO4: 6e-6, NH3: 2e-5, Fe: 5e-5, HCO3: 2e-4 };  // mmol/s at full flow                                // carbonate weathering at the floor, 1/s
+  var WEATHER_K = 3e-5;                                // carbonate weathering at the floor, 1/s
+  var RIVER = { PO4: 6e-6, NH3: 2e-5, Fe: 5e-5, HCO3: 2e-4 };  // mmol/s at full flow
 
+  // REAL LIFE: what the early sea held is worked out from old rocks, and estimates differ widely. These are plausible values, not known ones.
   // Open-sea water the pond slowly exchanges with (mM): a lagoon flushed through a channel.
   var SEAWATER = { HCO3: 2.0, CO2: 0.68, NH3: 0.05, PO4: 0.005, Fe: 0.05, H2S: 0.01, DOM: 0.02, H2: 0.0005, CH4: 0.007 };
   var FLUSH_DAYS = 200;
@@ -662,6 +703,8 @@ var EvoSim = (function () {
       for (var id in init) S.A[IDX[id] * N + k] = init[id] * VOL_L * (1 + (r() - 0.5) * 0.02);
       S.A[IDX.Hp * N + k] = 1e-5 * VOL_L;   // pH ~ 8 seawater-like start (shown as pH)
     }
+    // REAL LIFE: the make-up of the early air is also uncertain. Most estimates agree on nitrogen, much more CO2 than today, some methane and
+    // almost no oxygen. The amounts here are one reasonable choice.
     // Early-Earth-like air: N2 bulk (inert), CO2 2%, CH4 0.5%, H2 0.1%, no O2
     S.atm[IDX.CO2] = 0.02 * AIR_MMOL; S.atm[IDX.CH4] = 0.005 * AIR_MMOL; S.atm[IDX.H2] = 0.001 * AIR_MMOL;
     addNitrogenAir(S);
@@ -684,6 +727,9 @@ var EvoSim = (function () {
       S.events.splice(drop >= 0 && S.events.length <= 600 ? drop : 0, 1); }
   }
 
+  // REAL LIFE: billions of years are squeezed into hundreds of pond years. The young sun starts at 85% of full strength; the real one gave
+  // about 75% when life began. Rising land, impacts, eruptions and ice ages all happened, but their dates and sizes here come from
+  // the seed, and they come far more often than they did on Earth.
   // ---- Earth timeline: a cooling planet, a brightening sun, rising land, rare catastrophes ----
   // Everything here is fixed by the world's seed and its age, so a run is still exactly repeatable.
   var YEAR = YEAR_DAYS * DAY;
@@ -769,8 +815,10 @@ var EvoSim = (function () {
     if (o2f > 0.002 && !f.goe) { f.goe = 1; log(S, 'The Great Oxidation: oxygen made by life is building up in the air.', 'earth'); }
     if (ozoneOf(S) > 0.9 && !f.ozone) { f.ozone = 1; log(S, 'An ozone layer forms: the deadly ultraviolet at the surface fades, and the bright shallows open up to life.', 'earth'); }
   }
+  // REAL LIFE: ozone is not made or destroyed here. The shield simply strengthens with the oxygen in the air.
   function ozoneOf(S) { return Math.min(1, (S.atm[IDX.O2] / AIR_MMOL) / 0.002); }  // shield strength (~1% of today's oxygen is enough)
   // ---- Clock / sun ----
+  // REAL LIFE: day and night are always 12 hours each, as at the equator; seasons change only how bright it is.
   function sunAt(t, seed) {
     var day = t / DAY, phase = day - Math.floor(day);
     var elev = DM.sin(2 * Math.PI * (phase - 0.25));          // 0 at 6am & 6pm, 1 at noon
@@ -784,6 +832,8 @@ var EvoSim = (function () {
     return s0; }
   function cloudAt(seed, t) { if (!WX_ON) return 0; var c = smooth(seed, 0xC10D, t, 1.2 * DAY); return Math.max(0, (c - 0.5) / 0.5) * 0.4; }   // ordinary overcast: up to 40% dimmer, a day or so at a time
   function weatherSun(seed, t) { return WX_ON ? (1 - 0.7 * stormNow(seed, t)) * (1 - cloudAt(seed, t)) : 1; }
+  // REAL LIFE: greenhouse gases do not warm this air. It follows the clock, the season and the ice ages, so life cannot change the climate
+  // through CO2 or methane. On Earth it did, and that is an important thing this model leaves out.
   function airTemp(t, seed) {
     var day = t / DAY, phase = day - Math.floor(day);
     return 293.15 + 4 * DM.sin(2 * Math.PI * (phase - 0.375)) + 3 * DM.sin(2 * Math.PI * day / YEAR_DAYS) + (seed === undefined ? 0 : climate(seed, t).dT);
@@ -800,6 +850,8 @@ var EvoSim = (function () {
   var PSI = new Float64Array((NX + 1) * (NY + 1));
   var UF = new Float64Array(NX * NY);   // u at left face of cell (i,j) — positive = rightwards
   var VF = new Float64Array(NX * (NY + 1)); // v at top face of cell (i,j) (row j boundary) — positive = downwards
+  // REAL LIFE: currents are drawn as smooth loops rather than worked out from the equations of flowing water. They stir the pond believably
+  // and never create or lose water, but they do not respond to a vent's warmth. That is handled separately, by letting warm water rise.
   // ---- Weather: the wind drives a few overlapping loops of current that drift sideways, change strength, sometimes reverse,
   // grow stronger in winter, and storms that churn the whole pond for a few days. All of it follows from the seed and the date.
   function smooth(seed, salt, t, period) { var d = t / period, i = Math.floor(d), f = d - i, a = hash01(seed ^ salt, i), b = hash01(seed ^ salt, i + 1); return a + (b - a) * (f * f * (3 - 2 * f)); }
@@ -1001,6 +1053,7 @@ var EvoSim = (function () {
     }
     F.set(TMP);
   }
+  // REAL LIFE: warm water is always treated as lighter than cold. Salt is ignored, and so is the fact that fresh water is heaviest at 4 C.
   // Convective adjustment: warmer (lighter) water below cooler water overturns and mixes.
   function convectCols(i0, i1) { // columns are independent, so they can be split across threads
     var T = CUR_T, A = CUR_A;
@@ -1282,6 +1335,8 @@ var EvoSim = (function () {
   var AA_CLASS = {};
   ['AVLIMFWC', 'STNQGY', 'KRH', 'DE', 'P'].forEach(function (g, i) { for (var q = 0; q < g.length; q++) AA_CLASS[g[q]] = i; });
 
+  // REAL LIFE: the genetic code used here is the real, standard one, and genes are really read from start to stop. But only one strand is read,
+  // and a gene needs an exact TATAAT in front of it. Real cells accept near misses, read both strands and use many other signals.
   // What proteins can do. A protein has a function when its sequence contains something
   // close to that function's active-site motif.
   var FUNCS = [
@@ -1353,6 +1408,8 @@ var EvoSim = (function () {
     var s = best / m; return s <= 0.55 ? 0 : (function (q) { return q * Math.sqrt(q); })((s - 0.55) / 0.45);
   }
   var RXLIB = [[[["O2",2],["NH3",1]],[["NO3",1]],1,1,"ammonia burning","nitrification"],[[["NO3",4],["DOM",5]],[["N2",2],["CO2",5]],7,-4,"nitrate breathing with organics","denitrification"],[[["NO3",2],["H2",5]],[["N2",1]],6,-2,"nitrate breathing with hydrogen","denitrification"],[[["NO3",1],["H2",4]],[["NH3",1]],3,-1,"nitrate to ammonia with hydrogen","DNRA"],[[["O2",3],["CH4",2]],[["CO2",1],["DOM",1]],3,0,null,null],[[["O2",2],["CH4",1]],[["CO2",1]],2,0,"methane burning","methanotrophy"],[[["O2",2],["FeS",1]],[["Fe",1],["SO4",1]],0,0,null,null],[[["O2",2],["H2S",1]],[["SO4",1]],0,2,"sulfide burning","sulfide oxidation"],[[["O2",1],["DOM",3]],[["CO2",2],["CH4",1]],1,0,null,null],[[["O2",1],["DOM",1]],[["CO2",1]],1,0,"oxygen breathing","aerobic respiration"],[[["O2",1],["CH4",1]],[["DOM",1]],1,0,null,null],[[["O2",1],["DOM",2]],[["CO2",2],["H2",2]],0,0,null,null],[[["O2",1],["CH4",1]],[["CO2",1],["H2",2]],0,0,null,null],[[["O2",1],["CH4",2]],[["H2",2],["DOM",2]],0,0,null,null],[[["H2",4],["SO4",1]],[["H2S",1]],4,-2,"sulfate breathing with hydrogen","sulfate reduction"],[[["O2",1],["FeS",4]],[["H2S",4],["Fe2O3",2]],-4,0,null,null],[[["O2",1],["Fe",4]],[["Fe2O3",2]],-4,8,"iron rusting for energy","iron oxidation"],[[["O2",1],["H2S",1]],[["H2",2],["SO4",1]],-2,2,null,null],[[["Fe2O3",2],["DOM",1]],[["CO2",1],["Fe",4]],5,-8,"rust breathing with organics","iron reduction"],[[["CO2",1],["H2",4]],[["CH4",1]],2,0,"methane making","methanogenesis"],[[["CH4",1],["Fe2O3",2]],[["Fe",4],["DOM",1]],5,-8,null,null],[[["H2",1],["Fe2O3",1]],[["Fe",2]],3,-4,"rust breathing with hydrogen","iron reduction"],[[["SO4",1],["DOM",2]],[["CO2",2],["H2S",1]],2,-2,"sulfate breathing with organics","sulfate reduction"],[[["H2",2],["DOM",3]],[["CO2",1],["CH4",2]],1,0,null,null],[[["CH4",1],["SO4",1]],[["CO2",1],["H2S",1]],2,-2,"methane eating without oxygen","anaerobic methane oxidation"],[[["H2",2],["DOM",1]],[["CH4",1]],1,0,null,null],[[["CH4",2],["SO4",1]],[["H2S",1],["DOM",2]],2,-2,null,null],[[["CO2",1],["H2",2]],[["DOM",1]],1,0,"hydrogen carbon-fixing","acetogenesis"],[[["DOM",2]],[["CO2",1],["CH4",1]],0,0,"organics splitting","acetate fermentation"],[[["FeS",1]],[["H2S",1],["Fe",1]],0,-2,null,null],[[["H2S",1],["Fe",1]],[["FeS",1]],0,2,null,null],[[["CO2",1],["CH4",1]],[["DOM",2]],0,0,null,null],[[["DOM",1]],[["CO2",1],["H2",2]],-1,0,null,null],[[["H2S",1],["DOM",2]],[["CH4",2],["SO4",1]],-2,2,null,null],[[["CH4",1]],[["H2",2],["DOM",1]],-1,0,null,null],[[["CO2",1],["H2S",1]],[["CH4",1],["SO4",1]],-2,2,null,null],[[["CO2",1],["CH4",2]],[["H2",2],["DOM",3]],-1,0,null,null],[[["CO2",2],["H2S",1]],[["SO4",1],["DOM",2]],-2,2,"sulfur photosynthesis","anoxygenic photosynthesis"],[[["Fe",2]],[["H2",1],["Fe2O3",1]],-3,4,null,null],[[["Fe",4],["DOM",1]],[["CH4",1],["Fe2O3",2]],-5,8,null,null],[[["CH4",1]],[["CO2",1],["H2",4]],-2,0,null,null],[[["CO2",1],["Fe",4]],[["Fe2O3",2],["DOM",1]],-5,8,null,null],[[["H2",2],["SO4",1]],[["O2",1],["H2S",1]],2,-2,null,null],[[["Fe2O3",2]],[["O2",1],["Fe",4]],4,-8,null,null],[[["H2S",4],["Fe2O3",2]],[["O2",1],["FeS",4]],4,0,null,null],[[["H2S",1]],[["H2",4],["SO4",1]],-4,2,null,null],[[["H2",2],["DOM",2]],[["O2",1],["CH4",2]],0,0,null,null],[[["CO2",1],["H2",2]],[["O2",1],["CH4",1]],0,0,null,null],[[["CO2",2],["H2",2]],[["O2",1],["DOM",2]],0,0,null,null],[[["DOM",1]],[["O2",1],["CH4",1]],-1,0,null,null],[[["CO2",1]],[["O2",1],["DOM",1]],-1,0,"oxygenic photosynthesis","water-splitting photosynthesis"],[[["CO2",2],["CH4",1]],[["O2",1],["DOM",3]],-1,0,null,null],[[["SO4",1]],[["O2",2],["H2S",1]],0,-2,null,null],[[["Fe",1],["SO4",1]],[["O2",2],["FeS",1]],0,0,null,null],[[["CO2",1]],[["O2",2],["CH4",1]],-2,0,null,null],[[["CO2",1],["DOM",1]],[["O2",3],["CH4",2]],-3,0,null,null]];
+  // REAL LIFE: this list holds every reaction that balances, not only those known from nature. So a cell here can invent a way of living that
+  // no known microbe uses. Each still has to release energy, or be driven by light, to be of any use.
   // RXLIB rows: [substrates [[id,n]...], products [[id,n]...], water made (+) or used (-), H+ made (+) or used (-), name, textbook name]
   // Generated by enumerating every element- and charge-balanced reaction among the metabolites below.
   var RXNOUN = { 'hydrogen carbon-fixing': 'hydrogen carbon-fixer', 'methane making': 'methane maker', 'sulfate breathing with hydrogen': 'sulfate breather',
@@ -1369,6 +1426,9 @@ var EvoSim = (function () {
   // fit (water-repelling with water-repelling, opposite charges, a cavity that matches the molecule's size, ring stacking,
   // hydrogen bonding). A membrane protein that binds a substance moves it into the cell; a soluble protein that binds every
   // substance of an energy-releasing reaction speeds that reaction; a site that holds light (ring-rich, water-repelling) is a pigment.
+  // REAL LIFE: a real binding site is built by amino acids from distant parts of a folded protein. Here it is 4 in a row, because working out
+  // how a protein folds would be far too slow to do for thousands of mutants. The properties are real; the way they are combined is a
+  // simplification.
   var PHYS = true, LEAK = 2e-6, V31 = true;   // v3.1: freer neuron wiring, learning, directional light
   // per amino acid: [water-repelling 0..1 (Kyte-Doolittle), charge, side-chain size 0..1, ring (aromatic), hydrogen-bonding]
   var AAP = { A: [0.70, 0, 0.20, 0, 0], R: [0, 1, 0.80, 0, 1], N: [0.11, 0, 0.40, 0, 1], D: [0.11, -1, 0.35, 0, 1], C: [0.78, 0, 0.30, 0, 0.6],
@@ -1640,6 +1700,8 @@ var EvoSim = (function () {
     if (PROT.size > 400000) PROT.clear();
     PROT.set(p, hit); return hit;
   }
+  // REAL LIFE: how strongly a gene is read depends here on how many A's follow its promoter. That is a stand-in for the many things that
+  // really set it. Each ability is then capped (at 1.5), so extra copies of a gene stop helping.
   function readGenome(seq) {
     var genes = [], F = new Float64Array(NF), cost = 0, i = 0;
     while (true) {
@@ -1706,6 +1768,8 @@ var EvoSim = (function () {
     EXPR.cost = cost; return EXPR;
   }
 
+  // REAL LIFE: the last common ancestor of all life is a reconstruction, and scientists still debate it. A warm-water microbe living on hydrogen
+  // is one leading idea. Here it arrives complete; how it came to exist is not modeled.
   // ---- The first genome: a hydrogen-eating vent microbe (like Earth's likely last common ancestor) ----
   function codonsFor(prot, r) { var s = ''; for (var i = 0; i < prot.length; i++) { var c = AA_CODONS[prot[i]]; s += c[Math.floor(r() * c.length)]; } return s; }
   function randomAA(n, r) { var AAs = 'ACDEFGHIKLMNPQRSTVWY', s = ''; for (var i = 0; i < n; i++) s += AAs[Math.floor(r() * 20)]; return s; }
@@ -1819,15 +1883,24 @@ var EvoSim = (function () {
 
 
   // ---- Life constants ----
+  // REAL LIFE: MAXPOP is a limit of computing, not of nature. When a pond is full, a newcomer needs a free place, which favors whoever is
+  // already there. Real ponds limit life through food, space, viruses and hunters, all of which act here as well.
+  // A newborn colony (B0) is about 125 million cells of about 0.5 trillionths of a gram of carbon each: large for a real microbe.
   var B0 = 0.005, BMAX = 3 * B0, MAXPOP = 4000, BIG = 64 * B0;   // when the pond is full, colonies keep growing (to ~10^10 cells) instead of stopping          // birth biomass (mmol C), size cap, population cap
   var ETA = 0.4;                                          // share of reaction energy captured as usable energy
+  // REAL LIFE: close to measurements. Microbes grow about 10 g of cells per mole of ATP, which works out at roughly 100-130 J per mmol.
   var EC = 100;                                           // J to build 1 mmol of biomass (ATP cost)
   var H_SOL = 3 * SPECIES[IDX.Fe].Hf + 2 * SPECIES[IDX.PO4].Hf + 8 * WATER.Hf - SPECIES[IDX.VIV].Hf - 4 * SPECIES[IDX.Hp].Hf;   // heat taken up when acid dissolves 1 mmol of vivianite (left out before Dec 23 2026)
   var REST_AFTER = 6 * 3600, E_SOL = 200, REST_SLOW = 0.05, REST_ODDS = 0.25, REST_KEEP = 0.2;   // v3.3: seconds without useful growth before a colony may rest; J to free 1 mmol of vivianite; growth (share of full speed) too slow to be worth staying awake; chance that some cells shut down in time; share of the colony that does
+  // REAL LIFE: real upkeep differs enormously, from fast-growing lab microbes to deep-mud cells that barely tick over. One value is used for
+  // everyone, then adjusted for genes in use, swimming, genome length, size and temperature.
   var M0 = 6e-4;                                          // upkeep, J per mmol biomass per s
+  // REAL LIFE: a cell's ATP lasts only seconds. This reserve stands for everything a cell can fall back on.
   var EBUF = 60;                                          // energy reserve a cell tries to keep, J per mmol biomass
   var KM = 0.002;                                         // half-saturation, mM
   var ASPEC = 2e-4;                                       // light-catching area, m^2 per mmol biomass at full pigment
+  // REAL LIFE: every cell here is built from the same recipe: for each 106 carbon, about 21 nitrogen and 2 phosphorus. Ocean plankton average
+  // 106 : 16 : 1. Real cells can also stretch a scarce element; these cannot.
   var BIO_EL = SPECIES[IDX.POM].el, HF_BIO = SPECIES[IDX.POM].Hf, HF_DOM = SPECIES[IDX.DOM].Hf;
   var E_FIX = 800;   // J per mmol N2: 16 ATP at about 50 kJ/mol each
   var DH_FIX = 2 * SPECIES[IDX.NH3].Hf + 1.5 * SPECIES[IDX.CO2].Hf - SPECIES[IDX.N2].Hf - 1.5 * HF_DOM - 1.5 * WATER.Hf;
@@ -1842,6 +1915,7 @@ var EvoSim = (function () {
   var DG_CHEMO = GF_DOM + GfW - Gf('CO2') - 2 * Gf('H2'), DG_METH = Gf('CH4') + 2 * GfW - Gf('CO2') - 4 * Gf('H2');
   var DG_FERM = Gf('CO2') + Gf('CH4') - 2 * GF_DOM, DG_RESP = Gf('CO2') + GfW - GF_DOM - Gf('O2'), DG_PHOTO = GF_DOM + Gf('O2') - Gf('CO2') - GfW;
   var ETA_G = 0.5;            // share of a reaction's free energy a cell captures (ATP); the rest becomes heat
+  // REAL LIFE: real microbes have been found living on roughly 10-20 kJ per mole, so this is near the known edge of life.
   var DGMIN = 10;             // kJ/mol: below this much free energy a cell can't make use of a reaction
   var LN_DOMIN = DM.log(1e-3); // stored organics inside a cell are kept near 1 mM
 
@@ -1868,6 +1942,9 @@ var EvoSim = (function () {
     return { seq: seq, n: n };
   }
 
+  // REAL LIFE: a real cell makes far fewer than one copying mistake per division. But a colony here is over 100 million cells, so mutants are always
+  // present. We follow only the one that might take over, and make that happen often, so evolution can be watched. This is one of the
+  // largest speed-ups in the model.
   var P_SWEEP = 0.6, MUT_SHARE = 0.2;    // chance per colony division that some mutant takes the colony over
   function mutate2(S, seq) { // one sweep: one to a few changes (the same kinds as before: point, insertion, deletion, duplication, loss)
     var r = S.rand, k = 1 + (r() < 0.35 ? 1 : 0) + (r() < 0.1 ? 1 : 0), n = 0;
@@ -1899,6 +1976,8 @@ var EvoSim = (function () {
     S.gs = m * DM.sin(a); return m * DM.cos(a);
   }
   function phx(S, a) { return a.P || (a.P = a.sym >= 0 && S.geno[a.sym] ? symPheno(S, a.g, a.sym) : pheno(S, a.g)); }
+  // REAL LIFE: the partner's genes never change here, and none move to the host. In real cells, mitochondria and chloroplasts lost most of
+  // their genes or passed them to the host over a very long time.
   // ---- Endosymbiosis: a host carrying a captured partner cell uses the partner's metabolism as well as its own ----
   var SYM_FUNCS = ['E_CHEMO', 'E_METH', 'E_FERM', 'E_RESP', 'E_PHOTO', 'PIG', 'OXPROT', 'T_DOM', 'DIGEST', 'ENZ'], SYM_SET = {}, symCache = new Map(), SYM_SHARE = 0.7;
   SYM_FUNCS.forEach(function (id) { SYM_SET[FI[id]] = 1; });
@@ -1951,6 +2030,9 @@ var EvoSim = (function () {
     S.T[k] += B * DH_BIO / CAP;
   }
   // ---- Viruses ----
+  // REAL LIFE: nobody knows for certain how viruses began. "Escaped genes" is one of several ideas, and the one used here. A virus here is only a
+  // 3-letter key, a door it uses, a tendency to sleep, and sometimes a borrowed gene; it has no working genome of its own. Its burst
+  // size and how readily it sticks are within the range measured for real ones. Only the 48 most common strains are followed.
   // A virus is a strand of DNA in a protein shell. Its tail fibres must fit a protein on the host's surface — here the cell's main
   // nutrient pump, as many real phages use transporters as their door. The fit is a 3-amino-acid shape on each side, so a host can
   // escape by changing its pump (which may make the pump work worse), and the virus can follow by changing its fibres.
@@ -2338,6 +2420,8 @@ var EvoSim = (function () {
   }
   var SV = new Float64Array(NSENS), AV = new Float64Array(NACT), HV = new Float64Array(16);
   var HN = new Float64Array(64);
+  // REAL LIFE: here one protein is one neuron, and its amino acids directly set what it connects to. Real neurons are whole cells made from
+  // thousands of proteins, and their wiring grows as the body develops. It is a shortcut that lets nerves evolve in small genomes.
   // v3.1 learning: a neuron that carries a receptor for the transmitter (a site that holds it) changes its own connection
   // strengths during the colony's life — three-factor plasticity, as dopamine does in real brains: a connection grows stronger
   // when the neurons on both sides were active just before the colony's energy rose (reward), weaker before it fell, and slowly
@@ -2370,6 +2454,8 @@ var EvoSim = (function () {
   function seeLight(S, kk) { return Math.min(1, DM.log10(1 + (S.light[kk] + S.glow[kk]) / 1e-3) / 6); }   // eyes work on a log scale: starlight to noon sun
   function foodAt(A, kk) { return Math.min(1, Math.max(A[IDX.H2 * N + kk] / VOL_L / 0.002, A[IDX.DOM * N + kk] / VOL_L / 0.05)); }
   // ---- Bodies: what a genome builds. A colony is a population of identical units — single cells, or bodies of 2^D cells ----
+  // REAL LIFE: bodies do not grow up here. A genome gives a body size, shape and four regions (front, middle, back, core), and the body exists
+  // at once at full size. The size rules (surface shrinking against volume, slower living in larger bodies) follow real patterns.
   function bodyOf(P) {
     var F = P.F, D = F[FI.GLUE] > 0.3 ? Math.min(22, Math.round(1 + 2 * Math.min(1.5, F[FI.GLUE]) + 14 * Math.min(1.5, F[FI.BODY]))) : 0;
     var cells = Math.pow(2, D), elong = Math.min(1, F[FI.ELONG]), wall = Math.min(1, F[FI.WALL]), multi = D >= 3;
@@ -2406,6 +2492,7 @@ var EvoSim = (function () {
   }
   // How fast the cell's chemistry runs at temperature T (1 at its best): about halving for every 10 °C colder (Q10 ≈ 2),
   // and falling off steeply when hotter, as proteins start to unfold.
+  // REAL LIFE: the "halves for every 10 C colder" rule is a good average, though each enzyme differs. The whole cell shares one best temperature.
   function tempRate(Tk, topt) { var d = Tk - topt; return d <= 0 ? DM.exp(0.0693 * Math.max(d, -60)) : DM.exp(-(d / 6) * (d / 6)); }
   function isKin(S, g1, g2) { if (g1 === g2) return true; var a = S.geno[g1], b = S.geno[g2]; return !!(a && b && (a.parent === g2 || b.parent === g1 || (a.parent >= 0 && a.parent === b.parent))); }
   var CGX = null, CGY, CGR, CGD, CGN, CGH = null, CGS, CGF, UV_K = 1e-5, GLOWN = null;
@@ -2591,6 +2678,7 @@ var EvoSim = (function () {
           }
         }
       }
+      // REAL LIFE: the cost of each gene in use is chosen. That it costs something is real, and it is why unused abilities tend to be lost.
       // --- upkeep (protein turnover etc.): bigger, busier genomes cost more ---
       var upkeep = M0 * (1 + EP.cost / 400 + F[FI.FLAG] * 0.5 + 0.03 * (P.glen || 5000) / 5000) * B * DT * (Tk > topt ? 1 + 4 * (1 - tf) : Math.max(0.25, tf)), starving = false;   // cold slows upkeep; heat costs repairs
       // --- signaling: stored sugar turned into signal molecules and released ---
@@ -2648,6 +2736,7 @@ var EvoSim = (function () {
           a.E -= EC * g; T[k] += (EC * g - DH_BIO * g) / CAP;
         }
       }
+      // REAL LIFE: hunters and prey meet if they are in the same 5 cm square; there is no chase inside it.
       // --- feeding on others: a hunter bites off part of a smaller population (whole colonies are not swallowed at once) ---
       if (anyPred && F[FI.PRED] > 0.15 && (!BA || BA[4] > -0.3) && r() < 0.3 * Math.min(1, F[FI.PRED]) * (BA ? 1 + Math.max(0, BA[4]) : 1)) {
         var cnt = 0, pick = -1, pack = 1;
@@ -2675,6 +2764,8 @@ var EvoSim = (function () {
       }
       // --- ageing: in a many-celled population, old bodies die all the time and fall as dead matter ---
       if (BP.multi) { var lost = a.B * DT / BP.life; a.B -= lost; A[iPOM + k] += lost; var lD = a.D * DT / BP.life; a.D -= lD; A[iDOM + k] += lD; srcOf(S)[5] += lD; }
+      // REAL LIFE: these chances of dying are chosen, not measured. The harm from ultraviolet rises with the cube of the light only so that it is
+      // strong at noon near the surface and fades quickly with depth, as ultraviolet does.
       // --- dangers ---
       var hazard = 1.5e-6, hzO = Math.min(5e-4, (o2 / 0.002) * 6e-5) * (1 - Math.min(1, F[FI.OXPROT])), hzU = 0;   // background (viruses, grazing); oxygen poisoning
       if (starving) hazard += 1e-4;
@@ -2698,6 +2789,8 @@ var EvoSim = (function () {
         // swimming speed grows with body length (a cell swims ~10 lengths a second; bodies of many cells far faster), walls slow it
         var sw = 5e-5 * Math.min(1.5, F[FI.FLAG]) * BP.vF * (1 - 0.5 * Math.min(1, F[FI.WALL])) * (BA ? Math.max(0, 1 + BA[0] + Math.max(0, BA[3]) * SV[7]) : 1), dx = u * DT + gauss(S) * EDDY / Math.sqrt(BP.vF), dy = v * DT + gauss(S) * EDDY / Math.sqrt(BP.vF) + 2e-6 * DT * BP.vF;
         if (sw > 0) {
+          // REAL LIFE: a bacterium is too small to compare places 5 cm apart. It swims, notices whether things are improving, and turns if they
+          // are not. Steering toward the better neighboring square gives the same result over a whole colony.
           if (senseF > 0.1) { // steer up a gradient: by instinct (light if it has pigment, else food) or as its neurons decide
             var up = jj > 0 ? k - NX : k, dn = jj < NY - 1 ? k + NX : k, lf = jj * NX + (ii + NX - 1) % NX, rt = jj * NX + (ii + 1) % NX;
             var fbase = F[FI.E_RESP] > 0.2 ? iO2 : (F[FI.E_CHEMO] + F[FI.E_METH] > 0.2 || (EP.enz && EP.enz.length) ? iH2 : iDOM);
@@ -2755,7 +2848,7 @@ var EvoSim = (function () {
         if (anyComp && F[FI.COMP] > 0.2 && r() < 0.5 * Math.min(1, F[FI.COMP])) {
           var tk = takeUpDNA(S, seq0, k, r); if (tk !== null && tk !== seq0) { seq0 = tk; swapped = true; if (!S.firsts.dnaPick) { S.firsts.dnaPick = 1; log(S, 'A cell splices in DNA from a dead cell for the first time — genes can now pass from the dead to the living.', 'first'); } }
         }
-        // A colony stands for about a billion cells. Mutants appear in it all the time, but only now and then does one take
+        // A colony stands for hundreds of millions of cells or more. Mutants appear in it all the time, but only now and then does one take
         // over the whole colony — and one that has broken something the colony depends on almost never does.
         var m = { seq: seq0, n: swapped ? 1 : 0 };
         // More cells means more mutants: the chance a new mutant lineage worth following arises grows with the colony's size
@@ -2764,8 +2857,8 @@ var EvoSim = (function () {
           var cand = mutate2(S, seq0);
           if (cand.n > 0 && sweepOK(P, readGenomeCached(cand.seq), r)) { m = cand; if (swapped) m.n++; }
         }
-        // A mutant starts as a small minority, not as half the colony: here it is followed as its own lineage holding 15% of the
-        // cells, and it must out-grow its relatives to spread. Selection, not luck, decides which mutants win.
+        // A mutant starts as a small minority, not as half the colony: here it is followed as its own lineage holding 20% of the
+        // cells, and it must out-grow its relatives to spread. Luck still matters while a lineage is small, as it does in nature.
         var shr = m.n > 0 ? Math.min(MUT_SHARE, MUT_SHARE * 2 * B0 / a.B) : 0.5, half = a.B * shr, dX = (a.x + gauss(S) * 0.002 + L) % L, dY = Math.min(H - 0.002, Math.max(0.002, a.y + gauss(S) * 0.002)), d = (TERR && dY > floorY(dX) - 0.002 && (floorY(dX) < floorY(a.x) && (dX = a.x), dY = floorY(dX) - 0.002)), d = mkAgent(S.nextAgent++, dX, dY, half, a.D * shr, a.E * shr, a.g, a.gen + 1, S.t, a.att, r() * 6.283, 0);
         a.B -= half; a.D -= a.D * shr; a.E -= a.E * shr; a.gen++; if (a.nm) d.nm = a.nm.slice(); if (a.sp) d.sp = a.sp.slice(); if (a.pro) d.pro = a.pro; if (a.sym >= 0 && r() > 0.01) { d.sym = a.sym; d.P = null; }
         if (m.n > 0) { d.g = newGeno(S, m.seq, a.g, (parentG.hue + gauss(S) * 9 + 360) % 360); S.stats.mutants++; var pk = RG_TMP.get(m.seq); if (pk) phenoCache.set(d.g, pk); }
@@ -2823,6 +2916,8 @@ var EvoSim = (function () {
     REST: 'Resting cells evolve — when a colony starves, a few of its cells can now shut down and wait for better times.',
     BODY: 'Body growth: cells keep dividing inside the body before it reproduces — bodies get bigger.'
   };
+  // REAL LIFE: a "species" here means every colony with the same set of abilities. Microbes have no agreed definition of species; scientists mostly
+  // compare DNA. So two distant relatives can share a name here, and a "species" that vanished can appear again from a new parent.
   // ---- Life forms: colonies grouped by which abilities they have (strong = above 0.3) ----
   var FORM_FUNCS = ['E_CHEMO', 'E_METH', 'E_FERM', 'E_RESP', 'E_PHOTO', 'PIG', 'T_DOM', 'DIGEST', 'PRED', 'FLAG', 'SENSE', 'ADH', 'OXPROT', 'GLUE', 'CONJ', 'COMP', 'SIG_MAKE', 'SW_EDGE', 'NEUR', 'LUX', 'SW_FRONT', 'SW_BACK', 'ELONG', 'WALL', 'FIX', 'CRISPR', 'REST'];
   function signature(P) { var F = P.F, sig = [], rx = {}; FORM_FUNCS.forEach(function (id) { if (F[FI[id]] > 0.3) sig.push(id); });
@@ -3441,6 +3536,8 @@ var EvoSim = (function () {
       var C = S.census, fn = {}; if (C && C.pop && C.funcs) FUNCS.forEach(function (f, q) { fn[f.id] = C.funcs[q] / C.pop; });
       return { rest: R, dead: dead, lim: C && C.lim || null, fn: fn, cap: MAXPOP, dayAgo: dayAgo, net: net, hrs: hrs, src: src, srcH: srcH, sym: sym }; },
     // read-only: each species' life story, pieced together from the daily counts of the biggest species and the family tree.
+    // REAL LIFE: like a fossil record, this has gaps. Only the 12 biggest species are counted each day, so small ones can seem to vanish and
+    // return, and the cut-offs (what counts as leading, or as a rival) are choices, not facts.
     tales: function (S) {
       var rows = S.daily || [], W = 12 * DAY, win = [], cur = null, byK = {}, out = {}, k;
       for (k in S.forms) if (S.forms[k].k !== undefined) byK[S.forms[k].k] = S.forms[k];
@@ -3775,7 +3872,7 @@ var workerSrc = document.getElementById('simcode').textContent + '\n(' + functio
 } + ')();';
 var workerURL = URL.createObjectURL(new Blob([workerSrc], { type: 'text/javascript' }));
 var worker = new Worker(workerURL), replayW = null, replaying = false, liveF = null, liveEvents = [];
-var LS = null, LVER = '9ada04a2', LABDIR = '/sandbox/lab/', LSTARTS = [{"k": "rust-1", "p": "The iron pond", "a": "Cells here learn to use rust, then sunlight. The pond fills up and stays full.", "t": "A new food", "d": "No cell in this pond can use rust yet.", "t0": 6782400, "y": 3, "day": 7, "n": 731, "f": "/sandbox/classrooms/rust-1.evo", "dir": "data/c/rust-1/"}, {"k": "rust-2", "p": "The iron pond", "a": "Cells here learn to use rust, then sunlight. The pond fills up and stays full.", "t": "First light", "d": "No cell in this pond can use sunlight yet.", "t0": 7545600, "y": 3, "day": 16, "n": 1165, "f": "/sandbox/classrooms/rust-2.evo", "dir": "data/c/rust-2/"}, {"k": "rust-3", "p": "The iron pond", "a": "Cells here learn to use rust, then sunlight. The pond fills up and stays full.", "t": "A full pond", "d": "4,000 colonies and many species, all living together.", "t0": 16372800, "y": 6, "day": 10, "n": 4000, "f": "/sandbox/classrooms/rust-3.evo", "dir": "data/c/rust-3/"}, {"k": "virus-1", "p": "The virus pond", "a": "Two kinds of cells share a small pond. Then the first virus appears.", "t": "Before the first virus", "d": "Two main species, about evenly matched. There are no viruses yet.", "t0": 5731200, "y": 2, "day": 31, "n": 1181, "f": "/sandbox/classrooms/virus-1.evo", "dir": "data/c/virus-1/"}, {"k": "virus-2", "p": "The virus pond", "a": "Two kinds of cells share a small pond. Then the first virus appears.", "t": "Before the surge", "d": "A small pond with 371 colonies. The vent is about to get much stronger.", "t0": 14284800, "y": 5, "day": 22, "n": 371, "f": "/sandbox/classrooms/virus-2.evo", "dir": "data/c/virus-2/"}, {"k": "virus-3", "p": "The virus pond", "a": "Two kinds of cells share a small pond. Then the first virus appears.", "t": "Before the storm", "d": "More than ten species, and no single one in charge.", "t0": 22579200, "y": 8, "day": 10, "n": 1329, "f": "/sandbox/classrooms/virus-3.evo", "dir": "data/c/virus-3/"}, {"k": "7", "p": "The first classroom pond", "a": "The one used in the guides and worksheets.", "t": "Pond 7", "d": "Seven common species living together.", "t0": 107006400, "y": 35, "day": 15, "n": 4000, "f": "/live/classroom-pond7-y35.evo", "dir": "data/", "hide": 1}];
+var LS = null, LVER = 'cd11a865', LABDIR = '/sandbox/lab/', LSTARTS = [{"k": "rust-1", "p": "The iron pond", "a": "Cells here learn to use rust, then sunlight. The pond fills up and stays full.", "t": "A new food", "d": "No cell in this pond can use rust yet.", "t0": 6782400, "y": 3, "day": 7, "n": 731, "f": "/sandbox/classrooms/rust-1.evo", "dir": "data/c/rust-1/"}, {"k": "rust-2", "p": "The iron pond", "a": "Cells here learn to use rust, then sunlight. The pond fills up and stays full.", "t": "First light", "d": "No cell in this pond can use sunlight yet.", "t0": 7545600, "y": 3, "day": 16, "n": 1165, "f": "/sandbox/classrooms/rust-2.evo", "dir": "data/c/rust-2/"}, {"k": "rust-3", "p": "The iron pond", "a": "Cells here learn to use rust, then sunlight. The pond fills up and stays full.", "t": "A full pond", "d": "4,000 colonies and many species, all living together.", "t0": 16372800, "y": 6, "day": 10, "n": 4000, "f": "/sandbox/classrooms/rust-3.evo", "dir": "data/c/rust-3/"}, {"k": "virus-1", "p": "The virus pond", "a": "Two kinds of cells share a small pond. Then the first virus appears.", "t": "Before the first virus", "d": "Two main species, about evenly matched. There are no viruses yet.", "t0": 5731200, "y": 2, "day": 31, "n": 1181, "f": "/sandbox/classrooms/virus-1.evo", "dir": "data/c/virus-1/"}, {"k": "virus-2", "p": "The virus pond", "a": "Two kinds of cells share a small pond. Then the first virus appears.", "t": "Before the surge", "d": "A small pond with 371 colonies. The vent is about to get much stronger.", "t0": 14284800, "y": 5, "day": 22, "n": 371, "f": "/sandbox/classrooms/virus-2.evo", "dir": "data/c/virus-2/"}, {"k": "virus-3", "p": "The virus pond", "a": "Two kinds of cells share a small pond. Then the first virus appears.", "t": "Before the storm", "d": "More than ten species, and no single one in charge.", "t0": 22579200, "y": 8, "day": 10, "n": 1329, "f": "/sandbox/classrooms/virus-3.evo", "dir": "data/c/virus-3/"}, {"k": "7", "p": "The first classroom pond", "a": "The one used in the guides and worksheets.", "t": "Pond 7", "d": "Seven common species living together.", "t0": 107006400, "y": 35, "day": 15, "n": 4000, "f": "/live/classroom-pond7-y35.evo", "dir": "data/", "hide": 1}];
 function act() { return replaying && replayW ? replayW : worker; }
 var F = null, events = [];
 worker.onmessage = function (e) { handle(e.data, false); };
@@ -7184,6 +7281,9 @@ document.getElementById('treeCv').addEventListener('click', function (ev) {
 document.getElementById('formsBtn').onclick = function () { onlyPanel('formsBox'); document.getElementById('formsBox').classList.add('open'); act().postMessage({ cmd: 'forms' }); };
 document.getElementById('refreshForms').onclick = function () { act().postMessage({ cmd: 'forms' }); };
 document.getElementById('closeForms').onclick = function () { document.getElementById('formsBox').classList.remove('open'); };
+// REAL LIFE: colonies are drawn hugely enlarged. A real microbe is about a thousandth of a millimeter long and could not be seen at this
+// scale. Colors mark species, strain or role, whichever is chosen; they are not what the cells would look like. Tails, walls and
+// other parts are drawn from the colony's genes, but as symbols, not portraits.
 function drawColony(c, F, hue, col) {
   var w = 64, h = 64; c.width = w * dpr; c.height = h * dpr; var g = c.getContext('2d'); g.scale(dpr, dpr);
   var FI = E.FI, photo = F[FI.E_PHOTO] > 0.3 && F[FI.PIG] > 0.3, pig = F[FI.PIG] > 0.3;
@@ -7457,6 +7557,8 @@ function yearN(t) { return Math.floor(t / E.YEAR) + 1; }
 function shPct(x) { return x >= 0.99 ? 'more than 99%' : x >= 0.1 ? Math.round(x * 100) + '%' : x >= 0.01 ? (x * 100).toFixed(0) + '%' : 'less than 1%'; }
 function spOf(sig, by) { var g = by[sig]; return g ? '<i>' + esc(spShow(g.sp || g.name)) + '</i>' : 'an earlier form'; }
 // what this species had that the rivals it faced did not
+// REAL LIFE: having something a rival lacked is a clue, not a cause. When this was tested on copies of Pond 8, swimming gave a clear edge
+// in one period and none in another. Biologists face the same problem with fossils: they see who won, not why. Keep the wording careful.
 function rivalClue(f, o) {
   var R = o.rivals || []; if (!R.length) return ''; var mine = Object.keys(canDo(f.sig)), lack = {}, sets = R.map(canDo), best = null;
   mine.forEach(function (k) { lack[k] = sets.filter(function (s) { return !s[k]; }).length; if (lack[k] && (!best || lack[k] > lack[best])) best = k; });
