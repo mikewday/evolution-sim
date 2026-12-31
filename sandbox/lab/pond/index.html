@@ -154,7 +154,8 @@
   #vitals .vs { background:rgba(8,14,20,.72); border:1px solid var(--line); border-radius:8px; padding:4px 7px; min-width:86px; }
   #vitals .vs b { display:block; font-size:13px; color:#e8fff8; } #vitals .vs span { font-size:10px; color:#8ab; text-transform:uppercase; letter-spacing:.05em; }
   #vitals canvas { width:72px; height:18px; display:block; position:static; }
-  #away { position:absolute; left:50%; top:46%; transform:translate(-50%,-50%); width:min(460px,calc(100% - 24px)); max-height:80%; overflow:auto; background:var(--panel); border:1px solid #7fe0c8; border-radius:12px; padding:14px 16px; z-index:8; display:none; box-shadow:0 10px 40px rgba(0,0,0,.5); }
+  #away { position:absolute; left:50%; top:46%; transform:translate(-50%,-50%); width:min(460px,calc(100% - 24px)); max-height:80%; overflow:auto; background:rgba(9,22,26,.97); border:1px solid #7fe0c8; border-radius:12px; padding:14px 16px; z-index:8; display:none; box-shadow:0 10px 40px rgba(0,0,0,.5); }
+  .rtn { border-top:1px solid var(--line); padding:6px 0; font-size:13px; } #events .rtn { border:0; padding:0; font-size:12.5px; } .rtn summary { cursor:pointer; } .rtn summary span { color:var(--dim); } .rtn ul { margin:4px 0 2px; padding-left:18px; color:var(--dim); font-size:12px; }
   #away h3 { margin:0 0 4px; font-size:16px; } #away .big { display:flex; gap:10px; flex-wrap:wrap; margin:8px 0; }
   #away .big div { background:rgba(127,224,200,.08); border-radius:8px; padding:6px 10px; font-size:12px; color:#8ab; } #away .big b { display:block; font-size:16px; color:#e8fff8; }
   #away .ev { display:flex; gap:8px; align-items:center; justify-content:space-between; padding:6px 0; border-top:1px solid var(--line); font-size:13px; }
@@ -267,7 +268,7 @@
   .form canvas { position:static; width:64px; height:64px; flex:none; border-radius:8px; background:rgba(20,60,64,.6); }
   .form h4 { margin:0 0 3px; font-size:14px; } .form .meta { color:var(--dim); font-size:12px; margin-bottom:5px; }
   .form ul { margin:4px 0 6px; padding-left:16px; font-size:12.5px; } .form li { margin:1px 0; }
-  .fcA { background:rgba(127,224,200,.09); border-left:3px solid #7fe0c8; border-radius:6px; padding:7px 10px; margin:8px 0; font-size:13px; line-height:1.4; } .fcA .t { display:block; color:#9fe9d6; } .fcA .u { display:block; color:var(--dim); font-size:12px; } .fcA p { margin:2px 0 0; } .form .fcA ul { margin:4px 0 0; padding-left:16px; font-size:13px; } .form .fcA li { margin:2px 0; } .fcA li.m { color:var(--dim); } .fcA li small { color:#f2c14e; }
+  .fcA { background:rgba(127,224,200,.09); border-left:3px solid #7fe0c8; border-radius:6px; padding:7px 10px; margin:8px 0; font-size:13px; line-height:1.4; } .fcA .t { display:block; color:#9fe9d6; } .fcA .u { display:block; color:var(--dim); font-size:12px; } .fcA p { margin:2px 0 0; } .form .fcA ul { margin:4px 0 0; padding-left:16px; font-size:13px; } .form .fcA li { margin:2px 0; } .fcA li.m { color:var(--dim); } .fcA li small { color:#f2c14e; } .fcA li small.n { color:var(--dim); } .fcA p { margin:5px 0 0; color:var(--dim); font-size:12px; }
   .fcIO { font-size:12.5px; margin:6px 0; } .fcIO > div { margin:4px 0; display:flex; flex-wrap:wrap; gap:4px; padding-left:64px; position:relative; } .fcIO b { position:absolute; left:0; top:2px; font-weight:400; color:var(--dim); } .fcIO span { display:inline-block; line-height:1.4; border:1px solid #2f5f6e; background:rgba(60,120,150,.18); color:#bfe0ff; border-radius:9px; padding:1px 8px; }
   .fcIO span.lo { border-style:dashed; color:var(--dim); }
   @media (max-height:520px) { #formsBox .ftabs { position:sticky; top:-12px; z-index:4; margin:0 -14px 8px; padding:4px 80px 4px 14px; background:#0c1b1f; border-bottom:1px solid var(--line); } #formsBox #closeForms { top:-8px; } #formsBox #refreshForms { position:static; } }   /* sideways phones: Close shares the tab row, so it never covers a card */
@@ -4385,11 +4386,25 @@ function fact(a, b) { return '<div class="fact"><b>' + a + '</b>' + b + '</div>'
 function pct(x) { x *= 100; return (x === 0 ? '0' : x >= 0.01 ? x.toFixed(3) : x.toExponential(1)) + ' %'; }
 function speedLabel(s) { if (s >= 86400) return (s / 86400).toFixed(1) + ' days/s'; if (s >= 3600) return (s / 3600).toFixed(1) + ' hr/s'; return (s / 60).toFixed(0) + ' min/s'; }
 var shownEvents = 0;
+// vent surges and storms come often: they are counted in one line each instead of filling the lists
+function routineKind(m) { return /^Vent surge/.test(m) ? 'surge' : /^(A storm|The storm passes)/.test(m) ? 'storm' : ''; }
+function routineEnd(m) { return /^(Vent surge ends|The storm passes)/.test(m); }
+function routineSum(list, kind, word) {
+  var L = list.filter(function (e) { return routineKind(e.msg) === kind; }), st = L.filter(function (e) { return !routineEnd(e.msg); }), last = L[L.length - 1]; if (!st.length) return '';
+  var on = last && !routineEnd(last.msg), X = function (e) { return +(/up ([\d.]+)×/.exec(e.msg) || [0, 0])[1]; }, top = st.reduce(function (a, b) { return X(b) > X(a) ? b : a; }), d = function (e) { return clockParts(e.t).main.replace(/ · \d\d:\d\d.*$/, ''); };
+  var n = st.length, nm = kind === 'surge' ? 'Vent surge' : 'Storm', ln = st[n - 1];
+  return '<details class="rtn"><summary><b>' + (n === 1 ? nm : n.toLocaleString('en-US') + ' ' + (word || '') + nm.toLowerCase() + 's') + '</b> <span>' + (on ? 'one is happening now' : (n === 1 ? '' : 'latest ') + d(ln)) + (kind === 'surge' && n > 1 ? ' · strongest ' + X(top).toFixed(1) + '×' : '') + '</span></summary><ul>'
+    + st.slice(-12).reverse().map(function (e) { return '<li>' + clockParts(e.t).main + (kind === 'surge' ? ' — ' + X(e).toFixed(1) + '× the usual output' : '') + '</li>'; }).join('') + (n > 12 ? '<li>and ' + (n - 12).toLocaleString('en-US') + ' earlier</li>' : '') + '</ul></details>'; }
+function newsNow() {   // the newest story worth showing: a surge or storm only while it is happening
+  var over = {}; for (var i = events.length - 1; i >= 0; i--) { var e = events[i], k = routineKind(e.msg); if (e.kind !== 'first' && e.kind !== 'event' && e.kind !== 'earth') continue; if (!k) return e; if (!routineEnd(e.msg) && !over[k]) return e; over[k] = 1; } return null; }
 function renderEvents() {
   var rt = document.getElementById('evRoutine'), all = rt && rt.checked, ROUT = /^(Vent surge|Year \d+ complete|A storm|The storm passes)/;
   var list = events.filter(function (e) { return all || !ROUT.test(e.msg); });
   var sm = document.getElementById('evSum'); if (sm) sm.textContent = 'Full event log (' + list.length.toLocaleString() + (all ? '' : ' notable') + ' events)';
-  document.getElementById('events').innerHTML = list.slice().reverse().map(function (e) {
+  var out = [], run = [], flush = function () { if (!run.length) return; run.reverse(); out.push(['surge', 'storm'].map(function (k) { return routineSum(run, k); }).join('')); run = []; };
+  list.slice().reverse().forEach(function (e) { if (routineKind(e.msg)) run.push(e); else { flush(); out.push(e); } }); flush();   // surges and storms between two stories share one line each
+  document.getElementById('events').innerHTML = out.map(function (e) {
+    if (typeof e === 'string') return e ? '<div class="event">' + e + '</div>' : '';
     return '<div class="' + e.kind + '"><small>' + clockParts(e.t).main + '</small>' + esc(all ? e.msg : pmsg(e.msg)) + '</div>';
   }).join('');
 }
@@ -4398,6 +4413,7 @@ function onNewEvents() {
   if (replaying) return;
   var e = events[events.length - 1];
   if (e && e !== shownEvents) {
+    if (routineEnd(e.msg)) { shownEvents = e; return; }
     if (e.kind !== 'info' || shownEvents === 0) {
       var t = document.getElementById('toast'); t.textContent = pmsg(e.msg); t.style.opacity = 1;
       clearTimeout(toastT); toastT = setTimeout(function () { t.style.opacity = 0; }, 4500);
@@ -4659,7 +4675,7 @@ cv.addEventListener('click', function (ev) {
   if (document.getElementById('cell').style.display === 'block') closeCellIfMiss = true;
 });
 var lastClick = null, closeCellIfMiss = false;
-var pmsg = PLAIN.msg;
+var pmsg = function (m) { return String(PLAIN.msg(m)).replace(/([A-Z][a-z]+ [a-z]+ \d{6,})(?!\d)/g, function (x) { return spYear(x); }); };   // numbered names read as years here too
 function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
 // ---------- "How it works": a small animation of what this colony takes in, what it gives off, and its working parts ----------
 var howCv = null, howD = null, howT0 = 0, howParts = null;
@@ -6907,7 +6923,7 @@ document.querySelector('footer').addEventListener('click', function (ev) { if (e
 var tickLast = null;
 function tickerUpdate() {
   if (!events || !events.length) return;
-  for (var i = events.length - 1; i >= 0; i--) { var e = events[i]; if (e.kind === 'first' || e.kind === 'event' || e.kind === 'earth') {
+  { var e = newsNow() || events[events.length - 1]; if (e) {
     if (tickLast !== e) { tickLast = e; var el = document.getElementById('ticker'); document.getElementById('tickTxt').textContent = (pondDead() ? 'Life has died out' + (deadWhen() ? ' (' + deadWhen() + ')' : '') + '. Latest: ' : '') + clockParts(e.t).main + ' — ' + pmsg(e.msg); el.classList.remove('fresh'); void el.offsetWidth; el.classList.add('fresh'); }
     return; } }
 }
@@ -6943,7 +6959,7 @@ function awayCheck() {
   if (awayDone || CLASSROOM || !F || !F.census || replaying) return; awayDone = true;
   var last = null; try { last = JSON.parse(localStorage.getItem(AWAY_KEY) || 'null'); } catch (e) {}
   if (!last || last.seed !== F.seed || F.t - last.t < 6 * 3600) return;
-  var evs = (events || []).filter(function (e) { return e.t > last.t && (e.kind === 'first' || e.kind === 'event' || e.kind === 'earth'); });
+  var evs = (events || []).filter(function (e) { return e.t > last.t && (e.kind === 'first' || e.kind === 'event' || e.kind === 'earth'); }), rout = evs; evs = evs.filter(function (e) { return !routineKind(e.msg); });
   var dt = F.t - last.t, yrs = dt / (E.DAY * 36), wall = Date.now() - last.wall;
   var plural = function (n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); };
   var box = document.getElementById('away'), h = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3>While you were away</h3><button id="awayOk">Back to the pond</button></div><div class="note">' + (wall > 36e5 ? plural(Math.round(wall / 36e5), 'hour') : plural(Math.max(1, Math.round(wall / 6e4)), 'minute')) + ' of real time · ' + (yrs >= 1 ? yrs.toFixed(1) + ' sim-years' : Math.round(dt / E.DAY) + ' sim-days') + ' passed</div>';
@@ -6957,6 +6973,7 @@ function awayCheck() {
     var mm = moments.find(function (mo) { return Math.abs(mo.tEvent - e.t) < 1 && mo.seed === curSeed; });
     if (mm) { var b = document.createElement('button'); b.textContent = 'Play'; b.onclick = function () { box.style.display = 'none'; playMoment(mm); }; row.appendChild(b); }
     box.appendChild(row); });
+  var rs = routineSum(rout, 'surge', 'recent ') + routineSum(rout, 'storm', 'recent '); if (rs) { var rd = document.createElement('div'); rd.innerHTML = rs; box.appendChild(rd); }
   if (evs.length > 8) { var more = document.createElement('div'); more.className = 'note'; more.textContent = '…and ' + (evs.length - 8) + ' more in Moments and the event list.'; box.appendChild(more); }
   var ok = document.createElement('button'); ok.textContent = 'Back to the pond'; ok.style.marginTop = '10px'; ok.onclick = function () { box.style.display = 'none'; }; box.appendChild(ok);
   box.style.display = 'block';
@@ -7235,6 +7252,12 @@ function traitsOf(f) {   // ability names (as the cards list them) plus its reac
   var t = {}; if (f.F) E.FUNCS.forEach(function (fn, i) { if (f.F[i] > 0.3 && HOW[fn.id]) t[SHORT[fn.id] || HOW[fn.id]] = 1; });
   (f.rx || []).forEach(function (r) { t[rxName(r)] = 1; }); return t;
 }
+var RXSAY = { 'ammonia burning': 'Burns ammonia with oxygen', 'nitrate breathing with organics': 'Breathes nitrate to burn food', 'nitrate breathing with hydrogen': 'Breathes nitrate to burn hydrogen', 'nitrate to ammonia with hydrogen': 'Turns nitrate into ammonia',
+  'sulfide burning': 'Burns hydrogen sulfide with oxygen', 'oxygen breathing': 'Breathes oxygen', 'sulfate breathing with hydrogen': 'Breathes sulfate to burn hydrogen', 'sulfate breathing with organics': 'Breathes sulfate to burn food', 'iron rusting for energy': 'Gets energy by rusting iron',
+  'rust breathing with organics': 'Breathes rust to burn food', 'rust breathing with hydrogen': 'Breathes rust to burn hydrogen', 'hydrogen carbon-fixing': 'Makes food from CO₂ + hydrogen', 'organics splitting': 'Splits food for energy', 'sulfur photosynthesis': 'Makes food from sunlight and sulfide' };
+var RXW = { 'H₂': 'hydrogen', 'O₂': 'oxygen', 'CO₂': 'CO₂', 'CH₄': 'methane', 'H₂S': 'hydrogen sulfide', 'NH₃': 'ammonia', 'NO₃⁻': 'nitrate', 'N₂': 'nitrogen gas', 'SO₄': 'sulfate', 'Fe²⁺': 'iron', 'Fe²⁺S': 'iron sulfide', 'rust': 'rust', 'organics': 'food' };
+function rxTurn(q) { var W = function (x) { return (x || '').split(' + ').map(function (t) { return RXW[t.trim().replace(/^\d+\s*/, '')]; }).filter(Boolean); }, p = q.split('→'), a = W(p[0]), b = W(p[1]), c = b.filter(function (x) { return x !== 'CO₂'; }); if (c.length) b = c;
+  return a.length && b.length ? 'Turns ' + a.join(' + ') + ' into ' + b.join(' + ') : 'Runs ' + q; }
 function rxName(r) {   // a reaction in plain words, by what it uses and what it makes
   r = r.replace(/^Runs /, ''); var lr = r.split('→'), L = lr[0] || '', R = lr[1] || '', has = function (s, x) { return s.indexOf(x) >= 0; };
   var o2 = function (s) { return /(^|[^C])O₂/.test(s); };
@@ -7242,6 +7265,8 @@ function rxName(r) {   // a reaction in plain words, by what it uses and what it
   if (has(L, 'CH₄')) return 'Eats methane';
   if (has(R, 'CH₄')) return 'Makes methane';
   if (o2(R)) return 'Makes oxygen';
+  var q = r.slice(r.indexOf(': ') + 1).trim(), nn = r.indexOf(': ') > 0 ? r.slice(0, r.indexOf(': ')).toLowerCase() : ''; if (RXSAY[nn]) return RXSAY[nn];
+  if (!nn) return rxTurn(q);
   if (o2(L)) return 'Uses oxygen (' + r.trim() + ')';
   if (has(L, 'S')) return 'Uses sulfur (' + r.trim() + ')';
   if (has(L, 'Fe')) return 'Uses iron (' + r.trim() + ')';
@@ -7317,7 +7342,6 @@ var SP_TWICE = {};   // shortened names that two species would share: those get 
 function spYear(n, day) { return String(n || '').replace(/ (\d{6,})$/, function (m, s) { var dd = Math.floor(+s / E.DAY); return ' (Year ' + (Math.floor(dd / E.YEAR_DAYS) + 1) + (day ? ', Day ' + (dd % E.YEAR_DAYS + 1) : '') + ')'; }); }
 function spShow(n) { var a = spYear(n); return SP_TWICE[a] ? spYear(n, true) : a; }
 var FC_OPEN = {};
-// what sets a living species apart, measured against the most common one so every card uses the same yardstick; the most common is set against the next biggest
 // each ability as a sentence, when a species has it and when it does not
 var ABL = { 'Ferments': ['Can ferment stored sugar when energy runs low', 'Can’t ferment stored sugar'], 'Photosynthesis (makes O₂)': ['Makes food from sunlight, giving off oxygen', 'Can’t photosynthesize'], 'Light-catching pigment': ['Has a pigment that catches sunlight', 'Has no pigment to catch sunlight'],
   'Eats dissolved organics': ['Eats dissolved food', 'Can’t eat dissolved food'], 'Makes food from CO₂ + hydrogen': ['Can make its own food from CO₂ + hydrogen', 'Can’t make its own food from CO₂ + hydrogen'], 'Senses': ['Can sense food, oxygen or light', 'Can’t sense food, oxygen or light'],
@@ -7327,14 +7351,26 @@ var ABL = { 'Ferments': ['Can ferment stored sugar when energy runs low', 'Can�
   'Front–back body': ['Has a front and a back', 'Has no front or back'], 'Long body': ['Has a long body', 'Doesn’t have a long body'], 'Cell wall': ['Has a cell wall', 'Has no cell wall'], 'Can rest through hard times': ['Can rest through hard times', 'Can’t rest through hard times'], 'Fixes nitrogen': ['Can use nitrogen gas', 'Can’t use nitrogen gas'], 'Remembers viruses': ['Remembers viruses it has met', 'Doesn’t remember viruses'] };
 function ablSay(q, has) { if (ABL[q]) return ABL[q][has ? 0 : 1]; if (has) return q; var m = /^(\S+)(.*)$/.exec(q), v = m[1], b = { Uses: 'use', Hunts: 'hunt', Glows: 'glow', Makes: 'make', Breathes: 'breathe', Recycles: 'recycle', Survives: 'survive', Repairs: 'repair', Takes: 'take', Swims: 'swim', Swaps: 'swap', Hears: 'hear', Sends: 'send', Hosts: 'host', Burns: 'burn', Eats: 'eat', Runs: 'run' }[v];
   return b ? 'Can’t ' + b + m[2] : 'Doesn’t have: ' + q.charAt(0).toLowerCase() + q.slice(1); }
+// What makes a living species stand out among every species alive now (dormant colonies count). Always what it CAN do, rarest first:
+// a pair or trio of abilities that no other species combines, or else its least common abilities with how many species share each.
+function apMinor(q) { return /^(Gene switch|Genes |Pumps|Repairs|Tough membrane|Cell wall|Senses)/.test(q); }
+function apartFind(i, T) {
+  var A = Object.keys(T[i]).filter(function (k) { return T[i][k]; }), cnt = {}, near = -1, bd = 1e9, set = null;
+  A.forEach(function (k) { cnt[k] = T.filter(function (t) { return t[k]; }).length; });
+  A.sort(function (a, b) { return cnt[a] - cnt[b] || apMinor(a) - apMinor(b); });
+  var big = A.filter(function (k) { return !apMinor(k); }), only = cnt[A[0]] === 1;
+  function look(size) { var best = null, bs = 1e9; (function go(from, L, sc) { if (L.length === size) { if (sc < bs && !T.some(function (t, j) { return j !== i && L.every(function (k) { return t[k]; }); })) { best = L.slice(); bs = sc; } return; } for (var x = from; x < big.length; x++) go(x + 1, L.concat(big[x]), sc + cnt[big[x]]); })(0, [], 0); return best; }
+  if (!only) set = look(2) || look(3);
+  // a species that can do everything this one can, with the fewest extras
+  if (!only && !set) T.forEach(function (t, j) { if (j === i || !A.every(function (k) { return t[k]; })) return; var d = Object.keys(t).filter(function (k) { return t[k] && !T[i][k]; }).length; if (d < bd) { bd = d; near = j; } });
+  return { L: set || A.slice(0, 2).filter(function (k, n) { return !n || cnt[k] <= T.length / 2; }), set: !!set, cnt: cnt, near: near, more: near < 0 ? [] : Object.keys(T[near]).filter(function (k) { return T[near][k] && !T[i][k]; }).sort(function (a, b) { return apMinor(a) - apMinor(b); }).slice(0, 2) }; }
 function apartHTML(f, fs, T) {
-  var i = fs.indexOf(f), top = fs[0], other = i ? top : fs[1]; if (!other) return ''; var A = T[i], B = T[fs.indexOf(other)], k, plus = [], minus = [], only = {};
-  for (k in A) if (A[k] && !B[k]) { plus.push(k); only[k] = !T.some(function (t, j) { return j !== i && t[k]; }); } for (k in B) if (B[k] && !A[k]) minus.push(k);
-  var small = function (q) { return /^(Gene switch|Genes |Pumps|Repairs|Holds|Runs )/.test(q) ? 1 : 0; }, bySize = function (a, b) { return small(a) - small(b); }; plus.sort(bySize); minus.sort(bySize);   // the differences that change how it lives come first
-  var row = function (L, c) { var x = L.slice(0, 3).map(function (q) { return '<li class="' + c + '">' + esc(ablSay(q, c === 'has')) + (only[q] && c === 'has' ? ' <small>only this species</small>' : '') + '</li>'; }); if (L.length > 3) x.push('<li class="' + c + ' m">and ' + (L.length - 3) + (c === 'has' ? ' more it has' : ' more it lacks') + '</li>'); return x.join(''); };
-  var nm = '<i>' + esc(spShow(other.sp || other.name)) + '</i>', hd = i ? 'Compared with the most common species' : 'This is the most common species. Compared with the next biggest';
-  if (!plus.length && !minus.length) return '<div class="fcA"><b class="t">What sets it apart</b><p>It has the same abilities as ' + nm + '. They differ in how well they do things, not in what they can do.</p></div>';
-  return '<div class="fcA"><b class="t">What sets it apart</b><small class="u">' + hd + ':</small>' + '<ul>' + row(plus, 'has') + row(minus, 'no') + '</ul>' + '</div>'; }
+  if (fs.length < 2) return ''; var N = fs.length, u = apartFind(fs.indexOf(f), T), end = '';
+  if (!u.L.length) return '';
+  if (u.near >= 0) { var nm = '<i>' + esc(spShow(fs[u.near].sp || fs[u.near].name)) + '</i>', add = u.more.map(function (q) { var x = ablSay(q, true); return esc(x.charAt(0).toLowerCase() + x.slice(1)); });
+    end = '<p>Most like ' + nm + (add.length ? ', which ' + (/^can /.test(add[0]) ? 'can also ' + add[0].slice(4) : 'also ' + add[0]) + (add[1] ? ' and ' + add[1] : '') : '. They do the same things, but not equally well') + '.</p>'; }
+  return '<div class="fcA"><b class="t">What sets it apart</b><small class="u">' + (u.set ? 'The only one of ' + N + ' living species that does ' + (u.L.length === 2 ? 'both' : 'all three') + ':' : (u.cnt[u.L[0]] > N * 0.6 ? 'All its abilities are common here. The least common, out of ' + N + ' living species:' : u.L.length > 1 ? 'Its rarest abilities, out of ' + N + ' living species:' : 'Its rarest ability, out of ' + N + ' living species:')) + '</small><ul>'
+    + u.L.map(function (q) { var c = u.cnt[q]; return '<li>' + esc(ablSay(q, true)) + (u.set ? '' : c === 1 ? ' <small>only this species</small>' : ' <small class="n">' + (c === N ? 'all of them' : c + ' of ' + N) + '</small>') + '</li>'; }).join('') + '</ul>' + end + '</div>'; }
 // "takes in organics + hydrogen, gives off methane" as two short rows
 function ioHTML(r, gone) { if (!r) return ''; var t = /takes in ([^,]+)/.exec(r), g = /gives off (.+)$/.exec(r), ch = function (m) { return m[1].split(' + ').map(function (x) { x = x.trim(); return '<span>' + esc(x === 'organics' ? 'dissolved food' : x) + '</span>'; }).join(''); };
   if (!t && !g && !/makes organics/.test(r)) return ''; return '<div class="fcIO">' + (t || !gone ? '<div><b>Takes in</b>' + (t ? ch(t) : '<span class="lo">very little right now</span>') + '</div>' : '') + (g ? '<div><b>Gives off</b>' + ch(g) + '</div>' : '') + (/makes organics/.test(r) ? '<div><b>Makes</b><span>its own food</span></div>' : '') + '</div>'; }
