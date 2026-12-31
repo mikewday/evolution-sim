@@ -270,6 +270,11 @@
   .form ul { margin:4px 0 6px; padding-left:16px; font-size:12.5px; } .form li { margin:1px 0; }
   .fcA { background:rgba(127,224,200,.09); border-left:3px solid #7fe0c8; border-radius:6px; padding:7px 10px; margin:8px 0; font-size:13px; line-height:1.4; } .fcA .t { display:block; color:#9fe9d6; } .fcA .u { display:block; color:var(--dim); font-size:12px; } .fcA p { margin:2px 0 0; } .form .fcA ul { margin:4px 0 0; padding-left:16px; font-size:13px; } .form .fcA li { margin:2px 0; } .fcA li.m { color:var(--dim); } .fcA li small { color:#f2c14e; } .fcA li small.n { color:var(--dim); } .fcA p { margin:5px 0 0; color:var(--dim); font-size:12px; }
   .fcIO { font-size:12.5px; margin:6px 0; } .fcIO > div { margin:4px 0; display:flex; flex-wrap:wrap; gap:4px; padding-left:64px; position:relative; } .fcIO b { position:absolute; left:0; top:2px; font-weight:400; color:var(--dim); } .fcIO span { display:inline-block; line-height:1.4; border:1px solid #2f5f6e; background:rgba(60,120,150,.18); color:#bfe0ff; border-radius:9px; padding:1px 8px; }
+  .fcS summary span { color:var(--dim); } .fcS svg { display:block; width:100%; height:42px; margin-top:4px; } .fcS polygon { fill:rgba(127,224,200,.18); } .fcS polyline { fill:none; stroke:#7fe0c8; stroke-width:1.5; vector-effect:non-scaling-stroke; } .fcS .ax { display:flex; justify-content:space-between; color:var(--dim); font-size:11px; }
+  #formsList .form .fcS ol { list-style:none; margin:8px 0 4px; padding:0 0 0 12px; border-left:2px solid var(--line); font-size:13px; color:inherit; } .form .fcS li { margin:0 0 7px; } .fcS li > b { color:#7fe0c8; font-weight:600; margin-right:4px; } .fcS p { margin:4px 0; color:var(--dim); } .fcS .tst { border-left:3px solid #f2c14e; padding:4px 9px; margin:6px 0; } .fcS .tst > b { display:block; color:#f2c14e; } .fcS .tst p { color:inherit; }
+  .fcS[open] { margin-left:-76px; } .fcS[open] summary { margin-left:76px; }
+  .fcS .ax span { white-space:nowrap; } .fcS p.cl { font-size:11.5px; }
+  .form .fcA.why { border-left-color:#f2c14e; } .form .fcA.why .t { color:#f2c14e; }
   .fcIO span.lo { border-style:dashed; color:var(--dim); }
   @media (max-height:520px) { #formsBox .ftabs { position:sticky; top:-12px; z-index:4; margin:0 -14px 8px; padding:4px 80px 4px 14px; background:#0c1b1f; border-bottom:1px solid var(--line); } #formsBox #closeForms { top:-8px; } #formsBox #refreshForms { position:static; } }   /* sideways phones: Close shares the tab row, so it never covers a card */
   .fcM { margin:4px 0 8px; font-size:12.5px; } .fcM summary { cursor:pointer; color:#7fe0c8; padding:4px 0; }
@@ -2210,8 +2215,39 @@ var EvoSim = (function () {
     var dc = S.dc || (S.dc = { bx: new Array(DC_BINS).fill(0), by: new Array(DC_BINS).fill(0) });
     dc[why] = (dc[why] || 0) + 1; var b = Math.min(DC_BINS - 1, Math.max(0, Math.floor(x / L * DC_BINS))); dc.bx[b]++; dc.by[b] += y;
   }
+  // ---- Life stories: what happened to each species, kept as the pond runs so its history can be told later. It only watches:
+  // it uses no random numbers and changes nothing. Every 12 days it writes one line per leading species: average colonies, births,
+  // arrivals (mutants of another species), deaths by cause, depth, share dormant, and what it was measured living on.
+  // When the lead changes hands it also keeps a "chapter": how the new leader and its rivals compared, with one genome of each.
+  var ST_CAUSE = ['virus', 'starved', 'eaten', 'oxygen', 'uv', 'died'], ST_DAYS = 12;
+  function storyOf(S) { return S.life || (S.life = { v: 1, w: [], cur: {}, h: 0, t0: S.t, roles: [], ch: [], lead: 0, next: 0 }); }
+  function storySig(S, a) { if (a.sym >= 0) return signature(phx(S, a)); var M = S._stSig || (S._stSig = new Map()), s = M.get(a.g); if (s === undefined) { if (M.size > 60000) M.clear(); s = signature(pheno(S, a.g)); M.set(a.g, s); } return s; }
+  function storyRow(S, sig) { var c = storyOf(S).cur; return c[sig] || (c[sig] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]); }   // colony-hours, births, arrivals, six causes of death, depth sum, dormant colony-hours
+  function storyTally(S, ag, n, births) {
+    for (var i = 0; i < n; i++) { var a = ag[i]; if (a.dead && a.why) { var c = ST_CAUSE.indexOf(a.why); if (c >= 0) storyRow(S, storySig(S, a))[3 + c]++; } }
+    for (i = 0; i < births.length; i++) { var d = births[i], s = storySig(S, d), p = S.geno[d.g].parent, q = s; if (d.sym < 0 && p >= 0 && S.geno[p] && S.geno[d.g].t === S.t) q = signature(pheno(S, p)); storyRow(S, s)[q === s ? 1 : 2]++; }
+  }
+  function storyHour(S) {
+    var L = storyOf(S), i, a, k; if (!S.agents.length && !L.w.length && !L.h) return; L.h++;
+    for (i = 0; i < S.agents.length; i++) { a = S.agents[i]; var r = storyRow(S, storySig(S, a)); r[0]++; r[9] += a.y; if (a.rest) r[10]++; }
+    if (L.h < ST_DAYS * 24) return;
+    var rows = []; for (var s in L.cur) { var f = S.forms[s], c = L.cur[s]; if (!f || f.k === undefined || c[0] / L.h < 1) continue;
+      var ri = -1; if (f.role) { ri = L.roles.indexOf(f.role); if (ri < 0) ri = L.roles.push(f.role) - 1; }
+      rows.push([f.k, +(c[0] / L.h).toFixed(1), c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8], Math.round(c[9] / Math.max(1, c[0]) * 100), Math.round(c[10] / Math.max(1, c[0]) * 100), ri]); }
+    rows.sort(function (x, y) { return y[1] - x[1] || x[0] - y[0]; }); rows = rows.slice(0, 16);
+    L.w.push([S.t, L.h, rows]); L.cur = {}; L.h = 0;
+    if (L.w.length > 4000) L.w = L.w.filter(function (x, i) { return i >= 2000 || i % 2 === 0; });
+    // a new leader has to stay ahead for two lines in a row
+    var top = rows.length ? rows[0][0] : 0; if (top && top !== L.lead) { if (L.next === top) { storyChapter(S, L, rows, top); L.lead = top; L.next = 0; } else L.next = top; } else L.next = 0;
+  }
+  function storyChapter(S, L, rows, top) {
+    var byK = {}, want = {}, k; for (k in S.forms) byK[S.forms[k].k] = k; rows.slice(0, 5).concat(rows.filter(function (r) { return r[0] === L.lead; })).forEach(function (r) { want[byK[r[0]]] = r[0]; });
+    var G = {}; S.agents.forEach(function (a) { var s = storySig(S, a); if (want[s] === undefined) return; var g = G[s] || (G[s] = { n: 0, F: new Array(FUNCS.length).fill(0), len: 0, cost: 0, m: 0, st: {} }); g.n++; g.st[a.g] = (g.st[a.g] || 0) + 1; if (g.m >= 80) return; var P = phx(S, a); g.m++; for (var i = 0; i < FUNCS.length; i++) g.F[i] += P.F[i]; g.len += P.glen || 0; g.cost += P.cost || 0; });
+    L.ch.push({ t: S.t, k: top, from: L.lead || null, who: Object.keys(G).map(function (s) { var g = G[s], b = Object.keys(g.st).reduce(function (x, y) { return g.st[y] > g.st[x] ? y : x; }); return { k: want[s], n: g.n, F: g.F.map(function (x) { return +(x / g.m).toFixed(2); }), len: Math.round(g.len / g.m), cost: Math.round(g.cost / g.m), seq: S.geno[b].seq }; }) });
+    if (L.ch.length > 80) L.ch.splice(1, 1);
+  }
   function kill(S, a, k, why) {
-    noteDeath(S, why, a.x, a.y);
+    noteDeath(S, why, a.x, a.y); a.why = why;
     var A = S.A; A[IDX.POM * N + k] += a.B; A[IDX.DOM * N + k] += a.D; srcOf(S)[5] += a.D; S.T[k] += a.E / CAP;
     a.dead = why === 'eaten' ? 2 : why === 'starved' ? 3 : why === 'oxygen' ? 4 : 1;
     if (why !== 'eaten') releaseDNA(S, a, k);
@@ -2633,7 +2669,7 @@ var EvoSim = (function () {
               if (!S.firsts.endo) { S.firsts.endo = 1; log(S, 'Endosymbiosis: a cell swallows another and keeps it alive inside as a partner — the kind of merger that gave Earth its complex cells.', 'first'); }
             } else { didOf(a)[3] += bite; digestInto(S, a, k, bite); a.D += dD; a.E += dE * 0.5; T[k] += dE * 0.5 / CAP; }
             prey.B -= bite; prey.D -= dD; prey.E -= dE;
-            if (prey.B <= 0) { prey.B = 0; prey.D = 0; prey.E = 0; prey.dead = 2; S.stats.eaten++; noteDeath(S, 'eaten', prey.x, prey.y); }
+            if (prey.B <= 0) { prey.B = 0; prey.D = 0; prey.E = 0; prey.dead = 2; S.stats.eaten++; prey.why = 'eaten'; noteDeath(S, 'eaten', prey.x, prey.y); }
           }
         }
       }
@@ -2742,9 +2778,10 @@ var EvoSim = (function () {
     var out = [];
     S._cur = null;
     for (i = 0; i < n; i++) { a = ag[i]; if (a.dead) { S.geno[a.g].n--; S.stats.deaths++; } else out.push(a); }
+    storyTally(S, ag, n, births);
     S.agents = out.concat(births);
     S.glow.set(GLOWN);   // what glowed this minute is what others will see next minute
-    if (S.step % 60 === 0) lifeCensus(S);
+    if (S.step % 60 === 0) { lifeCensus(S); storyHour(S); }
     if (S.step % 60 === 0) ledgerWatch(S);
   }
 
@@ -3301,7 +3338,7 @@ var EvoSim = (function () {
       chemv: CHEMV, storming: S.storming || 0, stormX: S.stormX || null, boltN: S.boltN || 0, runP: S.runP || 0, runFe: S.runFe || 0, ldrift: S.ldrift || null, clT: S.clT ? Array.from(S.clT.entries()).map(function (e) { return [e[0]].concat(e[1]); }) : [], glow: (function () { var o = []; for (var q = 0; q < N; q++) if (S.glow[q]) o.push(q, S.glow[q]); return o; })(), rs: S.rs.a, gs: S.gs === undefined ? null : S.gs, base: S.base, ocean: Array.from(S.ocean), crustC: Array.from(S.crustC), atmC: Array.from(S.atmC), oceanC: Array.from(S.oceanC), flowA: S.flowA || 0, fp: fingerprint(S), saved: Date.now(),
       grid: [NX, NY, NS],
       life: {
-        seeded: S.lifeSeeded, rest: S.agents.filter(function (a) { return a.rest || a.idle; }).map(function (a) { return [a.id, a.rest || 0, Math.round(a.idle || 0)]; }), createdAt: S.createdAt || null, dc: S.dc || null, dcs: S.dcs || null, daily: S.daily || null, formK: S.formK || 0, dayRec: S._dayRec === undefined ? null : S._dayRec, nextVir: S.nextVir || 0, vmutT: S.vmutT || null, vir: (S.vir || []).map(function (v) { return [v.id, v.rec, v.parent, v.t, v.n || 0, v.door, v.temp || 0, v.cargo || null]; }), vp: (S.vp || []).map(function (arr) { var o = []; for (var q = 0; q < N; q++) if (arr[q]) o.push(q, arr[q]); return o; }), hasPred: !!S.hasPred, hasConj: !!S.hasConj, hasComp: !!S.hasComp, hasBrain: !!S.hasBrain, edna: (S.edna || []).map(function (f) { return [f.k, f.t, packSeq(f.seq)]; }), nextGeno: S.nextGeno, nextAgent: S.nextAgent, nextCluster: S.nextCluster, forms: S.forms, hist: S.hist, stats: S.stats, lastDieOff: S.lastDieOff || null, eraDayAt: S.eraDayAt || 0, eraDayMsg: S.eraDayMsg || null, lastBoom: S.lastBoom || null, lastSpBoom: S.lastSpBoom || null,
+        seeded: S.lifeSeeded, rest: S.agents.filter(function (a) { return a.rest || a.idle; }).map(function (a) { return [a.id, a.rest || 0, Math.round(a.idle || 0)]; }), createdAt: S.createdAt || null, dc: S.dc || null, dcs: S.dcs || null, daily: S.daily || null, story: S.life || null, formK: S.formK || 0, dayRec: S._dayRec === undefined ? null : S._dayRec, nextVir: S.nextVir || 0, vmutT: S.vmutT || null, vir: (S.vir || []).map(function (v) { return [v.id, v.rec, v.parent, v.t, v.n || 0, v.door, v.temp || 0, v.cargo || null]; }), vp: (S.vp || []).map(function (arr) { var o = []; for (var q = 0; q < N; q++) if (arr[q]) o.push(q, arr[q]); return o; }), hasPred: !!S.hasPred, hasConj: !!S.hasConj, hasComp: !!S.hasComp, hasBrain: !!S.hasBrain, edna: (S.edna || []).map(function (f) { return [f.k, f.t, packSeq(f.seq)]; }), nextGeno: S.nextGeno, nextAgent: S.nextAgent, nextCluster: S.nextCluster, forms: S.forms, hist: S.hist, stats: S.stats, lastDieOff: S.lastDieOff || null, eraDayAt: S.eraDayAt || 0, eraDayMsg: S.eraDayMsg || null, lastBoom: S.lastBoom || null, lastSpBoom: S.lastSpBoom || null,
         agents: S.agents.map(function (a) { var q = [a.x, a.y, a.B, a.D, a.E, a.g, a.gen, a.born, a.att, a.dir, a.id, a.cl || 0]; var x = a.sp || a.pro;
           if (a.lw || a.pe !== undefined) { q.push(a.nm || 0, a.sym, a.sp || 0, a.pro || 0, a.lw || 0, a.pe === undefined ? null : a.pe); return q; }   // v3.1: learned connections and last energy
           if (a.nm || a.sym >= 0 || x) q.push(a.nm || 0); if (a.sym >= 0 || x) q.push(a.sym); if (x) q.push(a.sp || 0); if (a.pro) q.push(a.pro); return q; }),
@@ -3349,7 +3386,7 @@ var EvoSim = (function () {
       S.geno = {}; lf.geno.forEach(function (g) { S.geno[g[0]] = { seq: unpackSeq(g[1]), parent: g[2], t: g[3], n: g[4], hue: g[5] }; });
       S.nextAgent = lf.nextAgent || 0; S.hasPred = !!lf.hasPred; S.hasConj = !!lf.hasConj; S.hasComp = !!lf.hasComp; S.hasBrain = !!lf.hasBrain; S.edna = (lf.edna || []).map(function (f) { return { k: f[0], t: f[1], seq: unpackSeq(f[2]) }; }); S.nextCluster = lf.nextCluster || 0; S.forms = lf.forms || {};
       S.agents = lf.agents.map(function (q) { var a = mkAgent(q[10] !== undefined ? q[10] : S.nextAgent++, q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7], q[8], q[9], q[11] || 0); if (q[12]) a.nm = q[12]; if (q[13] !== undefined) a.sym = q[13]; if (q[14]) a.sp = q[14]; if (q[15]) a.pro = q[15]; if (q[16]) a.lw = q[16]; if (q[17] !== undefined && q[17] !== null) a.pe = q[17]; return a; });
-      S.dc = lf.dc || undefined; S.dcs = lf.dcs || undefined; S.daily = lf.daily || undefined; S.formK = lf.formK || 0; if (lf.dayRec !== null && lf.dayRec !== undefined) S._dayRec = lf.dayRec; S.nextVir = lf.nextVir || 0; S.vmutT = lf.vmutT || undefined; S.vir = (lf.vir || []).map(function (v) { return { id: v[0], rec: v[1], parent: v[2], t: v[3], n: v[4], door: v[5] === undefined ? -1 : v[5], temp: v[6] || 0, cargo: v[7] || null }; });
+      S.dc = lf.dc || undefined; S.dcs = lf.dcs || undefined; S.daily = lf.daily || undefined; S.life = lf.story || undefined; S.formK = lf.formK || 0; if (lf.dayRec !== null && lf.dayRec !== undefined) S._dayRec = lf.dayRec; S.nextVir = lf.nextVir || 0; S.vmutT = lf.vmutT || undefined; S.vir = (lf.vir || []).map(function (v) { return { id: v[0], rec: v[1], parent: v[2], t: v[3], n: v[4], door: v[5] === undefined ? -1 : v[5], temp: v[6] || 0, cargo: v[7] || null }; });
       if (lf.rest && lf.rest.length) { var rm = new Map(); lf.rest.forEach(function (q) { rm.set(q[0], q); }); S.agents.forEach(function (a) { var q = rm.get(a.id); if (q) { a.rest = q[1]; a.idle = q[2]; } }); }   // v3.3 resting cells
       S.vp = (lf.vp || []).map(function (sp) { var arr = new Float64Array(N); for (var q = 0; q + 1 < sp.length; q += 2) arr[sp[q]] = sp[q + 1]; return arr; });
       phenoCache.clear();
@@ -3403,6 +3440,50 @@ var EvoSim = (function () {
       var dayAgo = null; for (var j2 = D.length - 1; j2 >= 0; j2--) if (S.t - D[j2][0] >= DAY - 3600) { dayAgo = D[j2][3]; break; }
       var C = S.census, fn = {}; if (C && C.pop && C.funcs) FUNCS.forEach(function (f, q) { fn[f.id] = C.funcs[q] / C.pop; });
       return { rest: R, dead: dead, lim: C && C.lim || null, fn: fn, cap: MAXPOP, dayAgo: dayAgo, net: net, hrs: hrs, src: src, srcH: srcH, sym: sym }; },
+    // read-only: each species' life story, pieced together from the daily counts of the biggest species and the family tree.
+    tales: function (S) {
+      var rows = S.daily || [], W = 12 * DAY, win = [], cur = null, byK = {}, out = {}, k;
+      for (k in S.forms) if (S.forms[k].k !== undefined) byK[S.forms[k].k] = S.forms[k];
+      rows.forEach(function (r) { var id = Math.floor(r[0] / W); if (!cur || cur.id !== id) win.push(cur = { id: id, t: r[0], n: 0, s: {} }); cur.n++; if (r[1] > 0) (r[11] || []).forEach(function (q) { cur.s[q[0]] = (cur.s[q[0]] || 0) + q[1] / r[1]; }); });
+      win.forEach(function (w) { var b = 0; for (var q in w.s) { w.s[q] /= w.n; if (w.s[q] > b) { b = w.s[q]; w.top = +q; } } });
+      // who held the lead: a species counts once it has been the biggest for a third of a year in a row (two windows would be a blip)
+      var reigns = []; win.forEach(function (w, i) { if (w.top === undefined) return; var l = reigns[reigns.length - 1]; if (l && l.k === w.top) { l.b = i; return; } if (win[i + 1] && win[i + 1].top === w.top && (!l || l.k !== w.top)) reigns.push({ k: w.top, a: i, b: i }); });
+      reigns = reigns.filter(function (r, i) { return !i || reigns[i - 1].k !== r.k; });
+      var sigOf = {}, SG = function (g) { if (sigOf[g] === undefined) sigOf[g] = signature(pheno(S, g)); return sigOf[g]; }, seen = {}, live = {};
+      S.agents.forEach(function (a) { if (a.sym >= 0) return; var s = SG(a.g), L = live[s] = live[s] || []; if (L.length < 5 && L.indexOf(a.g) < 0) L.push(a.g); });
+      // the species each living one last branched off from, by its own family tree (a lost species can appear again from a new parent)
+      var anc = {}; for (var s0 in live) { var vote = {}, all = {}; live[s0].forEach(function (g) { var n = 0, near = null, past = {}; while (g >= 0 && S.geno[g] && n++ < 400) { var s = SG(g); if (s !== s0 && S.forms[s] && S.forms[s].sp) { if (!near) { near = s; vote[s] = (vote[s] || 0) + 1; } past[s] = 1; } g = S.geno[g].parent; } for (var p in past) all[p] = (all[p] || 0) + 1; });
+        var bs = null; for (var v in vote) if (!bs || vote[v] > vote[bs]) bs = v; anc[s0] = { near: bs, all: Object.keys(all).filter(function (p) { return all[p] === live[s0].length; }) }; }
+      var kids = {}; for (k in S.forms) { var f = S.forms[k], n = 0, p = f.from, been = {}; while (p && S.forms[p] && !been[p] && n++ < 500) { been[p] = 1; (kids[p] = kids[p] || [0, 0])[0]++; if (!f.extinct) kids[p][1]++; p = S.forms[p].from; } }
+      for (k in S.forms) { var fo = S.forms[k], K = fo.k, o = { kids: kids[k] || [0, 0], near: anc[k] ? anc[k].near : null }; out[k] = o;
+        if (!fo.extinct) { o.heirs = 0; for (var q2 in anc) if (q2 !== k && S.forms[q2] && !S.forms[q2].extinct && anc[q2].all.indexOf(k) >= 0) o.heirs++; }
+        if (K === undefined || !win.length) continue;
+        var i0 = win.findIndex(function (w) { return w.s[K] > 0; }); if (i0 < 0) continue; var sh = win.map(function (w) { return w.s[K] || 0; }), end = fo.extinct ? win.reduce(function (m, w, i) { return w.s[K] ? i : m; }, i0) : win.length - 1;
+        var bi = sh.indexOf(Math.max.apply(null, sh)); o.best = [win[bi].t, sh[bi]]; o.now = sh[win.length - 1];
+        var B = Math.min(90, end - i0 + 1), line = []; for (var b = 0; b < B; b++) { var x0 = i0 + Math.floor(b * (end - i0 + 1) / B), x1 = i0 + Math.floor((b + 1) * (end - i0 + 1) / B), m2 = 0; for (var x = x0; x < Math.max(x1, x0 + 1); x++) m2 += sh[x]; line.push(+(m2 / Math.max(1, x1 - x0)).toFixed(3)); } o.line = line; o.span = [win[i0].t, win[end].t];
+        // gone (fewer than 3 colonies) for a year or more, then back
+        var gap = 0, back = 0, lb = 0; for (x = i0; x <= end; x++) { if (sh[x]) { if (gap >= 3) { back++; lb = win[x].t; } gap = 0; } else if (Object.keys(win[x].s).length < 12) gap++; } o.back = [back, lb];
+        if (S.life && S.life.w.length) { var tl = [0, 0, 0, 0, 0, 0], bn = 0, ar = 0, days = 0; S.life.w.forEach(function (w) { w[2].forEach(function (r) { if (r[0] !== K) return; bn += r[2]; ar += r[3]; days += r[1] * w[1] / 24; for (var c = 0; c < 6; c++) tl[c] += r[4 + c]; }); });
+          if (days > 0) o.toll = { since: S.life.t0, born: bn, came: ar, dead: tl, days: days }; }
+        var mine = reigns.filter(function (r) { return r.k === K; }); if (!mine.length) continue;
+        var led = 0; win.forEach(function (w) { if (w.top === K) led++; }); o.led = +(led / 3).toFixed(1);
+        var main = mine.reduce(function (a, r) { return r.b - r.a > a.b - a.a ? r : a; }), fi = reigns.indexOf(mine[0]), la = reigns.indexOf(mine[mine.length - 1]), st = mine[0].a;
+        o.took = [win[st].t, fi ? byK[reigns[fi - 1].k] && byK[reigns[fi - 1].k].sig : null];
+        if (la < reigns.length - 1) o.lost = [win[reigns[la + 1].a].t, byK[reigns[la + 1].k] ? byK[reigns[la + 1].k].sig : null];
+        o.turns = reigns.filter(function (r, i) { return i && r.a <= main.a && r.a > main.a - 60; }).length;   // changes of leader in the 20 years before its longest reign
+        o.main = [win[main.a].t, win[main.b].t, (main.b - main.a + 1) / 3];
+        // the rivals it faced: species with at least 8% on average in the 8 years before that reign
+        var pre = win.slice(Math.max(0, main.a - 24), main.a + 1), av = {}; pre.forEach(function (w) { for (var q in w.s) if (+q !== K) av[q] = (av[q] || 0) + w.s[q] / pre.length; });
+        o.rivals = Object.keys(av).filter(function (q) { return av[q] >= 0.08 && byK[q]; }).sort(function (a, b) { return av[b] - av[a]; }).slice(0, 6).map(function (q) { return byK[q].sig; });
+        // with the recorder: births and deaths per colony per day in the year around the takeover, this species against those rivals together
+        if (S.life && S.life.w.length) { var R0 = [0, 0, 0], R1 = [0, 0, 0]; S.life.w.forEach(function (w) { if (w[0] < win[main.a].t - YEAR / 2 || w[0] > win[main.a].t + YEAR / 2) return; w[2].forEach(function (r) { var me = r[0] === K, g = byK[r[0]] ? byK[r[0]].sig : ''; if (!me && o.rivals.indexOf(g) < 0) return; var q = me ? R0 : R1; q[0] += r[1] * w[1] / 24; q[1] += r[2]; q[2] += r[4] + r[5] + r[6] + r[7] + r[8] + r[9]; }); });
+          if (R0[0] > 200 && R1[0] > 200) o.pace = [R0[1] / R0[0], R0[2] / R0[0], R1[1] / R1[0], R1[2] / R1[0]]; }
+        var r50 = win.findIndex(function (w, i) { return i >= main.a && w.s[K] >= 0.8; }); if (r50 >= 0) o.r80 = win[r50].t;
+        // hardest time once it had the pond well in hand
+        if (main.b - main.a > 45) { var lo = null; for (x = Math.max(main.a + 15, r50 > 0 ? r50 : 0); x <= main.b; x++) if (sh[x] && (!lo || sh[x] < lo[1])) { var rv = null; for (var q3 in win[x].s) if (+q3 !== K && (!rv || win[x].s[q3] > win[x].s[rv])) rv = q3; lo = [win[x].t, sh[x], rv && byK[rv] ? byK[rv].sig : null, rv ? win[x].s[rv] : 0]; } o.low = lo; }
+      }
+      return out;
+    },
     formsGallery: function (S) {
       var out = []; for (var k in S.forms) { var f = S.forms[k], ex = f.ex !== undefined && S.geno[f.ex] ? f.ex : null;
         out.push({ k: f.k, sig: f.sig, name: f.name, sp: f.sp || null, spd: f.spd || null, fromSp: f.from && S.forms[f.from] ? S.forms[f.from].sp || null : null, role: f.role || null, rest: f.extinct ? 0 : f.rest || 0, first: f.first, from: f.from, fromName: f.from && S.forms[f.from] ? S.forms[f.from].name : null, n: f.n, strains: f.strains || 0, peak: f.peak, last: f.last, extinct: f.extinct, rare: !!f.rare, died: f.died || null,
@@ -3650,7 +3731,7 @@ var workerSrc = document.getElementById('simcode').textContent + '\n(' + functio
       var meta = { title: 'Back to the present', rewind: true, tEvent: S.t, tStart: sn.t, startStep: sn.step, endStep: S.step, seed: S.seed };
       EvoSim.pack(sn.buf.slice(0)).then(function (z) { postMessage({ type: 'rewind', meta: meta, buf: z }, [z]); });
     }
-    else if (m.cmd === 'forms' && S) { var fg = EvoSim.formsGallery(S); fg.sum = EvoSim.pondSummary(S); postMessage({ type: 'forms', data: fg }); }
+    else if (m.cmd === 'forms' && S) { var fg = EvoSim.formsGallery(S); fg.sum = EvoSim.pondSummary(S); try { fg.tales = EvoSim.tales(S); } catch (e) { fg.tales = null; } postMessage({ type: 'forms', data: fg }); }
     else if (m.cmd === 'inspectForm' && S) {
       for (var q1 = 0; q1 < S.agents.length; q1++) if ((!m.rest || S.agents[q1].rest) && !S.agents[q1].dead && EvoSim.signatureOf(S, S.agents[q1]) === m.sig) {
         var a1 = S.agents[q1]; postMessage({ type: 'inspect', req: m.req, data: EvoSim.describeAgent(S, a1), x: a1.x, y: a1.y, t: S.t }); return; }
@@ -3694,7 +3775,7 @@ var workerSrc = document.getElementById('simcode').textContent + '\n(' + functio
 } + ')();';
 var workerURL = URL.createObjectURL(new Blob([workerSrc], { type: 'text/javascript' }));
 var worker = new Worker(workerURL), replayW = null, replaying = false, liveF = null, liveEvents = [];
-var LS = null, LVER = '3be91652', LABDIR = '/sandbox/lab/', LSTARTS = [{"k": "rust-1", "p": "The iron pond", "a": "Cells here learn to use rust, then sunlight. The pond fills up and stays full.", "t": "A new food", "d": "No cell in this pond can use rust yet.", "t0": 6782400, "y": 3, "day": 7, "n": 731, "f": "/sandbox/classrooms/rust-1.evo", "dir": "data/c/rust-1/"}, {"k": "rust-2", "p": "The iron pond", "a": "Cells here learn to use rust, then sunlight. The pond fills up and stays full.", "t": "First light", "d": "No cell in this pond can use sunlight yet.", "t0": 7545600, "y": 3, "day": 16, "n": 1165, "f": "/sandbox/classrooms/rust-2.evo", "dir": "data/c/rust-2/"}, {"k": "rust-3", "p": "The iron pond", "a": "Cells here learn to use rust, then sunlight. The pond fills up and stays full.", "t": "A full pond", "d": "4,000 colonies and many species, all living together.", "t0": 16372800, "y": 6, "day": 10, "n": 4000, "f": "/sandbox/classrooms/rust-3.evo", "dir": "data/c/rust-3/"}, {"k": "virus-1", "p": "The virus pond", "a": "Two kinds of cells share a small pond. Then the first virus appears.", "t": "Before the first virus", "d": "Two main species, about evenly matched. There are no viruses yet.", "t0": 5731200, "y": 2, "day": 31, "n": 1181, "f": "/sandbox/classrooms/virus-1.evo", "dir": "data/c/virus-1/"}, {"k": "virus-2", "p": "The virus pond", "a": "Two kinds of cells share a small pond. Then the first virus appears.", "t": "Before the surge", "d": "A small pond with 371 colonies. The vent is about to get much stronger.", "t0": 14284800, "y": 5, "day": 22, "n": 371, "f": "/sandbox/classrooms/virus-2.evo", "dir": "data/c/virus-2/"}, {"k": "virus-3", "p": "The virus pond", "a": "Two kinds of cells share a small pond. Then the first virus appears.", "t": "Before the storm", "d": "More than ten species, and no single one in charge.", "t0": 22579200, "y": 8, "day": 10, "n": 1329, "f": "/sandbox/classrooms/virus-3.evo", "dir": "data/c/virus-3/"}, {"k": "7", "p": "The first classroom pond", "a": "The one used in the guides and worksheets.", "t": "Pond 7", "d": "Seven common species living together.", "t0": 107006400, "y": 35, "day": 15, "n": 4000, "f": "/live/classroom-pond7-y35.evo", "dir": "data/", "hide": 1}];
+var LS = null, LVER = '9ada04a2', LABDIR = '/sandbox/lab/', LSTARTS = [{"k": "rust-1", "p": "The iron pond", "a": "Cells here learn to use rust, then sunlight. The pond fills up and stays full.", "t": "A new food", "d": "No cell in this pond can use rust yet.", "t0": 6782400, "y": 3, "day": 7, "n": 731, "f": "/sandbox/classrooms/rust-1.evo", "dir": "data/c/rust-1/"}, {"k": "rust-2", "p": "The iron pond", "a": "Cells here learn to use rust, then sunlight. The pond fills up and stays full.", "t": "First light", "d": "No cell in this pond can use sunlight yet.", "t0": 7545600, "y": 3, "day": 16, "n": 1165, "f": "/sandbox/classrooms/rust-2.evo", "dir": "data/c/rust-2/"}, {"k": "rust-3", "p": "The iron pond", "a": "Cells here learn to use rust, then sunlight. The pond fills up and stays full.", "t": "A full pond", "d": "4,000 colonies and many species, all living together.", "t0": 16372800, "y": 6, "day": 10, "n": 4000, "f": "/sandbox/classrooms/rust-3.evo", "dir": "data/c/rust-3/"}, {"k": "virus-1", "p": "The virus pond", "a": "Two kinds of cells share a small pond. Then the first virus appears.", "t": "Before the first virus", "d": "Two main species, about evenly matched. There are no viruses yet.", "t0": 5731200, "y": 2, "day": 31, "n": 1181, "f": "/sandbox/classrooms/virus-1.evo", "dir": "data/c/virus-1/"}, {"k": "virus-2", "p": "The virus pond", "a": "Two kinds of cells share a small pond. Then the first virus appears.", "t": "Before the surge", "d": "A small pond with 371 colonies. The vent is about to get much stronger.", "t0": 14284800, "y": 5, "day": 22, "n": 371, "f": "/sandbox/classrooms/virus-2.evo", "dir": "data/c/virus-2/"}, {"k": "virus-3", "p": "The virus pond", "a": "Two kinds of cells share a small pond. Then the first virus appears.", "t": "Before the storm", "d": "More than ten species, and no single one in charge.", "t0": 22579200, "y": 8, "day": 10, "n": 1329, "f": "/sandbox/classrooms/virus-3.evo", "dir": "data/c/virus-3/"}, {"k": "7", "p": "The first classroom pond", "a": "The one used in the guides and worksheets.", "t": "Pond 7", "d": "Seven common species living together.", "t0": 107006400, "y": 35, "day": 15, "n": 4000, "f": "/live/classroom-pond7-y35.evo", "dir": "data/", "hide": 1}];
 function act() { return replaying && replayW ? replayW : worker; }
 var F = null, events = [];
 worker.onmessage = function (e) { handle(e.data, false); };
@@ -7364,6 +7445,66 @@ function apartFind(i, T) {
   // a species that can do everything this one can, with the fewest extras
   if (!only && !set) T.forEach(function (t, j) { if (j === i || !A.every(function (k) { return t[k]; })) return; var d = Object.keys(t).filter(function (k) { return t[k] && !T[i][k]; }).length; if (d < bd) { bd = d; near = j; } });
   return { L: set || A.slice(0, 2).filter(function (k, n) { return !n || cnt[k] <= T.length / 2; }), set: !!set, cnt: cnt, near: near, more: near < 0 ? [] : Object.keys(T[near]).filter(function (k) { return T[near][k] && !T[i][k]; }).sort(function (a, b) { return apMinor(a) - apMinor(b); }).slice(0, 2) }; }
+// ---- Life stories: written from the pond's own records (EvoSim.tales) ----
+var TALE_CAN = { E_CHEMO: 'make its own food from CO₂ + hydrogen', E_METH: 'make methane', E_FERM: 'ferment stored sugar', E_RESP: 'breathe oxygen', E_PHOTO: 'photosynthesize', PIG: 'catch sunlight with a pigment', T_DOM: 'eat dissolved food', DIGEST: 'recycle dead cells', PRED: 'hunt other cells', FLAG: 'swim', SENSE: 'sense its surroundings', ADH: 'stick to the floor in mats', OXPROT: 'survive oxygen', GLUE: 'live in clusters', CONJ: 'swap DNA', COMP: 'take up stray DNA', SIG_MAKE: 'send signals', SW_EDGE: 'give its cells different jobs', NEUR: 'grow neurons', LUX: 'glow', SW_FRONT: 'grow a front and a back', SW_BACK: 'grow a front and a back', ELONG: 'grow a long body', WALL: 'build a cell wall', FIX: 'use nitrogen gas', CRISPR: 'remember viruses', REST: 'rest through hard times', SYM: 'live with a partner inside it' };
+var TALE_SAME = { 'hydrogen carbon-fixing': 'E_CHEMO', 'methane making': 'E_METH', 'organics splitting': 'E_FERM', 'oxygen breathing': 'E_RESP', 'oxygenic photosynthesis': 'E_PHOTO' };
+var VERB = { Uses: 'use', Hunts: 'hunt', Glows: 'glow', Makes: 'make', Breathes: 'breathe', Recycles: 'recycle', Burns: 'burn', Eats: 'eat', Runs: 'run', Turns: 'turn', Gets: 'get', Splits: 'split' };
+function canDo(sig) {   // every ability in a species' record, as "swim", "eat methane", …
+  var o = {}; String(sig || '').split('+').forEach(function (t) { var c = TALE_CAN[t]; if (/^R\d+$/.test(t)) { var R = E.RXP[+t.slice(1)]; if (!R) return; if (TALE_SAME[R.name]) c = TALE_CAN[TALE_SAME[R.name]]; else { var s = rxName((R.name ? R.name.charAt(0).toUpperCase() + R.name.slice(1) + ': ' : 'Runs ') + R.text), v = s.split(' ')[0]; c = (VERB[v] || v.toLowerCase()) + s.slice(v.length); } } if (c) o[c] = 1; }); return o; }
+function canDiff(a, b) { var A = canDo(a), B = canDo(b), z = function (q) { return /pigment|sense its/.test(q) ? 1 : 0; }; return Object.keys(A).filter(function (k) { return !B[k]; }).sort(function (p, q) { return z(p) - z(q); }); }
+function andL(a, w) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' ' + (w || 'and') + ' ' + a[a.length - 1]; }
+function yearN(t) { return Math.floor(t / E.YEAR) + 1; }
+function shPct(x) { return x >= 0.99 ? 'more than 99%' : x >= 0.1 ? Math.round(x * 100) + '%' : x >= 0.01 ? (x * 100).toFixed(0) + '%' : 'less than 1%'; }
+function spOf(sig, by) { var g = by[sig]; return g ? '<i>' + esc(spShow(g.sp || g.name)) + '</i>' : 'an earlier form'; }
+// what this species had that the rivals it faced did not
+function rivalClue(f, o) {
+  var R = o.rivals || []; if (!R.length) return ''; var mine = Object.keys(canDo(f.sig)), lack = {}, sets = R.map(canDo), best = null;
+  mine.forEach(function (k) { lack[k] = sets.filter(function (s) { return !s[k]; }).length; if (lack[k] && (!best || lack[k] > lack[best])) best = k; });
+  if (!best || lack[best] < R.length / 2) return R.length > 1 ? 'No single ability set it apart from its ' + R.length + ' biggest rivals.' : 'It had no ability its biggest rival lacked.';
+  var n = lack[best], t = (R.length === 1 ? 'Its biggest rival' : n === R.length ? 'None of its ' + n + ' biggest rivals' : n + ' of its ' + R.length + ' biggest rivals') + (R.length > 1 && n === R.length ? ' could ' : ' couldn’t ') + best + '.';
+  var left = sets.filter(function (s) { return s[best]; }); if (left.length) { var b2 = mine.filter(function (k) { return left.every(function (s) { return !s[k]; }); }).slice(0, 2); if (b2.length) t += ' The other' + (left.length > 1 ? 's' : '') + ' couldn’t ' + andL(b2, 'or') + '.'; }
+  return t; }
+// results of tests run on copies of a pond, told only on that pond's own cards
+var STORY_TESTS = { '20261224|E_CHEMO+E_METH+E_FERM+PIG+T_DOM+DIGEST+FLAG+SENSE+CRISPR+R19+R27+R28+R34': '<p>Did swimming win it the pond? To find out, copies of this pond were run with its genes in half the colonies and a rival’s genes in the other half.</p><p><b>Against its closest relative that can’t swim:</b> in Year 267 the swimmers rose to nearly 70% of colonies, twice. But in Year 55, around the takeover, they gained little or nothing.</p><p><b>Against the leader it replaced</b> (<i>Methanovora immunis stratosa</i>, which sticks to the floor): in Year 55 it held 82% of the living matter after 16 days.</p><p>So swimming can help, but it isn’t the whole answer. Timing and luck may have mattered too.</p>' };
+function taleFrom(f, o, by) {   // where today's colonies come from
+  var kin = function (s) { var n = 0; while (s && by[s] && n++ < 300) { if (s === f.sig) return true; s = by[s].from; } return false; };
+  return !f.extinct && o && o.near && o.near !== f.from && by[o.near] && (o.back && o.back[0] || !kin(o.near)) ? o.near : null; }
+function taleHTML(f, d) {
+  var o = d.tales && d.tales[f.sig]; if (!o) return ''; var by = {}; d.forms.forEach(function (x) { by[x.sig] = x; });
+  var L = [], add = function (t, h) { L.push([t, 'Year ' + yearN(t), h]); }, near = taleFrom(f, o, by), hook = '';
+  if (f.from && by[f.from]) { var g = canDiff(f.sig, f.from), l = canDiff(f.from, f.sig); add(f.first, 'Branched off from ' + spOf(f.from, by) + '.' + (g.length ? ' New: it could ' + andL(g.slice(0, 3)) + '.' : '') + (l.length ? ' Lost: it could no longer ' + andL(l.slice(0, 3), 'or') + '.' : '') + (g.length || l.length ? '' : ' Only small differences set them apart.')); }
+  else if (!f.from) add(f.first, 'One of the first living things in the pond.');
+  if (o.took) {
+    var long = o.main[2] >= 10, tm = o.main[0]; if (long && o.turns >= 3) add(tm - 1, 'Before this, the lead had changed hands ' + o.turns + ' times in 20 years.');
+    add(tm, (o.took[1] || o.main[0] > o.took[0] ? 'Took the lead' + (o.main[0] === o.took[0] && by[o.took[1]] ? ' from ' + spOf(o.took[1], by) : '') + '.' : 'Led from the start.') + (o.rivals && o.rivals.length && (o.took[1] || o.main[0] > o.took[0]) ? ' ' + rivalClue(f, o) : '')
+      + (o.pace && o.pace[0] - o.pace[1] > o.pace[2] - o.pace[3] ? (o.pace[0] > o.pace[2] * 1.1 ? ' It was dividing faster than they were.' : o.pace[1] < o.pace[3] * 0.9 ? ' It was dying less often than they were.' : '') : ''));
+    if (long && o.r80 && yearN(o.r80) > yearN(tm)) add(o.r80, 'Reached 80% of all life.');
+    if (o.low && o.low[1] < 0.8) add(o.low[0], 'Its hardest time since: down to ' + shPct(o.low[1]) + (o.low[2] && o.low[3] >= 0.08 ? ', while ' + spOf(o.low[2], by) + ' grew to ' + shPct(o.low[3]) : '') + '.');
+    if (o.best[1] < 0.8 || !o.r80) add(Math.max(f.first, o.best[0]) + 1, 'Its best: ' + shPct(o.best[1]) + ' of all life.');
+    if (o.lost && by[o.lost[1]]) { var up = canDiff(o.lost[1], f.sig).slice(0, 2); add(o.lost[0], 'Lost the lead to ' + spOf(o.lost[1], by) + (up.length ? ', which could also ' + andL(up) + '.' : '. The newcomer had no extra ability, so it may have done the same things better, or been luckier.')); }
+    hook = o.lost ? 'led for ' + (o.led < 1.5 ? 'about a year' : Math.round(o.led) + ' years') : 'took the lead in Year ' + yearN(tm);
+  } else if (o.best && f.peak >= 20) { add(Math.max(f.first, o.best[0]) + 1, o.best[1] >= 0.01 ? 'Its best: ' + shPct(o.best[1]) + ' of all life. It never led the pond.' : 'Stayed small: never more than ' + f.peak.toLocaleString('en-US') + ' colonies.'); hook = o.best[1] >= 0.01 ? 'at most ' + shPct(o.best[1]) + ' of all life' : 'always small'; }
+  else { add((o.best ? o.best[0] : f.first) + 1, 'Never more than ' + f.peak + (f.peak === 1 ? ' colony.' : ' colonies.')); hook = 'always rare'; }
+  if (o.back && o.back[0]) add(o.back[1] + 2, (o.back[0] === 1 ? 'Came back after almost vanishing.' : 'Came back again. It has nearly vanished and returned ' + (o.back[0] === 2 ? 'twice.' : o.back[0] + ' times.')) + (near ? ' The colonies alive now branched off from ' + spOf(near, by) + '.' : ''));
+  else if (near) add(d.t, 'The colonies alive now branched off again, from ' + spOf(near, by) + '.');
+  if (f.extinct) add(f.last + 3, 'Died out.');
+  L.sort(function (a, b) { return a[0] - b[0]; });
+  var tail = ''; if (o.kids[0] && !f.extinct) tail += '<p>' + (o.kids[0] === 1 ? '1 new species has' : o.kids[0].toLocaleString('en-US') + ' new species have') + ' come from its family so far.</p>'; else if (o.kids[0]) tail += '<p>' + (o.kids[0] === 1 ? '1 later species traces' : o.kids[0].toLocaleString('en-US') + ' later species trace') + ' back to it' + (o.kids[1] ? '. ' + (o.kids[1] === o.kids[0] ? (o.kids[1] === 1 ? 'It is' : 'All are') : o.kids[1] + (o.kids[1] === 1 ? ' is' : ' are')) + ' alive today.' : ', all gone now.') + '</p>';
+  if (o.toll) { var dn = o.toll.dead.reduce(function (a, b) { return a + b; }, 0), nm = ['viruses', 'starvation', 'being eaten', 'oxygen poisoning', 'ultraviolet light', 'everyday hazards'], ix = o.toll.dead.map(function (x, i) { return [x, nm[i]]; }).sort(function (a, b) { return b[0] - a[0]; }).filter(function (x) { return x[0] > dn * 0.1; }).slice(0, 2);
+    if (dn >= 50) tail += '<p>What killed it most: ' + andL(ix.map(function (x) { return x[1] + ' (' + Math.round(x[0] / dn * 100) + '%)'; })) + '.</p>'; }
+  var tx = STORY_TESTS[curSeed + '|' + f.sig]; if (tx) tail += '<div class="tst"><b>Put to the test</b>' + tx + '</div>';
+  var sv = ''; if (o.line && o.line.length > 8) { var mx = Math.max.apply(null, o.line) || 1, n = o.line.length, pts = o.line.map(function (v, i) { return (i / (n - 1) * 300).toFixed(1) + ',' + (40 - v / mx * 36).toFixed(1); }).join(' ');
+    sv = '<svg viewBox="0 0 300 42" preserveAspectRatio="none" role="img" aria-label="Share of all life over time"><polygon points="0,41 ' + pts + ' 300,41"/><polyline points="' + pts + '"/></svg><div class="ax"><span>Year ' + yearN(o.span[0]) + '</span><span>share of life, top ' + shPct(o.best[1]).replace('more than ', '') + '</span><span>' + (f.extinct ? 'Year ' + yearN(o.span[1]) : 'now') + '</span></div>'; }
+  if (o.took && o.rivals && o.rivals.length) tail += '<p class="cl">Written from the pond’s own records. An ability its rivals lacked is a clue to why it won, not proof.</p>';
+  return '<summary><b>' + (f.extinct ? 'Life story' : 'Survival story') + '</b> <span>' + hook + '</span></summary>' + sv + '<ol>' + L.map(function (x) { return '<li><b>' + x[1] + '</b> ' + x[2] + '</li>'; }).join('') + '</ol>' + tail; }
+// the leader's card answers the question it raises
+function whyManyHTML(f, fs, d) {
+  var o = d.tales && d.tales[f.sig], nx = fs[1]; if (!o || f !== fs[0] || !nx) return ''; var sh = f.n / Math.max(1, d.pop); if (sh < 0.5 && !(sh > 0.33 && f.n > nx.n * 2)) return '';
+  var by = {}, L = []; d.forms.forEach(function (x) { by[x.sig] = x; });
+  if (o.took && o.rivals && o.rivals.length) L.push('<b>It got ahead.</b> It took the lead in Year ' + yearN(o.main[0]) + '. ' + rivalClue(f, o) + ' That’s a clue, not proof.');
+  var n = fs.length - 1; if (o.heirs && o.heirs >= n / 2) L.push('<b>The others are its family.</b> ' + (o.heirs === n ? (n === 1 ? 'The other living species descends' : 'All ' + n + ' other living species descend') : o.heirs + ' of the other ' + n + ' living species descend') + ' from it, so they do much the same things.');
+  if (d.pop >= 3800) L.push('<b>The pond is full.</b> A new species starts as one colony among about ' + (Math.round(d.pop / 100) * 100).toLocaleString('en-US') + '. Even a good one can vanish by bad luck.');
+  return L.length ? '<div class="fcA why"><b class="t">Why so many?</b><ul>' + L.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>' : ''; }
 function apartHTML(f, fs, T) {
   if (fs.length < 2) return ''; var N = fs.length, u = apartFind(fs.indexOf(f), T), end = '';
   if (!u.L.length) return '';
@@ -7400,8 +7541,11 @@ function renderForms(d) {
       : f.n.toLocaleString() + (f.n === 1 ? ' colony · ' : ' colonies · ') + pctLife(f.n / Math.max(1, d.pop) * 100) + ' of all life · ' + (f.rest ? (f.rest >= f.n ? 'all dormant' : f.rest.toLocaleString() + ' dormant') + ' · ' : '') + f.strains.toLocaleString() + (f.strains === 1 ? ' strain' : ' strains');
     body.appendChild(meta);
     if (!f.extinct) { var bar = document.createElement('div'); bar.className = 'share'; bar.innerHTML = '<i style="width:' + Math.min(100, f.n / Math.max(1, d.pop) * 100).toFixed(1) + '%"></i>'; body.appendChild(bar); }
+    if (f.from && f.sp) { var by1 = {}; all.forEach(function (x) { by1[x.sig] = x; }); var nr = taleFrom(f, d.tales && d.tales[f.sig], by1), df = document.createElement('div'); df.className = 'meta'; df.innerHTML = 'Descended from ' + spOf(nr || f.from, by1); body.appendChild(df); }
+    if (!f.extinct) { var wm = document.createElement('div'); wm.innerHTML = whyManyHTML(f, fs, d); if (wm.firstChild) body.appendChild(wm.firstChild); }
     if (fT) { var ap = document.createElement('div'); ap.innerHTML = apartHTML(f, fs, fT); if (ap.firstChild) body.appendChild(ap.firstChild); }
     if (f.role) { var iod = document.createElement('div'); iod.innerHTML = ioHTML(f.role, f.extinct); if (iod.firstChild) body.appendChild(iod.firstChild); }
+    var th = taleHTML(f, d); if (th) { var tl = document.createElement('details'); tl.className = 'fcM fcS'; tl.innerHTML = th; tl.open = !!FC_OPEN['s' + f.sig]; tl.ontoggle = function () { FC_OPEN['s' + f.sig] = tl.open; }; body.appendChild(tl); }
     var det = document.createElement('details'); det.className = 'fcM'; det.innerHTML = '<summary>More about it</summary>'; det.open = !!FC_OPEN[f.sig]; det.ontoggle = function () { FC_OPEN[f.sig] = det.open; }; body.appendChild(det);
     var origin = document.createElement('div'); origin.className = 'meta';
     origin.textContent = 'First recorded ' + clockParts(f.first).main + ' · ' + (f.from ? 'evolved from ' + (spShow(f.fromSp) || f.fromName || 'an earlier form') : 'descends directly from the first ancestor');
