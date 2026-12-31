@@ -267,6 +267,9 @@
   .form canvas { position:static; width:64px; height:64px; flex:none; border-radius:8px; background:rgba(20,60,64,.6); }
   .form h4 { margin:0 0 3px; font-size:14px; } .form .meta { color:var(--dim); font-size:12px; margin-bottom:5px; }
   .form ul { margin:4px 0 6px; padding-left:16px; font-size:12.5px; } .form li { margin:1px 0; }
+  .fcA { background:rgba(127,224,200,.09); border-left:3px solid #7fe0c8; border-radius:6px; padding:7px 10px; margin:8px 0; font-size:13px; line-height:1.4; } .fcA .t { display:block; color:#9fe9d6; } .fcA .u { display:block; color:var(--dim); font-size:12px; } .fcA p { margin:2px 0 0; } .form .fcA ul { list-style:none; margin:3px 0 0; padding:0; font-size:13px; } .fcA li { padding-left:19px; position:relative; } .fcA li > b { position:absolute; left:0; } .fcA .has > b { color:#7fe0c8; } .fcA .no > b { color:#f0b45c; } .fcA li.m { color:var(--dim); } .fcA li small { color:#f2c14e; }
+  .fcIO { font-size:12.5px; margin:6px 0; } .fcIO > div { margin:3px 0; line-height:1.9; } .fcIO b { display:inline-block; width:64px; font-weight:400; color:var(--dim); } .fcIO span { display:inline-block; line-height:1.4; border:1px solid #2f5f6e; background:rgba(60,120,150,.18); color:#bfe0ff; border-radius:9px; padding:1px 8px; margin-right:4px; }
+  .fcM { margin:4px 0 8px; font-size:12.5px; } .fcM summary { cursor:pointer; color:#7fe0c8; padding:4px 0; }
   .form .share { height:5px; background:rgba(255,255,255,.07); border-radius:3px; margin:4px 0; } .form .share i { display:block; height:5px; background:var(--acc); border-radius:3px; }
   #treeBox { width:min(980px,100%); }
   .mom { border-bottom:1px solid var(--line); padding:9px 0; display:flex; gap:10px; align-items:flex-start; }
@@ -7288,9 +7291,9 @@ function renderCompare(list, fs, pop) {
     var ap = '';
     if (only.length) ap += '<b>Only one with: ' + only.map(low).map(esc).join(', ') + '.</b> ';
     if (best >= 0) { var g = fs[best], plus = vary.filter(function (k) { return t[k] && !T[best][k]; }), minus = vary.filter(function (k) { return !t[k] && T[best][k]; });
-      ap += bd === 0 ? '<span>Same abilities as <i>' + esc(g.sp || g.name) + '</i> — they differ in how well, not what.</span>'
-        : '<span>Closest: <i>' + esc(g.sp || g.name) + '</i>.' + (plus.length ? ' <br>Adds: ' + plus.map(low).map(esc).join(', ') + '.' : '') + (minus.length ? ' <br>Lacks: ' + minus.map(low).map(esc).join(', ') + '.' : '') + '</span>'; }
-    var row = '<tr><td class="sp"><a href="#" class="cmpGo" data-sig="' + esc(f.sig) + '" title="Open its species card"><i style="color:' + cmpNameCol(f) + '">' + esc(f.sp || f.name) + '</i></a><small>' + esc(f.spd || '') + '</small><small>' + f.n.toLocaleString() + (f.n === 1 ? ' colony · ' : ' colonies · ') + (f.rest ? f.rest.toLocaleString() + ' dormant · ' : '') + pctLife(f.n / Math.max(1, pop) * 100) + '</small></td>';
+      ap += bd === 0 ? '<span>Same abilities as <i>' + esc(spShow(g.sp || g.name)) + '</i> — they differ in how well, not what.</span>'
+        : '<span>Closest: <i>' + esc(spShow(g.sp || g.name)) + '</i>.' + (plus.length ? ' <br>Adds: ' + plus.map(low).map(esc).join(', ') + '.' : '') + (minus.length ? ' <br>Lacks: ' + minus.map(low).map(esc).join(', ') + '.' : '') + '</span>'; }
+    var row = '<tr><td class="sp"><a href="#" class="cmpGo" data-sig="' + esc(f.sig) + '" title="Open its species card"><i style="color:' + cmpNameCol(f) + '">' + esc(spShow(f.sp || f.name)) + '</i></a><small>' + esc(f.spd || '') + '</small><small>' + f.n.toLocaleString() + (f.n === 1 ? ' colony · ' : ' colonies · ') + (f.rest ? f.rest.toLocaleString() + ' dormant · ' : '') + pctLife(f.n / Math.max(1, pop) * 100) + '</small></td>';
     row += '<td class="apart">' + ap + '</td><td class="io">' + esc((f.role || '—').replace(/^takes in /, '').replace(/, (gives off|makes) /, ' → ')) + '</td>';
     vary.forEach(function (k) { row += t[k] ? '<td class="y' + (names[k] === 1 ? ' only' : '') + '">' + (names[k] === 1 ? '★' : '✓') + '</td>' : '<td></td>'; });
     tb.innerHTML += row + '</tr>';
@@ -7304,6 +7307,21 @@ function renderCompare(list, fs, pop) {
   fit(); if (!window._cmpFit) { window._cmpFit = 1; window.addEventListener('resize', function () { var w = document.querySelector('#formsBox.wide .cmpWrap'); if (w) { var b = document.getElementById('formsBox').getBoundingClientRect(), r = b.bottom - w.getBoundingClientRect().top - 14; w.style.maxHeight = r >= 300 ? r + 'px' : ''; } }); }
   setTimeout(function () { var m = list.querySelector('.cmpMore'); if (m) m.style.display = wrap.scrollWidth > wrap.clientWidth + 2 ? '' : 'none'; }, 0);
 }
+// A name the program had to number carries the moment it was first seen, in seconds. Show that as a year: "immunis 233650800" is "immunis (Year 76)".
+function spShow(n) { return String(n || '').replace(/ (\d{6,})$/, function (m, s) { return ' (Year ' + (Math.floor(+s / (E.DAY * E.YEAR_DAYS)) + 1) + ')'; }); }
+var FC_OPEN = {};
+// what sets a living species apart, measured against the most common one so every card uses the same yardstick; the most common is set against the next biggest
+function apartHTML(f, fs, T) {
+  var i = fs.indexOf(f), top = fs[0], other = i ? top : fs[1]; if (!other) return ''; var A = T[i], B = T[fs.indexOf(other)], k, plus = [], minus = [], only = {};
+  for (k in A) if (A[k] && !B[k]) { plus.push(k); only[k] = !T.some(function (t, j) { return j !== i && t[k]; }); } for (k in B) if (B[k] && !A[k]) minus.push(k);
+  var small = function (q) { return /^(Gene switch|Genes |Pumps|Repairs|Holds|Runs )/.test(q) ? 1 : 0; }, bySize = function (a, b) { return small(a) - small(b); }; plus.sort(bySize); minus.sort(bySize);   // the differences that change how it lives come first
+  var row = function (L, c, s) { var x = L.slice(0, 3).map(function (q) { return '<li class="' + c + '"><b>' + s + '</b>' + esc(q) + (only[q] && c === 'has' ? ' <small>only this species</small>' : '') + '</li>'; }); if (L.length > 3) x.push('<li class="' + c + ' m">and ' + (L.length - 3) + ' more</li>'); return x.join(''); };
+  var nm = '<i>' + esc(spShow(other.sp || other.name)) + '</i>', hd = i ? 'Unlike the most common species' : 'The most common. Unlike the next biggest';
+  if (!plus.length && !minus.length) return '<div class="fcA"><b class="t">What sets it apart</b><p>It has the same abilities as ' + nm + '. They differ in how well they do things, not in what they can do.</p></div>';
+  return '<div class="fcA"><b class="t">What sets it apart</b><small class="u">' + hd + ':</small>' + (plus.length ? '<ul>' + row(plus, 'has', '✓') + '</ul>' : '') + (minus.length ? '<ul>' + row(minus, 'no', '✗') + '</ul>' : '') + '</div>'; }
+// "takes in organics + hydrogen, gives off methane" as two short rows
+function ioHTML(r) { if (!r) return ''; var t = /takes in ([^,]+)/.exec(r), g = /gives off (.+)$/.exec(r), ch = function (m) { return m[1].split(' + ').map(function (x) { x = x.trim(); return '<span>' + esc(x === 'organics' ? 'dissolved food' : x) + '</span>'; }).join(''); };
+  if (!t && !g && !/makes organics/.test(r)) return ''; return '<div class="fcIO">' + (t ? '<div><b>Takes in</b>' + ch(t) + '</div>' : '') + (g ? '<div><b>Gives off</b>' + ch(g) + '</div>' : '') + (/makes organics/.test(r) ? '<div><b>Makes</b><span>its own food</span></div>' : '') + '</div>'; }
 function renderForms(d) {
   lastFormsD = d;
   var list = document.getElementById('formsList'), all = d.forms.slice(), nF = all.filter(function (f) { return f.extinct; }).length;
@@ -7319,20 +7337,24 @@ function renderForms(d) {
   fs.sort(FORMS_TAB === 'fossil' ? function (a, b) { return (b.last - a.last) || (b.peak - a.peak); } : function (a, b) { return (b.n - a.n) || (b.last - a.last); });
   list.innerHTML = '';
   if (!fs.length) { list.innerHTML = '<div class="note">' + (FORMS_TAB === 'fossil' ? 'Nothing has died out yet.' : all.length ? 'No form is alive right now — see the fossil record.' : 'No forms recorded yet — they are tallied once an hour of sim time.') + '</div>'; return; }
+  var fT = FORMS_TAB === 'live' ? fs.map(traitsOf) : null;
   fs.forEach(function (f) {
     var card = document.createElement('div'); card.className = 'form' + (f.extinct ? ' extinct' : ''); card.dataset.sig = f.sig;
     var cv = document.createElement('canvas'); card.appendChild(cv); var body = document.createElement('div'); body.style.flex = '1'; card.appendChild(body);
-    var h = document.createElement('h4'); if (f.sp) { var hi = document.createElement('i'); hi.textContent = f.sp; h.appendChild(hi); } else h.textContent = f.name; if (f.rare) { var rb = document.createElement('span'); rb.className = 'rare'; rb.textContent = 'rare'; rb.title = 'Never more than a few colonies, kept because it had an ability no other form had'; h.appendChild(rb); } body.appendChild(h);
+    var h = document.createElement('h4'); if (f.sp) { var hi = document.createElement('i'); hi.textContent = spShow(f.sp); h.appendChild(hi); } else h.textContent = f.name; if (f.rare) { var rb = document.createElement('span'); rb.className = 'rare'; rb.textContent = 'rare'; rb.title = 'Never more than a few colonies, kept because it had an ability no other form had'; h.appendChild(rb); } body.appendChild(h);
     if (f.sp) { var ds = document.createElement('div'); ds.className = 'spd'; ds.textContent = f.spd.charAt(0).toUpperCase() + f.spd.slice(1); body.appendChild(ds); }
     var meta = document.createElement('div'); meta.className = 'meta';
     meta.textContent = f.extinct ? 'Extinct — last seen ' + clockParts(f.last).main + ' · peak ' + f.peak.toLocaleString() + ' colonies'
       : f.n.toLocaleString() + (f.n === 1 ? ' colony · ' : ' colonies · ') + pctLife(f.n / Math.max(1, d.pop) * 100) + ' of all life · ' + (f.rest ? (f.rest >= f.n ? 'all dormant' : f.rest.toLocaleString() + ' dormant') + ' · ' : '') + f.strains.toLocaleString() + (f.strains === 1 ? ' strain' : ' strains');
     body.appendChild(meta);
     if (!f.extinct) { var bar = document.createElement('div'); bar.className = 'share'; bar.innerHTML = '<i style="width:' + Math.min(100, f.n / Math.max(1, d.pop) * 100).toFixed(1) + '%"></i>'; body.appendChild(bar); }
+    if (fT) { var ap = document.createElement('div'); ap.innerHTML = apartHTML(f, fs, fT); if (ap.firstChild) body.appendChild(ap.firstChild); }
+    if (f.role) { var iod = document.createElement('div'); iod.innerHTML = ioHTML(f.role); if (iod.firstChild) body.appendChild(iod.firstChild); }
+    var det = document.createElement('details'); det.className = 'fcM'; det.innerHTML = '<summary>More about it</summary>'; det.open = !!FC_OPEN[f.sig]; det.ontoggle = function () { FC_OPEN[f.sig] = det.open; }; body.appendChild(det);
     var origin = document.createElement('div'); origin.className = 'meta';
-    origin.textContent = 'First recorded ' + clockParts(f.first).main + ' · ' + (f.from ? 'evolved from ' + (f.fromSp || f.fromName || 'an earlier form') : 'descends directly from the first ancestor');
-    body.appendChild(origin);
-    if (f.role) { var rl = document.createElement('div'); rl.className = 'meta'; rl.style.color = '#9fd0ff'; rl.textContent = 'Measured: ' + f.role; body.appendChild(rl); var nn = PLAIN.nameNote(f.sp, f.spd); if (nn) { var n2 = document.createElement('div'); n2.className = 'meta'; n2.textContent = nn; body.appendChild(n2); } }
+    origin.textContent = 'First recorded ' + clockParts(f.first).main + ' · ' + (f.from ? 'evolved from ' + (spShow(f.fromSp) || f.fromName || 'an earlier form') : 'descends directly from the first ancestor');
+    det.appendChild(origin);
+    if (f.role) { var nn = PLAIN.nameNote(f.sp, f.spd); if (nn) { var n2 = document.createElement('div'); n2.className = 'meta'; n2.textContent = nn; det.appendChild(n2); } }
     if (f.extinct) { var why = document.createElement('div'); why.className = 'whyGone'; var lo = lostOut(f, all);
       why.innerHTML = '<b>Why it died out</b>' + (lo ? '<p>' + lo + '</p>' : '') + (f.died ? '<div class="pond">What the pond was like: ' + whyHTML(f.died) + '</div>' : '');
       if (lo || f.died) body.insertBefore(why, body.children[1] || null); }
@@ -7340,7 +7362,7 @@ function renderForms(d) {
       var ul = document.createElement('ul'), any = false;
       E.FUNCS.forEach(function (fn, i) { var v = f.F[i]; if (v > 0.3 && HOW[fn.id]) { var li = document.createElement('li'); li.textContent = HOW[fn.id].charAt(0).toUpperCase() + HOW[fn.id].slice(1); ul.appendChild(li); any = true; } });
       (f.rx || []).forEach(function (t) { var li = document.createElement('li'); li.textContent = t; ul.appendChild(li); any = true; });
-      if (any) body.appendChild(ul);
+      if (any) { var uh = document.createElement('div'); uh.className = 'meta'; uh.style.margin = '6px 0 0'; uh.textContent = f.extinct ? 'What its genes let it do' : 'Everything its genes let it do'; det.appendChild(uh); det.appendChild(ul); }
       drawColony(cv, f.F, f.hue, modeCol(f.hue, f.F, f.sp, f.extinct));
     } else drawColony(cv, new Array(E.FUNCS.length).fill(0), f.hue, modeCol(f.hue, null, f.sp, f.extinct));
     if (!f.extinct) { var b = document.createElement('button'); b.textContent = 'Inspect a member'; b.onclick = function () { document.getElementById('formsBox').classList.remove('open'); act().postMessage({ cmd: 'inspectForm', sig: f.sig, req: ++inspReq }); }; body.appendChild(b);
